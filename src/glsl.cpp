@@ -4,6 +4,7 @@
 #include <format>
 #include <regex>
 #include <spirv_glsl.hpp>
+#include <vector>
 
 namespace darmok
 {
@@ -14,89 +15,100 @@ namespace darmok
             return renderer == bgfx::RendererType::OpenGL || renderer == bgfx::RendererType::OpenGLES;
         }
 
-        const std::string uniformsPlaceholder{"[uniforms]"};
-
         std::string typeToString(const spirv_cross::SPIRType& type, spirv_cross::CompilerGLSL& compiler)
         {
             using T = spirv_cross::SPIRType;
+            std::string typeName;
 
             switch (type.basetype)
             {
             case T::Float:
-                switch (type.columns)
+                if (type.columns > 1)
                 {
-                case 1:
-                    switch (type.vecsize)
-                    {
-                    case 1: return "float";
-                    case 2: return "vec2";
-                    case 3: return "vec3";
-                    case 4: return "vec4";
-                    default: return "";
-                    }
-                case 2: return "mat2";
-                case 3: return "mat3";
-                case 4: return "mat4";
-                default: return "";
+                    typeName = std::format("mat{}", type.columns);
                 }
+                else
+                {
+                    typeName = type.vecsize == 1 ? "float" : std::format("vec{}", type.vecsize);
+                }
+                break;
             case T::Int:
-                switch (type.columns)
+                if (type.columns > 1)
                 {
-                case 1:
-                    switch (type.vecsize)
-                    {
-                    case 1: return "int";
-                    case 2: return "ivec2";
-                    case 3: return "ivec3";
-                    case 4: return "ivec4";
-                    default: return "";
-                    }
-                case 2: return "imat2";
-                case 3: return "imat3";
-                case 4: return "imat4";
-                default: return "";
+                    typeName = std::format("imat{}", type.columns);
                 }
+                else
+                {
+                    typeName = type.vecsize == 1 ? "int" : std::format("ivec{}", type.vecsize);
+                }
+                break;
             case T::UInt:
-                switch (type.columns)
+                if (type.columns > 1)
                 {
-                case 1:
-                    switch (type.vecsize)
-                    {
-                    case 1: return "uint";
-                    case 2: return "uvec2";
-                    case 3: return "uvec3";
-                    case 4: return "uvec4";
-                    default: return "";
-                    }
-                case 2: return "umat2";
-                case 3: return "umat3";
-                case 4: return "umat4";
-                default: return "";
+                    typeName = std::format("umat{}", type.columns);
                 }
+                else
+                {
+                    typeName = type.vecsize == 1 ? "uint" : std::format("uvec{}", type.vecsize);
+                }
+                break;
             case T::Struct:
-                return compiler.get_name(type.self);
+                typeName = compiler.get_name(type.self);
+                break;
             default:
                 return "";
             }
+
+            for (size_t i = 0; i < type.array.size(); ++i)
+            {
+                if (i >= type.array_size_literal.size() || !type.array_size_literal[i])
+                {
+                    return "";
+                }
+                typeName = std::format("{}[{}]", typeName, type.array[i]);
+            }
+            return typeName;
         }
 
         expected<std::string, std::string> stripGlslUbo(std::string glsl, spirv_cross::CompilerGLSL& compiler, const spirv_cross::SmallVector<spirv_cross::Resource>& ubos) noexcept
         {
-            std::ostringstream out;
-            for (auto& ubo : ubos)
+            static const std::regex structRegex{ R"(struct\s+(\w+)\s*\{[^}]+\}\s*;)" };
+            static const std::regex uniformRegex{ R"(uniform\s+(\w+)\s+(\w+)\s*;)" };
+            static const std::regex arrayWrapperRegex{
+                R"(struct\s+(_Array_\w+)\s*\{\s*(\w+)\s+data((?:\s*\[\s*\d+\s*\])+);\s*\}\s*;)"
+            };
+            static const std::regex fieldAccessRegex{ R"(\b(\w+)\s*\.\s*(\w+)\s*\[)" };
+            struct Replacement final
             {
-                std::regex defRegex{"struct " + ubo.name + "\\s*\\{[^}]+\\};"};
-                std::regex declRegex{"uniform\\s+" + ubo.name + ".*;"};
+                size_t position;
+                size_t length;
+                std::string value;
+            };
+            auto replaceMatches = [](std::string& source, const std::regex& regex, const auto& replacement)
+            {
+                std::vector<Replacement> replacements;
+                for (std::sregex_iterator it{ source.begin(), source.end(), regex }, end; it != end; ++it)
+                {
+                    const auto& match = *it;
+                    auto value = replacement(match);
+                    if (value)
+                    {
+                        replacements.push_back({ static_cast<size_t>(match.position()), static_cast<size_t>(match.length()), *value });
+                    }
+                }
+                for (auto it = replacements.rbegin(); it != replacements.rend(); ++it)
+                {
+                    source.replace(it->position, it->length, it->value);
+                }
+            };
 
+            for (const auto& ubo : ubos)
+            {
                 const auto& bufferName = compiler.get_name(ubo.id);
-
-                glsl = std::regex_replace(glsl, defRegex, "");
-                glsl = std::regex_replace(glsl, declRegex, uniformsPlaceholder);
-
-                auto& type = compiler.get_type(ubo.type_id);
-                auto memberCount = type.member_types.size();
-
-                for (size_t i = 0; i < memberCount; i++)
+                const auto& bufferType = ubo.name;
+                const auto& type = compiler.get_type(ubo.type_id);
+                std::ostringstream uniforms;
+                for (size_t i = 0; i < type.member_types.size(); ++i)
                 {
                     const auto& memberName = compiler.get_member_name(ubo.base_type_id, i);
                     const auto& memberType = compiler.get_type(type.member_types[i]);
@@ -105,12 +117,59 @@ namespace darmok
                     {
                         return unexpected{ std::format("failed to convert uniform {} to string", memberName) };
                     }
-                    out << "uniform " << typeStr << " " << memberName << ";\n";
-
-                    StringUtils::replace(glsl, bufferName + "." + memberName, memberName);
+                    uniforms << std::format("uniform {} {};\n", typeStr, memberName);
+                    StringUtils::replace(glsl, std::format("{}.{}", bufferName, memberName), memberName);
                 }
-                StringUtils::replace(glsl, uniformsPlaceholder, out.str());
-                out.str("");
+                const auto uniformDeclarations = uniforms.str();
+                replaceMatches(glsl, structRegex, [&bufferType](const std::smatch& match) -> std::optional<std::string>
+                {
+                    return match[1].str() == bufferType ? std::optional<std::string>{ "" } : std::nullopt;
+                });
+                replaceMatches(glsl, uniformRegex, [&bufferType, &uniformDeclarations](const std::smatch& match) -> std::optional<std::string>
+                {
+                    return match[1].str() == bufferType ? std::optional<std::string>{ uniformDeclarations } : std::nullopt;
+                });
+            }
+
+            struct ArrayWrapper final
+            {
+                std::string name;
+                std::string elementType;
+                std::string dimensions;
+            };
+            std::vector<ArrayWrapper> wrappers;
+            for (std::sregex_iterator it{ glsl.begin(), glsl.end(), arrayWrapperRegex }, end; it != end; ++it)
+            {
+                wrappers.push_back({ (*it)[1].str(), (*it)[2].str(), (*it)[3].str() });
+            }
+            for (const auto& wrapper : wrappers)
+            {
+                std::vector<std::string> uniformNames;
+                replaceMatches(glsl, uniformRegex, [&wrapper, &uniformNames](const std::smatch& match) -> std::optional<std::string>
+                {
+                    if (match[1].str() != wrapper.name)
+                    {
+                        return std::nullopt;
+                    }
+                    uniformNames.push_back(match[2].str());
+                    return std::format("uniform {} {}{};", wrapper.elementType, match[2].str(), wrapper.dimensions);
+                });
+                if (uniformNames.empty())
+                {
+                    continue;
+                }
+                replaceMatches(glsl, fieldAccessRegex, [&uniformNames](const std::smatch& match) -> std::optional<std::string>
+                {
+                    if (match[2].str() != "data" || std::ranges::find(uniformNames, match[1].str()) == uniformNames.end())
+                    {
+                        return std::nullopt;
+                    }
+                    return std::format("{}[", match[1].str());
+                });
+                replaceMatches(glsl, structRegex, [&wrapper](const std::smatch& match) -> std::optional<std::string>
+                {
+                    return match[1].str() == wrapper.name ? std::optional<std::string>{ "" } : std::nullopt;
+                });
             }
 
             return glsl;
@@ -133,7 +192,6 @@ namespace darmok
             options.version = std::stoi(profile);
             options.es = profile.ends_with("_es");
             options.enable_420pack_extension = true;
-            // options.flatten_multidimensional_arrays = true;
             options.emit_uniform_buffer_as_plain_uniforms = true;
             options.enable_row_major_load_workaround = false;
             options.fragment.default_float_precision = spirv_cross::CompilerGLSL::Options::Precision::Highp;
@@ -188,7 +246,7 @@ namespace darmok
                 auto result = stripGlslUbo(source, compiler, resources.uniform_buffers);
                 if (!result)
                 {
-                    return unexpected{ "failed to strip glsl uniform buffer objects: " + result.error() };
+                    return unexpected{ std::format("failed to strip glsl uniform buffer objects: {}", result.error()) };
                 }
                 source = std::move(result).value();
                 source = replaceStorageBufferTypes(source, options.version);
