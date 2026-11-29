@@ -35,6 +35,14 @@ struct DarmokVertexAsIntAttribute
 #define mul(M, v) ::mul(v, M)
 #endif
 
+float3 getCubeMapCoordinates(float3 coords)
+{
+#ifdef DARMOK_GLSL
+    coords.y = -coords.y;
+#endif
+    return coords;
+}
+
 inline bool getBitfieldValue(float field, int pos)
 {
     return ((uint(field) & (1u << pos)) != 0u);

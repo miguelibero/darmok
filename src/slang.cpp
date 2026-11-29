@@ -1137,6 +1137,10 @@ namespace darmok
         {
             macros.emplace_back("DARMOK_VULKAN", "1");
         }
+        else if(renderer == bgfx::RendererType::Metal)
+        {
+            macros.emplace_back("DARMOK_METAL", "1");
+        }
 
         sessionDesc.preprocessorMacroCount = macros.size();
         sessionDesc.preprocessorMacros = macros.data();
