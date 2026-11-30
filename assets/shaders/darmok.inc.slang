@@ -35,7 +35,7 @@ struct DarmokVertexAsIntAttribute
 #define mul(M, v) ::mul(v, M)
 #endif
 
-float3 getCubeMapCoordinates(float3 coords)
+float2 getFramebufferCoordinates(float2 coords)
 {
 #ifdef DARMOK_GLSL
     coords.y = -coords.y;

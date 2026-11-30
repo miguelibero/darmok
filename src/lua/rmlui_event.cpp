@@ -39,22 +39,22 @@ namespace darmok
             {
                 if (obj.is<glm::vec2>())
                 {
-                    variant = RmluiUtils::convert(obj.as<glm::vec2>());
+                    variant = convert<Rml::Vector2f>(obj.as<glm::vec2>());
                     return true;
                 }
                 if (obj.is<glm::vec3>())
                 {
-                    variant = RmluiUtils::convert(obj.as<glm::vec3>());
+                    variant = convert<Rml::Vector3f>(obj.as<glm::vec3>());
                     return true;
                 }
                 if (obj.is<glm::vec4>())
                 {
-                    variant = RmluiUtils::convert(obj.as<glm::vec4>());
+                    variant = convert<Rml::Vector4f>(obj.as<glm::vec4>());
                     return true;
                 }
                 if (obj.is<Color>())
                 {
-                    variant = RmluiUtils::convert(obj.as<Color>());
+                    variant = convert<Rml::Colourf>(obj.as<Color>());
                     return true;
                 }
                 break;
@@ -101,19 +101,19 @@ namespace darmok
             obj = sol::make_object(lua, variant.Get<Rml::String>());
             return true;
         case Rml::Variant::VECTOR2:
-            obj = sol::make_object(lua, RmluiUtils::convert(variant.Get<Rml::Vector2f>()));
+            obj = sol::make_object(lua, convert<glm::vec2>(variant.Get<Rml::Vector2f>()));
             return true;
         case Rml::Variant::VECTOR3:
-            obj = sol::make_object(lua, RmluiUtils::convert(variant.Get<Rml::Vector3f>()));
+            obj = sol::make_object(lua, convert<glm::vec3>(variant.Get<Rml::Vector3f>()));
             return true;
         case Rml::Variant::VECTOR4:
-            obj = sol::make_object(lua, RmluiUtils::convert(variant.Get<Rml::Vector4f>()));
+            obj = sol::make_object(lua, convert<glm::vec4>(variant.Get<Rml::Vector4f>()));
             return true;
         case Rml::Variant::COLOURF:
-            obj = sol::make_object(lua, RmluiUtils::convert(variant.Get<Rml::Colourf>()));
+            obj = sol::make_object(lua, convert<Color>(variant.Get<Rml::Colourf>()));
             return true;
         case Rml::Variant::COLOURB:
-            obj = sol::make_object(lua, RmluiUtils::convert(variant.Get<Rml::Colourb>()));
+            obj = sol::make_object(lua, convert<Color>(variant.Get<Rml::Colourb>()));
             return true;
         default:
             obj.reset();
@@ -251,7 +251,7 @@ namespace darmok
 
     glm::vec2 LuaRmluiEvent::getUnprojectedMouseScreenPosition(const Rml::Event& ev) noexcept
     {
-        return RmluiUtils::convert(ev.GetUnprojectedMouseScreenPos());
+        return convert<glm::vec2>(ev.GetUnprojectedMouseScreenPos());
     }
 
     sol::table LuaRmluiEvent::getParameters(const Rml::Event& ev, sol::this_state ts) noexcept

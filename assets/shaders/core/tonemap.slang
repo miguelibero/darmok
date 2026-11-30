@@ -1,4 +1,4 @@
-float4x4 u_modelViewProj;
+#include <darmok.inc.slang>
 
 struct VSInput
 {
@@ -39,7 +39,7 @@ VSOutput vert(VSInput IN)
         u_modelViewProj,
         float4(IN.a_position, 0.0, 1.0)
     );
-    OUT.v_texcoord0 = IN.a_texcoord0;
+    OUT.v_texcoord0 = getFramebufferCoordinates(IN.a_texcoord0);
     return OUT;
 }
 
