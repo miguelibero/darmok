@@ -28,51 +28,108 @@ namespace darmok
 	struct Rectangle;
 	struct TextureAtlasElement;
 
-	struct RmluiUtils final
-	{
-		template<typename T>
-		static Rml::Vector2<T> convert(const glm::vec<2, T>& v) noexcept
-		{
-			return { v.x, v.y };
-		}
+    template <typename T>
+    struct Converter<Rml::Vector2<T>, glm::vec<2, T>>
+    {
+        static Rml::Vector2<T> run(const glm::vec<2, T>& v) noexcept
+        {
+            return {v.x, v.y};
+        }
+    };
 
-		template<typename T>
-		static glm::vec<2, T> convert(const Rml::Vector2<T>& v) noexcept
-		{
-			return { v.x, v.y };
-		}
+    template <typename T>
+    struct Converter<glm::vec<2, T>, Rml::Vector2<T>>
+    {
+        static glm::vec<2, T> run(const Rml::Vector2<T>& v) noexcept
+        {
+            return {v.x, v.y};
+        }
+    };
 
-		template<typename T>
-		static Rml::Vector3<T> convert(const glm::vec<3, T>& v) noexcept
-		{
-			return { v.x, v.y, v.z };
-		}
+    template <typename T>
+    struct Converter<Rml::Vector3<T>, glm::vec<3, T>>
+    {
+        static Rml::Vector3<T> run(const glm::vec<3, T>& v) noexcept
+        {
+            return {v.x, v.y};
+        }
+    };
 
-		template<typename T>
-		static glm::vec<3, T> convert(const Rml::Vector3<T>& v) noexcept
-		{
-			return { v.x, v.y, v.z };
-		}
+    template <typename T>
+    struct Converter<glm::vec<3, T>, Rml::Vector3<T>>
+    {
+        static glm::vec<3, T> run(const Rml::Vector3<T>& v) noexcept
+        {
+            return {v.x, v.y, v.z};
+        }
+    };
 
-		template<typename T>
-		static Rml::Vector4<T> convert(const glm::vec<4, T>& v) noexcept
-		{
-			return { v.x, v.y, v.z, v.w };
-		}
+    template <typename T>
+    struct Converter<Rml::Vector4<T>, glm::vec<4, T>>
+    {
+        static Rml::Vector4<T> run(const glm::vec<4, T>& v) noexcept
+        {
+            return {v.x, v.y, v.z, v.w};
+        }
+    };
 
-		template<typename T>
-		static glm::vec<4, T> convert(const Rml::Vector4<T>& v) noexcept
-		{
-			return { v.x, v.y, v.z, v.w };
-		}
+    template <typename T>
+    struct Converter<glm::vec<4, T>, Rml::Vector4<T>>
+    {
+        static glm::vec<4, T> run(const Rml::Vector4<T>& v) noexcept
+        {
+            return {v.x, v.y, v.z, v.w};
+        }
+    };
 
-		static glm::mat4 convert(const Rml::Matrix4f& v) noexcept;
-		static Rectangle convert(const Rml::Rectanglef& v) noexcept;
+    template <>
+    struct Converter<glm::mat4, Rml::Matrix4f>
+    {
+        static glm::mat4 run(const Rml::Matrix4f& v) noexcept;
+    };
 
-		static Color convert(const Rml::Colourf& v) noexcept;
-		static Color convert(const Rml::Colourb& v) noexcept;
-		static Rml::Colourb convert(const Color& v) noexcept;
-	};
+    template <>
+    struct Converter<Rml::Matrix4f, glm::mat4>
+    {
+        static Rml::Matrix4f run(const glm::mat4& v) noexcept;
+    };
+
+    template <>
+    struct Converter<Rectangle, Rml::Rectanglef>
+    {
+        static Rectangle run(const Rml::Rectanglef& v) noexcept;
+    };
+
+    template <>
+    struct Converter<Rml::Rectanglef, Rectangle>
+    {
+        static Rml::Rectanglef run(const Rectangle& v) noexcept;
+    };
+
+    template <>
+    struct Converter<Color, Rml::Colourf>
+    {
+        static Color run(const Rml::Colourf& v) noexcept;
+    };
+
+    template <>
+    struct Converter<Color, Rml::Colourb>
+    {
+        static Color run(const Rml::Colourb& v) noexcept;
+    };
+
+    template <>
+    struct Converter<Rml::Colourf, Color>
+    {
+        static Rml::Colourf run(const Color& v) noexcept;
+    };
+
+    template <>
+    struct Converter<Rml::Colourb, Color>
+    {
+        static Rml::Colourb run(const Color& v) noexcept;
+    };
+
 
 	class RmluiCanvasImpl;
 

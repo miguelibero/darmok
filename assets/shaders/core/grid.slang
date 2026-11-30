@@ -56,16 +56,11 @@ float3 getCameraPosition()
 
 float3 reconstructWorldRay(float2 pixelPosition)
 {
-    float2 uv = (pixelPosition - u_viewRect.xy) / u_viewRect.zw;
-
-    float2 ndc = float2(
-        uv.x * 2.0 - 1.0,
-        1.0 - uv.y * 2.0
-    );
+    float3 ndc = screenToNdc(float3(pixelPosition, 1.0));
 
     float4 farWorld = mul(
         u_invViewProj,
-        float4(ndc, 1.0, 1.0)
+        float4(ndc, 1.0)
     );
 
     farWorld.xyz /= farWorld.w;

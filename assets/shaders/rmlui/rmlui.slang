@@ -20,7 +20,8 @@ struct VSOutput
 
 uniform float4 u_rmluiData;
 
-#define u_rmluiForceDepth ((int(u_rmluiData.x) & 1 << 0) != 0)
+#define u_rmluiForceDepth getBitfieldValue(u_rmluiData.x, 0)
+#define u_rmluiFrame getBitfieldValue(u_rmluiData.x, 1)
 #define u_rmluiDepth u_rmluiData.y
 
 [shader("vertex")]
@@ -36,6 +37,12 @@ VSOutput vert(VSInput IN)
     OUT.v_docPosition = IN.a_position.xy;
 #ifndef DARMOK_VARIANT_TEXTURE_DISABLE
     OUT.v_texcoord0 = IN.a_texcoord0;
+#ifdef DARMOK_GLSL
+    if(u_rmluiFrame)
+    {
+        OUT.v_texcoord0.y = 1.0 - OUT.v_texcoord0.y;
+    }
+#endif
 #endif
     return OUT;
 }
