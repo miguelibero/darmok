@@ -25,35 +25,35 @@
 
 namespace darmok
 {
-    Color RmluiUtils::convert(const Rml::Colourf& v) noexcept
+    Color Converter<Color, Rml::Colourf>::run(const Rml::Colourf& v) noexcept
     {
         auto f = Colors::getMaxValue();
         return Color(v.red * f, v.green * f, v.blue * f, v.alpha * f);
     }
 
-    Color RmluiUtils::convert(const Rml::Colourb& v) noexcept
+    Color Converter<Color, Rml::Colourb>::run(const Rml::Colourb& v) noexcept
     {
         return Color(v.red, v.green, v.blue, v.alpha);
     }
 
-    Rml::Colourb RmluiUtils::convert(const Color& v) noexcept
+    Rml::Colourb Converter<Rml::Colourb, Color>::run(const Color& v) noexcept
     {
         return Rml::Colourb(v.r, v.g, v.b, v.a);
     }
 
-    glm::mat4 RmluiUtils::convert(const Rml::Matrix4f& v) noexcept
+    glm::mat4 Converter<glm::mat4, Rml::Matrix4f>::run(const Rml::Matrix4f& v) noexcept
     {
         return {
-            convert(v.GetColumn(0)),
-            convert(v.GetColumn(1)),
-            convert(v.GetColumn(2)),
-            convert(v.GetColumn(3))
+            convert<glm::vec4>(v.GetColumn(0)),
+            convert<glm::vec4>(v.GetColumn(1)),
+            convert<glm::vec4>(v.GetColumn(2)),
+            convert<glm::vec4>(v.GetColumn(3))
         };
     }
 
-    Rectangle RmluiUtils::convert(const Rml::Rectanglef& v) noexcept
+    Rectangle Converter<Rectangle, Rml::Rectanglef>::run(const Rml::Rectanglef& v) noexcept
     {
-        return Rectangle(RmluiUtils::convert(v.Size()), RmluiUtils::convert(v.Position()));
+        return Rectangle{convert<glm::vec2>(v.Size()), convert<glm::vec2>(v.Position())};
     }
 
     RmluiRenderInterface::RmluiRenderInterface(App& app, RmluiCanvasImpl& canvas) noexcept
@@ -115,7 +115,7 @@ namespace darmok
             onError("RenderGeometry", renderResult.error());
             return;
         }
-        auto position = RmluiUtils::convert(translation);
+        auto position = convert<glm::vec2>(translation);
 
         OptionalRef<Texture> tex;
         auto texItr = _textures.find(texture);
@@ -143,7 +143,7 @@ namespace darmok
         {
             return unexpected<std::string>{"missing sprite texture"};
         }
-        auto rect = RmluiUtils::convert(sprite.rectangle);
+        auto rect = convert<Rectangle>(sprite.rectangle);
         auto atlasElm = TextureAtlasUtils::createElement(TextureAtlasBounds{ rect.size, rect.origin });
 
         TextureAtlasMeshConfig config;
@@ -167,6 +167,8 @@ namespace darmok
 
     void RmluiRenderInterface::submit(const glm::vec2& position, const OptionalRef<Texture>& texture) noexcept
     {
+        static const glm::vec4 data{0};
+
         if (!_encoder)
         {
             return;
@@ -189,6 +191,8 @@ namespace darmok
             encoder.setTexture(0, _textureUniform, texture->getHandle());
             defines.clear();
         }
+
+        encoder.setUniform(_dataUniform, glm::value_ptr(data));
 
         static const uint64_t state = 0
             | BGFX_STATE_WRITE_RGB
@@ -285,7 +289,7 @@ namespace darmok
         _trans = glm::mat4(1.F);
         if (transform != nullptr)
         {
-            _trans *= RmluiUtils::convert(*transform);
+            _trans *= convert<glm::mat4>(*transform);
         }
     }
 
@@ -337,7 +341,7 @@ namespace darmok
             return;
         }
 
-        const auto position = RmluiUtils::convert(translation);
+        const auto position = convert<glm::vec2>(translation);
         const auto trans = getTransformMatrix(position);
 
         encoder.setTransform(glm::value_ptr(trans));
@@ -570,12 +574,12 @@ namespace darmok
             auto p0It = params.find("p0");
             if (p0It != params.end())
             {
-                data.p0 = RmluiUtils::convert(p0It->second.Get<Rml::Vector2f>());
+                data.p0 = convert<glm::vec2>(p0It->second.Get<Rml::Vector2f>());
             }
             auto p1It = params.find("p1");
             if (p1It != params.end())
             {
-                data.p1 = RmluiUtils::convert(p1It->second.Get<Rml::Vector2f>());
+                data.p1 = convert<glm::vec2>(p1It->second.Get<Rml::Vector2f>());
             }
 
             std::vector<GradientStop> stops;
@@ -658,7 +662,7 @@ namespace darmok
             return;
         }
 
-        const auto position = RmluiUtils::convert(translation);
+        const auto position = convert<glm::vec2>(translation);
         const auto trans = getTransformMatrix(position);
         encoder.setTransform(glm::value_ptr(trans));
 
@@ -771,7 +775,7 @@ namespace darmok
 
     void RmluiRenderInterface::SetScissorRegion(Rml::Rectanglei region) noexcept
     {
-        _scissor = glm::ivec4(RmluiUtils::convert(region.Position()), RmluiUtils::convert(region.Size()));
+        _scissor = glm::ivec4(convert<glm::ivec2>(region.Position()), convert<glm::ivec2>(region.Size()));
         if (_scissorEnabled)
         {
             EnableScissorRegion(true);
@@ -849,9 +853,11 @@ namespace darmok
         glm::vec3 data{ 0 };
         if (auto depth = _canvas.getForcedDepth())
         {
-            data.x = 1.F;
+            data.x = (1 << 0);
             data.y = depth.value();
         }
+        // tell the shader that this is the final frame
+        data.x += (1 << 1);
         ctx.encoder.setUniform(_dataUniform, glm::value_ptr(data));
 
         auto meshData = MeshData{ Rectangle{_canvas.getCurrentSize()} };
@@ -1109,7 +1115,7 @@ namespace darmok
             name = baseName + " " + std::to_string(++i);
         }
 
-        _context = Rml::CreateContext(name, RmluiUtils::convert<int>(size), _render.get());
+        _context = Rml::CreateContext(name, convert<Rml::Vector2i>(glm::ivec2(size)), _render.get());
         if (!_context)
         {
             return unexpected<std::string>{"Failed to create rmlui context"};
@@ -1165,7 +1171,7 @@ namespace darmok
         auto size = getCurrentSize();
         if (_context)
         {
-            _context->SetDimensions(RmluiUtils::convert<int>(size));
+            _context->SetDimensions(convert<Rml::Vector2i>(glm::ivec2(size)));
         }
         if (size.x == 0 || size.y == 0)
         {
@@ -2539,7 +2545,7 @@ namespace darmok
         {
             return {};
         }
-        auto rmlDelta = RmluiUtils::convert<float>(delta) * -1;
+        auto rmlDelta = convert<Rml::Vector2f>(delta) * -1;
         auto state = getKeyModifierState();
         for (auto [entity, canvas] : _scene->getComponents<RmluiCanvas>().each())
         {

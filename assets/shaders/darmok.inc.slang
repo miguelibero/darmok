@@ -60,23 +60,23 @@ inline float setBitfieldValue(float field, int pos, bool value)
     return float(bits);
 }
 
+float3 screenToNdc(float3 screenPosition)
+{
+    float2 uv = (screenPosition.xy - u_viewRect.xy) / u_viewRect.zw;
+#ifdef DARMOK_GLSL
+    float2 ndcXY = uv * 2.0 - 1.0;
+    float ndcZ = screenPosition.z * 2.0 - 1.0;
+#else
+    float2 ndcXY = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+    float ndcZ = screenPosition.z;
+#endif
+    return float3(ndcXY, ndcZ);
+}
+
 // from screen coordinates (gl_FragCoord) to eye space
 float4 screen2Eye(float4 coord)
 {
-#ifdef DARMOK_GLSL
-    // https://www.khronos.org/opengl/wiki/Compute_eye_space_from_window_space
-    float3 ndc = float3(
-        2.0 * (coord.x - u_viewRect.x) / u_viewRect.z - 1.0,
-        2.0 * (coord.y - u_viewRect.y) / u_viewRect.w - 1.0,
-        2.0 * coord.z - 1.0
-    );
-#else
-    float3 ndc = float3(
-        2.0 * (coord.x - u_viewRect.x) / u_viewRect.z - 1.0,
-        2.0 * (u_viewRect.w - coord.y - 1 - u_viewRect.y) / u_viewRect.w - 1.0,
-        coord.z
-    );
-#endif
+    float3 ndc = screenToNdc(coord.xyz);
 
     // https://stackoverflow.com/a/16597492/862300
     float4 eye = mul(u_invProj, float4(ndc, 1.0));
