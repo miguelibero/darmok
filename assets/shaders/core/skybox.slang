@@ -23,7 +23,7 @@ VSOutput vert(VSInput IN)
 	float4 pos = mul(u_viewProj, float4(IN.a_position, 0.0));
 
 	OUT.position = float4(pos.xy, pos.w, pos.w);
-	OUT.v_texcoord0 = getCubeMapCoordinates(IN.a_position);
+	OUT.v_texcoord0 = IN.a_position;
 
 	return OUT;
 }

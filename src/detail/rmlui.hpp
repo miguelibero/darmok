@@ -51,7 +51,7 @@ namespace darmok
     {
         static Rml::Vector3<T> run(const glm::vec<3, T>& v) noexcept
         {
-            return {v.x, v.y};
+            return {v.x, v.y, v.z};
         }
     };
 

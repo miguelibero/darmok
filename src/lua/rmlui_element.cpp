@@ -139,38 +139,38 @@ namespace darmok
     {
         if (elm.GetPosition() == Rml::Style::Position::Absolute)
         {
-            RmluiUtils::convert(elm.GetAbsoluteOffset());
+            return convert<glm::vec2>(elm.GetAbsoluteOffset());
         }
-        return RmluiUtils::convert(elm.GetRelativeOffset());
+        return convert<glm::vec2>(elm.GetRelativeOffset());
     }
 
     void LuaRmluiElement::setOffset1(Rml::Element& elm, const VarLuaTable<glm::vec2>& offset)
     {
-        auto rmlOffset = RmluiUtils::convert(LuaGlm::tableGet(offset));
+        auto rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
         elm.SetOffset(rmlOffset, nullptr);
     }
 
     void LuaRmluiElement::setOffset2(Rml::Element& elm, const VarLuaTable<glm::vec2>& offset, Rml::Element& parent)
     {
-        auto rmlOffset = RmluiUtils::convert(LuaGlm::tableGet(offset));
+        auto rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
         elm.SetOffset(rmlOffset, &parent);
     }
 
     void LuaRmluiElement::setOffset3(Rml::Element& elm, const VarLuaTable<glm::vec2>& offset, Rml::Element& parent, bool fixed)
     {
-        auto rmlOffset = RmluiUtils::convert(LuaGlm::tableGet(offset));
+        auto rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
         elm.SetOffset(rmlOffset, &parent, fixed);
     }
 
     glm::vec2 LuaRmluiElement::getSize(Rml::Element& elm)
     {
-        return RmluiUtils::convert(elm.GetBox().GetSize());
+        return convert<glm::vec2>(elm.GetBox().GetSize());
     }
 
     void LuaRmluiElement::setSize(Rml::Element& elm, const glm::vec2& size)
     {
         auto box = elm.GetBox();
-        box.SetContent(RmluiUtils::convert(size));
+        box.SetContent(convert<Rml::Vector2f>(size));
         elm.SetBox(box);
     }
 
