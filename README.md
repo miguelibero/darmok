@@ -79,7 +79,7 @@ I'm still learning CMake, so if you see something that should be fixed please le
         * PBR metallic-roughness
     * cascaded shadow mapping
         * ambient, directional, spot & point light shadows
-    * camera culling (frustum, occlusion seems to be broken)
+    * camera culling (CPU & GPU)
     * slang shader support
 * asset system
     * sprites and spritesheets
@@ -129,7 +129,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
 
 #### In the future
 * run clang-tidy
-* fix occlusion culling
 * more unit tests
 * performance profiling
 * prefabs
