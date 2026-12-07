@@ -69,7 +69,7 @@ namespace darmok
         {
             return glm::vec2( -d / c, -d / (c - 1.F));
         }
-        return glm::vec2( -d / (c - 1.F), -d / (c + 1.F));
+        return glm::vec2( -d / (c + 1.F), -d / (c - 1.F));
     }
 
     glm::vec2 Math::orthoDepthRange(float z, float depth) noexcept
@@ -87,10 +87,11 @@ namespace darmok
 
     glm::mat4 Math::frustum(float left, float right, float bottom, float top, float near, float far) noexcept
     {
+        // glm is configured with GLM_FORCE_DEPTH_ZERO_TO_ONE, remap z to [-1, 1] when the backend needs it
         auto proj = glm::frustum(left, right, bottom, top, near, far);
-        if (!bgfx::getCaps()->homogeneousDepth)
+        if (bgfx::getCaps()->homogeneousDepth)
         {
-            proj = glm::translate(glm::vec3(0, 0, 0.5)) * glm::scale(glm::vec3(1, 1, 0.5)) * proj;
+            proj = glm::translate(glm::vec3(0, 0, -1)) * glm::scale(glm::vec3(1, 1, 2)) * proj;
         }
         return proj;
     }
@@ -104,7 +105,7 @@ namespace darmok
     {
         float fov = 2.0f * atan(1.0f / proj[1][1]);
         float aspectRatio = proj[1][1] / proj[0][0];
-        return glm::perspective(fov, aspectRatio, near, far);
+        return perspective(fov, aspectRatio, near, far);
     }
 
     bool Math::almostEqualAngle(float a, float b, float threshold) noexcept
