@@ -303,10 +303,8 @@ namespace darmok::physics3d
         return charDef;
     }
 
-    const std::string JoltJobSystemTaskflow::_prefix = "JoltPhysics";
-
     JoltJobSystemTaskflow::JoltJobSystemTaskflow() noexcept
-        : _taskflow(_prefix)
+        : _pendingJobs{ 0 }
     {
     }
 
@@ -319,18 +317,15 @@ namespace darmok::physics3d
     {
         _taskExecutor = executor;
         JobSystemWithBarrier::Init(maxBarriers);
-        _future = executor.run(_taskflow);
     }
 
     void JoltJobSystemTaskflow::shutdown() noexcept
     {
-        _future.wait();
-        _taskflow.clear();
-    }
-
-    const tf::Taskflow& JoltJobSystemTaskflow::getTaskflow() const noexcept
-    {
-        return _taskflow;
+        while (_pendingJobs.load() > 0)
+        {
+            std::this_thread::yield();
+        }
+        _taskExecutor.reset();
     }
 
     int JoltJobSystemTaskflow::GetMaxConcurrency() const noexcept
@@ -353,13 +348,21 @@ namespace darmok::physics3d
 
     void JoltJobSystemTaskflow::QueueJob(Job* job) noexcept
     {
-        auto task = _taskflow.emplace([job]() { job->Execute();  });
-        task.data(job);
-#if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
-        task.name(_prefix + " " + job->GetName());
-#else
-        task.name(_prefix + " " + std::to_string(std::ptr(job)));
-#endif   
+        if (!_taskExecutor)
+        {
+            // no workers, the job is executed by the thread that waits for the barrier
+            return;
+        }
+        // the job is only guaranteed to be alive during this call, the thread that waits
+        // for the barrier can execute and release it before the worker gets to it
+        job->AddRef();
+        ++_pendingJobs;
+        _taskExecutor->silent_async([this, job]()
+        {
+            job->Execute();
+            job->Release();
+            --_pendingJobs;
+        });
     }
 
     void JoltJobSystemTaskflow::QueueJobs(Job** jobs, JPH::uint numJobs) noexcept
@@ -372,18 +375,6 @@ namespace darmok::physics3d
 
     void JoltJobSystemTaskflow::FreeJob(Job* job) noexcept
     {
-        std::vector<tf::Task> tasks;
-        _taskflow.for_each_task([job, &tasks](auto task)
-        {
-            if (task.data() == job)
-            {
-                tasks.push_back(task);
-            }
-        });
-        for (auto& task : tasks)
-        {
-            _taskflow.erase(task);
-        }
         delete job;
     }
 
@@ -496,27 +487,71 @@ namespace darmok::physics3d
         return (_layers & layer);
     }
 
-    JoltTempAllocator::JoltTempAllocator(OptionalRef<bx::AllocatorI> alloc) noexcept
-        : _alloc(alloc)
+    JoltTempAllocator::JoltTempAllocator(JPH::uint size, OptionalRef<bx::AllocatorI> alloc) noexcept
+        : _alloc{ alloc }
+        , _base{ static_cast<uint8_t*>(this->alloc(size)) }
+        , _size{ _base ? size : 0 }
+        , _top{ 0 }
     {
     }
 
-    void* JoltTempAllocator::Allocate(JPH::uint size) noexcept
+    void* JoltTempAllocator::alloc(JPH::uint size) const noexcept
     {
-        if (!_alloc)
+        if (_alloc)
         {
-            return malloc(size);
+            return bx::alignedAlloc(_alloc.ptr(), size, _alignment);
         }
-        return bx::alloc(_alloc.ptr(), size);
+        return JPH::AlignedAllocate(size, _alignment);
     }
 
-    void JoltTempAllocator::Free(void* addr, JPH::uint size) noexcept
+    void JoltTempAllocator::free(void* addr) const noexcept
     {
-        if (!_alloc)
+        if (_alloc)
         {
-            return free(addr);
+            bx::alignedFree(_alloc.ptr(), addr, _alignment);
+            return;
         }
-        bx::free(_alloc.ptr(), addr);
+        JPH::AlignedFree(addr);
+    }
+
+    JoltTempAllocator::~JoltTempAllocator() noexcept
+    {
+        if (_base)
+        {
+            free(_base);
+        }
+    }
+
+    void* JoltTempAllocator::Allocate(JPH::uint size)
+    {
+        if (size == 0)
+        {
+            return nullptr;
+        }
+        auto alignedSize = (size + _alignment - 1) & ~(_alignment - 1);
+        if (_top + alignedSize <= _size)
+        {
+            auto ptr = _base + _top;
+            _top += alignedSize;
+            return ptr;
+        }
+        return alloc(size);
+    }
+
+    void JoltTempAllocator::Free(void* addr, JPH::uint size)
+    {
+        if (!addr)
+        {
+            return;
+        }
+        auto ptr = static_cast<uint8_t*>(addr);
+        if (ptr >= _base && ptr < _base + _size)
+        {
+            // stack allocations are freed in the reverse order of the allocation
+            _top = static_cast<JPH::uint>(ptr - _base);
+            return;
+        }
+        free(addr);
     }
 
     static void joltTraceImpl(const char* fmt, ...) noexcept
@@ -546,7 +581,6 @@ namespace darmok::physics3d
 
     PhysicsSystemImpl::PhysicsSystemImpl(PhysicsSystem& system, const Definition& def, OptionalRef<bx::AllocatorI> alloc) noexcept
         : _system{ system }
-        , _alloc{ alloc }
         , _def{ def }
         , _deltaTimeRest{ 0.F }
         , _broadPhaseLayer{ _def }
@@ -554,7 +588,9 @@ namespace darmok::physics3d
         , _objLayerPairFilter{ _def }
         , _paused{ false }
     {
+        // has to be done before any Jolt allocation, the temp allocator allocates its buffer
         JPH::RegisterDefaultAllocator();
+        _alloc = std::make_unique<JoltTempAllocator>(32 * 1024 * 1024, alloc);
         JPH::Trace = joltTraceImpl;
         JPH_IF_ENABLE_ASSERTS(JPH::AssertFailed = joltAssertFailed;)
     }
@@ -715,11 +751,17 @@ namespace darmok::physics3d
         {
             return {};
         }
-        _deltaTimeRest += deltaTime;
         auto fdt = _def.fixed_delta_time();
+        if (fdt <= 0.F)
+        {
+            return {};
+        }
+        // limit the steps that can be done in one update, otherwise a slow frame
+        // schedules more steps that make the next frame even slower
+        _deltaTimeRest = std::min(_deltaTimeRest + deltaTime, fdt * _maxStepsPerUpdate);
         // try to do the same order as unity
         // https://docs.unity3d.com/Manual/ExecutionOrder.html
-        while (_deltaTimeRest > fdt)
+        while (_deltaTimeRest >= fdt)
         {
             for (auto& updater : _updaters)
             {
@@ -734,8 +776,9 @@ namespace darmok::physics3d
             // probably important for ragdolls or inverse kinematics
 
             auto jobSystem = _jobSystem ? &*_jobSystem : nullptr;
-            auto err = _joltSystem->Update(fdt, _def.collision_steps(), &_alloc, jobSystem);
+            auto err = _joltSystem->Update(fdt, _def.collision_steps(), _alloc.get(), jobSystem);
             _deltaTimeRest -= fdt;
+            ++_stepCount;
             if (err != JPH::EPhysicsUpdateError::None)
             {
                 std::string errStr{ "physics update error " };
@@ -749,6 +792,8 @@ namespace darmok::physics3d
                 return result;
             }
         }
+
+        _stepAlpha = std::clamp(_deltaTimeRest / fdt, 0.F, 1.F);
 
         if (_scene)
         {
@@ -822,11 +867,6 @@ namespace darmok::physics3d
 		return _def.fixed_delta_time();
     }
 
-    const tf::Taskflow& PhysicsSystemImpl::getTaskflow() const noexcept
-    {
-        return _jobSystem->getTaskflow();
-    }
-
     const PhysicsSystemImpl::Definition& PhysicsSystemImpl::getDefinition() const noexcept
     {
         return _def;
@@ -857,9 +897,9 @@ namespace darmok::physics3d
         return _joltSystem->GetBodyLockInterface();
     }
 
-    JoltTempAllocator& PhysicsSystemImpl::getTempAllocator() noexcept
+    JPH::TempAllocator& PhysicsSystemImpl::getTempAllocator() noexcept
     {
-        return _alloc;
+        return *_alloc;
     }
 
     glm::vec3 PhysicsSystemImpl::getGravity() noexcept
@@ -912,7 +952,7 @@ namespace darmok::physics3d
         return JoltUtils::convertTransform(mat);
     }
 
-    void PhysicsSystemImpl::updateTransform(Transform& trans, const JPH::Mat44& jmtx) noexcept
+    JoltPose PhysicsSystemImpl::calcPose(const Transform& trans, const JPH::Mat44& jmtx) const noexcept
     {
         auto mtx = convert<glm::mat4>(jmtx);
         auto parent = trans.getParent();
@@ -920,13 +960,28 @@ namespace darmok::physics3d
         {
             mtx = parent->getWorldInverse() * mtx;
         }
-        glm::vec3 pos;
-        glm::quat rot;
+        JoltPose pose;
         glm::vec3 scale;
-        Math::decompose(mtx, pos, rot, scale);
+        Math::decompose(mtx, pose.position, pose.rotation, scale);
+        return pose;
+    }
+
+    void PhysicsSystemImpl::updateTransform(Transform& trans, const JPH::Mat44& jmtx) noexcept
+    {
+        auto pose = calcPose(trans, jmtx);
         // do not apply scale
-        trans.setPosition(pos);
-        trans.setRotation(rot);
+        trans.setPosition(pose.position);
+        trans.setRotation(pose.rotation);
+    }
+
+    uint32_t PhysicsSystemImpl::getStepCount() const noexcept
+    {
+        return _stepCount;
+    }
+
+    float PhysicsSystemImpl::getStepAlpha() const noexcept
+    {
+        return _stepAlpha;
     }
 
     OptionalRef<PhysicsBody> PhysicsSystemImpl::getPhysicsBody(const JPH::BodyID& bodyId) const noexcept
@@ -1378,6 +1433,7 @@ namespace darmok::physics3d
 
     void PhysicsBodyImpl::doShutdown() noexcept
     {
+        _hasPose = false;
         auto& iface = getSystemImpl().getBodyInterface();
         if (!_bodyId.IsInvalid() && iface.IsAdded(_bodyId))
         {
@@ -1574,12 +1630,54 @@ namespace darmok::physics3d
             {
                 updateJolt(trans->getWorldMatrix());
             }
-            else
+            else if (_character)
             {
                 getSystemImpl().updateTransform(trans.value(), getBodyInterface()->GetWorldTransform(_bodyId));
             }
+            else
+            {
+                updateInterpolatedTransform(trans.value());
+            }
         }
         return {};
+    }
+
+    void PhysicsBodyImpl::updateInterpolatedTransform(Transform& trans) noexcept
+    {
+        auto& system = getSystemImpl();
+        auto iface = getBodyInterface();
+        if (!iface)
+        {
+            return;
+        }
+        auto stepCount = system.getStepCount();
+        bool stepped = stepCount != _lastStepCount;
+        _lastStepCount = stepCount;
+        if (!_hasPose)
+        {
+            // first update, there is nothing to interpolate from
+            _currPose = system.calcPose(trans, iface->GetWorldTransform(_bodyId));
+            _prevPose = _currPose;
+            _hasPose = true;
+            stepped = true;
+        }
+        else if (stepped)
+        {
+            _prevPose = _currPose;
+            // sleeping bodies do not move, so the pose is only read for active ones
+            if (iface->IsActive(_bodyId))
+            {
+                _currPose = system.calcPose(trans, iface->GetWorldTransform(_bodyId));
+            }
+        }
+        if (!stepped && _prevPose == _currPose)
+        {
+            // at rest, nothing changed since the last update
+            return;
+        }
+        auto alpha = system.getStepAlpha();
+        trans.setPosition(glm::mix(_prevPose.position, _currPose.position, alpha));
+        trans.setRotation(glm::slerp(_prevPose.rotation, _currPose.rotation, alpha));
     }
 
     void PhysicsBodyImpl::updateJolt(const glm::mat4& mtx) noexcept
