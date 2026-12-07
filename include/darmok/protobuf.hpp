@@ -528,13 +528,19 @@ namespace darmok
             void set(google::protobuf::Message& msg, const T& val) noexcept override
             {
                 auto enumVal = _field->enum_type()->FindValueByNumber(static_cast<int>(val));
-                msg.GetReflection()->SetEnum(&msg, _field, enumVal);
+                if (enumVal)
+                {
+                    msg.GetReflection()->SetEnum(&msg, _field, enumVal);
+                }
             }
 
             void add(google::protobuf::Message& msg, const T& val) noexcept override
             {
                 auto enumVal = _field->enum_type()->FindValueByNumber(static_cast<int>(val));
-                msg.GetReflection()->AddEnum(&msg, _field, enumVal);
+                if (enumVal)
+                {
+                    msg.GetReflection()->AddEnum(&msg, _field, enumVal);
+                }
             }
         };
 
