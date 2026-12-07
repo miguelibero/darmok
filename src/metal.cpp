@@ -150,6 +150,30 @@ namespace darmok
             }
         }
 
+        // bgfx's Metal renderer binds user buffers (setBuffer(stage, ...)) at buffer index stage + 1,
+        // since index 0 is reserved for the uniform buffer. Slang uses the register number as is,
+        // so shift every [[buffer(N)]] with N > 0.
+        static void shiftBufferBindings(std::string& msl)
+        {
+            static const std::regex kPat("\\[\\[buffer\\((\\d+)\\)\\]\\]");
+            std::string result;
+            auto begin = std::sregex_iterator(msl.begin(), msl.end(), kPat);
+            size_t last = 0;
+            for (auto it = begin; it != std::sregex_iterator(); ++it)
+            {
+                result.append(msl, last, it->position() - last);
+                auto index = std::stoi((*it)[1].str());
+                if (index > 0)
+                {
+                    ++index;
+                }
+                result += "[[buffer(" + std::to_string(index) + ")]]";
+                last = it->position() + it->length();
+            }
+            result.append(msl, last, std::string::npos);
+            msl = std::move(result);
+        }
+
         expected<std::string, std::string> postProcess(std::string msl, std::string_view entryName) noexcept
         {
             try
@@ -157,6 +181,7 @@ namespace darmok
                 renameEntryPoint(msl, entryName);
                 inlineMatrixWrappers(msl);
                 inlineArrayWrappers(msl);
+                shiftBufferBindings(msl);
                 renameUniformBuffer(msl);
                 demangleAttributes(msl);
                 return msl;
