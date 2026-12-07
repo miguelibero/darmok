@@ -32,7 +32,13 @@ message DeferredRenderer {
     optional string trans_program_path = 4;
 }
 
-message OcclusionCuller {   
+message OcclusionCuller {
+    // size of the box written to the depth buffer as an occluder, relative to the entity bounds
+    float occluder_scale = 1;
+    // frames to ignore a query result after it is started, query results are delayed
+    uint32 grace_period = 2;
+    // frames in a row that an entity has to be reported as occluded to be hidden
+    uint32 hide_delay = 3;
 }
 
 message FrustumCuller {

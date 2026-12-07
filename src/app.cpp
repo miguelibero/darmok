@@ -18,6 +18,7 @@
 #include <format>
 #include <string_view>
 #include <cstdlib>
+#include <atomic>
 #include <charconv>
 #include <magic_enum/magic_enum.hpp>
 #include <magic_enum/magic_enum_format.hpp>
@@ -32,7 +33,7 @@ namespace darmok
 	namespace AppEnvDetail
 	{
 		// Environment variables used to configure and debug an app without changing its code:
-		// - DARMOK_DEBUG_SHOT: path (without extension) where a screenshot is saved
+		// - DARMOK_DEBUG_SHOT: path (without extension) where a screenshot is saved, the app quits after saving it
 		// - DARMOK_DEBUG_SHOT_FRAMES: frames to wait after startup before taking the screenshot
 		// - DARMOK_RENDERER: case insensitive name of the bgfx::RendererType to use
 		//   (for example "OpenGL", "Metal" or "Vulkan")
@@ -66,18 +67,26 @@ namespace darmok
 			return frames;
 		}
 
-		void updateDebugShot() noexcept
+		// set by the bgfx screenshot callback, that runs on a later frame than the request
+		std::atomic<bool> debugShotSaved = false;
+		bool debugShotRequested = false;
+
+		// returns true when the debug screenshot was saved and the app should quit
+		bool updateDebugShot() noexcept
 		{
+			auto path = getDebugShotPath();
+			if (!path)
+			{
+				return false;
+			}
 			static const uint32_t shotFrames = getDebugShotFrames();
 			static uint32_t frame = 0;
-			if (++frame != shotFrames)
+			if (!debugShotRequested && ++frame >= shotFrames)
 			{
-				return;
-			}
-			if (auto path = getDebugShotPath())
-			{
+				debugShotRequested = true;
 				bgfx::requestScreenShot(BGFX_INVALID_HANDLE, path);
 			}
+			return debugShotRequested && debugShotSaved;
 		}
 
 		std::optional<bgfx::RendererType::Enum> getRendererType() noexcept
@@ -1146,8 +1155,12 @@ namespace darmok
 			errors.push_back(std::move(result).error());
 		}
 
-		AppEnvDetail::updateDebugShot();
+		auto debugShotDone = AppEnvDetail::updateDebugShot();
 		bgfx::frame();
+		if (debugShotDone)
+		{
+			quit();
+		}
 
 		if(!errors.empty())
 		{
@@ -1419,6 +1432,7 @@ namespace darmok
 				StreamUtils::log(std::format("screenshot error: {}", err.getMessage().getCPtr()));
 			}
 		}
+		AppEnvDetail::debugShotSaved = true;
 	}
 
 	void BgfxCallbacks::captureBegin(

@@ -19,6 +19,7 @@ namespace darmok
     class Program;
     struct MeshData;
     class FrameBuffer;
+    struct BoundingBox;
 
     class DARMOK_EXPORT OcclusionCuller final : public ITypeCameraComponent<OcclusionCuller>
     {
@@ -27,26 +28,37 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
+        explicit OcclusionCuller(const Definition& def = createDefinition()) noexcept;
         ~OcclusionCuller() noexcept;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept override;
         expected<void, std::string> render() noexcept override;
         expected<void, std::string> shutdown() noexcept override;
-        expected<void, std::string> beforeRenderEntity(Entity entity, const RenderContext& ctx) noexcept override;
+        bool shouldEntityBeCulled(Entity entity) noexcept override;
     private:
+        struct QueryData
+        {
+            bgfx::OcclusionQueryHandle handle;
+            uint32_t graceFrames;
+            uint32_t invisibleFrames;
+        };
+
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;
         std::optional<bgfx::ViewId> _viewId;
+        Definition _def;
         std::shared_ptr<Program> _prog;
         std::unique_ptr<FrameBuffer> _frameBuffer;
-        std::unordered_map<Entity, bgfx::OcclusionQueryHandle> _queries;
+        std::unordered_map<Entity, QueryData> _queries;
         std::vector<bgfx::OcclusionQueryHandle> _freeQueries;
 
         expected<void, std::string> updateQueries() noexcept;
-        bgfx::OcclusionQueryHandle getQuery(Entity entity) noexcept;
+        expected<void, std::string> submitBox(bgfx::Encoder& encoder, bgfx::ViewId viewId, Entity entity,
+            const BoundingBox& bounds, uint64_t state, std::optional<bgfx::OcclusionQueryHandle> query = std::nullopt) noexcept;
+        QueryData& getQuery(Entity entity) noexcept;
+        void updateQueryState(QueryData& query) noexcept;
         void onRenderableDestroyed(EntityRegistry& registry, Entity entity) noexcept;
-        std::optional<bgfx::OcclusionQueryResult::Enum> getQueryResult(Entity entity) const noexcept;
         void clearQueries() noexcept;
     };
 
