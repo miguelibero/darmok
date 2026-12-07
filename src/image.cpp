@@ -378,8 +378,11 @@ namespace darmok
 			return unexpected{ "size does not fit" };
 		}
 		auto bpp = getTextureInfo().bitsPerPixel / 8;
-		elmOffset = elmOffset < 0 ? 0 : elmOffset;
-		elmSize = elmSize <= 0 || elmSize > bpp ? bpp : elmSize;
+		elmSize = elmSize == 0 || elmSize > bpp ? bpp : elmSize;
+		if (elmOffset + elmSize > bpp)
+		{
+			return unexpected{ "element offset does not fit in the pixel" };
+		}
 		size_t updateSize = elmSize * size.x * size.y;
 		if (data.size() < updateSize)
 		{

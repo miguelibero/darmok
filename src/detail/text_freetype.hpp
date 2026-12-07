@@ -35,7 +35,8 @@ namespace darmok
         expected<void, std::string> shutdown() noexcept;
         Result create(std::shared_ptr<Definition> def) noexcept;
     private:
-        FT_Library _library;
+        FT_Library _library = nullptr;
+        std::shared_ptr<FT_LibraryRec_> _libraryOwner;
         bx::AllocatorI& _alloc;
     };
 
@@ -47,7 +48,7 @@ namespace darmok
         static constexpr FT_UInt DistanceFieldSpread = 8;
         static Definition createDefinition() noexcept;
 
-        FreetypeFont(const std::shared_ptr<Definition>& def, FT_Face face, FT_Library library, bx::AllocatorI& alloc) noexcept;
+        FreetypeFont(const std::shared_ptr<Definition>& def, FT_Face face, const std::shared_ptr<FT_LibraryRec_>& library, bx::AllocatorI& alloc) noexcept;
         ~FreetypeFont() noexcept;
 
         std::optional<Glyph> getGlyph(char32_t chr) const noexcept override;
@@ -55,13 +56,15 @@ namespace darmok
         float getDistanceFieldRange() const noexcept override;
         std::shared_ptr<Texture> getTexture() const noexcept override;
         [[nodiscard]] expected<void, std::string> update(const std::unordered_set<char32_t>& chars) noexcept override;
+        uint32_t getRevision() const noexcept override;
         FT_Face getFace() const noexcept;
     private:
         std::shared_ptr<Texture> _texture;
         std::map<char32_t, Glyph> _glyphs;
         std::shared_ptr<Definition> _def;
         FT_Face _face;
-        FT_Library _library;
+        std::shared_ptr<FT_LibraryRec_> _library;
+        uint32_t _revision;
         std::unordered_set<char32_t> _renderedChars;
         bx::AllocatorI& _alloc;
     };
@@ -122,6 +125,7 @@ namespace darmok
         FT_Face _face;
         FT_Library _library;
         bx::DefaultAllocator _alloc;
+        std::optional<protobuf::FreetypeFont> _def;
         std::optional<Atlas> _atlas;
         std::optional<Image> _image;
         std::filesystem::path _imagePath;
