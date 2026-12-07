@@ -36,6 +36,12 @@ namespace darmok
         return Color(v.red, v.green, v.blue, v.alpha);
     }
 
+    Rml::Colourf Converter<Rml::Colourf, Color>::run(const Color& v) noexcept
+    {
+        auto f = Colors::getMaxValue();
+        return Rml::Colourf(v.r / f, v.g / f, v.b / f, v.a / f);
+    }
+
     Rml::Colourb Converter<Rml::Colourb, Color>::run(const Color& v) noexcept
     {
         return Rml::Colourb(v.r, v.g, v.b, v.a);
