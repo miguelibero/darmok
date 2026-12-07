@@ -22,6 +22,7 @@ namespace darmok
 		def.set_line_direction(Definition::DirectionNegative);
 		def.set_orientation(Definition::OrientationLeft);
 		*def.mutable_color() = convert<protobuf::Color>(Colors::black());
+		*def.mutable_border_color() = convert<protobuf::Color>(Colors::black());
 
 		return def;
 	}
@@ -48,6 +49,32 @@ namespace darmok
 			*_def.mutable_color() = convert<protobuf::Color>(color);
 			_changed = true;
 		}
+		return *this;
+	}
+
+	Color Text::getBorderColor() const noexcept
+	{
+		return convert<Color>(_def.border_color());
+	}
+
+	Text& Text::setBorderColor(const Color& color) noexcept
+	{
+		if (convert<Color>(_def.border_color()) != color)
+		{
+			*_def.mutable_border_color() = convert<protobuf::Color>(color);
+			_changed = true;
+		}
+		return *this;
+	}
+
+	float Text::getBorderWidth() const noexcept
+	{
+		return _def.border_width();
+	}
+
+	Text& Text::setBorderWidth(float width) noexcept
+	{
+		_def.set_border_width(width);
 		return *this;
 	}
 
@@ -396,10 +423,18 @@ namespace darmok
 			return unexpected{ std::move(progResult).error() };
 		}
 		_prog = progResult.value();
+		auto sdfProgResult = StandardProgramLoader::load(Program::Standard::Sdf);
+		if (!sdfProgResult)
+		{
+			return unexpected{ std::move(sdfProgResult).error() };
+		}
+		_sdfProg = sdfProgResult.value();
 		_scene = scene;
 		_cam = cam;
 		_colorUniform = { "u_color", bgfx::UniformType::Vec4 };
 		_textureUniform = { "s_texColor", bgfx::UniformType::Sampler };
+		_sdfParamsUniform = { "u_sdfParams", bgfx::UniformType::Vec4 };
+		_sdfBorderColorUniform = { "u_sdfBorderColor", bgfx::UniformType::Vec4 };
 		return {};
 	}
 
@@ -414,6 +449,10 @@ namespace darmok
 		_cam.reset();
 		_colorUniform.reset();
 		_textureUniform.reset();
+		_sdfParamsUniform.reset();
+		_sdfBorderColorUniform.reset();
+		_prog.reset();
+		_sdfProg.reset();
 		return {};
 	}
 
@@ -493,11 +532,26 @@ namespace darmok
 			}
 			auto v = Colors::normalize(text->getColor());
 			ctx.encoder.setUniform(_colorUniform, glm::value_ptr(v));
-			ctx.encoder.setTexture(0, _textureUniform, text->getFont()->getTexture()->getHandle());
+			auto font = text->getFont();
+			ctx.encoder.setTexture(0, _textureUniform, font->getTexture()->getHandle());
+
+			auto prog = _prog;
+			auto distRange = font->getDistanceFieldRange();
+			if (distRange > 0.F)
+			{
+				prog = _sdfProg;
+				// the distance field is normalized so that the glyph edge is at 0.5
+				// and the distance range maps to the [0, 0.5] interval
+				auto width = std::clamp(text->getBorderWidth() / distRange * 0.5F, 0.F, 0.5F);
+				glm::vec4 params{ width, 0.F, 0.F, 0.F };
+				ctx.encoder.setUniform(_sdfParamsUniform, glm::value_ptr(params));
+				auto borderColor = Colors::normalize(text->getBorderColor());
+				ctx.encoder.setUniform(_sdfBorderColorUniform, glm::value_ptr(borderColor));
+			}
 
 			ctx.encoder.setState(state);
             _cam->beforeRenderSubmit(ctx);
-			ctx.encoder.submit(ctx.viewId, _prog->getHandle());
+			ctx.encoder.submit(ctx.viewId, prog->getHandle());
 		}
 
 		return StringUtils::joinExpectedErrors(errors);

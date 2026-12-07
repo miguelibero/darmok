@@ -12,6 +12,7 @@
 
 #include <stdexcept>
 #include <pugixml.hpp>
+#include FT_MODULE_H
 
 namespace darmok
 {
@@ -74,6 +75,11 @@ namespace darmok
 				}
 			}
 			*def.mutable_font_size() = convert<protobuf::Uvec2>(size);
+			itr = json.find("distanceField");
+			if (itr != json.end())
+			{
+				def.set_distance_field(itr->get<bool>());
+			}
 		}
 
 	};
@@ -268,6 +274,11 @@ namespace darmok
 		return _face->size->metrics.height >> 6;
 	}
 
+	float FreetypeFont::getDistanceFieldRange() const noexcept
+	{
+		return _def && _def->distance_field() ? static_cast<float>(DistanceFieldSpread) : 0.F;
+	}
+
 	FT_Face FreetypeFont::getFace() const  noexcept
 	{
 		return _face;
@@ -286,6 +297,10 @@ namespace darmok
 		}
 		FreetypeFontAtlasGenerator generator{ _face, _library, _alloc };
 		generator.setImageFormat(bimg::TextureFormat::RGBA8);
+		if (_def && _def->distance_field())
+		{
+			generator.setRenderMode(FT_RENDER_MODE_SDF);
+		}
 		auto result = generator(std::ranges::to<std::u32string>(chars));
 		if (!result)
 		{
@@ -418,8 +433,15 @@ namespace darmok
 
 	FreetypeFontAtlasGenerator::Result FreetypeFontAtlasGenerator::operator()(std::u32string_view chars) noexcept
 	{
+		if (_renderMode == FT_RENDER_MODE_SDF)
+		{
+			FT_UInt spread = FreetypeFont::DistanceFieldSpread;
+			FT_Property_Set(_library, "sdf", "spread", &spread);
+		}
 		glm::uvec2 pos{ 0 };
 		FT_UInt fontHeight = _face->size->metrics.y_ppem;
+		FT_UInt rowHeight = 0;
+		static const FT_UInt padding = 1;
 		ResultData data
 		{
 			.image = { _size, _alloc, _imageFormat }
@@ -440,22 +462,24 @@ namespace darmok
 				return unexpected{ std::move(bitmapResult).error() };
 			}
 			auto& bitmap = bitmapResult.value().get();
-			if (pos.x + bitmap.width >= _size.x)
+			if (pos.x + bitmap.width + padding >= _size.x)
 			{
 				pos.x = 0;
-				pos.y += fontHeight;
-				if (pos.y >= _size.y)
-				{
-					return unexpected<std::string>{"Texture overflow"};
-				}
+				pos.y += rowHeight + padding;
+				rowHeight = 0;
 			}
+			if (pos.y + bitmap.rows >= _size.y)
+			{
+				return unexpected<std::string>{"Texture overflow"};
+			}
+			rowHeight = std::max(rowHeight, bitmap.rows);
 
 			auto& metrics = _face->glyph->metrics;
 			// https://freetype.org/freetype2/docs/glyphs/glyphs-3.html
-			glm::uvec2 glyphSize{ metrics.width >> 6, metrics.height >> 6 };
-			glm::vec2 glpyhOffset{ metrics.horiBearingX >> 6, metrics.horiBearingY >> 6 };
+			// use the bitmap size and bearings since distance field bitmaps are padded
+			glm::uvec2 glyphSize{ bitmap.width, bitmap.rows };
+			glm::vec2 glpyhOffset{ _face->glyph->bitmap_left, static_cast<int>(_face->glyph->bitmap_top) - static_cast<int>(bitmap.rows) };
 			glm::uvec2 glyphOriginalSize{ metrics.horiAdvance >> 6, fontHeight };
-			glpyhOffset.y -= glyphSize.y;
 
 			glm::uvec2 bsize{ bitmap.width, bitmap.rows };
 			DataView bitmapData{ bitmap.buffer, bsize.y * bitmap.pitch };
@@ -475,7 +499,7 @@ namespace darmok
 			*glyph.mutable_offset() = convert<protobuf::Vec2>(glpyhOffset);
 			*glyph.mutable_original_size() = convert<protobuf::Uvec2>(glyphOriginalSize);
 
-			pos.x += glyphSize.x;
+			pos.x += glyphSize.x + padding;
 		}
 		return data;
 	}

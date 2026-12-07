@@ -45,7 +45,7 @@ Trying to target the following platforms:
 * desktop (windows, macos, linux)
 * mobile (iOS, Android) (pending)
 
-Some philosofical decisions (could be controversial)
+Some philosophical decisions (could be controversial)
 * use modern C++ patterns where possible
 * use as much stl as possible (need to look into memory management at some point)
 * no naked pointers
@@ -106,7 +106,9 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * copy files
     * assimp scenes
     * ozz skeleton & animations
-* dynamic font texture generation
+* text
+    * dynamic font texture generation
+    * signed distance field with border color
 * play sounds and music (wav & mp3)
 * editor using imgui
 
@@ -118,9 +120,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * bloom
     * SSAO
     * clustered renderer
-* text improvements
-    * finish all the TextRenderConfig options
-    * dynamic distance field rendering with border support
 * asset loading progress (maybe implement progressive loading)
 * possible refactors
     * maybe replace Data for std::vector<uint8_t> and DataView for std::span<uint8_t>
