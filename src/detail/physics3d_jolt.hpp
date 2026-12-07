@@ -12,6 +12,7 @@
 #include <darmok/physics3d.hpp>
 #include <darmok/physics3d_character.hpp>
 #include <darmok/glm.hpp>
+#include <darmok/convert.hpp>
 #include <darmok/collection.hpp>
 
 #include <Jolt/Jolt.h>
@@ -24,6 +25,7 @@
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/Shape/Shape.h>
 #include <Jolt/Core/JobSystemWithBarrier.h>
+#include <Jolt/Physics/Collision/RayCast.h>
 
 #include <taskflow/taskflow.hpp>
 
@@ -55,6 +57,118 @@ namespace darmok
     class App;
 }
 
+// conversions between darmok and Jolt types, Jolt is right-handed and darmok is left-handed
+namespace darmok
+{
+    template<>
+    struct Converter<JPH::Vec3, glm::vec3>
+    {
+        static JPH::Vec3 run(const glm::vec3& v) noexcept;
+    };
+
+    template<>
+    struct Converter<glm::vec3, JPH::Vec3>
+    {
+        static glm::vec3 run(const JPH::Vec3& v) noexcept;
+    };
+
+    template<>
+    struct Converter<JPH::Vec4, glm::vec4>
+    {
+        static JPH::Vec4 run(const glm::vec4& v) noexcept;
+    };
+
+    template<>
+    struct Converter<glm::vec4, JPH::Vec4>
+    {
+        static glm::vec4 run(const JPH::Vec4& v) noexcept;
+    };
+
+    template<>
+    struct Converter<JPH::Mat44, glm::mat4>
+    {
+        static JPH::Mat44 run(const glm::mat4& v) noexcept;
+    };
+
+    template<>
+    struct Converter<glm::mat4, JPH::Mat44>
+    {
+        static glm::mat4 run(const JPH::Mat44& v) noexcept;
+    };
+
+    template<>
+    struct Converter<JPH::Quat, glm::quat>
+    {
+        static JPH::Quat run(const glm::quat& v) noexcept;
+    };
+
+    template<>
+    struct Converter<glm::quat, JPH::Quat>
+    {
+        static glm::quat run(const JPH::Quat& v) noexcept;
+    };
+
+    template<>
+    struct Converter<Color, JPH::Color>
+    {
+        static Color run(const JPH::Color& v) noexcept;
+    };
+
+    template<>
+    struct Converter<glm::vec2, JPH::Float2>
+    {
+        static glm::vec2 run(const JPH::Float2& v) noexcept;
+    };
+
+    template<>
+    struct Converter<glm::vec3, JPH::Float3>
+    {
+        static glm::vec3 run(const JPH::Float3& v) noexcept;
+    };
+
+    template<>
+    struct Converter<glm::vec4, JPH::Float4>
+    {
+        static glm::vec4 run(const JPH::Float4& v) noexcept;
+    };
+
+    template<>
+    struct Converter<JPH::Triangle, Triangle>
+    {
+        static JPH::Triangle run(const Triangle& v) noexcept;
+    };
+
+    template<>
+    struct Converter<JPH::TriangleList, Polygon>
+    {
+        static JPH::TriangleList run(const Polygon& v) noexcept;
+    };
+
+    template<>
+    struct Converter<JPH::Plane, Plane>
+    {
+        static JPH::Plane run(const Plane& v) noexcept;
+    };
+
+    template<>
+    struct Converter<JPH::AABox, BoundingBox>
+    {
+        static JPH::AABox run(const BoundingBox& v) noexcept;
+    };
+
+    template<>
+    struct Converter<BoundingBox, JPH::AABox>
+    {
+        static BoundingBox run(const JPH::AABox& v) noexcept;
+    };
+
+    template<>
+    struct Converter<JPH::RRayCast, Ray>
+    {
+        static JPH::RRayCast run(const Ray& v) noexcept;
+    };
+}
+
 namespace darmok::physics3d
 {
     class IPhysicsUpdater;
@@ -70,25 +184,7 @@ namespace darmok::physics3d
     namespace JoltUtils
     {
         using ShapeDefinition = protobuf::PhysicsShape;
-        JPH::Vec3 convert(const glm::vec3& v) noexcept;
-        glm::vec3 convert(const JPH::Vec3& v) noexcept;
         JPH::Vec3 convertSize(const glm::vec3& v) noexcept;
-        JPH::Vec4 convert(const glm::vec4& v) noexcept;
-        glm::vec4 convert(const JPH::Vec4& v) noexcept;
-        JPH::Mat44 convert(const glm::mat4& v) noexcept;
-        glm::mat4 convert(const JPH::Mat44& v) noexcept;
-        JPH::Quat convert(const glm::quat& v) noexcept;
-        glm::quat convert(const JPH::Quat& v) noexcept;
-        Color convert(const JPH::Color& v) noexcept;
-        glm::vec2 convert(const JPH::Float2& v) noexcept;
-        glm::vec3 convert(const JPH::Float3& v) noexcept;
-        glm::vec4 convert(const JPH::Float4& v) noexcept;
-        JPH::Triangle convert(const Triangle& v) noexcept;
-        JPH::TriangleList convert(const Polygon& v) noexcept;
-        JPH::Plane convert(const Plane& v) noexcept;
-        JPH::AABox convert(const BoundingBox& v) noexcept;
-        BoundingBox convert(const JPH::AABox& v) noexcept;
-        JPH::RRayCast convert(const Ray& v) noexcept;
         RaycastHit convert(const JPH::RayCastResult& result, const Ray& ray, PhysicsBody& rb) noexcept;
         expected<JoltTransform, std::string> convertTransform(const glm::mat4& mat) noexcept;
         expected<JPH::ShapeRefC, std::string> convert(const PhysicsShape& shape, float scale = 1.F) noexcept;

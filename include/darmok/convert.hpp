@@ -13,7 +13,7 @@ namespace darmok
             {
                 return static_cast<Dst>(src);
             }
-            else if constexpr (std::is_convertible_v<Src, Dst>)
+            else if constexpr (std::is_constructible_v<Dst, Src>)
             {
                 return Dst{ src };
             }

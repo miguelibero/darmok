@@ -224,8 +224,8 @@ namespace darmok::physics3d
 
     void JoltPhysicsDebugRenderer::DrawLine(JPH::RVec3Arg from, JPH::RVec3Arg to, JPH::ColorArg color) noexcept
     {
-        MeshData data(Line(JoltUtils::convert(from), JoltUtils::convert(to)));
-        data *= JoltUtils::convert(color);
+        MeshData data(Line(convert<glm::vec3>(from), convert<glm::vec3>(to)));
+        data *= convert<Color>(color);
         _wireMeshData += data;
         auto result = renderMeshBatch(_wireMeshData, EDrawMode::Wireframe);
         if (!result)
@@ -241,8 +241,8 @@ namespace darmok::physics3d
 
     void JoltPhysicsDebugRenderer::DrawTriangle(JPH::RVec3Arg v1, JPH::RVec3Arg v2, JPH::RVec3Arg v3, JPH::ColorArg color, ECastShadow castShadow) noexcept
     {
-        MeshData data(darmok::Triangle(JoltUtils::convert(v1), JoltUtils::convert(v2), JoltUtils::convert(v3)));
-        data *= JoltUtils::convert(color);
+        MeshData data(darmok::Triangle(convert<glm::vec3>(v1), convert<glm::vec3>(v2), convert<glm::vec3>(v3)));
+        data *= convert<Color>(color);
         expected<void, std::string> result;
         if (castShadow == ECastShadow::On)
         {
@@ -274,9 +274,9 @@ namespace darmok::physics3d
         }
 
         _textData.push_back(TextData{
-            .position = JoltUtils::convert(pos),
+            .position = convert<glm::vec3>(pos),
             .content = content,
-            .color = JoltUtils::convert(color),
+            .color = convert<Color>(color),
             .height = height,
         });
     }
@@ -290,10 +290,10 @@ namespace darmok::physics3d
             {
                 auto vert = triangles[i].mV[j];
                 data.vertices.emplace_back(
-                    JoltUtils::convert(vert.mPosition),
-                    JoltUtils::convert(vert.mUV),
-                    JoltUtils::convert(vert.mNormal),
-                    JoltUtils::convert(vert.mColor)
+                    convert<glm::vec3>(vert.mPosition),
+                    convert<glm::vec2>(vert.mUV),
+                    convert<glm::vec3>(vert.mNormal),
+                    convert<Color>(vert.mColor)
                 ); 
             }
         }
@@ -313,10 +313,10 @@ namespace darmok::physics3d
         {
             auto vert = vertices[i];
             data.vertices.emplace_back(
-                JoltUtils::convert(vert.mPosition),
-                JoltUtils::convert(vert.mUV),
-                JoltUtils::convert(vert.mNormal),
-                JoltUtils::convert(vert.mColor)
+                convert<glm::vec3>(vert.mPosition),
+                convert<glm::vec2>(vert.mUV),
+                convert<glm::vec3>(vert.mNormal),
+                convert<Color>(vert.mColor)
             );
         }
         for (int i = 0; i < indexCount; i++)
@@ -342,7 +342,7 @@ namespace darmok::physics3d
         auto& lod = geometry->mLODs[0];
         auto& batch = *(JoltMeshBatch*)lod.mTriangleBatch.GetPtr();
 
-        auto transMtx = JoltUtils::convert(modelMatrix);
+        auto transMtx = convert<glm::mat4>(modelMatrix);
         _encoder->setTransform(glm::value_ptr(transMtx));
 
         auto result = batch.mesh->render(_encoder.value());
@@ -351,7 +351,7 @@ namespace darmok::physics3d
         {
             onError(logPrefix, result.error());
         }
-        result = renderMesh(*batch.mesh, drawMode, JoltUtils::convert(modelColor));
+        result = renderMesh(*batch.mesh, drawMode, convert<Color>(modelColor));
         if (!result)
         {
             onError(logPrefix, result.error());

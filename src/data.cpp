@@ -6,6 +6,7 @@
 
 #include <stdexcept>
 #include <sstream>
+#include <iomanip>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -71,7 +72,8 @@ namespace darmok
 
     std::string DataView::toString() const noexcept
     {
-        return toHex();
+        // raw bytes, not hex
+        return std::string{ stringView() };
     }
 
     expected<void, std::string> DataView::write(const std::filesystem::path& path) const noexcept
@@ -103,9 +105,10 @@ namespace darmok
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
         std::stringstream ss;
+        ss << std::hex << std::setfill('0');
         for (size_t i = 0; i < size; i++)
         {
-            ss << std::hex << ((uint8_t*)ptr)[i];
+            ss << std::setw(2) << static_cast<int>(((uint8_t*)ptr)[i]);
         }
         return ss.str();
     }
@@ -191,9 +194,11 @@ namespace darmok
 
     size_t DataView::fixOffset(size_t offset, void*& ptr) const noexcept
     {
-        if (offset >= _size)
+        // an offset past the end gives an empty view,
+        // (_size - 1 would underflow for empty data and return the last byte otherwise)
+        if (offset > _size)
         {
-            offset = _size - 1;
+            offset = _size;
         }
         ptr = ((uint8_t*)_ptr) + offset;
         return offset;

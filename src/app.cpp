@@ -1401,7 +1401,9 @@ namespace darmok
 
 	void BgfxCallbacks::cacheWrite(uint64_t resId, const void* data, uint32_t size) noexcept
 	{
-		_cache.emplace(resId, Data(data, size));
+		const std::lock_guard lock(_cacheMutex);
+		// replace stale entries, emplace would keep the old data
+		_cache.insert_or_assign(resId, Data(data, size));
 	}
 
 	void BgfxCallbacks::screenShot(
@@ -1431,6 +1433,10 @@ namespace darmok
 			{
 				StreamUtils::log(std::format("screenshot error: {}", err.getMessage().getCPtr()));
 			}
+		}
+		else
+		{
+			StreamUtils::log(std::format("could not open screenshot file: {}", path.string()));
 		}
 		AppEnvDetail::debugShotSaved = true;
 	}
