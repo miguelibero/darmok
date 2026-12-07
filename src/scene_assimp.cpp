@@ -931,7 +931,7 @@ namespace darmok
         {
             auto val = itr->get<std::string>();
             static const std::string suffix = "Shadow";
-            if (!StringUtils::endsWith(val, suffix))
+            if (!val.ends_with(suffix))
             {
                 val += suffix;
             }

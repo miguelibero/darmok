@@ -534,7 +534,7 @@ namespace darmok
 		TextureAtlasBounds bounds{};
 		for (const auto& elm : elements)
 		{
-			if (StringUtils::startsWith(elm.name(), prefix))
+			if (elm.name().starts_with(prefix))
 			{
 				// TODO: algorithm to combine bounds
 				bounds = TextureAtlasUtils::getBounds(elm);
@@ -585,7 +585,7 @@ namespace darmok
 
 		for (const auto& elm : elements)
 		{
-			if (StringUtils::startsWith(elm.name(), namePrefix))
+			if (elm.name().starts_with(namePrefix))
 			{
 				if (auto meshResult = TextureAtlasUtils::createSprite(elm, layout, size, config))
 				{
