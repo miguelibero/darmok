@@ -19,7 +19,9 @@
 #include <string_view>
 #include <cstdlib>
 #include <charconv>
+#include <magic_enum/magic_enum.hpp>
 #include <magic_enum/magic_enum_format.hpp>
+#include <optional>
 
 #if BX_PLATFORM_EMSCRIPTEN
 #	include <emscripten.h>
@@ -27,53 +29,71 @@
 
 namespace darmok
 {
-	namespace DebugShotDetail
+	namespace AppEnvDetail
 	{
-		// Debug screenshot configured through environment variables, useful to check the
-		// rendering of an app without interacting with it:
-		// - DARMOK_DEBUG_SHOT: path (without extension) where the screenshot is saved
-		// - DARMOK_DEBUG_SHOT_FRAMES: frames to wait after startup before taking it
-		constexpr std::string_view pathEnvVar = "DARMOK_DEBUG_SHOT";
-		constexpr std::string_view framesEnvVar = "DARMOK_DEBUG_SHOT_FRAMES";
-		constexpr uint32_t defaultFrames = 240;
+		// Environment variables used to configure and debug an app without changing its code:
+		// - DARMOK_DEBUG_SHOT: path (without extension) where a screenshot is saved
+		// - DARMOK_DEBUG_SHOT_FRAMES: frames to wait after startup before taking the screenshot
+		// - DARMOK_RENDERER: case insensitive name of the bgfx::RendererType to use
+		//   (for example "OpenGL", "Metal" or "Vulkan")
+		constexpr std::string_view debugShotVar = "DARMOK_DEBUG_SHOT";
+		constexpr std::string_view debugShotFramesVar = "DARMOK_DEBUG_SHOT_FRAMES";
+		constexpr std::string_view rendererVar = "DARMOK_RENDERER";
+		constexpr uint32_t defaultDebugShotFrames = 240;
 
-		const char* getEnvVar(std::string_view name) noexcept
+		const char* get(std::string_view name) noexcept
 		{
 			return std::getenv(std::string{ name }.c_str());
 		}
 
-		const char* getPath() noexcept
+		const char* getDebugShotPath() noexcept
 		{
-			return getEnvVar(pathEnvVar);
+			return get(debugShotVar);
 		}
 
-		uint32_t getFrames() noexcept
+		uint32_t getDebugShotFrames() noexcept
 		{
-			uint32_t frames = defaultFrames;
-			if (auto value = getEnvVar(framesEnvVar))
+			uint32_t frames = defaultDebugShotFrames;
+			if (auto value = get(debugShotFramesVar))
 			{
 				std::string_view str{ value };
 				auto result = std::from_chars(str.data(), str.data() + str.size(), frames);
 				if (result.ec != std::errc{})
 				{
-					frames = defaultFrames;
+					frames = defaultDebugShotFrames;
 				}
 			}
 			return frames;
 		}
 
-		void update() noexcept
+		void updateDebugShot() noexcept
 		{
-			static const uint32_t shotFrames = getFrames();
+			static const uint32_t shotFrames = getDebugShotFrames();
 			static uint32_t frame = 0;
 			if (++frame != shotFrames)
 			{
 				return;
 			}
-			if (auto path = getPath())
+			if (auto path = getDebugShotPath())
 			{
 				bgfx::requestScreenShot(BGFX_INVALID_HANDLE, path);
 			}
+		}
+
+		std::optional<bgfx::RendererType::Enum> getRendererType() noexcept
+		{
+			auto value = get(rendererVar);
+			if (!value)
+			{
+				return std::nullopt;
+			}
+			auto type = magic_enum::enum_cast<bgfx::RendererType::Enum>(
+				std::string_view{ value }, magic_enum::case_insensitive);
+			if (!type)
+			{
+				StreamUtils::log(std::format("invalid {} value \"{}\"", rendererVar, value), true);
+			}
+			return type;
 		}
 	}
 
@@ -222,7 +242,7 @@ namespace darmok
 		, _paused{ false }
 		, _renderReset{ false }
 		, _debugFlags{ BGFX_DEBUG_NONE }
-		, _resetFlags{ DebugShotDetail::getPath() ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE }
+		, _resetFlags{ AppEnvDetail::getDebugShotPath() ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE }
 		, _clearColor{ Colors::fromNumber(0x303030ff) }
 		, _activeResetFlags{ BGFX_RESET_NONE }
 		, _lastUpdate{ 0 }
@@ -397,8 +417,10 @@ namespace darmok
 		init.resolution.height = _renderSize.y;
 		init.resolution.reset = _resetFlags;
 		init.callback = &BgfxCallbacks::get();
-        // _rendererType = bgfx::RendererType::Vulkan;
-        _rendererType = bgfx::RendererType::OpenGL;
+		if (auto renderer = AppEnvDetail::getRendererType())
+		{
+			_rendererType = renderer.value();
+		}
 		init.type = _rendererType;
 		bgfx::init(init);
 
@@ -1124,7 +1146,7 @@ namespace darmok
 			errors.push_back(std::move(result).error());
 		}
 
-		DebugShotDetail::update();
+		AppEnvDetail::updateDebugShot();
 		bgfx::frame();
 
 		if(!errors.empty())
