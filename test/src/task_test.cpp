@@ -189,3 +189,96 @@ TEST_CASE("scoped stop token source", "[task]")
     REQUIRE(first.stop_requested());
     REQUIRE(!source.stopRequested());
 }
+
+#include <darmok/loader.hpp>
+#include <mutex>
+
+namespace
+{
+    class IntLoader final : public ILoader<int>
+    {
+    public:
+        Result operator()(std::filesystem::path path) noexcept override
+        {
+            return std::make_shared<int>(static_cast<int>(path.string().size()));
+        }
+    };
+
+    Task<int> hopToMain(const AsyncContext& context, std::thread::id& workerId, std::thread::id& afterId)
+    {
+        co_await scheduleOnWorker(context);
+        workerId = std::this_thread::get_id();
+        co_await scheduleOnMain(context);
+        afterId = std::this_thread::get_id();
+        co_return 1;
+    }
+}
+
+TEST_CASE("loader async", "[task]")
+{
+    IntLoader loader;
+    auto result = syncWait(loader.loadAsync({}, "abc"));
+    REQUIRE(result.has_value());
+    REQUIRE(*result.value() == 3);
+
+    std::stop_source source;
+    source.request_stop();
+    auto cancelled = syncWait(loader.loadAsync(source.get_token(), "abc"));
+    REQUIRE(!cancelled.has_value());
+    REQUIRE(cancelled.error() == "cancelled");
+}
+
+TEST_CASE("schedule on main thread", "[task]")
+{
+    tf::Executor executor{ 2 };
+    std::mutex mutex;
+    std::vector<std::function<void()>> queue;
+    AsyncContext context;
+    context.executor = &executor;
+    context.mainThread = std::this_thread::get_id();
+    context.postMain = [&](std::function<void()> func)
+    {
+        std::lock_guard lock{ mutex };
+        queue.push_back(std::move(func));
+    };
+
+    std::thread::id workerId, afterId;
+    auto pump = [&]()
+    {
+        std::vector<std::function<void()>> pending;
+        {
+            std::lock_guard lock{ mutex };
+            pending.swap(queue);
+        }
+        for (auto& func : pending)
+        {
+            func();
+        }
+    };
+    REQUIRE(syncWait(hopToMain(context, workerId, afterId), {}, pump) == 1);
+    REQUIRE(workerId != std::this_thread::get_id());
+    REQUIRE(afterId == std::this_thread::get_id());
+}
+
+namespace
+{
+    Task<int> yielding(tf::Executor& executor)
+    {
+        co_await scheduleOn(executor);
+        co_return 1;
+    }
+
+    Task<int> parentOfOwnToken(tf::Executor& executor, std::stop_token own)
+    {
+        // the child keeps its own (stopped) token instead of inheriting ours
+        co_return co_await std::move(yielding(executor)).withStopToken(own);
+    }
+}
+
+TEST_CASE("child keeps its own stop token", "[task]")
+{
+    tf::Executor executor{ 1 };
+    std::stop_source stopped;
+    stopped.request_stop();
+    REQUIRE_THROWS_AS(syncWait(parentOfOwnToken(executor, stopped.get_token())), TaskCancelled);
+}

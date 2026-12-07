@@ -306,6 +306,35 @@ namespace darmok
 		return _plat;
 	}
 
+	const AsyncContext& AppImpl::getAsyncContext() const noexcept
+	{
+		return _asyncContext;
+	}
+
+	std::stop_token AppImpl::getStopToken() const noexcept
+	{
+		return _stop.getToken();
+	}
+
+	void AppImpl::postMain(std::function<void()> func) noexcept
+	{
+		std::lock_guard lock{ _mainMutex };
+		_mainQueue.push_back(std::move(func));
+	}
+
+	void AppImpl::drainMainQueue() noexcept
+	{
+		std::vector<std::function<void()>> queue;
+		{
+			std::lock_guard lock{ _mainMutex };
+			queue.swap(_mainQueue);
+		}
+		for (auto& func : queue)
+		{
+			func();
+		}
+	}
+
 	tf::Executor& AppImpl::getTaskExecutor()
 	{
 		return _taskExecutor.value();
@@ -454,7 +483,7 @@ namespace darmok
 	}
 
 	// runs a delegate coroutine to completion on the calling thread (empty tasks are skipped)
-	static expected<void, std::string> runDelegateTask(Task<expected<void, std::string>>&& task) noexcept
+	expected<void, std::string> AppImpl::runDelegateTask(Task<expected<void, std::string>>&& task) noexcept
 	{
 		if (!task.valid())
 		{
@@ -462,7 +491,8 @@ namespace darmok
 		}
 		try
 		{
-			return syncWait(std::move(task));
+			// keep draining the main thread queue, async work may need to resume here
+			return syncWait(std::move(task), _stop.getToken(), [this]() { drainMainQueue(); });
 		}
 		catch (const std::exception& ex)
 		{
@@ -483,6 +513,12 @@ namespace darmok
 
 		auto maxEncoders = bgfx::getCaps()->limits.maxEncoders;
 		_taskExecutor.emplace(maxEncoders - 1);
+
+		_stop.reset();
+		_asyncContext.executor = &_taskExecutor.value();
+		_asyncContext.mainThread = std::this_thread::get_id();
+		_asyncContext.postMain = [this](std::function<void()> func) { postMain(std::move(func)); };
+		_assets.getImpl().setAsyncContext(_asyncContext);
 
 		_input.getKeyboard().addListener(*this);
 		auto assetsResult = _assets.getImpl().init(_app);
@@ -535,6 +571,8 @@ namespace darmok
 	{
 		std::vector<std::string> errors;
 
+		_stop.requestStop();
+
 		if (_delegate)
 		{
 			auto result = _delegate->earlyShutdown();
@@ -547,6 +585,9 @@ namespace darmok
 		if (_taskExecutor)
 		{
 			_taskExecutor->wait_for_all();
+			drainMainQueue(); // let cancelled coroutines finish
+			_assets.getImpl().setAsyncContext({});
+			_asyncContext = {};
 			_taskExecutor.reset();
 		}
 
@@ -626,6 +667,7 @@ namespace darmok
 
 	expected<void, std::string> AppImpl::update(float deltaTime) noexcept
 	{
+		drainMainQueue();
 		std::vector<std::string> errors;
 		if (!_paused)
 		{
@@ -1155,6 +1197,16 @@ namespace darmok
 	tf::Executor& App::getTaskExecutor() noexcept
 	{
 		return _impl->getTaskExecutor();
+	}
+
+	const AsyncContext& App::getAsyncContext() const noexcept
+	{
+		return _impl->getAsyncContext();
+	}
+
+	std::stop_token App::getStopToken() const noexcept
+	{
+		return _impl->getStopToken();
 	}
 
 	const tf::Executor& App::getTaskExecutor() const noexcept
