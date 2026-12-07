@@ -50,7 +50,7 @@ float4 frag(VSOutput IN) : SV_Target
         s_texColor.Sample(s_texColorState, IN.v_texcoord0);
 
     // Exposure adjustment; lower this to darken the image.
-    const float exposure = 0.5;
+    const float exposure = 1.0;
     float3 hdrColor = max(baseColor.rgb, float3(0.0)) * exposure;
 
     // Reinhard tone mapping.
