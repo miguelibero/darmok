@@ -1546,7 +1546,8 @@ namespace darmok::physics3d
             settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
             settings.mMassPropertiesOverride.mMass = def.mass();
         }
-        return getBodyInterface()->CreateAndAddBody(settings, activation);
+        auto bodyId = getBodyInterface()->CreateAndAddBody(settings, activation);
+        return bodyId;
     }
 
     expected<void, std::string> PhysicsBodyImpl::tryCreateBody(OptionalRef<Transform> trans) noexcept
