@@ -24,11 +24,18 @@ SamplerComparisonState s_shadowMapCmp : register(s13);
 
 #endif
 
-uniform StructuredBuffer<float4x4> b_shadowTrans : register(t14);
+// the matrix is wrapped in a struct because bgfx's Metal renderer
+// only binds buffers with a struct element type
+struct ShadowTransform
+{
+	float4x4 trans;
+};
+
+uniform StructuredBuffer<ShadowTransform> b_shadowTrans : register(t14);
 
 float4x4 getShadowTransform(uint shadowMapIndex)
 {
-	return b_shadowTrans[shadowMapIndex];
+	return b_shadowTrans[shadowMapIndex].trans;
 }
 
 bool outsideShadowMap(float3 texCoord)
