@@ -71,6 +71,11 @@ namespace
 			scene.addComponent<Transform>(text3Entity, glm::vec3{ 0.f, -0.2f, 0.f })
 				.setParent(baseTrans);
 
+			auto color = Colors::denormalize(_color);
+			_text1->setColor(color);
+			_text2->setColor(color);
+			_text3->setColor(color);
+
 			return {};
 		}
 
@@ -81,6 +86,25 @@ namespace
 				_text1->setContent(_textStr);
 				_text2->setContent(_textStr);
 				_text3->setContent(_textStr);
+			}
+			bool layoutChanged = false;
+			layoutChanged |= ImGui::Combo("Axis", &_axis, "Horizontal\0Vertical\0");
+			layoutChanged |= ImGui::Combo("Direction", &_direction, "Positive\0Negative\0");
+			layoutChanged |= ImGui::Combo("Line Direction", &_lineDirection, "Positive\0Negative\0");
+			layoutChanged |= ImGui::Combo("Orientation", &_orientation, "Left\0Right\0Top\0Bottom\0Center\0");
+			layoutChanged |= ImGui::SliderInt2("Content Size", &_contentSize[0], 0, 600);
+			if (layoutChanged)
+			{
+				for (auto& text : { _text1, _text2, _text3 })
+				{
+					auto def = text->getDefinition();
+					def.set_axis(static_cast<Text::Definition::LayoutAxis>(_axis));
+					def.set_direction(static_cast<Text::Definition::LayoutDirection>(_direction));
+					def.set_line_direction(static_cast<Text::Definition::LayoutDirection>(_lineDirection));
+					def.set_orientation(static_cast<Text::Definition::Orientation>(_orientation));
+					*def.mutable_content_size() = convert<protobuf::Uvec2>(glm::uvec2{ _contentSize[0], _contentSize[1] });
+					text->setDefinition(def);
+				}
 			}
 			if (ImGui::ColorPicker4("Color", &_color[0]))
 			{
@@ -98,6 +122,11 @@ namespace
 		OptionalRef<Text> _text3;
 		std::string _textStr = "darmok engine rules!";
 		glm::vec4 _color{ 1.f };
+		int _axis = 0;
+		int _direction = 0;
+		int _lineDirection = 1;
+		int _orientation = 0;
+		int _contentSize[2] = { 0, 0 };
 	};
 }
 

@@ -79,7 +79,6 @@ namespace darmok
         Definition _def;
 
         static glm::vec2 getGlyphAdvanceFactor(const Definition& def) noexcept;
-        static bool fixEndOfLine(glm::vec2& pos, float lineStep, const Definition& def) noexcept;
 
         static expected<MeshData, std::string> createMeshData(const IFont& font, const Definition& def = {}) noexcept;
     };

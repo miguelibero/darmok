@@ -90,7 +90,11 @@ namespace darmok
 
 	Text& Text::setOrientation(Definition::Orientation ori) noexcept
 	{
-		_def.set_orientation(ori);
+		if (_def.orientation() != ori)
+		{
+			_def.set_orientation(ori);
+			_changed = true;
+		}
 		return *this;
 	}
 
@@ -221,45 +225,6 @@ namespace darmok
 		return { factor, 0 };
 	}
 
-	bool Text::fixEndOfLine(glm::vec2& pos, float lineStep, const Definition& def) noexcept
-	{
-		glm::uint lineSize = 0;
-		float linePos = 0;
-		switch (def.axis())
-		{
-		case Definition::AxisHorizontal:
-			lineSize = def.content_size().x();
-			linePos = pos.x;
-			break;
-		case Definition::AxisVertical:
-			lineSize = def.content_size().y();
-			linePos = pos.y;
-			break;
-		default:
-			break;
-		}
-		if (lineSize == 0 || lineSize > linePos)
-		{
-			return false;
-		}
-
-		auto f = def.line_direction() == Definition::DirectionNegative ? -lineStep : lineStep;
-		switch (def.axis())
-		{
-		case Definition::AxisHorizontal:
-			pos.x = 0;
-			pos.y += f;
-			break;
-		case Definition::AxisVertical:
-			pos.y = 0;
-			pos.y += f;
-			break;
-		default:
-			break;
-		}
-		return true;
-	}
-
 	expected<void, std::string> Text::load(const Definition& def, IComponentLoadContext& context) noexcept
 	{
 		auto fontResult = context.getAssets().getFontLoader()(def.font_path());
@@ -275,34 +240,116 @@ namespace darmok
 
 	MeshData Text::createMeshData(const std::u32string& content, const IFont& font, const Definition& def) noexcept
 	{
-		glm::vec2 pos{ 0 };
-		MeshData meshData;
-		auto lineSize = font.getLineSize();
-		auto glyphAdv = getGlyphAdvanceFactor(def);
+		struct Line
+		{
+			MeshData mesh;
+			float length = 0.F;
+		};
+
+		const bool horizontal = def.axis() != Definition::AxisVertical;
+		const float step = font.getLineSize();
+		const auto glyphAdv = getGlyphAdvanceFactor(def);
+		const float dirSign = def.direction() == Definition::DirectionNegative ? -1.F : 1.F;
+		const float lineSign = def.line_direction() == Definition::DirectionNegative ? -1.F : 1.F;
+		const auto contentSize = glm::vec2{ convert<glm::uvec2>(def.content_size()) };
+		const float alongLimit = horizontal ? contentSize.x : contentSize.y;
+		const float crossLimit = horizontal ? contentSize.y : contentSize.x;
+
+		std::vector<Line> lines(1);
 		for (auto& chr : content)
 		{
+			if (chr == U'\n')
+			{
+				lines.emplace_back();
+				continue;
+			}
 			auto glyph = font.getGlyph(chr);
 			if (!glyph)
 			{
 				continue;
 			}
 
-			fixEndOfLine(pos, lineSize, def);
-
 			auto glyphSize = convert<glm::uvec2>(glyph->size());
 			auto glyphTexPos = convert<glm::uvec2>(glyph->texture_position());
 			auto glyphOffset = convert<glm::vec2>(glyph->offset());
-			auto glyphOriginalSize = convert<glm::uvec2>(glyph->original_size());
-			glyphOffset += pos;
+			auto glyphOriginalSize = glm::vec2{ convert<glm::uvec2>(glyph->original_size()) };
+			auto advance = horizontal ? glyphOriginalSize.x : glyphOriginalSize.y;
+
+			if (alongLimit > 0.F && lines.back().length > 0.F && lines.back().length + advance > alongLimit)
+			{
+				lines.emplace_back();
+			}
+			auto& line = lines.back();
+			glyphOffset += glyphAdv * line.length;
 
 			MeshData glyphMesh{ Rectangle{glyphSize, glm::vec2{glyphSize} * 0.5F} };
-
 			glyphMesh.scaleTexCoords(glyphSize);
 			glyphMesh.translateTexCoords(glyphTexPos);
 			glyphMesh.translatePositions({ glyphOffset, 0 });
 
-			meshData += glyphMesh;
-			pos += glyphAdv * glm::vec2{ glyphOriginalSize };
+			line.mesh += glyphMesh;
+			line.length += advance;
+		}
+
+		float maxLength = 0.F;
+		for (auto& line : lines)
+		{
+			maxLength = std::max(maxLength, line.length);
+		}
+		const auto lineNum = static_cast<float>(lines.size());
+
+		// container and block extents along the line axis and across it
+		const float alongSize = alongLimit > 0.F ? alongLimit : maxLength;
+		const float crossSize = crossLimit > 0.F ? crossLimit : lineNum * step;
+		const float alongMin = dirSign > 0.F ? 0.F : -alongSize;
+		const float alongMax = dirSign > 0.F ? alongSize : 0.F;
+		const float crossMin = lineSign > 0.F ? 0.F : step - crossSize;
+		const float crossMax = lineSign > 0.F ? crossSize : step;
+		const float blockCrossMin = lineSign > 0.F ? 0.F : -(lineNum - 1.F) * step;
+		const float blockCrossMax = lineSign > 0.F ? (lineNum - 1.F) * step + step : step;
+
+		const auto ori = def.orientation();
+		auto align = [ori](Definition::Orientation minEdge, Definition::Orientation maxEdge,
+			float cMin, float cMax, float bMin, float bMax) -> float
+		{
+			if (ori == Definition::OrientationCenter)
+			{
+				return ((cMin - bMin) + (cMax - bMax)) * 0.5F;
+			}
+			if (ori == minEdge)
+			{
+				return cMin - bMin;
+			}
+			if (ori == maxEdge)
+			{
+				return cMax - bMax;
+			}
+			return 0.F;
+		};
+
+		// the y axis points up, so the minimum edge is the bottom one
+		const auto alongMinEdge = horizontal ? Definition::OrientationLeft : Definition::OrientationBottom;
+		const auto alongMaxEdge = horizontal ? Definition::OrientationRight : Definition::OrientationTop;
+		const auto crossMinEdge = horizontal ? Definition::OrientationBottom : Definition::OrientationLeft;
+		const auto crossMaxEdge = horizontal ? Definition::OrientationTop : Definition::OrientationRight;
+
+		const float crossShift = align(crossMinEdge, crossMaxEdge, crossMin, crossMax, blockCrossMin, blockCrossMax);
+
+		MeshData meshData;
+		for (size_t i = 0; i < lines.size(); ++i)
+		{
+			auto& line = lines[i];
+			if (line.mesh.empty())
+			{
+				continue;
+			}
+			const float lineMin = dirSign > 0.F ? 0.F : -line.length;
+			const float lineMax = lineMin + line.length;
+			const float alongShift = align(alongMinEdge, alongMaxEdge, alongMin, alongMax, lineMin, lineMax);
+			const float cross = lineSign * static_cast<float>(i) * step + crossShift;
+			glm::vec2 offset = horizontal ? glm::vec2{ alongShift, cross } : glm::vec2{ cross, alongShift };
+			line.mesh.translatePositions({ offset, 0 });
+			meshData += line.mesh;
 		}
 
 		// TODO: maybe add getter of the size to the font interface
