@@ -32,6 +32,7 @@ namespace darmok::physics3d
         }
         _system = system;
         _ctrl = ctrl;
+        _entity = entity;
         return doLoad(entity);
     }
 
@@ -43,7 +44,6 @@ namespace darmok::physics3d
 
     expected<void, std::string> CharacterControllerImpl::doLoad(Entity entity) noexcept
     {
-        _ctrl.reset();
         if (entity != entt::null)
         {
             return update(entity, 0.F);
@@ -199,7 +199,8 @@ namespace darmok::physics3d
         {
             return nullptr;
         }
-        auto entity = scene->getEntity(_ctrl.value());
+        // the component address can change when the storage grows, so use the stored entity
+        auto entity = _entity != entt::null ? _entity : scene->getEntity(_ctrl.value());
         return scene->getComponent<PhysicsBody>(entity);
     }
 
@@ -374,15 +375,7 @@ namespace darmok::physics3d
         {
              auto& bodyId = rb->getImpl().getBodyId();
              bodyFilter.IgnoreBody(bodyId);
-             auto& iface = joltSystem->GetBodyInterface();
-             JPH::Vec3 pos;
-             JPH::Quat rot;
-             iface.GetPositionAndRotation(bodyId, pos, rot);
-             _jolt->SetPosition(pos);
-             _jolt->SetRotation(rot);
-             _jolt->SetLinearVelocity(iface.GetLinearVelocity(bodyId));
         }
-
         JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
 
         auto layer = _def.layer();
@@ -393,6 +386,15 @@ namespace darmok::physics3d
             joltSystem->GetDefaultLayerFilter(layer),
             bodyFilter, {}, getSystemImpl().getTempAllocator()
         );
+
+        // the controller drives the rigid body, so that sensors and contacts see the character
+        if (rb && rb->isEnabled())
+        {
+            auto& iface = joltSystem->GetBodyInterface();
+            auto& bodyId = rb->getImpl().getBodyId();
+            iface.SetPositionAndRotation(bodyId, _jolt->GetPosition(), _jolt->GetRotation(), JPH::EActivation::Activate);
+            iface.SetLinearVelocity(bodyId, _jolt->GetLinearVelocity());
+        }
 
         // if the entity has a rigid body, that component will update the transform
         if (!getPhysicsBody())
