@@ -86,11 +86,21 @@ namespace darmok
 		// return unix exit code for early exit
 		virtual expected<int32_t, std::string> setup(const CmdArgs& args) noexcept { return 0; }
 		virtual expected<void, std::string> init() noexcept { return {}; }
+		// Coroutine variant of init, called right after init() and awaited
+		// (blocking the calling thread) before the app starts running.
+		// The default returns an empty task, which the app skips.
+		// Include <darmok/task.hpp> to implement it.
+		virtual Task<expected<void, std::string>> initAsync() noexcept;
 		virtual expected<void, std::string> earlyShutdown() noexcept { return {}; }
 		virtual expected<void, std::string> shutdown() noexcept { return {}; }
 		virtual expected<void, std::string> render() const noexcept { return {}; }
 		virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
 		virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; }
+		// Coroutine variant of update, called right after update(deltaTime) every frame.
+		// The frame waits for it to finish, so it can fan work out on the app's
+		// tf::Executor (co_await scheduleOn / asyncOn / runOn) and join it.
+		// The default returns an empty task, which the app skips.
+		virtual Task<expected<void, std::string>> updateAsync(float deltaTime) noexcept;
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE IAppDelegateFactory

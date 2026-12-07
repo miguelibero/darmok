@@ -5,6 +5,7 @@
 
 #include <coroutine>
 #include <functional>
+#include <stop_token>
 #include <string>
 #include <utility>
 
@@ -46,6 +47,17 @@ namespace darmok
 			CoroutineUpdater& _updater;
 		};
 
+		// cancels the coroutine, it stops at its next co_await
+		void requestStop() noexcept
+		{
+			_stop.requestStop();
+		}
+
+		[[nodiscard]] std::stop_token getStopToken() const noexcept
+		{
+			return _stop.getToken();
+		}
+
 		// resumes with the delta time of the next update
 		[[nodiscard]] FrameAwaiter nextFrame() noexcept
 		{
@@ -59,7 +71,7 @@ namespace darmok
 			{
 				if (!_task)
 				{
-					_task = _func(*this);
+					_task = _func(*this).withStopToken(_stop.getToken());
 					_waiting = _task.getHandle();
 				}
 				if (_task.done())
@@ -71,6 +83,10 @@ namespace darmok
 				{
 					_task.getHandle().promise().takeValue(); // rethrows coroutine errors
 				}
+			}
+			catch (const TaskCancelled&)
+			{
+				return {};
 			}
 			catch (const std::exception& ex)
 			{
@@ -88,6 +104,7 @@ namespace darmok
 		Function _func;
 		Task<> _task;
 		std::coroutine_handle<> _waiting;
+		ScopedStopTokenSource _stop; // stops the coroutine when the updater is destroyed
 		float _dt = 0.f;
 	};
 }

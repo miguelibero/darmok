@@ -119,3 +119,73 @@ TEST_CASE("task with taskflow executor", "[task]")
     auto failing = spawn(executor, throwing());
     REQUIRE_THROWS_AS(failing.get(), std::runtime_error);
 }
+
+namespace
+{
+    Task<int> cancellable(tf::Executor& executor, std::stop_source& source, int& iterations)
+    {
+        while (true)
+        {
+            co_await scheduleOn(executor);
+            if (++iterations == 5)
+            {
+                source.request_stop();
+            }
+        }
+        co_return iterations;
+    }
+
+    Task<bool> tokenChild()
+    {
+        auto token = co_await getStopToken();
+        co_return token.stop_requested();
+    }
+
+    Task<bool> tokenParent()
+    {
+        co_return co_await tokenChild();
+    }
+}
+
+TEST_CASE("task cancellation", "[task]")
+{
+    tf::Executor executor{ 2 };
+
+    std::stop_source source;
+    int iterations = 0;
+    REQUIRE_THROWS_AS(syncWait(cancellable(executor, source, iterations), source.get_token()), TaskCancelled);
+    REQUIRE(iterations == 5);
+
+    // already stopped: the task never runs
+    int runs = 0;
+    REQUIRE_THROWS_AS(syncWait(countRuns(runs), source.get_token()), TaskCancelled);
+    REQUIRE(runs == 0);
+    auto future = spawn(executor, countRuns(runs), source.get_token());
+    REQUIRE_THROWS_AS(future.get(), TaskCancelled);
+    REQUIRE(runs == 0);
+
+    // children inherit the token
+    std::stop_source other;
+    REQUIRE(!syncWait(tokenParent(), other.get_token()));
+}
+
+TEST_CASE("scoped stop token source", "[task]")
+{
+    std::stop_token token;
+    {
+        ScopedStopTokenSource source;
+        token = source.getToken();
+        REQUIRE(!token.stop_requested());
+
+        ScopedStopTokenSource moved = std::move(source);
+        REQUIRE(!token.stop_requested()); // moving does not stop
+        REQUIRE(syncWait(tokenParent(), moved) == false);
+    }
+    REQUIRE(token.stop_requested()); // destruction does
+
+    ScopedStopTokenSource source;
+    auto first = source.getToken();
+    source.reset();
+    REQUIRE(first.stop_requested());
+    REQUIRE(!source.stopRequested());
+}
