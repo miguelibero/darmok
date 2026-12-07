@@ -443,6 +443,37 @@ namespace darmok
 		bgfx::setPaletteColor(2, UINT32_C(0xFFFFFFFF));
 	}
 
+	Task<expected<void, std::string>> IAppDelegate::initAsync() noexcept
+	{
+		return {};
+	}
+
+	Task<expected<void, std::string>> IAppDelegate::updateAsync(float deltaTime) noexcept
+	{
+		return {};
+	}
+
+	// runs a delegate coroutine to completion on the calling thread (empty tasks are skipped)
+	static expected<void, std::string> runDelegateTask(Task<expected<void, std::string>>&& task) noexcept
+	{
+		if (!task.valid())
+		{
+			return {};
+		}
+		try
+		{
+			return syncWait(std::move(task));
+		}
+		catch (const std::exception& ex)
+		{
+			return unexpected<std::string>{ ex.what() };
+		}
+		catch (...)
+		{
+			return unexpected<std::string>{ "unknown error in async app delegate" };
+		}
+	}
+
 	expected<void, std::string> AppImpl::init() noexcept
 	{
 		_lastUpdate = bx::getHPCounter();
@@ -486,6 +517,14 @@ namespace darmok
 			if (!result)
 			{
 				errors.push_back(std::move(result).error());
+			}
+			else
+			{
+				result = runDelegateTask(_delegate->initAsync());
+				if (!result)
+				{
+					errors.push_back(std::move(result).error());
+				}
 			}
 		}
 
@@ -593,6 +632,10 @@ namespace darmok
 			if (_delegate)
 			{
 				auto result = _delegate->update(deltaTime);
+				if (result)
+				{
+					result = runDelegateTask(_delegate->updateAsync(deltaTime));
+				}
 				if (!result)
 				{
 					errors.push_back(std::move(result).error());
