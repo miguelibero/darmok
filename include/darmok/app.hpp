@@ -12,6 +12,7 @@
 #include <memory>
 #include <optional>
 #include <functional>
+#include <stop_token>
 #include <filesystem>
 
 #include <bx/bx.h>
@@ -57,6 +58,7 @@ namespace darmok
 {
 	template<typename T>
 	class Task;
+	struct AsyncContext;
 	class CoroutineUpdater;
 	class IAppDelegateFactory;
 	class App;
@@ -185,6 +187,10 @@ namespace darmok
 		[[nodiscard]] AssetContext& getAssets() noexcept;
 		[[nodiscard]] const AssetContext& getAssets() const noexcept;
 
+		/// executor and main thread scheduling for coroutines (see <darmok/task.hpp>)
+		[[nodiscard]] const AsyncContext& getAsyncContext() const noexcept;
+		/// stopped when the app shuts down, pass it to async work to cancel it
+		[[nodiscard]] std::stop_token getStopToken() const noexcept;
 		[[nodiscard]] tf::Executor& getTaskExecutor() noexcept;
 		[[nodiscard]] const tf::Executor& getTaskExecutor() const noexcept;
 

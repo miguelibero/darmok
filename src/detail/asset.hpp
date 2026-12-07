@@ -61,6 +61,8 @@ namespace darmok
 		ISoundLoader& getSoundLoader() noexcept;
 		IMusicLoader& getMusicLoader() noexcept;
 
+		void setAsyncContext(const AsyncContext& context) noexcept;
+
 		expected<void, std::string> init(App& app) noexcept;
 		expected<void, std::string> update() noexcept;
 		expected<void, std::string> shutdown() noexcept;

@@ -5,6 +5,7 @@
 #include <darmok/string.hpp>
 #include <darmok/data.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/task.hpp>
 
 #include <string>
 #include <vector>
@@ -12,6 +13,7 @@
 #include <unordered_map>
 #include <fstream>
 #include <memory>
+#include <coroutine>
 
 #include <bx/bx.h>
 
@@ -27,6 +29,19 @@ namespace darmok
         using Argument = Arg;
         virtual ~IBasicLoader() = default;
         [[nodiscard]] virtual Result operator()(Argument arg) noexcept = 0;
+
+        /// Asynchronous load, loading is cancelled when either `token` or the
+        /// stop token of the awaiting Task is stopped (the result is then an error).
+        /// The default just runs the synchronous load on the awaiting thread.
+        /// `arg` is taken by value because the coroutine outlives the call.
+        [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token token, Argument arg) noexcept
+        {
+            if (token.stop_requested())
+            {
+                co_return unexpected<Error>{ "cancelled" };
+            }
+            co_return (*this)(std::move(arg));
+        }
     };
 
     template<typename Type>
@@ -401,6 +416,80 @@ namespace darmok
         { c.load(def) } -> std::same_as<expected<void, std::string>>;
     };
 
+    /// Loads in flight, only to be used from the main thread. A coroutine that
+    /// asks for something already loading waits for it and then checks the cache again.
+    template<typename Arg>
+    class PendingLoads final
+    {
+    public:
+        [[nodiscard]] bool isPending(const Arg& arg) const noexcept
+        {
+            return _waiters.contains(arg);
+        }
+
+        // awaitable that completes when the pending load of `arg` has finished
+        [[nodiscard]] auto wait(const Arg& arg)
+        {
+            struct Awaiter final
+            {
+                Waiters& waiters;
+                bool await_ready() const noexcept { return false; }
+                void await_suspend(std::coroutine_handle<> handle) { waiters.push_back(handle); }
+                void await_resume() const noexcept {}
+            };
+            return Awaiter{ _waiters.at(arg) };
+        }
+
+        // marks `arg` as loading until the returned object is destroyed,
+        // then wakes the waiters up on the main thread
+        class Scope final
+        {
+        public:
+            Scope(PendingLoads& loads, const Arg& arg, const AsyncContext& context)
+                : _loads{ loads }
+                , _arg{ arg }
+                , _context{ context }
+            {
+                _loads._waiters.emplace(_arg, Waiters{});
+            }
+
+            Scope(const Scope&) = delete;
+            Scope& operator=(const Scope&) = delete;
+
+            ~Scope()
+            {
+                auto itr = _loads._waiters.find(_arg);
+                auto waiters = std::move(itr->second);
+                _loads._waiters.erase(itr);
+                for (auto handle : waiters)
+                {
+                    if (_context.postMain)
+                    {
+                        _context.postMain([handle]() { handle.resume(); });
+                    }
+                    else
+                    {
+                        handle.resume();
+                    }
+                }
+            }
+
+        private:
+            PendingLoads& _loads;
+            Arg _arg;
+            AsyncContext _context;
+        };
+
+        [[nodiscard]] Scope start(const Arg& arg, const AsyncContext& context)
+        {
+            return Scope{ *this, arg, context };
+        }
+
+    private:
+        using Waiters = std::vector<std::coroutine_handle<>>;
+        std::unordered_map<Arg, Waiters> _waiters;
+    };
+
     template<typename Interface, typename DefinitionLoader>
     class DARMOK_EXPORT FromDefinitionLoader : public Interface
     {
@@ -416,6 +505,61 @@ namespace darmok
             : _defLoader{ defLoader }
         {
         }
+
+        /// enables real asynchronous loading in loadAsync
+        void setAsyncContext(const AsyncContext& context) noexcept
+        {
+            _async = context;
+        }
+
+        /// The definition is read and parsed on an executor worker, while the caches
+        /// and the creation of the resource (bgfx objects) stay on the main thread.
+        /// Concurrent loads of the same argument are deduplicated: later callers
+        /// wait for the first one and then reuse the cached definition.
+        Task<Result> loadAsync(std::stop_token token, Argument arg) noexcept override
+        {
+            // the token is checked by the task at every co_await in loadAsyncImpl
+            return std::move(loadAsyncImpl(std::move(arg))).withStopToken(std::move(token));
+        }
+
+    private:
+        Task<Result> loadAsyncImpl(Argument arg) noexcept
+        {
+            try
+            {
+                while (true)
+                {
+                    co_await scheduleOnMain(_async);
+                    if (auto itr = _defCache.find(arg); itr != _defCache.end())
+                    {
+                        co_return loadResource(itr->second);
+                    }
+                    if (!_pending.isPending(arg))
+                    {
+                        break;
+                    }
+                    co_await _pending.wait(arg);
+                }
+                auto pending = _pending.start(arg, _async);
+
+                co_await scheduleOnWorker(_async);
+                auto defResult = _defLoader(arg);
+
+                co_await scheduleOnMain(_async);
+                if (!defResult)
+                {
+                    co_return unexpected<Error>{ std::move(defResult).error() };
+                }
+                _defCache[arg] = defResult.value();
+                co_return loadResource(defResult.value());
+            }
+            catch (const TaskCancelled&)
+            {
+                co_return unexpected<Error>{ "cancelled" };
+            }
+        }
+
+    public:
 
         Result operator()(Argument arg) noexcept override
         {
@@ -765,6 +909,8 @@ namespace darmok
 
     private:
         DefinitionLoader& _defLoader;
+        AsyncContext _async;
+        PendingLoads<Argument> _pending;
         std::unordered_map<Argument, std::shared_ptr<Definition>> _defCache;
         std::unordered_map<std::shared_ptr<Definition>, std::weak_ptr<Resource>> _resCache;
     };

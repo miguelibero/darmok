@@ -17,10 +17,12 @@
  *  - co_await runOn(executor, taskflow)       run a tf::Taskflow to completion
  *  - spawn(executor, task) -> std::future<T>  start a task on an executor
  *  - syncWait(task)                           start a task and block until done
+ *  - co_await scheduleOnMain(context)         resume on the app's main thread
  *
  * Cancellation is cooperative and uses std::stop_token:
  *  - task.withStopToken(token), syncWait(task, token), spawn(executor, task, token)
- *  - the token is inherited by every child task that is co_awaited
+ *  - the token is inherited by every child task that is co_awaited,
+ *    unless the child was given its own token
  *  - a stopped task throws TaskCancelled when it reaches (or is resumed from)
  *    a co_await, so cancellation surfaces as an exception from syncWait / future::get
  *  - co_await getStopToken() returns the token, for manual checks in loops
@@ -29,11 +31,14 @@
  * them from an executor worker that the awaited work depends on.
  */
 
+#include <chrono>
 #include <coroutine>
 #include <exception>
+#include <functional>
 #include <future>
 #include <memory>
 #include <optional>
+#include <thread>
 #include <stdexcept>
 #include <stop_token>
 #include <type_traits>
@@ -234,7 +239,8 @@ namespace darmok
             Task<U>&& await_transform(Task<U>&& task)
             {
                 throwIfStopped();
-                if (task.valid())
+                // a child that was given its own token keeps it
+                if (task.valid() && !task.getHandle().promise().getStopToken().stop_possible())
                 {
                     task.getHandle().promise().setStopToken(_stopToken);
                 }
@@ -520,10 +526,33 @@ namespace darmok
     template<typename T>
     T syncWait(Task<T>&& task, std::stop_token token = {})
     {
-        std::move(task).withStopToken(std::move(token));
+        if (token.stop_possible())
+        {
+            std::move(task).withStopToken(std::move(token));
+        }
         std::promise<T> promise;
         auto future = promise.get_future();
         TaskDetail::runRoot<T>(std::move(task), std::move(promise));
+        return future.get();
+    }
+
+    /// Pumps `pump` on the calling thread while waiting, so work that has to
+    /// resume on this thread (see scheduleOnMain) can make progress.
+    template<typename T, typename Pump>
+    T syncWait(Task<T>&& task, std::stop_token token, Pump&& pump)
+    {
+        if (token.stop_possible())
+        {
+            std::move(task).withStopToken(std::move(token));
+        }
+        std::promise<T> promise;
+        auto future = promise.get_future();
+        TaskDetail::runRoot<T>(std::move(task), std::move(promise));
+        while (future.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        {
+            pump();
+            future.wait_for(std::chrono::milliseconds(1));
+        }
         return future.get();
     }
 
@@ -531,7 +560,10 @@ namespace darmok
     template<typename T>
     [[nodiscard]] std::future<T> spawn(tf::Executor& executor, Task<T>&& task, std::stop_token token = {})
     {
-        std::move(task).withStopToken(std::move(token));
+        if (token.stop_possible())
+        {
+            std::move(task).withStopToken(std::move(token));
+        }
         std::promise<T> promise;
         auto future = promise.get_future();
         // shared_ptr: taskflow callables are stored type-erased and may need to be copyable
@@ -686,5 +718,68 @@ namespace darmok
     [[nodiscard]] inline TaskflowAwaiter runOn(tf::Executor& executor, tf::Taskflow& taskflow) noexcept
     {
         return TaskflowAwaiter{ executor, taskflow };
+    }
+
+    /// Where asynchronous work runs: the executor for background work and a
+    /// way to get back to the main thread (queue drained by the app update loop).
+    /// An empty context makes the awaiters below continue inline.
+    struct AsyncContext final
+    {
+        tf::Executor* executor = nullptr;
+        std::thread::id mainThread;
+        std::function<void(std::function<void()>)> postMain;
+
+        [[nodiscard]] bool isMainThread() const noexcept
+        {
+            return std::this_thread::get_id() == mainThread;
+        }
+    };
+
+    class [[nodiscard]] MainThreadAwaiter final
+    {
+    public:
+        explicit MainThreadAwaiter(const AsyncContext& context) noexcept
+            : _context{ context }
+        {
+        }
+
+        bool await_ready() const noexcept
+        {
+            return !_context.postMain || _context.isMainThread();
+        }
+
+        void await_suspend(std::coroutine_handle<> handle)
+        {
+            _context.postMain([handle]() { handle.resume(); });
+        }
+
+        void await_resume() const noexcept
+        {
+        }
+
+    private:
+        const AsyncContext& _context;
+    };
+
+    /// continues on the main thread (inline if already there or without context)
+    [[nodiscard]] inline MainThreadAwaiter scheduleOnMain(const AsyncContext& context) noexcept
+    {
+        return MainThreadAwaiter{ context };
+    }
+
+    /// continues on an executor worker (inline without an executor)
+    [[nodiscard]] inline auto scheduleOnWorker(const AsyncContext& context) noexcept
+    {
+        struct Awaiter final
+        {
+            tf::Executor* executor;
+            bool await_ready() const noexcept { return executor == nullptr; }
+            void await_suspend(std::coroutine_handle<> handle) const
+            {
+                executor->silent_async([handle]() { handle.resume(); });
+            }
+            void await_resume() const noexcept {}
+        };
+        return Awaiter{ context.executor };
     }
 }

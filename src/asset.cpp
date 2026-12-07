@@ -141,6 +141,16 @@ namespace darmok
 	}
 #endif
 
+	void AssetContextImpl::setAsyncContext(const AsyncContext& context) noexcept
+	{
+		_progLoader.setAsyncContext(context);
+		_texLoader.setAsyncContext(context);
+		_materialLoader.setAsyncContext(context);
+		_meshLoader.setAsyncContext(context);
+		_armatureLoader.setAsyncContext(context);
+		_texAtlasLoader.setAsyncContext(context);
+	}
+
 	expected<void, std::string> AssetContextImpl::init(App& app) noexcept
 	{
 #ifdef DARMOK_FREETYPE
