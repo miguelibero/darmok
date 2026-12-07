@@ -250,7 +250,18 @@ namespace darmok
 
 	expected<bgfx::ViewId, std::string> RenderChain::beforeRenderReset(bgfx::ViewId viewId) noexcept
 	{
-		if (_output)
+		auto amount = _buffers.size();
+		_buffers.clear();
+		for (size_t i = 0; i < amount; ++i)
+		{
+			auto result = addBuffer();
+			if(!result)
+			{
+				return unexpected{ std::move(result).error() };
+			}
+		}
+
+		if (_output || !_buffers.empty())
 		{
 			bgfx::setViewName(viewId, getViewName("clear").c_str());
 
@@ -273,17 +284,6 @@ namespace darmok
 		else
 		{
 			_viewId.reset();
-		}
-
-		auto amount = _buffers.size();
-		_buffers.clear();
-		for (size_t i = 0; i < amount; ++i)
-		{
-			auto result = addBuffer();
-			if(!result)
-			{
-				return unexpected{ std::move(result).error() };
-			}
 		}
 
 		return viewId;

@@ -57,10 +57,6 @@ namespace
 
 		expected<void, std::string> init() noexcept override
 		{
-			_app.setResetFlag(BGFX_RESET_SRGB_BACKBUFFER);
-			// no MSAA on the back buffer: bgfx's Metal renderer discards the depth of every cleared
-			// render pass (including the g-buffer) when the back buffer is multisampled,
-			// and the lighting pass needs to read the g-buffer depth
 			_app.setResetFlag(BGFX_RESET_MAXANISOTROPY);
 			_app.setDebugFlag(BGFX_DEBUG_TEXT);
 

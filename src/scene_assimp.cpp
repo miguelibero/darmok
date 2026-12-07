@@ -421,7 +421,13 @@ namespace darmok
         _scene.setComponent(entity, trans);
     }
 
-    std::string AssimpSceneDefinitionConverterImpl::getTexture(const aiMaterial& assimpMat, aiTextureType type, unsigned int index) noexcept
+    bool AssimpSceneDefinitionConverterImpl::isSrgbTexture(protobuf::MaterialTexture::Type type) noexcept
+    {
+        return type == Material::TextureDefinition::BaseColor
+            || type == Material::TextureDefinition::Emissive;
+    }
+
+    std::string AssimpSceneDefinitionConverterImpl::getTexture(const aiMaterial& assimpMat, aiTextureType type, unsigned int index, bool srgb) noexcept
     {
         aiString aiPath{};
         if (assimpMat.GetTexture(type, index, &aiPath) != AI_SUCCESS)
@@ -429,11 +435,11 @@ namespace darmok
             return {};
         }
         std::string path{ aiPath.C_Str() };
-        loadTexture(path);
+        loadTexture(path, srgb);
         return path;
     }
 
-    bool AssimpSceneDefinitionConverterImpl::loadTexture(const std::string& path) noexcept
+    bool AssimpSceneDefinitionConverterImpl::loadTexture(const std::string& path, bool srgb) noexcept
     {
         if (_texturePaths.contains(path))
         {
@@ -485,7 +491,12 @@ namespace darmok
         {
             return false;
         }
-        texSrc.set_flags(_config.texture_flags());
+        auto flags = _config.texture_flags();
+        if (srgb)
+        {
+            flags |= BGFX_TEXTURE_SRGB;
+        }
+        texSrc.set_flags(flags);
         _texturePaths.insert(path);
         if (!_scene.addAsset(path, texSrc))
         {
@@ -514,7 +525,7 @@ namespace darmok
         auto& textures = *matDef.mutable_textures();
         for (auto& elm : _materialTextures)
         {
-            auto texPath = getTexture(assimpMat, elm.assimpType, elm.assimpIndex);
+            auto texPath = getTexture(assimpMat, elm.assimpType, elm.assimpIndex, isSrgbTexture(elm.darmokType));
             if (!texPath.empty())
             {
                 auto& matTex = *textures.Add();
@@ -531,7 +542,7 @@ namespace darmok
         if (itr == textures.end() && !_config.default_texture_path().empty())
         {
             auto texPath = _config.default_texture_path();
-            if (loadTexture(texPath))
+            if (loadTexture(texPath, true))
             {
 				auto& matTex = *textures.Add();
 				matTex.set_type(Material::TextureDefinition::BaseColor);

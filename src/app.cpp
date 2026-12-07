@@ -16,6 +16,9 @@
 #include <bx/file.h>
 #include <bimg/bimg.h>
 #include <format>
+#include <string_view>
+#include <cstdlib>
+#include <charconv>
 #include <magic_enum/magic_enum_format.hpp>
 
 #if BX_PLATFORM_EMSCRIPTEN
@@ -24,6 +27,56 @@
 
 namespace darmok
 {
+	namespace DebugShotDetail
+	{
+		// Debug screenshot configured through environment variables, useful to check the
+		// rendering of an app without interacting with it:
+		// - DARMOK_DEBUG_SHOT: path (without extension) where the screenshot is saved
+		// - DARMOK_DEBUG_SHOT_FRAMES: frames to wait after startup before taking it
+		constexpr std::string_view pathEnvVar = "DARMOK_DEBUG_SHOT";
+		constexpr std::string_view framesEnvVar = "DARMOK_DEBUG_SHOT_FRAMES";
+		constexpr uint32_t defaultFrames = 240;
+
+		const char* getEnvVar(std::string_view name) noexcept
+		{
+			return std::getenv(std::string{ name }.c_str());
+		}
+
+		const char* getPath() noexcept
+		{
+			return getEnvVar(pathEnvVar);
+		}
+
+		uint32_t getFrames() noexcept
+		{
+			uint32_t frames = defaultFrames;
+			if (auto value = getEnvVar(framesEnvVar))
+			{
+				std::string_view str{ value };
+				auto result = std::from_chars(str.data(), str.data() + str.size(), frames);
+				if (result.ec != std::errc{})
+				{
+					frames = defaultFrames;
+				}
+			}
+			return frames;
+		}
+
+		void update() noexcept
+		{
+			static const uint32_t shotFrames = getFrames();
+			static uint32_t frame = 0;
+			if (++frame != shotFrames)
+			{
+				return;
+			}
+			if (auto path = getPath())
+			{
+				bgfx::requestScreenShot(BGFX_INVALID_HANDLE, path);
+			}
+		}
+	}
+
 	int32_t main(int32_t argc, const char* argv[], std::unique_ptr<IAppDelegateFactory> factory)
 	{
 		auto app = std::make_unique<App>(std::move(factory));
@@ -169,7 +222,7 @@ namespace darmok
 		, _paused{ false }
 		, _renderReset{ false }
 		, _debugFlags{ BGFX_DEBUG_NONE }
-		, _resetFlags{ BGFX_RESET_NONE }
+		, _resetFlags{ DebugShotDetail::getPath() ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE }
 		, _clearColor{ Colors::fromNumber(0x303030ff) }
 		, _activeResetFlags{ BGFX_RESET_NONE }
 		, _lastUpdate{ 0 }
@@ -1071,6 +1124,7 @@ namespace darmok
 			errors.push_back(std::move(result).error());
 		}
 
+		DebugShotDetail::update();
 		bgfx::frame();
 
 		if(!errors.empty())

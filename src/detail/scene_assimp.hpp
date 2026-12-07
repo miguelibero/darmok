@@ -104,8 +104,10 @@ namespace darmok
         expected<std::string, std::string> getMesh(int index) noexcept;
         std::string getArmature(int index) noexcept;
         std::string getMaterial(int index) noexcept;
-        std::string getTexture(const aiMaterial& assimpMat, aiTextureType type, unsigned int index) noexcept;
-        bool loadTexture(const std::string& path) noexcept;
+        std::string getTexture(const aiMaterial& assimpMat, aiTextureType type, unsigned int index, bool srgb) noexcept;
+        bool loadTexture(const std::string& path, bool srgb) noexcept;
+        // color textures are stored gamma encoded, the rest (normals, metallic/roughness, occlusion...) are linear data
+        static bool isSrgbTexture(protobuf::MaterialTexture::Type type) noexcept;
 
         expected<EntityId, std::string> updateNode(const aiNode& assimpNode, EntityId parentEntity = 0) noexcept;
         void updateMaterial(MaterialDefinition& matDef, const aiMaterial& assimpMat) noexcept;
