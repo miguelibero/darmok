@@ -42,6 +42,13 @@ namespace darmok
         {
             return {};
         };
+
+        // changes every time the glyph positions or the texture change,
+        // texts that were built with an older revision need to be rebuilt
+        [[nodiscard]] virtual uint32_t getRevision() const noexcept
+        {
+            return 0;
+        }
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE IFontLoader : public ILoader<IFont>{};
@@ -76,6 +83,7 @@ namespace darmok
         Text& setOrientation(Definition::Orientation ori) noexcept;
 
         expected<void, std::string> update(const bgfx::VertexLayout& layout) noexcept;
+        bool hasMesh() const noexcept;
         expected<void, std::string> render(bgfx::ViewId viewId, bgfx::Encoder& encoder) const noexcept;
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
         static MeshData createMeshData(const std::u32string& content, const IFont& font, const Definition& def = {}) noexcept;
@@ -84,6 +92,7 @@ namespace darmok
         std::shared_ptr<IFont> _font;
         std::optional<Mesh> _mesh;
         bool _changed;
+        uint32_t _fontRevision;
         uint32_t _vertexNum;
         uint32_t _indexNum;
         Definition _def;

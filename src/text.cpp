@@ -31,6 +31,7 @@ namespace darmok
 		: _font{ font }
 		, _def{ createDefinition() }
 		, _changed{ false }
+		, _fontRevision{ 0 }
 		, _vertexNum{ 0 }
 		, _indexNum{ 0 }
 	{
@@ -172,6 +173,11 @@ namespace darmok
 		return {};
 	}
 
+	bool Text::hasMesh() const noexcept
+	{
+		return _font && _mesh && _vertexNum > 0 && _indexNum > 0;
+	}
+
 	expected<void, std::string> Text::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) const noexcept
 	{
 		if (!_font || !_mesh)
@@ -190,7 +196,12 @@ namespace darmok
 
 	expected<void, std::string> Text::update(const bgfx::VertexLayout& layout) noexcept
 	{
-		if (!_font || !_changed)
+		if (!_font)
+		{
+			return {};
+		}
+		auto fontRevision = _font->getRevision();
+		if (!_changed && fontRevision == _fontRevision)
 		{
 			return {};
 		}
@@ -205,6 +216,8 @@ namespace darmok
 		{
 			_vertexNum = 0;
 			_indexNum = 0;
+			_fontRevision = fontRevision;
+			_changed = false;
 			return {};
 		}
 
@@ -238,6 +251,7 @@ namespace darmok
 		}
 		_vertexNum = static_cast<uint32_t>(data.vertices.size());
 		_indexNum = static_cast<uint32_t>(data.indices.size());
+		_fontRevision = fontRevision;
 		_changed = false;
 		return {};
 	}
@@ -417,12 +431,15 @@ namespace darmok
 
 	expected<void, std::string> TextRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
 	{
-		auto progResult = StandardProgramLoader::load(Program::Standard::Gui);
-		if (!progResult)
+		if (!_prog)
 		{
-			return unexpected{ std::move(progResult).error() };
+			auto progResult = StandardProgramLoader::load(Program::Standard::Gui);
+			if (!progResult)
+			{
+				return unexpected{ std::move(progResult).error() };
+			}
+			_prog = progResult.value();
 		}
-		_prog = progResult.value();
 		auto sdfProgResult = StandardProgramLoader::load(Program::Standard::Sdf);
 		if (!sdfProgResult)
 		{
@@ -478,11 +495,15 @@ namespace darmok
 				fontChars[font].insert(content.begin(), content.end());
 			}
 		}
+		std::vector<std::string> errors;
 		for (auto& [font, chars] : fontChars)
 		{
 			auto updateResult = font->update(chars);
+			if (!updateResult)
+			{
+				errors.push_back(std::move(updateResult).error());
+			}
 		}
-		std::vector<std::string> errors;
 		for (auto entity : entities)
 		{
 			auto& text = _scene->getComponent<Text>(entity).value();
@@ -526,8 +547,14 @@ namespace darmok
                 errors.push_back(std::move(result).error());
                 continue;
             }
-			if (!text->render(ctx.viewId, ctx.encoder))
+			if (!text->hasMesh())
 			{
+				continue;
+			}
+			auto renderResult = text->render(ctx.viewId, ctx.encoder);
+			if (!renderResult)
+			{
+				errors.push_back(std::move(renderResult).error());
 				continue;
 			}
 			auto v = Colors::normalize(text->getColor());
