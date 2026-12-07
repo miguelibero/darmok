@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <functional>
 #include <filesystem>
 
 #include <bx/bx.h>
@@ -54,6 +55,9 @@ namespace tf
 
 namespace darmok
 {
+	template<typename T>
+	class Task;
+	class CoroutineUpdater;
 	class IAppDelegateFactory;
 	class App;
 	class AppImpl;
@@ -213,6 +217,11 @@ namespace darmok
 			addUpdater(std::move(ptr));
 			return ref;
 		}
+
+		/// Start a coroutine that is resumed by the app update loop,
+		/// use `co_await updater.nextFrame()` to wait for the next update.
+		/// Include <darmok/coroutine.hpp> to use it.
+		CoroutineUpdater& startCoroutine(std::function<Task<void>(CoroutineUpdater&)> func) noexcept;
 
 		expected<void, std::string> addComponent(std::unique_ptr<IAppComponent> component) noexcept;
 		bool removeComponent(entt::id_type type) noexcept;

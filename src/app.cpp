@@ -1,4 +1,5 @@
 #include "detail/app.hpp"
+#include <darmok/coroutine.hpp>
 #include "detail/input.hpp"
 #include "detail/window.hpp"
 #include "detail/audio_mini.hpp"
@@ -1218,6 +1219,11 @@ namespace darmok
 	void App::addUpdater(std::unique_ptr<IAppUpdater> updater) noexcept
 	{
 		_impl->addUpdater(std::move(updater));
+	}
+
+	CoroutineUpdater& App::startCoroutine(std::function<Task<void>(CoroutineUpdater&)> func) noexcept
+	{
+		return addUpdater<CoroutineUpdater>(std::move(func));
 	}
 
 	void App::addUpdater(IAppUpdater& updater) noexcept

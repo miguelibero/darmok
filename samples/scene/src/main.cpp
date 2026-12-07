@@ -17,6 +17,7 @@
 #include <darmok/render_forward.hpp>
 #include <darmok/scene_filter.hpp>
 #include <darmok/shape.hpp>
+#include <darmok/coroutine.hpp>
 
 namespace
 {
@@ -79,26 +80,15 @@ namespace
 		glm::vec2 _dir;
 	};
 
-	class RotateUpdater final : public IAppUpdater
+	Task<> rotate(CoroutineUpdater& updater, Transform& trans, float speed)
 	{
-	public:
-		RotateUpdater(Transform& trans, float speed = 100.f) noexcept
-			: _trans{ trans }
-			, _speed{ speed }
+		while (true)
 		{
+			auto dt = co_await updater.nextFrame();
+			auto r = trans.getRotation() * glm::quat(glm::radians(glm::vec3(0, dt * speed, 0)));
+			trans.setRotation(r);
 		}
-
-		expected<void, std::string> update(float dt) noexcept override
-		{
-			auto r = _trans.getRotation() * glm::quat(glm::radians(glm::vec3(0, dt * _speed, 0)));
-			_trans.setRotation(r);
-			return {};
-		}
-
-	private:
-		Transform& _trans;
-		float _speed;
-	};
+	}
 
 	class SceneSampleAppDelegate final : public IAppDelegate
 	{
@@ -213,7 +203,10 @@ namespace
 			scene.addComponent<Culling3D>(cube);
 			scene.addComponent<Renderable>(cube, std::move(cubeMesh), material);
 			auto& trans = scene.addComponent<Transform>(cube);
-			_app.addUpdater<RotateUpdater>(trans, 100.f);
+			_app.startCoroutine([&trans](CoroutineUpdater& updater)
+			{
+				return rotate(updater, trans, 100.f);
+			});
 		}
 	private:
 		App& _app;

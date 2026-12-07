@@ -40,7 +40,6 @@ planned to use:
 * [ldtk](https://ldtk.io/) for 2D level editor
 * [spine](https://github.com/EsotericSoftware/spine-runtimes) for 2d skeletal animations
  backends
-* [TooManyCooks](https://github.com/tzcnt/TooManyCooks) for C# style async/await
 
 Trying to target the following platforms:
 * desktop (windows, macos, linux)
@@ -112,6 +111,7 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * signed distance field with border color
 * play sounds and music (wav & mp3)
 * editor using imgui
+* C++ coroutines similar to Unity3d
 
 #### Upcoming
 
@@ -146,7 +146,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
 * more sound options (spatialization, effects)
 * animation root motion & inverse kinematics
 * [openusd](https://github.com/PixarAnimationStudios/OpenUSD) scene format support
-* async/await C++ coroutines like in Unity3d
 
 ## Interesting Related Projects
 * [SuperNovaEngine](https://github.com/skaarj1989/SupernovaEngine) a very similar engine but much more advanced
