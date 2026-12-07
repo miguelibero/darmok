@@ -33,6 +33,7 @@ currently using:
 * [utfcpp](https://github.com/nemtrif/utfcpp) for unicode string encoding
 
 planned to use:
+* [brisk UI](https://docs.brisklib.com/about/) for in-game UI
 * [recast navigation](http://recastnav.com/) for pathfinding
 * [BehaviorTree.CPP](https://www.behaviortree.dev/) for behavior trees
 * [Box2D](https://box2d.org/) 2D physics
