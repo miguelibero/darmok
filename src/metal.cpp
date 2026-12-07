@@ -25,21 +25,21 @@ namespace darmok
         // not MTLDataTypeStruct (which is what the wrapper produces).
         static void inlineMatrixWrappers(std::string& msl)
         {
-            static const std::pair<std::string, std::string> kTypes[] = {
-                { "_MatrixStorage_float4x4_ColMajornatural_0", "float4x4" },
-                { "_MatrixStorage_float3x3_ColMajornatural_0", "float3x3" },
-            };
-            for (auto& [storageType, metalType] : kTypes)
+            // The numeric suffix of the wrapper type and of its field varies between shaders
+            // (e.g. _ColMajornatural_0, _ColMajornatural_1; data_0, data_1, data_3).
+            static const std::regex kStructPat(
+                "struct (_MatrixStorage_(float[34]x[34])_ColMajornatural_\\d+)\\s*\\{[^}]*\\};\\s*\n?");
+            std::smatch match;
+            while (std::regex_search(msl, match, kStructPat))
             {
-                // Remove struct definition (body has no nested braces)
-                msl = std::regex_replace(msl,
-                    std::regex("struct " + storageType + "\\s*\\{[^}]*\\};\\s*\n?"), "");
-                // Replace all remaining type name occurrences
+                std::string storageType = match[1].str();
+                std::string metalType = match[2].str();
+                size_t start = static_cast<size_t>(match.position());
+                msl.erase(start, static_cast<size_t>(match.length()));
                 msl = std::regex_replace(msl, std::regex("\\b" + storageType + "\\b"), metalType);
             }
-            // Fix Slang's column-array field accesses: .data_0[ -> [ (float4x4), .data_2[ -> [ (float3x3)
-            msl = std::regex_replace(msl, std::regex("\\.data_0\\["), "[");
-            msl = std::regex_replace(msl, std::regex("\\.data_2\\["), "[");
+            // Fix Slang's column-array field accesses: .data_N[ -> [
+            msl = std::regex_replace(msl, std::regex("\\.data_\\d+\\["), "[");
         }
 
         // Remove Slang's _Array_natural_*_0 wrapper structs (used for float4x4 arrays like u_skinning).

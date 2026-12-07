@@ -517,12 +517,12 @@ namespace darmok
 
             [[nodiscard]] T get(const google::protobuf::Message& msg) noexcept override
             {
-                return static_cast<T>(msg.GetReflection()->GetEnum(msg, _field)->number());
+                return static_cast<T>(msg.GetReflection()->GetEnumValue(msg, _field));
             }
 
             [[nodiscard]] T get(const google::protobuf::Message& msg, int i) noexcept override
             {
-                return static_cast<T>(msg.GetReflection()->GetRepeatedEnum(msg, _field, i)->number());
+                return static_cast<T>(msg.GetReflection()->GetRepeatedEnumValue(msg, _field, i));
             }
 
             void set(google::protobuf::Message& msg, const T& val) noexcept override

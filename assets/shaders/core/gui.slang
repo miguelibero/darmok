@@ -9,7 +9,7 @@ struct VSInput
     float2 a_position : POSITION;
 
     [DarmokVertexNormalize]
-    uint4 a_color0 : COLOR0;
+    float4 a_color0 : COLOR0;
 
     float2 a_texcoord0 : TEXCOORD0;
 };
