@@ -32,6 +32,12 @@ namespace darmok
         virtual std::optional<Glyph> getGlyph(char32_t chr) const noexcept = 0;
         virtual std::shared_ptr<Texture> getTexture() const noexcept = 0;
         virtual float getLineSize() const noexcept = 0;
+        // distance field range in texels, 0 for regular (non distance field) fonts
+        [[nodiscard]] virtual float getDistanceFieldRange() const noexcept
+        {
+            return 0.F;
+        }
+
         [[nodiscard]] virtual expected<void, std::string> update(const std::unordered_set<char32_t>& chars) noexcept
         {
             return {};
@@ -56,6 +62,10 @@ namespace darmok
         expected<void, std::string> setContent(const std::u32string& str) noexcept;
         Color getColor() const noexcept;
         Text& setColor(const Color& color) noexcept;
+        Color getBorderColor() const noexcept;
+        Text& setBorderColor(const Color& color) noexcept;
+        float getBorderWidth() const noexcept;
+        Text& setBorderWidth(float width) noexcept;
 
         const Definition& getDefinition() const noexcept;
         Definition& getDefinition() noexcept;
@@ -98,7 +108,10 @@ namespace darmok
         OptionalRef<Scene> _scene;
         OptionalRef<Camera> _cam;
         std::shared_ptr<Program> _prog;
+        std::shared_ptr<Program> _sdfProg;
         UniformHandle _colorUniform;
+        UniformHandle _sdfParamsUniform;
+        UniformHandle _sdfBorderColorUniform;
         UniformHandle _textureUniform;
     };
 

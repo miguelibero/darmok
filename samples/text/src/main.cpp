@@ -71,6 +71,12 @@ namespace
 			scene.addComponent<Transform>(text3Entity, glm::vec3{ 0.f, -0.2f, 0.f })
 				.setParent(baseTrans);
 
+			auto borderColor = Colors::denormalize(_borderColor);
+			for (auto& text : { _text1, _text2, _text3 })
+			{
+				text->setBorderColor(borderColor);
+				text->setBorderWidth(_borderWidth);
+			}
 			auto color = Colors::denormalize(_color);
 			_text1->setColor(color);
 			_text2->setColor(color);
@@ -106,6 +112,21 @@ namespace
 					text->setDefinition(def);
 				}
 			}
+			if (ImGui::SliderFloat("Border Width", &_borderWidth, 0.F, 8.F))
+			{
+				for (auto& text : { _text1, _text2, _text3 })
+				{
+					text->setBorderWidth(_borderWidth);
+				}
+			}
+			if (ImGui::ColorEdit4("Border Color", &_borderColor[0]))
+			{
+				auto c = Colors::denormalize(_borderColor);
+				for (auto& text : { _text1, _text2, _text3 })
+				{
+					text->setBorderColor(c);
+				}
+			}
 			if (ImGui::ColorPicker4("Color", &_color[0]))
 			{
 				auto c = Colors::denormalize(_color);
@@ -122,6 +143,8 @@ namespace
 		OptionalRef<Text> _text3;
 		std::string _textStr = "darmok engine rules!";
 		glm::vec4 _color{ 1.f };
+		glm::vec4 _borderColor{ 1.f, 0.f, 0.f, 1.f };
+		float _borderWidth = 2.F;
 		int _axis = 0;
 		int _direction = 0;
 		int _lineDirection = 1;

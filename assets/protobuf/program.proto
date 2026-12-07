@@ -11,6 +11,7 @@ message StandardProgram {
         Gui = 2;
         Shadow = 3;
         Tonemap = 4;
+        Sdf = 5;
     }
 }
 
