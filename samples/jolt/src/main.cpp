@@ -63,8 +63,12 @@ namespace
 				_freeLook = _scene->tryAddSceneComponent<FreelookController>(*_cam);
 #ifdef PHYSICS_DEBUG_RENDER
 				auto physicsDebugDef = PhysicsDebugRenderer::createDefinition();
-				physicsDebugDef.set_font_path("../../assets/noto.ttf");
-				_physicsDebugRender = _cam->tryAddComponent<PhysicsDebugRenderer>(physicsDebugDef);
+				// the font comes from the shared samples assets
+				_app.addAssetsRootPath("../assets");
+				physicsDebugDef.set_font_path("noto.ttf");
+				std::optional<std::reference_wrapper<PhysicsDebugRenderer>> debugRender;
+				DARMOK_TRY_VALUE_PREFIX(debugRender, _cam->addComponent<PhysicsDebugRenderer>(physicsDebugDef), "adding physics debug renderer");
+				_physicsDebugRender = &debugRender->get();
 				_physicsDebugRender->setEnabled(false);
 #endif
 			}

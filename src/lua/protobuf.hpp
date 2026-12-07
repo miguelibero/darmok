@@ -206,7 +206,7 @@ namespace darmok
 				case FieldDescriptor::CPPTYPE_ENUM:
 					_userType[fieldName] = sol::property(
 						[&field](const Message& msg) {
-							return msg.GetReflection()->GetEnum(msg, &field);
+							return msg.GetReflection()->GetEnumValue(msg, &field);
 						},
 						[&field](Message& msg, int val) {
 							auto enumVal = field.enum_type()->FindValueByNumber(val);
