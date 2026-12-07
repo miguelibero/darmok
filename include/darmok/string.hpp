@@ -18,8 +18,6 @@ namespace darmok
     {
         [[nodiscard]] std::string toLower(std::string_view sv) noexcept;
         [[nodiscard]] std::string toUpper(std::string_view sv) noexcept;
-        [[nodiscard]] bool startsWith(std::string_view sv, std::string_view start) noexcept;
-        [[nodiscard]] bool endsWith(std::string_view sv, std::string_view end) noexcept;
         [[nodiscard]] bool contains(std::string_view sv, std::string_view part) noexcept;
         [[nodiscard]] bool contains(std::string_view sv, std::string_view::value_type part) noexcept;
         size_t replace(std::string& str, std::string_view src, std::string_view dst) noexcept;
@@ -117,11 +115,11 @@ namespace darmok
         [[nodiscard]] std::optional<T> readEnum(std::string_view name, std::string_view removePrefix = {}, std::string_view addPrefix = {}) noexcept
         {
             std::string fname{ name };
-            if (!removePrefix.empty() && startsWith(fname, removePrefix))
+            if (!removePrefix.empty() && fname.starts_with(removePrefix))
             {
                 fname = fname.substr(removePrefix.size());
             }
-            if (!addPrefix.empty() && !endsWith(fname, addPrefix))
+            if (!addPrefix.empty() && !fname.starts_with(addPrefix))
             {
                 fname = std::string{ addPrefix } + fname;
             }
@@ -136,7 +134,7 @@ namespace darmok
             for (auto value : magic_enum::enum_values<T>())
             {
                 std::string name{ magic_enum::enum_name(value) };
-                if (StringUtils::startsWith(name, prefix))
+                if (name.starts_with(prefix))
                 {
                     name = name.substr(prefix.size());
                 }

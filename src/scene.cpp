@@ -417,22 +417,25 @@ namespace darmok
 
     void SceneImpl::destroyEntityImmediate(Entity entity, bool destroyChildren) noexcept
     {
-        std::vector<Entity> entities;
+        // forEachChild skips entities without a transform, so always include the entity itself
+        std::vector<Entity> entities{ entity };
         if (destroyChildren)
         {
-            _scene.forEachChild(entity, [&entities](auto entity, auto& /* trans */)
+            _scene.forEachChild(entity, [&entities, entity](auto child, auto& /* trans */)
                 {
-                    entities.push_back(entity);
+                    if (child != entity)
+                    {
+                        entities.push_back(child);
+                    }
                     return false;
                 });
         }
-        else
+        for (auto& e : entities)
         {
-            entities.push_back(entity);
-        }
-        for (auto& entity : entities)
-        {
-            _registry.destroy(entity);
+            if (_registry.valid(e))
+            {
+                _registry.destroy(e);
+            }
         }
     }
 
@@ -460,8 +463,9 @@ namespace darmok
         }
         if (!_pendingDestroyFilter.empty())
         {
-            auto& filter = _pendingDestroyFilter;
-            _pendingDestroyFilter.elements.clear();
+            // take the filter before clearing it, a reference would be emptied too
+            auto filter = std::move(_pendingDestroyFilter);
+            _pendingDestroyFilter = {};
             destroyEntitiesImmediate(filter);
         }
         if (!_pendingDestroy.empty())
@@ -530,9 +534,9 @@ namespace darmok
         _pendingDestroy.insert(entity);
         if (destroyChildren)
         {
-            _scene.forEachChild(entity, [this](auto entity, auto& /* trans */)
+            _scene.forEachChild(entity, [this](auto child, auto& /* trans */)
                 {
-                    _pendingDestroy.insert(entity);
+                    _pendingDestroy.insert(child);
                     return false;
                 });
         }

@@ -478,7 +478,7 @@ namespace darmok
     {
         auto suffix = StringUtils::join("-", op.defines.begin(), op.defines.end(), [](std::string define) {
             define = StringUtils::toLower(define);
-            if (StringUtils::endsWith(define, _enableDefineSuffix))
+            if (define.ends_with(_enableDefineSuffix))
             {
                 define = define.substr(0, define.size() - _enableDefineSuffix.size());
             }
