@@ -90,7 +90,9 @@ namespace
 
             // cam.tryAddComponent<ForwardRenderer>();
             auto renderer = cam.tryAddComponent<DeferredRenderer>();
-            // cam.tryAddComponent<OcclusionCuller>();
+		    // auto occlusionDef = OcclusionCuller::createDefinition();
+		    // occlusionDef.set_occluder_scale(0.2f);
+            // cam.tryAddComponent<OcclusionCuller>(occlusionDef);
             cam.tryAddComponent<FrustumCuller>();
             cam.tryAddComponent<LightingRenderComponent>();
             cam.tryAddComponent<ShadowRenderer>(shadowDef);
@@ -137,7 +139,7 @@ namespace
 			}
 
             std::shared_ptr<Scene::Definition> sceneDef;
-            DARMOK_TRY_VALUE_PREFIX(sceneDef, _app.getAssets().getSceneDefinitionLoader()("Sponza.dsc"), "loading sponza definition");
+            DARMOK_TRY_VALUE_PREFIX(sceneDef, _app.getAssets().getSceneDefinitionLoader()("Sponza.dpj"), "loading sponza definition");
             DARMOK_TRY_PREFIX(SceneLoader{}(*sceneDef, *scene), "loading sponza into scene");
 
 			_mouseVel = glm::vec2{ 0 };

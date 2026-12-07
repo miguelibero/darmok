@@ -37,7 +37,8 @@ namespace darmok
         static bool canSee(Scene& scene, Entity entity, const BoundingBox& bounds, const Frustum& camFrust) noexcept
         {
             Frustum frust = camFrust;
-            if (auto trans = scene.getComponent<const Transform>(entity))
+            // same transform that is used when rendering the entity
+            if (auto trans = scene.getComponentInParent<const Transform>(entity))
             {
                 frust *= trans->getWorldInverse();
             }

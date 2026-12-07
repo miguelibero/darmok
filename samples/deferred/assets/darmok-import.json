@@ -2,7 +2,7 @@
     "files": {
         "sponza/Sponza.gltf": {
             "scene": {
-                "outputPath": "../Sponza.dsc",
+                "outputPath": "../Sponza.dpj",
                 "embedTextures": true,
                 "shadowType": "Soft",
                 "textureFlags": ["BGFX_TEXTURE_MSAA_SAMPLE", "MIN_ANISOTROPIC", "MAG_ANISOTROPIC"],
