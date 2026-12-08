@@ -869,8 +869,9 @@ namespace darmok
             std::unique_ptr<State> _state;
         };
 
-        template<size_t I, typename State, typename T>
-        TaskRoot runWhenChild(State& state, Task<T> task)
+        // runs a child task of a whenAll or whenAny, `complete` stores its value (in its slot)
+        template<typename State, typename T, typename Complete>
+        TaskRoot runWhenChild(State& state, Task<T> task, Complete complete)
         {
             // the child tasks go back to the home queue of the awaiting task too
             if (auto promise = state.getPromise(); promise && task.valid())
@@ -882,35 +883,7 @@ namespace darmok
                 auto outcome = co_await RootAwaiter<T>{ std::move(task) };
                 if (outcome)
                 {
-                    state.template complete<I>(takeSlot<T>(std::move(outcome)));
-                }
-                else
-                {
-                    state.markStopped();
-                }
-            }
-            catch (...)
-            {
-                state.setException(std::current_exception());
-            }
-            state.childDone();
-        }
-
-        // same as runWhenChild for a number of tasks only known at runtime
-        template<typename State, typename T>
-        TaskRoot runWhenChildAt(State& state, size_t index, Task<T> task)
-        {
-            // the child tasks go back to the home queue of the awaiting task too
-            if (auto promise = state.getPromise(); promise && task.valid())
-            {
-                task.getHandle().promise().inheritHome(*promise);
-            }
-            try
-            {
-                auto outcome = co_await RootAwaiter<T>{ std::move(task) };
-                if (outcome)
-                {
-                    state.complete(index, takeSlot<T>(std::move(outcome)));
+                    complete(takeSlot<T>(std::move(outcome)));
                 }
                 else
                 {
@@ -961,7 +934,10 @@ namespace darmok
                 size_t index = 0;
                 for (auto& task : _tasks)
                 {
-                    runWhenChildAt(*this, index++, std::move(task));
+                    runWhenChild(*this, std::move(task), [this, index = index++](auto&& value)
+                    {
+                        this->complete(index, std::move(value));
+                    });
                 }
             }
 
@@ -1031,7 +1007,10 @@ namespace darmok
             template<size_t... Is>
             void startAll(std::index_sequence<Is...>)
             {
-                (runWhenChild<Is>(*this, std::move(std::get<Is>(_tasks))), ...);
+                (runWhenChild(*this, std::move(std::get<Is>(_tasks)), [this](auto&& value)
+                {
+                    this->template complete<Is>(std::move(value));
+                }), ...);
             }
 
             template<size_t... Is>
@@ -1063,7 +1042,10 @@ namespace darmok
                 size_t index = 0;
                 for (auto& task : _tasks)
                 {
-                    runWhenChildAt(*this, index++, std::move(task));
+                    runWhenChild(*this, std::move(task), [this, index = index++](auto&& value)
+                    {
+                        this->complete(index, std::move(value));
+                    });
                 }
             }
 
@@ -1197,7 +1179,10 @@ namespace darmok
             template<size_t... Is>
             void startAll(std::index_sequence<Is...>)
             {
-                (runWhenChild<Is>(*this, std::move(std::get<Is>(_tasks))), ...);
+                (runWhenChild(*this, std::move(std::get<Is>(_tasks)), [this](auto&& value)
+                {
+                    this->template complete<Is>(std::move(value));
+                }), ...);
             }
 
             std::stop_source& _source;
