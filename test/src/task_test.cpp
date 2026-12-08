@@ -9,6 +9,16 @@ using namespace darmok;
 
 namespace
 {
+    // runs a task that must complete, throws if it was stopped
+    template<typename T>
+    T run(Task<T>&& task, std::stop_token token = {})
+    {
+        return syncWait(std::move(task), std::move(token)).value();
+    }
+}
+
+namespace
+{
     Task<int> countRuns(int& runs)
     {
         ++runs;
@@ -80,7 +90,7 @@ TEST_CASE("task is lazy", "[task]")
     int runs = 0;
     auto task = countRuns(runs);
     REQUIRE(runs == 0);
-    REQUIRE(syncWait(std::move(task)) == 42);
+    REQUIRE(run(std::move(task)) == 42);
     REQUIRE(runs == 1);
 }
 
@@ -95,27 +105,27 @@ TEST_CASE("task is move only", "[task]")
 
 TEST_CASE("task nesting, void and exceptions", "[task]")
 {
-    REQUIRE(syncWait(threeDeep(10)) == 13);
-    REQUIRE(syncWait(deepChain(100000)) == 100000); // symmetric transfer: no stack overflow
+    REQUIRE(run(threeDeep(10)) == 13);
+    REQUIRE(run(deepChain(100000)) == 100000); // symmetric transfer: no stack overflow
     int value = 0;
-    syncWait(voidTask(value));
+    run(voidTask(value));
     REQUIRE(value == 7);
-    REQUIRE_THROWS_AS(syncWait(throwing()), std::runtime_error);
+    REQUIRE_THROWS_AS(run(throwing()), std::runtime_error);
 }
 
 TEST_CASE("task with taskflow executor", "[task]")
 {
     tf::Executor executor{ 2 };
 
-    REQUIRE(syncWait(onWorker(executor)) != std::this_thread::get_id());
-    REQUIRE(syncWait(asyncSum(executor)) == 42);
-    REQUIRE_THROWS_AS(syncWait(asyncThrow(executor)), std::runtime_error);
+    REQUIRE(run(onWorker(executor)) != std::this_thread::get_id());
+    REQUIRE(run(asyncSum(executor)) == 42);
+    REQUIRE_THROWS_AS(run(asyncThrow(executor)), std::runtime_error);
 
     std::atomic<int> counter = 0;
-    REQUIRE(syncWait(runFlow(executor, counter)) == 2);
+    REQUIRE(run(runFlow(executor, counter)) == 2);
 
     auto future = spawn(executor, threeDeep(1));
-    REQUIRE(future.get() == 4);
+    REQUIRE(future.get().value() == 4);
     auto failing = spawn(executor, throwing());
     REQUIRE_THROWS_AS(failing.get(), std::runtime_error);
 }
@@ -153,20 +163,20 @@ TEST_CASE("task cancellation", "[task]")
 
     std::stop_source source;
     int iterations = 0;
-    REQUIRE_THROWS_AS(syncWait(cancellable(executor, source, iterations), source.get_token()), TaskCancelled);
+    REQUIRE(!syncWait(cancellable(executor, source, iterations), source.get_token()));
     REQUIRE(iterations == 5);
 
     // already stopped: the task never runs
     int runs = 0;
-    REQUIRE_THROWS_AS(syncWait(countRuns(runs), source.get_token()), TaskCancelled);
+    REQUIRE(!syncWait(countRuns(runs), source.get_token()));
     REQUIRE(runs == 0);
     auto future = spawn(executor, countRuns(runs), source.get_token());
-    REQUIRE_THROWS_AS(future.get(), TaskCancelled);
+    REQUIRE(!future.get());
     REQUIRE(runs == 0);
 
     // children inherit the token
     std::stop_source other;
-    REQUIRE(!syncWait(tokenParent(), other.get_token()));
+    REQUIRE(!run(tokenParent(), other.get_token()));
 }
 
 TEST_CASE("scoped stop token source", "[task]")
@@ -179,7 +189,7 @@ TEST_CASE("scoped stop token source", "[task]")
 
         ScopedStopTokenSource moved = std::move(source);
         REQUIRE(!token.stop_requested()); // moving does not stop
-        REQUIRE(syncWait(tokenParent(), moved) == false);
+        REQUIRE(run(tokenParent(), moved) == false);
     }
     REQUIRE(token.stop_requested()); // destruction does
 
@@ -217,13 +227,13 @@ namespace
 TEST_CASE("loader async", "[task]")
 {
     IntLoader loader;
-    auto result = syncWait(loader.loadAsync({}, "abc"));
+    auto result = run(loader.loadAsync({}, "abc"));
     REQUIRE(result.has_value());
     REQUIRE(*result.value() == 3);
 
     std::stop_source source;
     source.request_stop();
-    REQUIRE_THROWS_AS(syncWait(loader.loadAsync(source.get_token(), "abc")), TaskCancelled);
+    REQUIRE(!syncWait(loader.loadAsync(source.get_token(), "abc")));
 }
 
 TEST_CASE("schedule on main thread", "[task]")
@@ -278,7 +288,7 @@ TEST_CASE("child keeps its own stop token", "[task]")
     tf::Executor executor{ 1 };
     std::stop_source stopped;
     stopped.request_stop();
-    REQUIRE_THROWS_AS(syncWait(parentOfOwnToken(executor, stopped.get_token())), TaskCancelled);
+    REQUIRE(!syncWait(parentOfOwnToken(executor, stopped.get_token())));
 }
 
 #include <darmok/coroutine.hpp>
@@ -346,4 +356,41 @@ TEST_CASE("coroutine updater stop", "[task]")
     REQUIRE(frames == 2);
     REQUIRE(updater.update(0.1f));
     REQUIRE(frames == 2);
+}
+
+namespace
+{
+    struct DestroyFlag final
+    {
+        bool& flag;
+        ~DestroyFlag() { flag = true; }
+    };
+
+    Task<int> stopsInside(tf::Executor& executor, std::stop_source& source, bool& destroyed, bool& resumed)
+    {
+        DestroyFlag guard{ destroyed };
+        source.request_stop();
+        co_await scheduleOn(executor); // stop requested: never resumed
+        resumed = true;
+        co_return 1;
+    }
+
+    Task<int> awaitsStopping(tf::Executor& executor, std::stop_source& source, bool& destroyed, bool& resumed, bool& parentResumed)
+    {
+        auto value = co_await stopsInside(executor, source, destroyed, resumed);
+        parentResumed = true; // the parent is stopped with the child
+        co_return value;
+    }
+}
+
+TEST_CASE("stopped tasks are not resumed and unwind normally", "[task]")
+{
+    tf::Executor executor{ 1 };
+    std::stop_source source;
+    bool destroyed = false, resumed = false, parentResumed = false;
+    auto outcome = syncWait(awaitsStopping(executor, source, destroyed, resumed, parentResumed), source.get_token());
+    REQUIRE(!outcome);
+    REQUIRE(destroyed);
+    REQUIRE(!resumed);
+    REQUIRE(!parentResumed);
 }
