@@ -142,18 +142,6 @@ namespace darmok
 		return result.value();
 	}
 
-	FreetypeFontDefinitionLoader::Result FreetypeFontDefinitionLoader::load(std::filesystem::path path) noexcept
-	{
-		auto dataResult = _dataLoader.load(path);
-		if (!dataResult)
-		{
-			return unexpected{ dataResult.error() };
-		}
-		// the config file next to the font is optional
-		auto configResult = _dataLoader.load(path.replace_extension(".json"));
-		return create(dataResult.value(), getConfig(configResult));
-	}
-
 	Task<FreetypeFontDefinitionLoader::Result> FreetypeFontDefinitionLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
 	{
 		auto dataResult = co_await _dataLoader.loadAsync(stop, path);

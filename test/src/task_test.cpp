@@ -224,9 +224,9 @@ namespace
     class IntLoader final : public ILoader<int>
     {
     public:
-        Result load(std::filesystem::path path) noexcept override
+        Task<Result> loadAsync(Stop, std::filesystem::path path) noexcept override
         {
-            return std::make_shared<int>(static_cast<int>(path.string().size()));
+            co_return std::make_shared<int>(static_cast<int>(path.string().size()));
         }
     };
 

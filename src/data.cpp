@@ -697,15 +697,6 @@ namespace darmok
         return unexpected<std::string>{ std::string{ "path " } + path.string() + " does not exist" };
     }
 
-    expected<Data, std::string> FileDataLoader::load(const std::filesystem::path& path) noexcept
-    {
-        auto pathResult = resolvePath(path);
-        if (!pathResult)
-        {
-            return unexpected<std::string>{ std::move(pathResult).error() };
-        }
-        return Data::fromFile(pathResult.value(), _alloc);
-    }
 }
 
 std::ostream& operator<<(std::ostream& out, const darmok::DataView& data)

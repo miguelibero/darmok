@@ -102,8 +102,7 @@ namespace darmok
 		ImageTextureDefinitionLoader(IImageLoader& imgLoader) noexcept;
 		bool supports(const std::filesystem::path& path) const noexcept;
 		ImageTextureDefinitionLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
-		[[nodiscard]] Result load(std::filesystem::path path) noexcept override;
-		[[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
+		[[nodiscard]] 		[[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
 	private:
 		Result create(const IImageLoader::Result& imgResult) const noexcept;
 

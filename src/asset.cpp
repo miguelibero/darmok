@@ -141,9 +141,10 @@ namespace darmok
 	}
 #endif
 
-	void AssetContextImpl::setCallQueues(OptionalRef<ICallQueue> main, OptionalRef<ICallQueue> worker) noexcept
+	void AssetContextImpl::setWorkCallQueue(OptionalRef<ICallQueue> worker) noexcept
 	{
-		// loaders that are thread safe read and decode from the worker queue, the others work from the main queue
+		// the loaders that are thread safe read and decode from the worker queue, the ones that create
+		// the resources work on the thread of the loading task (see FromDefinitionLoader)
 		_imageLoader.setWorkCallQueue(worker);
 		_dataProgDefLoader.setWorkCallQueue(worker);
 		_dataTexDefLoader.setWorkCallQueue(worker);
@@ -169,12 +170,6 @@ namespace darmok
 		_miniaudioSoundLoader.setWorkCallQueue(worker);
 		_miniaudioMusicLoader.setWorkCallQueue(worker);
 #endif
-		_progLoader.setWorkCallQueue(main);
-		_texLoader.setWorkCallQueue(main);
-		_materialLoader.setWorkCallQueue(main);
-		_meshLoader.setWorkCallQueue(main);
-		_armatureLoader.setWorkCallQueue(main);
-		_texAtlasLoader.setWorkCallQueue(main);
 	}
 
 	expected<void, std::string> AssetContextImpl::init(App& app) noexcept
