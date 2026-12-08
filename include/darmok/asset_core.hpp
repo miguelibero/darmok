@@ -108,13 +108,13 @@ namespace darmok
         using Paths = std::vector<std::filesystem::path>;
         BaseCommandLineFileImporter() noexcept;
         virtual ~BaseCommandLineFileImporter() noexcept;
-        int operator()(const CmdArgs& args) noexcept;
+        int run(const CmdArgs& args) noexcept;
         static void setup(CLI::App& cli, Config& cfg, bool required = false) noexcept;
 
 
     protected:
-        virtual expected<Paths, std::string> getOutputPaths(const Config& config) const noexcept = 0;
-        virtual bool import(const Config& config, std::ostream& log) const noexcept = 0;
+        virtual Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop, const Config& config) const noexcept = 0;
+        virtual Task<bool> import(std::stop_token stop, const Config& config, std::ostream& log) const noexcept = 0;
     private:
         friend class CommandLineFileImporterImpl;
         std::unique_ptr<CommandLineFileImporterImpl> _impl;
@@ -141,8 +141,8 @@ namespace darmok
             return *ptr;
         }
 
-        expected<Paths, std::string> getOutputPaths() const noexcept;
-		bool operator()(std::ostream& log) const noexcept;
+        Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
+		Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
 	private:
 		std::unique_ptr<FileImporterImpl> _impl;
     };
@@ -163,8 +163,8 @@ namespace darmok
         DarmokCoreAssetFileImporter& addSlangShaderIncludePath(const std::filesystem::path &path) noexcept;
         DarmokCoreAssetFileImporter& setIncludeShaderDebugInfo(bool debug) noexcept;
         DarmokCoreAssetFileImporter& setShaderOptimizationLevel(int level) noexcept;
-        expected<Paths, std::string> getOutputPaths() const noexcept;
-        bool operator()(std::ostream& log) const noexcept;
+        Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
+        Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
     private:
         bx::DefaultAllocator _alloc;
         FileImporter _importer;

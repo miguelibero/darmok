@@ -92,45 +92,32 @@ namespace darmok
         co_return expected<IFileTypeImporter::Effect, std::string>{};
     }
 
-    Task<expected<void, std::string>> IFileTypeImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> IFileTypeImporter::run(std::stop_token, const Input& input, IFileTypeImporter::Config& config) noexcept
     {
         co_return expected<void, std::string>{};
     };
 
-    namespace
+    Task<expected<IFileTypeImporter::Effect, std::string>> FileImporterImpl::prepareSafe(std::stop_token stop, IFileTypeImporter& importer, const Input& input) noexcept
     {
-        expected<IFileTypeImporter::Effect, std::string> prepareBlocking(IFileTypeImporter& importer, const IFileTypeImporter::Input& input) noexcept
+        try
         {
-            try
-            {
-                auto outcome = blockOn(importer.prepare(std::stop_token{}, input));
-                if (!outcome)
-                {
-                    return unexpected<std::string>{ "task stopped" };
-                }
-                return std::move(outcome).value();
-            }
-            catch (const std::exception& ex)
-            {
-                return unexpected<std::string>{ ex.what() };
-            }
+            co_return co_await importer.prepare(stop, input);
         }
-
-        expected<void, std::string> runBlocking(IFileTypeImporter& importer, const IFileTypeImporter::Input& input, IFileTypeImporter::Config& config) noexcept
+        catch (const std::exception& ex)
         {
-            try
-            {
-                auto outcome = blockOn(importer.run(std::stop_token{}, input, config));
-                if (!outcome)
-                {
-                    return unexpected<std::string>{ "task stopped" };
-                }
-                return std::move(outcome).value();
-            }
-            catch (const std::exception& ex)
-            {
-                return unexpected<std::string>{ ex.what() };
-            }
+            co_return unexpected<std::string>{ ex.what() };
+        }
+    }
+
+    Task<expected<void, std::string>> FileImporterImpl::runSafe(std::stop_token stop, IFileTypeImporter& importer, const Input& input, IFileTypeImporter::Config& config) noexcept
+    {
+        try
+        {
+            co_return co_await importer.run(stop, input, config);
+        }
+        catch (const std::exception& ex)
+        {
+            co_return unexpected<std::string>{ ex.what() };
         }
     }
 
@@ -742,7 +729,7 @@ namespace darmok
         }
     }
 
-    expected<std::vector<FileImporterImpl::Operation>, std::string> FileImporterImpl::getOperations() const noexcept
+    Task<expected<std::vector<FileImporterImpl::Operation>, std::string>> FileImporterImpl::getOperations(std::stop_token stop) const noexcept
     {
         std::vector<Operation> ops;
         for(auto& [path, dirConfig] : _dirs)
@@ -754,7 +741,7 @@ namespace darmok
                 {
                     std::stringstream ss;
                     ss << "dir " << path << " expects missing importer \"" << importerName << "\".";
-                    return unexpected{ss.str()};
+                    co_return unexpected{ss.str()};
                 }
             }
             for(auto& [importerName, importer] : _importers)
@@ -777,7 +764,7 @@ namespace darmok
                 {
                     std::stringstream ss;
                     ss << "file " << path << " expects missing importer \"" << importerName << "\".";
-                    return unexpected{ ss.str() };
+                    co_return unexpected{ ss.str() };
                 }
             }
             for (auto& [importerName, importer] : _importers)
@@ -794,16 +781,16 @@ namespace darmok
                 }
             }
         }
-        loadDependencies(ops);
+        co_await loadDependencies(stop, ops);
         auto sortResult = sortOperations(ops);
         if (!sortResult)
         {
-            return unexpected{ std::move(sortResult).error() };
+            co_return unexpected{ std::move(sortResult).error() };
         }
-        return ops;
+        co_return ops;
     }
 
-    void FileImporterImpl::loadDependencies(const std::vector<Operation>& ops) const noexcept
+    Task<void> FileImporterImpl::loadDependencies(std::stop_token stop, const std::vector<Operation>& ops) const noexcept
     {
         for (auto& op : ops)
         {
@@ -812,7 +799,7 @@ namespace darmok
             {
                 auto r = _fileDependencies.emplace(op.input.path, Dependencies{});
                 auto& deps = r.first->second;
-                getDependencies(op.input.path, ops, deps);
+                co_await getDependencies(stop, op.input.path, ops, deps);
                 for (auto& dep : deps)
                 {
                     addFileCachePath(dep);
@@ -888,7 +875,7 @@ namespace darmok
         return {};
     }
 
-    void FileImporterImpl::getDependencies(const std::filesystem::path& path, const std::vector<Operation>& ops, Dependencies& deps) const noexcept
+    Task<void> FileImporterImpl::getDependencies(std::stop_token stop, const std::filesystem::path& path, const std::vector<Operation>& ops, Dependencies& deps) const noexcept
     {
         Dependencies baseDeps;
         for (auto& op : ops)
@@ -897,7 +884,7 @@ namespace darmok
             {
                 continue;
             }
-            auto result = prepareBlocking(op.importer, op.input);
+            auto result = co_await prepareSafe(stop, op.importer, op.input);
             if (!result)
             {
                 continue;
@@ -913,7 +900,7 @@ namespace darmok
         }
         for (auto& dep : baseDeps)
         {
-            getDependencies(dep, ops, deps);
+            co_await getDependencies(stop, dep, ops, deps);
         }
     }
 
@@ -946,27 +933,27 @@ namespace darmok
         return groups;
     }
 
-    expected<FileImporterImpl::Paths, std::string> FileImporterImpl::getOutputPaths() const noexcept
+    Task<expected<FileImporterImpl::Paths, std::string>> FileImporterImpl::getOutputPaths(std::stop_token stop) const noexcept
     {
-        auto opsResult = getOperations();
+        auto opsResult = co_await getOperations(stop);
         if (!opsResult)
         {
-            return unexpected{ opsResult.error() };
+            co_return unexpected{ opsResult.error() };
         }
         Paths outputs;
         for (auto& op : opsResult.value())
         {
-            auto opResult = getOutputPaths(op);
+            auto opResult = co_await getOutputPaths(stop, op);
             if (!opResult)
             {
-                return unexpected{ opResult.error() };
+                co_return unexpected{ opResult.error() };
             }
             auto& opOutputs = opResult.value();
             for (auto& output : opOutputs)
             {
                 if (std::ranges::find(outputs, output) != outputs.end())
                 {
-                    return unexpected{ "multiple importers produce the same output: " + output.string() };
+                    co_return unexpected{ "multiple importers produce the same output: " + output.string() };
                 }
             }
 
@@ -1000,7 +987,7 @@ namespace darmok
             }
         }
 
-        return outputs;
+        co_return outputs;
     }
 
     void FileImporterImpl::addTypeImporter(std::unique_ptr<IFileTypeImporter> importer) noexcept
@@ -1021,17 +1008,17 @@ namespace darmok
         }
     }
 
-    bool FileImporterImpl::operator()(std::ostream& log) const noexcept
+    Task<bool> FileImporterImpl::run(std::stop_token stop, std::ostream& log) const noexcept
     {
-        return importFiles(log);
+        co_return co_await importFiles(stop, log);
     }
 
-    bool FileImporterImpl::importFiles(std::ostream& log) const noexcept
+    Task<bool> FileImporterImpl::importFiles(std::stop_token stop, std::ostream& log) const noexcept
     {
         if (_inputPath.empty())
         {
             log << "no input path specified" << std::endl;
-            return false;
+            co_return false;
         }
         for(auto& importer : _importers)
         {
@@ -1039,22 +1026,22 @@ namespace darmok
             if (!initResult)
             {
                 log << "error initializing importer \"" << importer.second->getName() << "\": " << initResult.error();
-                return false;
+                co_return false;
             }
 		}
 
         log << "importing " << _inputPath << " -> " << _outputPath << "..." << std::endl;
-        auto opsResult = getOperations();
+        auto opsResult = co_await getOperations(stop);
         if (!opsResult)
         {
             log << "error loading operations: " << opsResult.error();
-            return false;
+            co_return false;
         }
         auto hasError = false;
         FileImportResultMap fileResults;
         for (auto& op : opsResult.value())
         {
-            auto result = importFile(op, log, fileResults);
+            auto result = co_await importFile(stop, op, log, fileResults);
             hasError = hasError || result.error;
             if (op.headerConfig.produceHeaders && !result.updatedOutputPaths.empty())
             {
@@ -1088,7 +1075,7 @@ namespace darmok
             }
         }
 
-        return !hasError;
+        co_return !hasError;
     }
 
     std::filesystem::path FileImporterImpl::getHeaderPath(const std::filesystem::path& path, const std::string& baseName) const noexcept
@@ -1111,36 +1098,36 @@ namespace darmok
         return normalizePath(_outputPath / op.outputPath / output);
     }
 
-    expected<FileImporterImpl::Paths, std::string> FileImporterImpl::getOutputPaths(const Operation& op) const noexcept
+    Task<expected<FileImporterImpl::Paths, std::string>> FileImporterImpl::getOutputPaths(std::stop_token stop, const Operation& op) const noexcept
     {
-        auto result = prepareBlocking(op.importer, op.input);
+        auto result = co_await prepareSafe(stop, op.importer, op.input);
         if (!result)
         {
-            return unexpected{ result.error() };
+            co_return unexpected{ result.error() };
         }
         Paths outputs;        
         for (auto& output : result.value().outputs)
         {
             outputs.push_back(fixOutputPath(output.path, op));
         }
-        return outputs;
+        co_return outputs;
     }
 
-    FileImporterImpl::FileImportResult FileImporterImpl::importFile(const Operation& op, std::ostream& log, const FileImportResultMap& fileResults) const noexcept
+    Task<FileImporterImpl::FileImportResult> FileImporterImpl::importFile(std::stop_token stop, const Operation& op, std::ostream& log, const FileImportResultMap& fileResults) const noexcept
     {
         FileImportResult result;
-        auto prepareResult = prepareBlocking(op.importer, op.input);
+        auto prepareResult = co_await prepareSafe(stop, op.importer, op.input);
         auto& name = op.importer.getName();
         if (!prepareResult)
         {
             log << name << " error in prepare: " << prepareResult.error();
             result.error = true;
-            return result;
+            co_return result;
         }
         auto& effect = prepareResult.value();
         if (effect.outputs.empty())
         {
-            return result;
+            co_return result;
         }
 
         result.inputCached = isCached(op.input.path);
@@ -1179,10 +1166,10 @@ namespace darmok
         }
         if (result.updatedOutputPaths.empty())
         {
-            return result;
+            co_return result;
         }
 
-        auto importResult = runBlocking(op.importer, op.input, config);
+        auto importResult = co_await runSafe(stop, op.importer, op.input, config);
         if (!importResult)
         {
             log << name << " error in import: " << importResult.error() << std::endl;
@@ -1217,7 +1204,7 @@ namespace darmok
                 }
             }
         }
-        return result;
+        co_return result;
     }
 
     FileImporter::FileImporter(const std::filesystem::path& inputPath) noexcept
@@ -1245,14 +1232,14 @@ namespace darmok
         return *this;
     }
 
-    expected<FileImporter::Paths, std::string> FileImporter::getOutputPaths() const noexcept
+    Task<expected<FileImporter::Paths, std::string>> FileImporter::getOutputPaths(std::stop_token stop) const noexcept
     {
-        return _impl->getOutputPaths();
+        return _impl->getOutputPaths(stop);
     }
 
-    bool FileImporter::operator()(std::ostream& out) const noexcept
+    Task<bool> FileImporter::run(std::stop_token stop, std::ostream& out) const noexcept
     {
-        return (*_impl)(out);
+        return _impl->run(stop, out);
     }
 
     CopyFileImporter::CopyFileImporter(size_t bufferSize) noexcept
@@ -1283,7 +1270,7 @@ namespace darmok
         co_return effect;
     }
 
-    Task<expected<void, std::string>> CopyFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> CopyFileImporter::run(std::stop_token, const Input& input, IFileTypeImporter::Config& config) noexcept
     {
         for (auto& out : config.outputStreams)
         {
@@ -1396,14 +1383,14 @@ namespace darmok
         return *this;
     }
 
-    expected<DarmokCoreAssetFileImporter::Paths, std::string> DarmokCoreAssetFileImporter::getOutputPaths() const noexcept
+    Task<expected<DarmokCoreAssetFileImporter::Paths, std::string>> DarmokCoreAssetFileImporter::getOutputPaths(std::stop_token stop) const noexcept
     {
-        return _importer.getOutputPaths();
+        return _importer.getOutputPaths(stop);
     }
 
-    bool DarmokCoreAssetFileImporter::operator()(std::ostream& out) const noexcept
+    Task<bool> DarmokCoreAssetFileImporter::run(std::stop_token stop, std::ostream& out) const noexcept
     {
-        return _importer(out);
+        return _importer.run(stop, out);
     }
 
     BaseCommandLineFileImporter::BaseCommandLineFileImporter() noexcept
@@ -1413,9 +1400,9 @@ namespace darmok
 
     BaseCommandLineFileImporter::~BaseCommandLineFileImporter() noexcept = default;
 
-    int BaseCommandLineFileImporter::operator()(const CmdArgs& args) noexcept
+    int BaseCommandLineFileImporter::run(const CmdArgs& args) noexcept
     {
-        return (*_impl)(args);
+        return _impl->run(args);
     }
 
     void BaseCommandLineFileImporter::setup(CLI::App& cli, Config& cfg, bool required) noexcept
@@ -1491,7 +1478,7 @@ namespace darmok
         }
     }
 
-    int CommandLineFileImporterImpl::operator()(const CmdArgs& args) noexcept
+    int CommandLineFileImporterImpl::run(const CmdArgs& args) noexcept
     {
         CLI::App cli{ "darmok asset compile tool" };
         Config cfg;
@@ -1505,7 +1492,13 @@ namespace darmok
 
             if (cfg.dry)
             {
-                auto result = _importer.getOutputPaths(cfg);
+                auto outcome = blockOn(_importer.getOutputPaths(std::stop_token{}, cfg));
+                if (!outcome)
+                {
+                    std::println(stderr, "task stopped");
+                    return -1;
+                }
+                auto result = std::move(outcome).value();
                 if (!result)
                 {
                     std::println(stderr, "{}", result.error());
@@ -1519,7 +1512,8 @@ namespace darmok
             }
 
             PrefixStream log(std::cout, cli.get_name() + ": ");
-            if (!_importer.import(cfg, log))
+            auto outcome = blockOn(_importer.import(std::stop_token{}, cfg, log));
+            if (!outcome || !outcome.value())
             {
                 return -1;
             }

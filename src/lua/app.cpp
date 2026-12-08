@@ -508,7 +508,8 @@ namespace darmok
 		}
 
 		DarmokAssetFileImporter importer{ cfg };
-		if (!importer(std::cout))
+		auto outcome = blockOn(importer.run(std::stop_token{}, std::cout));
+		if (!outcome || !outcome.value())
 		{
 			return false;
 		}

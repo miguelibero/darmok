@@ -27,8 +27,8 @@ namespace darmok
         void setCachePath(const std::filesystem::path& cachePath) noexcept;
         void setOutputPath(const std::filesystem::path& outputPath) noexcept;
         void addTypeImporter(std::unique_ptr<IFileTypeImporter> importer) noexcept;
-        expected<Paths, std::string> getOutputPaths() const noexcept;
-        bool operator()(std::ostream& log) const noexcept;
+        Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
+        Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
 	private:
         std::filesystem::path _inputPath;
         std::filesystem::path _outputPath;
@@ -112,13 +112,15 @@ namespace darmok
         std::unordered_map<std::filesystem::path, FileConfig> _files;
         std::unordered_map<std::string, std::unique_ptr<IFileTypeImporter>> _importers;
 
-        expected<std::vector<Operation>, std::string> getOperations() const noexcept;
+        Task<expected<std::vector<Operation>, std::string>> getOperations(std::stop_token stop) const noexcept;
         static void mergeConfig(nlohmann::json& json, const nlohmann::json& other) noexcept;
-        void loadDependencies(const std::vector<Operation>& ops) const noexcept;
+        Task<void> loadDependencies(std::stop_token stop, const std::vector<Operation>& ops) const noexcept;
         expected<void, std::string> sortOperations(std::vector<Operation>& ops) const noexcept;
-        void getDependencies(const std::filesystem::path& path, const std::vector<Operation>& ops, Dependencies& deps) const noexcept;
+        Task<void> getDependencies(std::stop_token stop, const std::filesystem::path& path, const std::vector<Operation>& ops, Dependencies& deps) const noexcept;
         std::filesystem::path fixOutputPath(const std::filesystem::path& path, const Operation& op) const noexcept;
-        expected<Paths, std::string> getOutputPaths(const Operation& op) const noexcept;
+        Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop, const Operation& op) const noexcept;
+        static Task<expected<IFileTypeImporter::Effect, std::string>> prepareSafe(std::stop_token stop, IFileTypeImporter& importer, const Input& input) noexcept;
+        static Task<expected<void, std::string>> runSafe(std::stop_token stop, IFileTypeImporter& importer, const Input& input, IFileTypeImporter::Config& config) noexcept;
 
         struct FileImportResult final
         {
@@ -133,7 +135,7 @@ namespace darmok
         using DirConfigs = std::vector<OptionalRef<const DirConfig>>;
         DirConfigs getDirConfigs(const std::filesystem::path& path) const noexcept;
         bool addFileCachePath(const std::filesystem::path& path, std::time_t cacheTime = 0) const noexcept;
-        FileImportResult importFile(const Operation& op, std::ostream& log, const FileImportResultMap& fileResults) const noexcept;
+        Task<FileImportResult> importFile(std::stop_token stop, const Operation& op, std::ostream& log, const FileImportResultMap& fileResults) const noexcept;
         std::filesystem::path getHeaderPath(const std::filesystem::path& path, const std::string& baseName) const noexcept;
         std::filesystem::path getHeaderPath(const std::filesystem::path& path) const noexcept;
         bool loadInput(const std::filesystem::path& path, const Paths& paths) noexcept;
@@ -147,7 +149,7 @@ namespace darmok
         bool isPathCached(const std::filesystem::path& path) const noexcept;
         bool isCacheUpdated() const noexcept;
         expected<void, std::string> writeCache() const noexcept;
-        bool importFiles(std::ostream& log) const noexcept;
+        Task<bool> importFiles(std::stop_token stop, std::ostream& log) const noexcept;
     };
 
     class BaseCommandLineFileImporter;
@@ -157,7 +159,7 @@ namespace darmok
     public:
         using Config = CommandLineFileImporterConfig;
         CommandLineFileImporterImpl(BaseCommandLineFileImporter& importer) noexcept;
-        int operator()(const CmdArgs& args) noexcept;
+        int run(const CmdArgs& args) noexcept;
         static void setup(CLI::App& cli, Config& cfg, bool required) noexcept;
     private:
         BaseCommandLineFileImporter& _importer;
