@@ -95,17 +95,17 @@ namespace darmok
     template<typename T>
     using TaskOutcome = expected<T, TaskStopped>;
 
-    class DARMOK_EXPORT ScopedStopTokenSource final
+    class DARMOK_EXPORT ScopedStopSource final
     {
     public:
-        ScopedStopTokenSource() = default;
+        ScopedStopSource() = default;
 
-        ScopedStopTokenSource(const ScopedStopTokenSource&) = delete;
-        ScopedStopTokenSource& operator=(const ScopedStopTokenSource&) = delete;
+        ScopedStopSource(const ScopedStopSource&) = delete;
+        ScopedStopSource& operator=(const ScopedStopSource&) = delete;
 
-        ScopedStopTokenSource(ScopedStopTokenSource&& other) noexcept;
-        ScopedStopTokenSource& operator=(ScopedStopTokenSource&& other) noexcept;
-        ~ScopedStopTokenSource();
+        ScopedStopSource(ScopedStopSource&& other) noexcept;
+        ScopedStopSource& operator=(ScopedStopSource&& other) noexcept;
+        ~ScopedStopSource();
 
         [[nodiscard]] std::stop_token getToken() const noexcept;
         operator std::stop_token() const noexcept;

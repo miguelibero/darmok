@@ -157,6 +157,7 @@ namespace darmok
 		[[nodiscard]] Platform& getPlatform() noexcept;
 		[[nodiscard]] const Platform& getPlatform() const noexcept;
 		[[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
+		[[nodiscard]] std::stop_token getCoroutineStopToken() const noexcept;
 		[[nodiscard]] ICallQueue& getWorkerCallQueue();
 		[[nodiscard]] tf::Executor& getTaskExecutor();
 		[[nodiscard]] const tf::Executor& getTaskExecutor() const;
@@ -233,6 +234,7 @@ namespace darmok
 		AudioSystem _audio;
 #endif
 		ManualCallQueue _mainQueue;
+		std::stop_source _coroutineStop; // requested on shutdown, stops all the coroutines
 		mutable std::optional<tf::Executor> _taskExecutor;
 		std::optional<ExecutorCallQueue> _workerQueue;
 		std::shared_ptr<tf::TFProfObserver> _taskObserver;

@@ -2,12 +2,12 @@
 
 namespace darmok
 {
-    ScopedStopTokenSource::ScopedStopTokenSource(ScopedStopTokenSource&& other) noexcept
+    ScopedStopSource::ScopedStopSource(ScopedStopSource&& other) noexcept
         : _source{ std::exchange(other._source, std::stop_source{ std::nostopstate }) }
     {
     }
 
-    ScopedStopTokenSource& ScopedStopTokenSource::operator=(ScopedStopTokenSource&& other) noexcept
+    ScopedStopSource& ScopedStopSource::operator=(ScopedStopSource&& other) noexcept
     {
         if (this != &other)
         {
@@ -17,32 +17,32 @@ namespace darmok
         return *this;
     }
 
-    ScopedStopTokenSource::~ScopedStopTokenSource()
+    ScopedStopSource::~ScopedStopSource()
     {
         requestStop();
     }
 
-    std::stop_token ScopedStopTokenSource::getToken() const noexcept
+    std::stop_token ScopedStopSource::getToken() const noexcept
     {
         return _source.get_token();
     }
 
-    ScopedStopTokenSource::operator std::stop_token() const noexcept
+    ScopedStopSource::operator std::stop_token() const noexcept
     {
         return getToken();
     }
 
-    bool ScopedStopTokenSource::requestStop() noexcept
+    bool ScopedStopSource::requestStop() noexcept
     {
         return _source.request_stop();
     }
 
-    bool ScopedStopTokenSource::stopRequested() const noexcept
+    bool ScopedStopSource::stopRequested() const noexcept
     {
         return _source.stop_requested();
     }
 
-    void ScopedStopTokenSource::reset() noexcept
+    void ScopedStopSource::reset() noexcept
     {
         requestStop();
         _source = std::stop_source{};

@@ -306,6 +306,11 @@ namespace darmok
 		return _plat;
 	}
 
+	std::stop_token AppImpl::getCoroutineStopToken() const noexcept
+	{
+		return _coroutineStop.get_token();
+	}
+
 	ICallQueue& AppImpl::getMainCallQueue() noexcept
 	{
 		return _mainQueue;
@@ -481,6 +486,7 @@ namespace darmok
 		}
 #endif
 
+		_coroutineStop = {};
 		_running = true;
 		_renderReset = true;
 
@@ -519,10 +525,12 @@ namespace darmok
 			}
 		}
 
+		_coroutineStop.request_stop();
+
 		if (_taskExecutor)
 		{
 			_taskExecutor->wait_for_all();
-			_mainQueue.drain(); // let cancelled coroutines finish
+			_mainQueue.drain();
 			_assets.getImpl().setWorkCallQueue(nullptr);
 			_dataLoader.setWorkCallQueue(nullptr);
 			_workerQueue.reset();
@@ -1252,7 +1260,7 @@ namespace darmok
 
 	CoroutineUpdater& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, CoroutineUpdater&)> func) noexcept
 	{
-		return addUpdater<CoroutineUpdater>(std::move(func), getMainCallQueue());
+		return addUpdater<CoroutineUpdater>(std::move(func), getMainCallQueue(), _impl->getCoroutineStopToken());
 	}
 
 	void App::addUpdater(IAppUpdater& updater) noexcept
