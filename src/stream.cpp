@@ -71,7 +71,7 @@ namespace darmok
             bx::debugOutput(bx::StringView{ msg.data(), static_cast<int32_t>(msg.size()) });
         }
 
-        static const unsigned char _utf8Bom[3] = { 0xEF, 0xBB, 0xBF };
+        static constexpr std::string_view _utf8Bom{ "\xEF\xBB\xBF", 3 };
 
         void writeUtf8Bom(std::ostream& out)
         {

@@ -10,6 +10,8 @@
 
 #ifdef _MSC_VER
 #include <io.h>
+#else
+#include <unistd.h>
 #endif
 
 namespace darmok
@@ -135,7 +137,11 @@ namespace darmok
 #ifdef _MSC_VER
         _mktemp_s(&data.front(), data.size());
 #else
-        mkstemp(&data.front());
+        // mkstemp creates the file and keeps it open, we only need the name
+        if (auto fd = mkstemp(&data.front()); fd >= 0)
+        {
+            close(fd);
+        }
 #endif
         path = &data.front();
         if (!std::filesystem::exists(path))
