@@ -1,5 +1,7 @@
 #include <darmok/task.hpp>
 
+#include <algorithm>
+
 namespace darmok
 {
     ScopedStopSource::ScopedStopSource(ScopedStopSource&& other) noexcept
@@ -83,6 +85,11 @@ namespace darmok
         const std::stop_token& TaskPromiseBase::getStopToken() const noexcept
         {
             return _stopToken;
+        }
+
+        void TaskPromiseBase::setStopToken(std::stop_token token) noexcept
+        {
+            _stopToken = std::move(token);
         }
 
         bool TaskPromiseBase::stopRequested() const noexcept
