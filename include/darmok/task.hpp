@@ -65,6 +65,16 @@
 
 namespace darmok
 {
+    /// Somewhere calls can be queued to run later, on some thread. The callers don't know which:
+    /// it can be the app's main thread (queue drained by the update loop), a tf::Executor, ...
+    class ICallQueue
+    {
+    public:
+        virtual ~ICallQueue() = default;
+        /// may be called from any thread
+        virtual void enqueueCall(std::function<void()> call) = 0;
+    };
+
     template<typename T = void>
     class Task;
 
@@ -160,8 +170,14 @@ namespace darmok
             template<typename Promise>
             std::coroutine_handle<> await_suspend(std::coroutine_handle<Promise> handle) const noexcept
             {
-                if (auto continuation = handle.promise().getContinuation())
+                auto& promise = handle.promise();
+                if (auto continuation = promise.getContinuation())
                 {
+                    // the awaiting task continues on its home queue, unless it was stopped meanwhile
+                    if (auto parent = promise.getParent())
+                    {
+                        return parent->continueWith(continuation, true);
+                    }
                     return continuation;
                 }
                 return std::noop_coroutine();
@@ -283,6 +299,47 @@ namespace darmok
                 }
             }
 
+            /// The queue the task goes back to after each co_await (only if it was resumed
+            /// from another thread), set on the root task from the thread that has to run it.
+            /// Tasks awaited by it inherit it.
+            void setHome(ICallQueue& queue) noexcept
+            {
+                _home = queue;
+                _homeThread = std::this_thread::get_id();
+            }
+
+            void inheritHome(const TaskPromiseBase& other) noexcept
+            {
+                _home = other._home;
+                _homeThread = other._homeThread;
+            }
+
+            OptionalRef<TaskPromiseBase> getParent() const noexcept
+            {
+                return _parent;
+            }
+
+            // What to resume, on the current thread, to continue the suspended coroutine `handle`
+            // of this task: the task is stopped instead if a stop was requested (the code after a
+            // co_await never runs for a stopped task), and with `goHome` it is continued
+            // from the home queue when this is not the home thread (nothing to resume now then).
+            std::coroutine_handle<> continueWith(std::coroutine_handle<> handle, bool goHome) noexcept
+            {
+                if (stopRequested())
+                {
+                    return unhandledStopped();
+                }
+                if (goHome && _home && std::this_thread::get_id() != _homeThread)
+                {
+                    _home->enqueueCall([this, handle]()
+                    {
+                        continueWith(handle, false).resume();
+                    });
+                    return std::noop_coroutine();
+                }
+                return handle;
+            }
+
             // tasks are awaited as they are, see TaskAwaiter
             template<typename U>
             Task<U>&& await_transform(Task<U>&& task) noexcept
@@ -297,10 +354,14 @@ namespace darmok
             }
 
             // `parent` is the promise of the awaiting task, null if it is not a task
-            void setContinuation(std::coroutine_handle<> continuation, TaskPromiseBase* parent) noexcept
+            void setContinuation(std::coroutine_handle<> continuation, OptionalRef<TaskPromiseBase> parent) noexcept
             {
                 _continuation = continuation;
                 _parent = parent;
+                if (parent)
+                {
+                    inheritHome(*parent);
+                }
             }
 
             std::coroutine_handle<> getContinuation() const noexcept
@@ -319,6 +380,8 @@ namespace darmok
         private:
             std::coroutine_handle<> _continuation;
             OptionalRef<TaskPromiseBase> _parent;
+            OptionalRef<ICallQueue> _home;
+            std::thread::id _homeThread;
             std::atomic<bool> _stopped = false;
             std::exception_ptr _exception;
             std::stop_token _stopToken;
@@ -425,7 +488,7 @@ namespace darmok
                 {
                     return parentPromise.unhandledStopped();
                 }
-                childPromise.setContinuation(parent, &parentPromise);
+                childPromise.setContinuation(parent, parentPromise);
                 if (childPromise.stopRequested())
                 {
                     return childPromise.unhandledStopped(); // never started
@@ -506,6 +569,16 @@ namespace darmok
             return _handle;
         }
 
+        /// Makes the task go back to the queue after each co_await, call it before starting the task
+        /// from the thread the queue runs on (the main thread for the main queue).
+        void setHomeQueue(ICallQueue& queue) noexcept
+        {
+            if (_handle)
+            {
+                _handle.promise().setHome(queue);
+            }
+        }
+
         // only rvalue tasks can be awaited: awaiting transfers ownership
         auto operator co_await() && noexcept
         {
@@ -571,6 +644,33 @@ namespace darmok
                 }
             };
         };
+
+        // the promise of the task a handle belongs to, null for other coroutines
+        template<typename P>
+        OptionalRef<TaskPromiseBase> promiseOf(std::coroutine_handle<P> handle) noexcept
+        {
+            if constexpr (std::is_base_of_v<TaskPromiseBase, P>)
+            {
+                return OptionalRef<TaskPromiseBase>{ handle.promise() };
+            }
+            else
+            {
+                return nullptr;
+            }
+        }
+
+        // resumes the coroutine of a task, see TaskPromiseBase::continueWith
+        inline void resumeOnHome(std::coroutine_handle<> handle, OptionalRef<TaskPromiseBase> promise, bool goHome = true) noexcept
+        {
+            if (promise)
+            {
+                promise->continueWith(handle, goHome).resume();
+            }
+            else
+            {
+                handle.resume();
+            }
+        }
 
         // awaits a Task from a non-task coroutine, giving the outcome instead of a value
         template<typename T>
@@ -675,7 +775,7 @@ namespace darmok
             {
                 static_assert(std::is_base_of_v<TaskPromiseBase, P>, "whenAll and whenAny can only be awaited from a Task");
                 _parent = parent;
-                _promise = &parent.promise();
+                _promise = parent.promise();
                 static_cast<Derived*>(this)->start();
                 if (_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
                 {
@@ -713,6 +813,12 @@ namespace darmok
                 _anyStopped = true;
             }
 
+            // the promise of the awaiting task
+            OptionalRef<TaskPromiseBase> getPromise() const noexcept
+            {
+                return _promise;
+            }
+
         protected:
             std::atomic<bool> _anyStopped = false;
             std::atomic<bool> _hasException = false;
@@ -721,8 +827,12 @@ namespace darmok
         private:
             std::coroutine_handle<> resumeTarget() noexcept
             {
-                // stopped: the awaiting task is stopped instead of resumed
-                return static_cast<Derived*>(this)->parentStopped() && _promise ? _promise->unhandledStopped() : _parent;
+                if (!_promise)
+                {
+                    return _parent;
+                }
+                // stopped: the awaiting task is stopped instead of resumed, otherwise it continues from its home queue
+                return static_cast<Derived*>(this)->parentStopped() ? _promise->unhandledStopped() : _promise->continueWith(_parent, true);
             }
 
             std::atomic<size_t> _pending;
@@ -762,6 +872,11 @@ namespace darmok
         template<size_t I, typename State, typename T>
         TaskRoot runWhenChild(State& state, Task<T> task)
         {
+            // the child tasks go back to the home queue of the awaiting task too
+            if (auto promise = state.getPromise(); promise && task.valid())
+            {
+                task.getHandle().promise().inheritHome(*promise);
+            }
             try
             {
                 auto outcome = co_await RootAwaiter<T>{ std::move(task) };
@@ -785,6 +900,11 @@ namespace darmok
         template<typename State, typename T>
         TaskRoot runWhenChildAt(State& state, size_t index, Task<T> task)
         {
+            // the child tasks go back to the home queue of the awaiting task too
+            if (auto promise = state.getPromise(); promise && task.valid())
+            {
+                task.getHandle().promise().inheritHome(*promise);
+            }
             try
             {
                 auto outcome = co_await RootAwaiter<T>{ std::move(task) };
@@ -1187,7 +1307,8 @@ namespace darmok
             return false;
         }
 
-        void await_suspend(std::coroutine_handle<> handle)
+        template<typename P = void>
+        void await_suspend(std::coroutine_handle<P> handle)
         {
             _executor.silent_async([handle]() { handle.resume(); });
         }
@@ -1224,10 +1345,12 @@ namespace darmok
             return false;
         }
 
-        void await_suspend(std::coroutine_handle<> handle)
+        template<typename P = void>
+        void await_suspend(std::coroutine_handle<P> handle)
         {
+            auto promise = TaskDetail::promiseOf(handle);
             // `this` lives in the suspended coroutine frame until we resume it
-            _executor.silent_async([this, handle]()
+            _executor.silent_async([this, handle, promise]()
             {
                 try
                 {
@@ -1244,7 +1367,7 @@ namespace darmok
                 {
                     _exception = std::current_exception();
                 }
-                handle.resume();
+                TaskDetail::resumeOnHome(handle, promise);
             });
         }
 
@@ -1293,20 +1416,22 @@ namespace darmok
             return _taskflow.empty();
         }
 
-        void await_suspend(std::coroutine_handle<> handle)
+        template<typename P = void>
+        void await_suspend(std::coroutine_handle<P> handle)
         {
+            auto promise = TaskDetail::promiseOf(handle);
             auto& executor = _executor;
             // The taskflow may be destroyed as soon as the coroutine resumes, but taskflow only
             // lets go of it once the run's future is ready (that is after the on-finish callback).
             // So a job cooperatively waits for the future, then resumes the coroutine.
             auto future = std::make_shared<tf::Future<void>>(executor.run(_taskflow));
-            executor.silent_async([&executor, future, handle]()
+            executor.silent_async([&executor, future, handle, promise]()
             {
                 executor.corun_until([&future]()
                 {
                     return future->wait_for(std::chrono::seconds(0)) == std::future_status::ready;
                 });
-                handle.resume();
+                TaskDetail::resumeOnHome(handle, promise);
             });
         }
 
@@ -1323,16 +1448,6 @@ namespace darmok
     {
         return TaskflowAwaiter{ executor, taskflow };
     }
-
-    /// Somewhere calls can be queued to run later, on some thread. The callers don't know which:
-    /// it can be the app's main thread (queue drained by the update loop), a tf::Executor, ...
-    class ICallQueue
-    {
-    public:
-        virtual ~ICallQueue() = default;
-        /// may be called from any thread
-        virtual void enqueueCall(std::function<void()> call) = 0;
-    };
 
     /// runs the calls on the workers of a tf::Executor
     class ExecutorCallQueue final : public ICallQueue
@@ -1398,9 +1513,12 @@ namespace darmok
             return _queue.empty();
         }
 
-        void await_suspend(std::coroutine_handle<> handle)
+        template<typename P = void>
+        void await_suspend(std::coroutine_handle<P> handle)
         {
-            _queue->enqueueCall([handle]() { handle.resume(); });
+            auto promise = TaskDetail::promiseOf(handle);
+            // continues from the queue, not at home: that is the point of scheduling on it
+            _queue->enqueueCall([handle, promise]() { TaskDetail::resumeOnHome(handle, promise, false); });
         }
 
         void await_resume() const noexcept
@@ -1416,8 +1534,8 @@ namespace darmok
         return QueueAwaiter{ queue };
     }
 
-    /// co_await runOnQueue(queue, fn) runs fn from the queue and continues the coroutine there with
-    /// fn's result, fn's exception is rethrown. runOnQueue takes an optional queue and runs
+    /// co_await runOnQueue(queue, fn) runs fn from the queue and continues the coroutine with
+    /// fn's result (from the task's home queue), fn's exception is rethrown. runOnQueue takes an optional queue and runs
     /// fn inline without one (the overload for an OptionalRef).
     template<typename F>
     class [[nodiscard]] QueueCallAwaiter final
@@ -1436,13 +1554,15 @@ namespace darmok
             return _queue.empty();
         }
 
-        void await_suspend(std::coroutine_handle<> handle)
+        template<typename P = void>
+        void await_suspend(std::coroutine_handle<P> handle)
         {
+            auto promise = TaskDetail::promiseOf(handle);
             // `this` lives in the suspended coroutine frame until we resume it
-            _queue->enqueueCall([this, handle]()
+            _queue->enqueueCall([this, handle, promise]()
             {
                 run();
-                handle.resume();
+                TaskDetail::resumeOnHome(handle, promise);
             });
         }
 

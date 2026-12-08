@@ -21,8 +21,11 @@ namespace darmok
 		using Result = expected<void, std::string>;
 		using Function = std::function<Task<Result>(std::stop_token, CoroutineUpdater&)>;
 
-		CoroutineUpdater(Function func) noexcept
+		// the coroutine goes back to the home queue after each co_await, it should be
+		// the main queue: the one drained by the thread that updates the app
+		CoroutineUpdater(Function func, OptionalRef<ICallQueue> home = nullptr) noexcept
 			: _func{ std::move(func) }
+			, _home{ home }
 		{
 		}
 
@@ -94,6 +97,10 @@ namespace darmok
 					_started = true;
 					auto token = _stop.getToken();
 					_task = _func(token, *this);
+					if (_home)
+					{
+						_task.setHomeQueue(*_home);
+					}
 					_waiting = _task.getHandle();
 				}
 				if (!_task.valid() || _task.done())
@@ -139,6 +146,7 @@ namespace darmok
 
 	private:
 		Function _func;
+		OptionalRef<ICallQueue> _home;
 		Task<Result> _task;
 		bool _started = false;
 		std::coroutine_handle<> _waiting;

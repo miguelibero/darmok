@@ -521,3 +521,55 @@ TEST_CASE("whenAny", "[task]")
     auto mixed = run(anyMixed(noStop, executor, mixedSource));
     REQUIRE(std::get<std::string>(mixed) == "fast");
 }
+
+namespace
+{
+    Task<int> onWorker(Stop, ICallQueue& worker, std::thread::id& workerId)
+    {
+        co_await scheduleOn(worker);
+        workerId = std::this_thread::get_id();
+        co_return 2;
+    }
+
+    Task<int> backHome(Stop stop, ICallQueue& worker, std::thread::id& childId, std::thread::id& afterChild, std::thread::id& afterRun)
+    {
+        auto value = co_await onWorker(stop, worker, childId);
+        afterChild = std::this_thread::get_id();
+        co_await runOnQueue(worker, []() {});
+        afterRun = std::this_thread::get_id();
+        co_return value;
+    }
+
+    Task<int> stopAfterRun(std::stop_token token, std::stop_source& source, ICallQueue& worker, bool& reached)
+    {
+        co_await runOnQueue(worker, [&source]() { source.request_stop(); });
+        reached = true; // never: a stopped task does not continue after a co_await
+        co_return 1;
+    }
+}
+
+TEST_CASE("tasks go back to their home queue after each co_await", "[task]")
+{
+    tf::Executor executor{ 2 };
+    ExecutorCallQueue worker{ executor };
+    ManualCallQueue main;
+    auto pump = [&]() { main.drain(); };
+
+    std::thread::id childId, afterChild, afterRun;
+    auto task = backHome(noStop, worker, childId, afterChild, afterRun);
+    task.setHomeQueue(main);
+    REQUIRE(syncWait(std::move(task), pump) == 2);
+    REQUIRE(childId != std::this_thread::get_id());
+    REQUIRE(afterChild == std::this_thread::get_id());
+    REQUIRE(afterRun == std::this_thread::get_id());
+}
+
+TEST_CASE("a stopped task does not continue after a co_await", "[task]")
+{
+    tf::Executor executor{ 2 };
+    ExecutorCallQueue worker{ executor };
+    std::stop_source source;
+    bool reached = false;
+    REQUIRE(!syncWait(stopAfterRun(source.get_token(), source, worker, reached)));
+    REQUIRE(!reached);
+}
