@@ -54,7 +54,7 @@ namespace
 			}
 
 			auto sceneDef = defResult.value();
-			auto result = SceneLoader{}(*sceneDef, *scene);
+			auto result = SceneLoader{}.load(*sceneDef, *scene);
 			if (!result)
 			{
 				return unexpected{ std::string{ "error loading scene: "} + result.error() };

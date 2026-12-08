@@ -43,7 +43,7 @@ namespace darmok
 			.fallback = ctxt.getAssets()
 		});
 		loader.setParent(entity);
-		auto loadResult = loader(*sceneDef, scene);
+		auto loadResult = loader.load(*sceneDef, scene);
 		if (!loadResult)
 		{
 			return unexpected<std::string>(std::format("loading prefab scene: {}", loadResult.error()));

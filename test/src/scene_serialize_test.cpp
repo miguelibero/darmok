@@ -156,7 +156,7 @@ TEST_CASE("scene can be loaded", "[scene-serialize]")
     Scene scene;
     SceneLoader sceneLoader;
     sceneLoader.registerComponent<TestComponent>();
-    auto result = sceneLoader(sceneDef, scene);
+    auto result = sceneLoader.load(sceneDef, scene);
 
     auto view = scene.getEntities();
     std::vector<Entity> entities{ view.begin(), view.end() };
@@ -189,7 +189,7 @@ TEST_CASE("component structs are serialized", "[scene-serialize]")
     Scene scene;
     SceneLoader sceneLoader;
     sceneLoader.registerComponent<TestStructComponent>();
-    auto result = sceneLoader(sceneDef, scene);
+    auto result = sceneLoader.load(sceneDef, scene);
     REQUIRE(result);
 
     auto view = scene.getEntities();
@@ -221,7 +221,7 @@ TEST_CASE("component references are serialized", "[scene-serialize]")
     SceneLoader sceneLoader;
     sceneLoader.registerComponent<TestComponent>();
     sceneLoader.registerComponent<TestRefComponent>();
-    auto result = sceneLoader(sceneDef, scene);
+    auto result = sceneLoader.load(sceneDef, scene);
     REQUIRE(result);
 
     auto entity = sceneLoader.getComponentLoadContext().getEntity(entityId);
@@ -253,7 +253,7 @@ TEST_CASE("transform hierarchy is serialized", "[scene-serialize]")
 
     Scene scene;
     SceneLoader sceneLoader;
-    auto result = sceneLoader(sceneDef, scene);
+    auto result = sceneLoader.load(sceneDef, scene);
     REQUIRE(result);
 
     auto child2Entity = sceneLoader.getComponentLoadContext().getEntity(child2EntityId);

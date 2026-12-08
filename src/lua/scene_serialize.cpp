@@ -278,7 +278,7 @@ namespace darmok
 	{
 		_scene = scene;
 		_sceneDef = sceneDef.getReal();
-		auto result = (*_loader)(*sceneDef.getReal(), *scene);
+		auto result = _loader->load(*sceneDef.getReal(), *scene);
 		if (!result)
 		{
 			throw sol::error{ result.error() };

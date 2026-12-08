@@ -149,7 +149,7 @@ namespace
 			{
 				return unexpected{ std::move(sceneDefResult).error() };
 			}
-			auto loadResult = SceneLoader{}(*sceneDefResult.value(), scene);
+			auto loadResult = SceneLoader{}.load(*sceneDefResult.value(), scene);
 			if(!loadResult)
 			{
 				return unexpected{ std::move(loadResult).error() };

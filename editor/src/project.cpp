@@ -165,7 +165,7 @@ namespace darmok::editor
 
         if (_scene)
         {
-            DARMOK_TRY(_sceneLoader(_sceneDef, *_scene));
+            DARMOK_TRY(_sceneLoader.load(_sceneDef, *_scene));
         }
         return entityId;
     }
@@ -220,7 +220,7 @@ namespace darmok::editor
         {
             _app.addAssetsRootPath(_path.parent_path());
         }
-        auto loadResult = _sceneLoader(_sceneDef, *_scene);
+        auto loadResult = _sceneLoader.load(_sceneDef, *_scene);
         if (!loadResult)
         {
             _loadError = loadResult.error();
