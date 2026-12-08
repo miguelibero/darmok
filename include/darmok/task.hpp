@@ -11,11 +11,8 @@
  *    chains of synchronous awaits.
  *  - Exceptions are captured in the promise and rethrown from await_resume.
  *
- * Instead of dispenso::Future, asynchronous work is provided by tf::Executor:
- *  - co_await scheduleOn(executor)            resume on an executor worker
- *  - co_await asyncOn(executor, fn)           run fn on a worker, get its result
- *  - co_await runOn(executor, taskflow)       run a tf::Taskflow to completion
- *  - spawn(executor, task) -> std::future<TaskOutcome<T>>  start a task on an executor
+ * Running tasks (the Taskflow backend, <darmok/task_taskflow.hpp>, adds scheduleOn/asyncOn/runOn
+ * for a tf::Executor and spawn):
  *  - syncWait(task) -> TaskOutcome<T>         start a task and block until done
  *  - blockOn(task) -> TaskOutcome<T>          same, going back to the calling thread after each co_await
  *  - co_await whenAll(stop, tasks...)         run tasks concurrently, get a tuple of the results
@@ -68,15 +65,17 @@
 #include <vector>
 #include <thread>
 #include <tuple>
+#include <cstddef>
 #include <variant>
 #include <stdexcept>
+#include <unordered_map>
 #include <stop_token>
 #include <type_traits>
 #include <utility>
 
 #include <darmok/expected.hpp>
+#include <darmok/export.h>
 #include <darmok/optional_ref.hpp>
-#include <taskflow/taskflow.hpp>
 
 namespace darmok
 {
@@ -98,7 +97,7 @@ namespace darmok
     template<typename T>
     using TaskOutcome = expected<T, TaskStopped>;
 
-    class ScopedStopTokenSource final
+    class DARMOK_EXPORT ScopedStopTokenSource final
     {
     public:
         ScopedStopTokenSource() = default;
@@ -106,51 +105,16 @@ namespace darmok
         ScopedStopTokenSource(const ScopedStopTokenSource&) = delete;
         ScopedStopTokenSource& operator=(const ScopedStopTokenSource&) = delete;
 
-        ScopedStopTokenSource(ScopedStopTokenSource&& other) noexcept
-            : _source{ std::exchange(other._source, std::stop_source{ std::nostopstate }) }
-        {
-        }
+        ScopedStopTokenSource(ScopedStopTokenSource&& other) noexcept;
+        ScopedStopTokenSource& operator=(ScopedStopTokenSource&& other) noexcept;
+        ~ScopedStopTokenSource();
 
-        ScopedStopTokenSource& operator=(ScopedStopTokenSource&& other) noexcept
-        {
-            if (this != &other)
-            {
-                requestStop();
-                _source = std::exchange(other._source, std::stop_source{ std::nostopstate });
-            }
-            return *this;
-        }
+        [[nodiscard]] std::stop_token getToken() const noexcept;
+        operator std::stop_token() const noexcept;
 
-        ~ScopedStopTokenSource()
-        {
-            requestStop();
-        }
-
-        [[nodiscard]] std::stop_token getToken() const noexcept
-        {
-            return _source.get_token();
-        }
-
-        operator std::stop_token() const noexcept
-        {
-            return getToken();
-        }
-
-        bool requestStop() noexcept
-        {
-            return _source.request_stop();
-        }
-
-        [[nodiscard]] bool stopRequested() const noexcept
-        {
-            return _source.stop_requested();
-        }
-
-        void reset() noexcept
-        {
-            requestStop();
-            _source = std::stop_source{};
-        }
+        bool requestStop() noexcept;
+        [[nodiscard]] bool stopRequested() const noexcept;
+        void reset() noexcept;
 
     private:
         std::stop_source _source;
@@ -241,13 +205,10 @@ namespace darmok
             Awaiter _awaiter;
         };
 
-        class TaskPromiseBase
+        class DARMOK_EXPORT TaskPromiseBase
         {
         public:
-            explicit TaskPromiseBase(std::stop_token token) noexcept
-                : _stopToken{ std::move(token) }
-            {
-            }
+            explicit TaskPromiseBase(std::stop_token token) noexcept;
 
             std::suspend_always initial_suspend() const noexcept
             {
@@ -259,79 +220,19 @@ namespace darmok
                 return {};
             }
 
-            void unhandled_exception() noexcept
-            {
-                _exception = std::current_exception();
-            }
+            void unhandled_exception() noexcept;
 
-            const std::stop_token& getStopToken() const noexcept
-            {
-                return _stopToken;
-            }
+            const std::stop_token& getStopToken() const noexcept;
+            bool stopRequested() const noexcept;
+            bool stopped() const noexcept;
 
-            bool stopRequested() const noexcept
-            {
-                return _stopToken.stop_requested();
-            }
+            std::coroutine_handle<> unhandledStopped() noexcept;
 
-            bool stopped() const noexcept
-            {
-                return _stopped;
-            }
+            void setHome(ICallQueue& queue) noexcept;
+            void inheritHome(const TaskPromiseBase& other) noexcept;
+            OptionalRef<TaskPromiseBase> getParent() const noexcept;
 
-            std::coroutine_handle<> unhandledStopped() noexcept
-            {
-                auto promise = std::ref(*this);
-                while (true)
-                {
-                    promise.get()._stopped = true;
-                    auto continuation = promise.get().getContinuation();
-                    if (!continuation)
-                    {
-                        return std::noop_coroutine();
-                    }
-                    auto parent = promise.get()._parent;
-                    if (!parent)
-                    {
-                        return continuation;
-                    }
-                    promise = *parent;
-                }
-            }
-
-            void setHome(ICallQueue& queue) noexcept
-            {
-                _home = queue;
-                _homeThread = std::this_thread::get_id();
-            }
-
-            void inheritHome(const TaskPromiseBase& other) noexcept
-            {
-                _home = other._home;
-                _homeThread = other._homeThread;
-            }
-
-            OptionalRef<TaskPromiseBase> getParent() const noexcept
-            {
-                return _parent;
-            }
-
-            std::coroutine_handle<> continueWith(std::coroutine_handle<> handle, bool goHome) noexcept
-            {
-                if (stopRequested())
-                {
-                    return unhandledStopped();
-                }
-                if (goHome && _home && std::this_thread::get_id() != _homeThread)
-                {
-                    _home->enqueueCall([this, handle]()
-                    {
-                        continueWith(handle, false).resume();
-                    });
-                    return std::noop_coroutine();
-                }
-                return handle;
-            }
+            std::coroutine_handle<> continueWith(std::coroutine_handle<> handle, bool goHome) noexcept;
 
             template<typename U>
             Task<U>&& await_transform(Task<U>&& task) noexcept
@@ -345,28 +246,10 @@ namespace darmok
                 return StopAwaiter<std::remove_cvref_t<A>, TaskPromiseBase>{ *this, std::forward<A>(awaiter) };
             }
 
-            void setContinuation(std::coroutine_handle<> continuation, OptionalRef<TaskPromiseBase> parent) noexcept
-            {
-                _continuation = continuation;
-                _parent = parent;
-                if (parent)
-                {
-                    inheritHome(*parent);
-                }
-            }
+            void setContinuation(std::coroutine_handle<> continuation, OptionalRef<TaskPromiseBase> parent) noexcept;
+            std::coroutine_handle<> getContinuation() const noexcept;
 
-            std::coroutine_handle<> getContinuation() const noexcept
-            {
-                return _continuation;
-            }
-
-            void rethrowIfFailed() const
-            {
-                if (_exception)
-                {
-                    std::rethrow_exception(_exception);
-                }
-            }
+            void rethrowIfFailed() const;
 
         private:
             std::coroutine_handle<> _continuation;
@@ -634,17 +517,7 @@ namespace darmok
             }
         }
 
-        inline void resumeOnHome(std::coroutine_handle<> handle, OptionalRef<TaskPromiseBase> promise, bool goHome = true) noexcept
-        {
-            if (promise)
-            {
-                promise->continueWith(handle, goHome).resume();
-            }
-            else
-            {
-                handle.resume();
-            }
-        }
+        DARMOK_EXPORT void resumeOnHome(std::coroutine_handle<> handle, OptionalRef<TaskPromiseBase> promise, bool goHome = true) noexcept;
 
         template<typename T>
         class RootAwaiter final
@@ -1199,204 +1072,12 @@ namespace darmok
         return future.get();
     }
 
-    template<typename T>
-    [[nodiscard]] std::future<TaskOutcome<T>> spawn(tf::Executor& executor, Task<T>&& task)
-    {
-        std::promise<TaskOutcome<T>> promise;
-        auto future = promise.get_future();
-        auto state = std::make_shared<std::pair<Task<T>, std::promise<TaskOutcome<T>>>>(std::move(task), std::move(promise));
-        executor.silent_async([state]()
-        {
-            TaskDetail::runRoot<T>(std::move(state->first), std::move(state->second));
-        });
-        return future;
-    }
-
-    class [[nodiscard]] ScheduleAwaiter final
+    class DARMOK_EXPORT ManualCallQueue final : public ICallQueue
     {
     public:
-        explicit ScheduleAwaiter(tf::Executor& executor) noexcept
-            : _executor{ executor }
-        {
-        }
+        void enqueueCall(std::function<void()> call) override;
 
-        bool await_ready() const noexcept
-        {
-            return false;
-        }
-
-        template<typename P = void>
-        void await_suspend(std::coroutine_handle<P> handle)
-        {
-            _executor.silent_async([handle]() { handle.resume(); });
-        }
-
-        void await_resume() const noexcept
-        {
-        }
-
-    private:
-        tf::Executor& _executor;
-    };
-
-    [[nodiscard]] inline ScheduleAwaiter scheduleOn(tf::Executor& executor) noexcept
-    {
-        return ScheduleAwaiter{ executor };
-    }
-
-    template<typename F>
-    class [[nodiscard]] AsyncAwaiter final
-    {
-    public:
-        using Result = std::invoke_result_t<F&>;
-
-        AsyncAwaiter(tf::Executor& executor, F&& func)
-            : _executor{ executor }
-            , _func{ std::move(func) }
-        {
-        }
-
-        bool await_ready() const noexcept
-        {
-            return false;
-        }
-
-        template<typename P = void>
-        void await_suspend(std::coroutine_handle<P> handle)
-        {
-            auto promise = TaskDetail::promiseOf(handle);
-            _executor.silent_async([this, handle, promise]()
-            {
-                try
-                {
-                    if constexpr (std::is_void_v<Result>)
-                    {
-                        _func();
-                    }
-                    else
-                    {
-                        _result.emplace(_func());
-                    }
-                }
-                catch (...)
-                {
-                    _exception = std::current_exception();
-                }
-                TaskDetail::resumeOnHome(handle, promise);
-            });
-        }
-
-        Result await_resume()
-        {
-            if (_exception)
-            {
-                std::rethrow_exception(_exception);
-            }
-            if constexpr (!std::is_void_v<Result>)
-            {
-                return std::move(*_result);
-            }
-        }
-
-    private:
-        struct Empty {};
-        using Storage = std::conditional_t<std::is_void_v<Result>, Empty, Result>;
-
-        tf::Executor& _executor;
-        F _func;
-        std::optional<Storage> _result;
-        std::exception_ptr _exception;
-    };
-
-    template<typename F>
-    [[nodiscard]] AsyncAwaiter<std::decay_t<F>> asyncOn(tf::Executor& executor, F&& func)
-    {
-        return AsyncAwaiter<std::decay_t<F>>{ executor, std::decay_t<F>(std::forward<F>(func)) };
-    }
-
-    class [[nodiscard]] TaskflowAwaiter final
-    {
-    public:
-        TaskflowAwaiter(tf::Executor& executor, tf::Taskflow& taskflow) noexcept
-            : _executor{ executor }
-            , _taskflow{ taskflow }
-        {
-        }
-
-        bool await_ready() const noexcept
-        {
-            return _taskflow.empty();
-        }
-
-        template<typename P = void>
-        void await_suspend(std::coroutine_handle<P> handle)
-        {
-            auto promise = TaskDetail::promiseOf(handle);
-            auto& executor = _executor;
-            auto future = std::make_shared<tf::Future<void>>(executor.run(_taskflow));
-            executor.silent_async([&executor, future, handle, promise]()
-            {
-                executor.corun_until([&future]()
-                {
-                    return future->wait_for(std::chrono::seconds(0)) == std::future_status::ready;
-                });
-                TaskDetail::resumeOnHome(handle, promise);
-            });
-        }
-
-        void await_resume() const noexcept
-        {
-        }
-
-    private:
-        tf::Executor& _executor;
-        tf::Taskflow& _taskflow;
-    };
-
-    [[nodiscard]] inline TaskflowAwaiter runOn(tf::Executor& executor, tf::Taskflow& taskflow) noexcept
-    {
-        return TaskflowAwaiter{ executor, taskflow };
-    }
-
-    class ExecutorCallQueue final : public ICallQueue
-    {
-    public:
-        explicit ExecutorCallQueue(tf::Executor& executor) noexcept
-            : _executor{ executor }
-        {
-        }
-
-        void enqueueCall(std::function<void()> call) override
-        {
-            _executor.silent_async(std::move(call));
-        }
-
-    private:
-        tf::Executor& _executor;
-    };
-
-    class ManualCallQueue final : public ICallQueue
-    {
-    public:
-        void enqueueCall(std::function<void()> call) override
-        {
-            std::lock_guard lock{ _mutex };
-            _calls.push_back(std::move(call));
-        }
-
-        size_t drain() noexcept
-        {
-            std::vector<std::function<void()>> calls;
-            {
-                std::lock_guard lock{ _mutex };
-                calls.swap(_calls);
-            }
-            for (auto& call : calls)
-            {
-                call();
-            }
-            return calls.size();
-        }
+        size_t drain() noexcept;
 
     private:
         std::mutex _mutex;

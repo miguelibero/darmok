@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <darmok/task.hpp>
+#include <darmok/task_taskflow.hpp>
 #include <darmok/coroutine.hpp>
 #include <darmok/loader.hpp>
 
