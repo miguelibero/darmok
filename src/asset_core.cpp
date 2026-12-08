@@ -1511,7 +1511,8 @@ namespace darmok
                 return 0;
             }
 
-            PrefixStream log(std::cout, cli.get_name() + ": ");
+            SpinnerStream spinner(std::cout);
+            PrefixStream log(spinner, cli.get_name() + ": ");
             auto outcome = blockOn(_importer.import(std::stop_token{}, cfg, log));
             if (!outcome || !outcome.value())
             {

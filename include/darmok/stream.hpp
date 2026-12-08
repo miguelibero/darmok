@@ -5,6 +5,10 @@
 
 #include <iostream>
 #include <filesystem>
+#include <mutex>
+#include <thread>
+#include <condition_variable>
+#include <atomic>
 
 #include <bx/readerwriter.h>
 #include <nlohmann/json.hpp>
@@ -44,6 +48,35 @@ namespace darmok
         PrefixStream(std::ostream& os, const std::string& prefix) noexcept;
     private:
         PrefixBuffer _buffer;
+    };
+
+    class SpinnerBuffer final : public std::streambuf
+    {
+    public:
+        SpinnerBuffer(std::streambuf& buffer, bool enabled) noexcept;
+        ~SpinnerBuffer() noexcept;
+    protected:
+        int overflow(int ch) override;
+        std::streamsize xsputn(const char* s, std::streamsize n) override;
+        int sync() override;
+    private:
+        void clearSpinner() noexcept;
+        void draw() noexcept;
+
+        std::streambuf& _buffer;
+        std::mutex _mutex;
+        bool _visible = false;
+        size_t _frame = 0;
+        std::jthread _thread;
+    };
+
+    class SpinnerStream final : public std::ostream
+    {
+    public:
+        SpinnerStream(std::ostream& os) noexcept;
+        static bool isTerminal(const std::ostream& os) noexcept;
+    private:
+        SpinnerBuffer _buffer;
     };
 
     class StreamWriter final : public bx::WriterI
