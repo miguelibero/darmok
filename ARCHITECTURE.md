@@ -127,7 +127,7 @@ public:
     using Result = expected<std::shared_ptr<Resource>, Error>;
     using Argument = Arg;
     virtual ~ILoader() = default;
-    [[nodiscard]] virtual Result operator()(std::filesystem::path arg) noexcept = 0;
+    [[nodiscard]] virtual Result load(std::filesystem::path arg) noexcept = 0;
 };
 ```
 

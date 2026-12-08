@@ -537,7 +537,7 @@ namespace darmok
         }
         else if (_texLoader)
         {
-            auto result = (*_texLoader)(path);
+            auto result = (*_texLoader).load(path);
             if (!result)
             {
                 return false;

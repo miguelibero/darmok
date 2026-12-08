@@ -144,7 +144,7 @@ namespace darmok
     {
     public:
         TextureAtlasFontLoader(ITextureAtlasLoader& atlasLoader) noexcept;
-        Result operator()(std::filesystem::path path) noexcept override;
+        Result load(std::filesystem::path path) noexcept override;
         Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
     private:
         ITextureAtlasLoader& _atlasLoader;

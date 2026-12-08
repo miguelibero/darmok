@@ -86,7 +86,7 @@ namespace darmok
 	{
 		if (!def.mesh_path().empty())
 		{
-			auto meshResult = ctxt.getAssets().getMeshLoader()(def.mesh_path());
+			auto meshResult = ctxt.getAssets().getMeshLoader().load(def.mesh_path());
 			if (!meshResult)
 			{
 				return unexpected{ "mesh " + def.mesh_path() + ": " + meshResult.error()};
@@ -95,7 +95,7 @@ namespace darmok
 		}
 		if (!def.material_path().empty())
 		{
-			auto matResult = ctxt.getAssets().getMaterialLoader()(def.material_path());
+			auto matResult = ctxt.getAssets().getMaterialLoader().load(def.material_path());
 			if (!matResult)
 			{
 				return unexpected{ "material " + def.material_path() + ": " + matResult.error() };

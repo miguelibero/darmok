@@ -971,7 +971,7 @@ namespace darmok
 
     Rml::FileHandle RmluiFileInterface::Open(const Rml::String& path) noexcept
     {
-        auto dataResult = _dataLoader.value()(path);
+        auto dataResult = _dataLoader.value().load(path);
         if (!dataResult)
         {
             return (Rml::FileHandle)nullptr;
@@ -1065,7 +1065,7 @@ namespace darmok
 
     bool RmluiFileInterface::LoadFile(const Rml::String& path, Rml::String& outData) noexcept
     {
-        auto dataResult = _dataLoader.value()(path);
+        auto dataResult = _dataLoader.value().load(path);
         if (!dataResult)
         {
             return false;
@@ -2090,7 +2090,7 @@ namespace darmok
 
     bool RmluiPlugin::loadExternalScript(Rml::ElementDocument& doc, const std::string& sourcePath)
     {
-        auto dataResult = _app.getAssets().getDataLoader()(sourcePath);
+        auto dataResult = _app.getAssets().getDataLoader().load(sourcePath);
 		if (!dataResult)
 		{
 			return false;

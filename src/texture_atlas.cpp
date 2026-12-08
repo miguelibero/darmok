@@ -454,7 +454,7 @@ namespace darmok
 			node.append_attribute("imagePath") = imagePath.string();
 			if (imgLoad)
 			{
-				auto texResult = imgLoad->texLoader(imagePath);
+				auto texResult = imgLoad->texLoader.load(imagePath);
 				if (!texResult)
 				{
 					return unexpected{ texResult.error() };
@@ -629,7 +629,7 @@ namespace darmok
 
 	TextureAtlasLoader::Result TextureAtlasLoader::create(std::shared_ptr<TextureAtlas::Definition> def) noexcept
 	{
-		auto texResult = _texLoader(def->texture_path());
+		auto texResult = _texLoader.load(def->texture_path());
 		if (!texResult)
 		{
 			return unexpected<std::string>{ texResult.error() };

@@ -915,7 +915,7 @@ namespace darmok
     {
         auto& assets = ctxt.getAssets();
 
-        auto skelResult = assets.getSkeletonLoader()(def.skeleton_path());
+        auto skelResult = assets.getSkeletonLoader().load(def.skeleton_path());
         if (!skelResult)
         {
 			return unexpected{ skelResult.error() };

@@ -28,7 +28,7 @@ namespace darmok
         using Result = expected<std::shared_ptr<Resource>, Error>;
         using Argument = Arg;
         virtual ~IBasicLoader() = default;
-        [[nodiscard]] virtual Result operator()(Argument arg) noexcept = 0;
+        [[nodiscard]] virtual Result load(Argument arg) noexcept = 0;
 
         /// Asynchronous load, loading is cancelled when `token` is stopped:
         /// the task is then stopped (see task.hpp), it does not produce a result.
@@ -37,7 +37,7 @@ namespace darmok
         [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token, Argument arg) noexcept
         {
             co_await stopPoint();
-            co_return (*this)(std::move(arg));
+            co_return load(std::move(arg));
         }
     };
 
@@ -64,7 +64,7 @@ namespace darmok
             co_await stopPoint();
             co_return co_await runOnQueue(_queue, [this, arg = std::move(arg)]() mutable
             {
-                return (*this)(std::move(arg));
+                return this->load(std::move(arg));
             });
         }
 
@@ -82,9 +82,9 @@ namespace darmok
         using Result = Interface::Result;
         using Argument = Interface::Argument;
 
-        Result operator()(Argument path) noexcept override
+        Result load(Argument path) noexcept override
         {
-            auto dataResult = _dataLoader(path);
+            auto dataResult = _dataLoader.load(path);
             if (!dataResult)
             {
                 return unexpected<std::string>{ std::move(dataResult).error() };
@@ -125,7 +125,7 @@ namespace darmok
         using Result = Interface::Result;
         using Error = Interface::Error;
 
-        Result operator()(std::filesystem::path path) noexcept override
+        Result load(std::filesystem::path path) noexcept override
         {
 			return unexpected<Error>{ "empty" };
         }
@@ -215,12 +215,12 @@ namespace darmok
             _loaders.emplace_back(loader, splitExtensions(exts));
         }
 
-        Result operator()(std::filesystem::path path) noexcept override
+        Result load(std::filesystem::path path) noexcept override
         {
             std::vector<std::string> errors;
             for (auto loader : getLoaders(path))
             {
-                auto result = loader.get()(path);
+                auto result = loader.get().load(path);
                 if (result)
                 {
                     return result;
@@ -231,7 +231,7 @@ namespace darmok
             return unexpected{ StringUtils::joinErrors(errors) };
         }
 
-        // tries the loaders one after the other like operator(), each loading asynchronously
+        // tries the loaders one after the other like load, each loading asynchronously
         Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override
         {
             std::vector<std::string> errors;
@@ -281,7 +281,7 @@ namespace darmok
             return res;
         }
 
-        std::shared_ptr<Resource> operator()(Argument arg) noexcept
+        std::shared_ptr<Resource> load(Argument arg) noexcept override
         {
             auto itr = _cache.find(arg);
             if (itr != _cache.end())
@@ -635,7 +635,7 @@ namespace darmok
             co_return loadResource(defResult.value());
         }
 
-        Result operator()(Argument arg) noexcept override
+        Result load(Argument arg) noexcept override
         {
             auto defResult = loadDefinition(arg);
             if (!defResult)
@@ -687,7 +687,7 @@ namespace darmok
                     return itr->second;
                 }
             }
-            auto defResult = _defLoader(arg);
+            auto defResult = _defLoader.load(arg);
             if (defResult)
             {
                 _defCache[arg] = defResult.value();
@@ -760,7 +760,7 @@ namespace darmok
                 return unexpected<Error>{ "definition not found in cache" };
             }
             auto arg = itrDef->first;
-            auto defResult = _defLoader(arg);
+            auto defResult = _defLoader.load(arg);
             if (!defResult)
             {
                 return unexpected<Error>{ defResult.error() };

@@ -26,7 +26,7 @@ namespace darmok
     {
     public:
         FreetypeFontDefinitionLoader(IDataLoader& dataLoader) noexcept;
-        [[nodiscard]] Result operator()(std::filesystem::path path) noexcept override;
+        [[nodiscard]] Result load(std::filesystem::path path) noexcept override;
         [[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
         static expected<void, std::string> checkFontData(const DataView& data) noexcept;
     private:

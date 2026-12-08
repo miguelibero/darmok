@@ -33,9 +33,9 @@ namespace
 
 			auto& scene = *_app.tryAddComponent<SceneAppComponent>()->getScene();
 
-			auto arial = _app.getAssets().getFontLoader()("arialuni.ttf").value();
-			auto noto = _app.getAssets().getFontLoader()("../../assets/noto.ttf").value();
-			auto comic = _app.getAssets().getFontLoader()("comic.xml").value();
+			auto arial = _app.getAssets().getFontLoader().load("arialuni.ttf").value();
+			auto noto = _app.getAssets().getFontLoader().load("../../assets/noto.ttf").value();
+			auto comic = _app.getAssets().getFontLoader().load("comic.xml").value();
 
 			auto camEntity = scene.createEntity();
 			auto& camTrans = scene.addComponent<Transform>(camEntity);

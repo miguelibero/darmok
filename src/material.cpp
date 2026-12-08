@@ -126,7 +126,7 @@ namespace darmok
 		uniformTextures.reserve(def.textures_size());
 		for (auto& defTex : def.textures())
 		{
-			auto loadResult = texLoader(defTex.texture_path());
+			auto loadResult = texLoader.load(defTex.texture_path());
 			if (!loadResult)
 			{
 				return unexpected{ "failed to load texture: " + loadResult.error() };

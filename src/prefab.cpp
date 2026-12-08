@@ -30,7 +30,7 @@ namespace darmok
 		{
 			return {};
 		}
-		auto sceneDefResult = ctxt.getAssets().getSceneDefinitionLoader()(def.scene_path());
+		auto sceneDefResult = ctxt.getAssets().getSceneDefinitionLoader().load(def.scene_path());
 		if(!sceneDefResult)
 		{
 			return unexpected<std::string>(std::format("loading prefab scene definition: {}", sceneDefResult.error()));

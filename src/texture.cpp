@@ -149,13 +149,13 @@ namespace darmok
 		return *this;
 	}
 
-	ImageTextureDefinitionLoader::Result ImageTextureDefinitionLoader::operator()(std::filesystem::path path) noexcept
+	ImageTextureDefinitionLoader::Result ImageTextureDefinitionLoader::load(std::filesystem::path path) noexcept
 	{
 		if (!supports(path))
 		{
 			return unexpected{ "format not supported" };
 		}
-		return create(_imgLoader(path));
+		return create(_imgLoader.load(path));
 	}
 
 	Task<ImageTextureDefinitionLoader::Result> ImageTextureDefinitionLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept

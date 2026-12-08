@@ -268,7 +268,7 @@ namespace darmok
 
 	expected<void, std::string> Text::load(const Definition& def, IComponentLoadContext& context) noexcept
 	{
-		auto fontResult = context.getAssets().getFontLoader()(def.font_path());
+		auto fontResult = context.getAssets().getFontLoader().load(def.font_path());
 		if (!fontResult)
 		{
 			return unexpected{ "error loading font: " + fontResult.error() };
@@ -651,9 +651,9 @@ namespace darmok
 	{
 	}
 
-	TextureAtlasFontLoader::Result TextureAtlasFontLoader::operator()(std::filesystem::path path) noexcept
+	TextureAtlasFontLoader::Result TextureAtlasFontLoader::load(std::filesystem::path path) noexcept
 	{
-		auto atlasResult = _atlasLoader(path);
+		auto atlasResult = _atlasLoader.load(path);
 		if (!atlasResult)
 		{
 			return unexpected{ atlasResult.error() };

@@ -21,17 +21,17 @@ namespace darmok
 {	
 	std::shared_ptr<Program> LuaAssetContext::loadProgram(IAssetContext& assets, const std::string& path)
 	{
-		return LuaUtils::unwrapExpected(assets.getProgramLoader()(path));
+		return LuaUtils::unwrapExpected(assets.getProgramLoader().load(path));
 	}
 
 	std::shared_ptr<Texture> LuaAssetContext::loadTexture(IAssetContext& assets, const std::string& path)
 	{
-		return LuaUtils::unwrapExpected(assets.getTextureLoader()(path));
+		return LuaUtils::unwrapExpected(assets.getTextureLoader().load(path));
 	}
 
 	std::shared_ptr<TextureAtlas> LuaAssetContext::loadTextureAtlas(IAssetContext& assets, const std::string& path)
 	{
-		return LuaUtils::unwrapExpected(assets.getTextureAtlasLoader()(path));
+		return LuaUtils::unwrapExpected(assets.getTextureAtlasLoader().load(path));
 	}
 
 	std::shared_ptr<MeshDefinition> LuaAssetContext::loadMeshDefinition(IAssetContext& assets, const std::string& path)
@@ -41,32 +41,32 @@ namespace darmok
 
 	std::shared_ptr<Sound> LuaAssetContext::loadSound(IAssetContext& assets, const std::string& path)
 	{
-		return LuaUtils::unwrapExpected(assets.getSoundLoader()(path));
+		return LuaUtils::unwrapExpected(assets.getSoundLoader().load(path));
 	}
 
 	std::shared_ptr<Music> LuaAssetContext::loadMusic(IAssetContext& assets, const std::string& path)
 	{
-		return LuaUtils::unwrapExpected(assets.getMusicLoader()(path));
+		return LuaUtils::unwrapExpected(assets.getMusicLoader().load(path));
 	}
 
 	LuaSceneDefinition LuaAssetContext::loadSceneDefinition(IAssetContext& assets, const std::string& path)
 	{
-		return { LuaUtils::unwrapExpected(assets.getSceneDefinitionLoader()(path)) };
+		return { LuaUtils::unwrapExpected(assets.getSceneDefinitionLoader().load(path)) };
 	}
 
 	std::shared_ptr<Skeleton> LuaAssetContext::loadSkeleton(IAssetContext& assets, const std::string& path)
 	{
-		return LuaUtils::unwrapExpected(assets.getSkeletonLoader()(path));
+		return LuaUtils::unwrapExpected(assets.getSkeletonLoader().load(path));
 	}
 
 	std::shared_ptr<SkeletalAnimation> LuaAssetContext::loadSkeletalAnimation(IAssetContext& assets, const std::string& path)
 	{
-		return LuaUtils::unwrapExpected(assets.getSkeletalAnimationLoader()(path));
+		return LuaUtils::unwrapExpected(assets.getSkeletalAnimationLoader().load(path));
 	}
 
 	std::shared_ptr<SkeletalAnimatorDefinition> LuaAssetContext::loadSkeletalAnimatorDefinition(IAssetContext& assets, const std::string& path)
 	{
-		return LuaUtils::unwrapExpected(assets.getSkeletalAnimatorDefinitionLoader()(path));
+		return LuaUtils::unwrapExpected(assets.getSkeletalAnimatorDefinitionLoader().load(path));
 	}
 
 	sol::table LuaAssetContext::loadSkeletalAnimations(IAssetContext& assets, const SkeletalAnimatorDefinition& def, sol::this_state ts)
