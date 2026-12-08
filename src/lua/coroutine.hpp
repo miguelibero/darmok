@@ -4,6 +4,10 @@
 
 #include <darmok/easing.hpp>
 #include <darmok/skeleton.hpp>
+#include <darmok/app.hpp>
+#include <darmok/coroutine.hpp>
+#include <darmok/task.hpp>
+#include <darmok/optional_ref.hpp>
 
 #include <vector>
 #include <memory>
@@ -150,19 +154,6 @@ namespace darmok
 		void onAnimatorStateFinished(SkeletalAnimator& animator, std::string_view state) noexcept override;
 	};
 
-	class LuaCoroutineRunner;
-
-	class LuaCoroutine final : public ILuaYieldInstruction
-	{
-	public:
-		LuaCoroutine(const LuaCoroutineRunner& runner, const void* coroutinePtr) noexcept;
-		bool finished() const noexcept override;
-		const void* getPointer() const noexcept;
-	private:
-		std::reference_wrapper<const LuaCoroutineRunner> _runner;
-		const void* _coroutinePtr;
-	};
-
 	// https://github.com/ThePhD/sol2/issues/1061
 	struct LuaBundledCoroutine final
 	{
@@ -172,24 +163,46 @@ namespace darmok
 		LuaBundledCoroutine(const sol::main_function& func) noexcept;
 	};
 
+	// shared between the runner, the running task and the LuaCoroutine handles
+	// only accessed from the main thread
+	struct LuaCoroutineState final
+	{
+		std::shared_ptr<LuaBundledCoroutine> bundle;
+		CoroutineUpdater* updater = nullptr;
+		bool finished = false;
+	};
+
+	class LuaCoroutine final : public ILuaYieldInstruction
+	{
+	public:
+		LuaCoroutine(std::shared_ptr<LuaCoroutineState> state) noexcept;
+		bool finished() const noexcept override;
+		const std::shared_ptr<LuaCoroutineState>& getState() const noexcept;
+	private:
+		std::shared_ptr<LuaCoroutineState> _state;
+	};
+
+	// every lua coroutine is a c++ Task driven by a CoroutineUpdater,
+	// what the lua coroutine yields decides what the task awaits
     class LuaCoroutineRunner final : public ITypeAppComponent<LuaCoroutineRunner>
     {
     public:
+		expected<void, std::string> init(App& app) noexcept override;
+		expected<void, std::string> shutdown() noexcept override;
+		expected<void, std::string> update(float deltaTime) noexcept override;
+
 		LuaCoroutine startCoroutine(const sol::function& func) noexcept;
 		bool stopCoroutine(const LuaCoroutine& coroutine) noexcept;
-        expected<void, std::string> update(float deltaTime) noexcept override;
 
 		static void bind(sol::state_view& lua) noexcept;
-		bool hasFinished(const void* coroutinePtr) const noexcept;
     private:
+		using Result = CoroutineUpdater::Result;
 
-		using Coroutines = std::vector<std::shared_ptr<LuaBundledCoroutine>>;
-		Coroutines _coroutines;
-		std::unordered_map<const void*, std::shared_ptr<ILuaYieldInstruction>> _awaits;
+		OptionalRef<App> _app;
+		std::vector<std::shared_ptr<LuaCoroutineState>> _running;
 
-		expected<bool, std::string> resumeCoroutine(sol::coroutine& coroutine) noexcept;
-		bool doStopCoroutine(const void* coroutinePtr) noexcept;
-		Coroutines::const_iterator findCoroutine(const void* coroutinePtr) const noexcept;
+		static Task<Result> run(std::stop_token stop, CoroutineUpdater& updater, std::shared_ptr<LuaCoroutineState> state) noexcept;
+		void removeUpdater(LuaCoroutineState& state) noexcept;
 		static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj) noexcept;
     };
 }
