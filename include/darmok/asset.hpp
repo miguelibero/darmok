@@ -108,8 +108,8 @@ namespace darmok
 		DarmokAssetFileImporter& setBgfxShadercPath(const std::filesystem::path& path) noexcept;
 		DarmokAssetFileImporter& addBgfxShaderIncludePath(const std::filesystem::path& path) noexcept;
 		DarmokAssetFileImporter& addSlangShaderIncludePath(const std::filesystem::path& path) noexcept;
-		expected<Paths, std::string> getOutputPaths() const noexcept;
-		bool operator()(std::ostream& log) const noexcept;
+		Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
+		Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
 	private:
 		bx::DefaultAllocator _alloc;
 		FileImporter _importer;

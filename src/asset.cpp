@@ -394,13 +394,13 @@ namespace darmok
 		return *this;
 	}
 
-	expected<DarmokAssetFileImporter::Paths, std::string> DarmokAssetFileImporter::getOutputPaths() const noexcept
+	Task<expected<DarmokAssetFileImporter::Paths, std::string>> DarmokAssetFileImporter::getOutputPaths(std::stop_token stop) const noexcept
 	{
-		return _importer.getOutputPaths();
+		return _importer.getOutputPaths(stop);
 	}
 
-	bool DarmokAssetFileImporter::operator()(std::ostream& log) const noexcept
+	Task<bool> DarmokAssetFileImporter::run(std::stop_token stop, std::ostream& log) const noexcept
 	{
-		return _importer(log);
+		return _importer.run(stop, log);
 	}
 }
