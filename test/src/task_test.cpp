@@ -404,3 +404,91 @@ TEST_CASE("stopped tasks are not resumed and unwind normally", "[task]")
     REQUIRE(!resumed);
     REQUIRE(!parentResumed);
 }
+
+namespace
+{
+    Task<int> delayedInt(Stop stop, tf::Executor& executor, int value)
+    {
+        co_await scheduleOn(executor);
+        co_return value;
+    }
+
+    Task<std::string> delayedString(Stop, tf::Executor& executor, std::string value)
+    {
+        co_await scheduleOn(executor);
+        co_return value;
+    }
+
+    Task<> delayedVoid(Stop, tf::Executor& executor, std::atomic<int>& counter)
+    {
+        co_await scheduleOn(executor);
+        ++counter;
+    }
+
+    Task<std::tuple<int, std::monostate, std::string>> allThree(Stop stop, tf::Executor& executor, std::atomic<int>& counter)
+    {
+        co_return co_await whenAll(stop, delayedInt(stop, executor, 1), delayedVoid(stop, executor, counter), delayedString(stop, executor, "two"));
+    }
+
+    Task<int> throwingInt(Stop)
+    {
+        throw std::runtime_error{ "boom" };
+        co_return 0;
+    }
+
+    Task<std::tuple<int, int>> allWithFailure(Stop stop, tf::Executor& executor)
+    {
+        co_return co_await whenAll(stop, delayedInt(stop, executor, 1), throwingInt(stop));
+    }
+
+    // never completes by itself, only stops
+    Task<int> forever(Stop, tf::Executor& executor)
+    {
+        while (true)
+        {
+            co_await scheduleOn(executor);
+        }
+        co_return 0;
+    }
+
+    Task<int> anyOfTwo(Stop stop, tf::Executor& executor, std::stop_source& source)
+    {
+        co_return co_await whenAny(stop, source, forever(source.get_token(), executor), delayedInt(source.get_token(), executor, 7));
+    }
+
+    Task<std::variant<int, std::string>> anyMixed(Stop stop, tf::Executor& executor, std::stop_source& source)
+    {
+        co_return co_await whenAny(stop, source, forever(source.get_token(), executor), delayedString(source.get_token(), executor, "fast"));
+    }
+}
+
+TEST_CASE("whenAll", "[task]")
+{
+    tf::Executor executor{ 3 };
+    std::atomic<int> counter = 0;
+    auto [number, nothing, text] = run(allThree(noStop, executor, counter));
+    REQUIRE(number == 1);
+    REQUIRE(text == "two");
+    REQUIRE(counter == 1);
+
+    REQUIRE_THROWS_AS(run(allWithFailure(noStop, executor)), std::runtime_error);
+
+    // stopped before: nothing starts and the awaiting task is stopped
+    std::stop_source source;
+    source.request_stop();
+    REQUIRE(!syncWait(allThree(source.get_token(), executor, counter)));
+    REQUIRE(counter == 1);
+}
+
+TEST_CASE("whenAny", "[task]")
+{
+    tf::Executor executor{ 2 };
+
+    std::stop_source source;
+    REQUIRE(run(anyOfTwo(noStop, executor, source)) == 7);
+    REQUIRE(source.stop_requested()); // the loser was stopped, and it finished before we got here
+
+    std::stop_source mixedSource;
+    auto mixed = run(anyMixed(noStop, executor, mixedSource));
+    REQUIRE(std::get<std::string>(mixed) == "fast");
+}
