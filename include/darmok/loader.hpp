@@ -34,13 +34,7 @@ namespace darmok
         /// the task is then stopped (see task.hpp), it does not produce a result.
         /// The default just runs the synchronous load on the awaiting thread.
         /// `arg` is taken by value because the coroutine outlives the call.
-        [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token token, Argument arg) noexcept
-        {
-            return std::move(loadSync(std::move(arg))).withStopToken(std::move(token));
-        }
-
-    private:
-        Task<Result> loadSync(Argument arg) noexcept
+        [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token, Argument arg) noexcept
         {
             co_await stopPoint();
             co_return (*this)(std::move(arg));
@@ -519,14 +513,7 @@ namespace darmok
         /// and the creation of the resource (bgfx objects) stay on the main thread.
         /// Concurrent loads of the same argument are deduplicated: later callers
         /// wait for the first one and then reuse the cached definition.
-        Task<Result> loadAsync(std::stop_token token, Argument arg) noexcept override
-        {
-            // the token is checked by the task at every co_await in loadAsyncImpl
-            return std::move(loadAsyncImpl(std::move(arg))).withStopToken(std::move(token));
-        }
-
-    private:
-        Task<Result> loadAsyncImpl(Argument arg) noexcept
+        Task<Result> loadAsync(std::stop_token, Argument arg) noexcept override
         {
             while (true)
             {
@@ -556,8 +543,6 @@ namespace darmok
             _defCache[arg] = defResult.value();
             co_return loadResource(defResult.value());
         }
-
-    public:
 
         Result operator()(Argument arg) noexcept override
         {

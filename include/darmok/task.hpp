@@ -19,10 +19,9 @@
  *  - syncWait(task) -> TaskOutcome<T>         start a task and block until done
  *  - co_await scheduleOnMain(context)         resume on the app's main thread
  *
- * Cancellation is cooperative and uses std::stop_token:
- *  - task.withStopToken(token), syncWait(task, token), spawn(executor, task, token)
- *  - the token is inherited by every child task that is co_awaited,
- *    unless the child was given its own token
+ * Cancellation is cooperative and uses std::stop_token. Every Task coroutine takes a
+ * std::stop_token as its first parameter (member functions and lambdas included),
+ * anything else does not compile. Pass the token on to the tasks you await.
  *  - cancellation is not an exception: when a stopped task reaches a co_await it is
  *    never resumed (like unifex' unhandled_stopped): it, and every task awaiting it,
  *    completes as "stopped" and its frames are destroyed normally (RAII still runs).
@@ -30,7 +29,6 @@
  *    an error of type TaskStopped when the task was stopped.
  *  - code resumed from a co_await keeps running until its next co_await, use
  *    `co_await stopPoint()` to check for a stop request at a specific place
- *  - co_await getStopToken() returns the token, for manual checks in loops
  *  - exceptions are still propagated as exceptions
  *
  * Note: syncWait and std::future::get block the calling thread, don't call
@@ -130,15 +128,6 @@ namespace darmok
         std::stop_source _source;
     };
 
-    struct GetStopToken final
-    {
-    };
-
-    [[nodiscard]] inline GetStopToken getStopToken() noexcept
-    {
-        return {};
-    }
-
     /// `co_await stopPoint()` ends the task here if a stop was requested
     [[nodiscard]] inline std::suspend_never stopPoint() noexcept
     {
@@ -226,6 +215,11 @@ namespace darmok
         class TaskPromiseBase
         {
         public:
+            explicit TaskPromiseBase(std::stop_token token) noexcept
+                : _stopToken{ std::move(token) }
+            {
+            }
+
             std::suspend_always initial_suspend() const noexcept
             {
                 return {};
@@ -239,11 +233,6 @@ namespace darmok
             void unhandled_exception() noexcept
             {
                 _exception = std::current_exception();
-            }
-
-            void setStopToken(std::stop_token token) noexcept
-            {
-                _stopToken = std::move(token);
             }
 
             const std::stop_token& getStopToken() const noexcept
@@ -282,28 +271,11 @@ namespace darmok
                 }
             }
 
-            // children inherit our stop token
+            // tasks are awaited as they are, see TaskAwaiter
             template<typename U>
-            Task<U>&& await_transform(Task<U>&& task)
+            Task<U>&& await_transform(Task<U>&& task) noexcept
             {
-                // a child that was given its own token keeps it
-                if (task.valid() && !task.getHandle().promise().getStopToken().stop_possible())
-                {
-                    task.getHandle().promise().setStopToken(_stopToken);
-                }
                 return std::move(task);
-            }
-
-            auto await_transform(GetStopToken) noexcept
-            {
-                struct Awaiter final
-                {
-                    std::stop_token token;
-                    bool await_ready() const noexcept { return true; }
-                    void await_suspend(std::coroutine_handle<>) const noexcept {}
-                    std::stop_token await_resume() noexcept { return std::move(token); }
-                };
-                return Awaiter{ _stopToken };
             }
 
             template<typename A>
@@ -345,6 +317,23 @@ namespace darmok
         {
             static_assert(!std::is_reference_v<T>, "Task<T&> is not supported");
         public:
+            // The coroutine parameters are passed to the promise constructor: this takes the
+            // stop token that has to be the first parameter (after the object, for members).
+            // There is no default constructor on purpose, a Task coroutine without
+            // a std::stop_token first parameter does not compile.
+            template<typename... A>
+            explicit TaskPromise(std::stop_token stop, A&&...) noexcept
+                : TaskPromiseBase{ std::move(stop) }
+            {
+            }
+
+            template<typename Self, typename... A>
+                requires (!std::is_same_v<std::remove_cvref_t<Self>, std::stop_token>)
+            TaskPromise(Self&&, std::stop_token stop, A&&...) noexcept
+                : TaskPromiseBase{ std::move(stop) }
+            {
+            }
+
             Task<T> get_return_object() noexcept;
 
             template<typename U = T>
@@ -367,6 +356,23 @@ namespace darmok
         class TaskPromise<void> final : public TaskPromiseBase
         {
         public:
+            // The coroutine parameters are passed to the promise constructor: this takes the
+            // stop token that has to be the first parameter (after the object, for members).
+            // There is no default constructor on purpose, a Task coroutine without
+            // a std::stop_token first parameter does not compile.
+            template<typename... A>
+            explicit TaskPromise(std::stop_token stop, A&&...) noexcept
+                : TaskPromiseBase{ std::move(stop) }
+            {
+            }
+
+            template<typename Self, typename... A>
+                requires (!std::is_same_v<std::remove_cvref_t<Self>, std::stop_token>)
+            TaskPromise(Self&&, std::stop_token stop, A&&...) noexcept
+                : TaskPromiseBase{ std::move(stop) }
+            {
+            }
+
             Task<void> get_return_object() noexcept;
 
             void return_void() noexcept
@@ -486,16 +492,6 @@ namespace darmok
         [[nodiscard]] Handle getHandle() const noexcept
         {
             return _handle;
-        }
-
-        // stop token inherited by this task and all the tasks it awaits
-        Task&& withStopToken(std::stop_token token) && noexcept
-        {
-            if (_handle)
-            {
-                _handle.promise().setStopToken(std::move(token));
-            }
-            return std::move(*this);
         }
 
         // only rvalue tasks can be awaited: awaiting transfers ownership
@@ -633,12 +629,8 @@ namespace darmok
     /// Start the task on the calling thread and block until it finishes.
     /// Returns its value (TaskStopped if it was stopped) or rethrows its exception.
     template<typename T>
-    TaskOutcome<T> syncWait(Task<T>&& task, std::stop_token token = {})
+    TaskOutcome<T> syncWait(Task<T>&& task)
     {
-        if (token.stop_possible())
-        {
-            std::move(task).withStopToken(std::move(token));
-        }
         std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         TaskDetail::runRoot<T>(std::move(task), std::move(promise));
@@ -648,12 +640,8 @@ namespace darmok
     /// Pumps `pump` on the calling thread while waiting, so work that has to
     /// resume on this thread (see scheduleOnMain) can make progress.
     template<typename T, typename Pump>
-    TaskOutcome<T> syncWait(Task<T>&& task, std::stop_token token, Pump&& pump)
+    TaskOutcome<T> syncWait(Task<T>&& task, Pump&& pump)
     {
-        if (token.stop_possible())
-        {
-            std::move(task).withStopToken(std::move(token));
-        }
         std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         TaskDetail::runRoot<T>(std::move(task), std::move(promise));
@@ -667,12 +655,8 @@ namespace darmok
 
     /// Start the task on one of the executor's workers.
     template<typename T>
-    [[nodiscard]] std::future<TaskOutcome<T>> spawn(tf::Executor& executor, Task<T>&& task, std::stop_token token = {})
+    [[nodiscard]] std::future<TaskOutcome<T>> spawn(tf::Executor& executor, Task<T>&& task)
     {
-        if (token.stop_possible())
-        {
-            std::move(task).withStopToken(std::move(token));
-        }
         std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         // shared_ptr: taskflow callables are stored type-erased and may need to be copyable
