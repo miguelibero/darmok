@@ -58,7 +58,7 @@ namespace darmok
         return _assimpLoader.supports(path);
     }
 
-    AssimpSceneDefinitionLoaderImpl::Result AssimpSceneDefinitionLoaderImpl::operator()(const std::filesystem::path& path, const Data& data)
+    AssimpSceneDefinitionLoaderImpl::Result AssimpSceneDefinitionLoaderImpl::decode(const std::filesystem::path& path, const Data& data)
     {
         AssimpLoader::Config config;
         config.setPath(path);
@@ -67,7 +67,7 @@ namespace darmok
 		{
 			return unexpected{ sceneResult.error() };
 		}
-        auto outcome = blockOn(convert(std::stop_token{}, nullptr, **sceneResult, {}));
+        auto outcome = blockOn(convert(std::stop_token{}, **sceneResult, {}));
         if (!outcome)
         {
             return unexpected<std::string>{ "task stopped" };
@@ -75,7 +75,7 @@ namespace darmok
         return std::move(outcome).value();
     }
 
-    Task<AssimpSceneDefinitionLoaderImpl::Result> AssimpSceneDefinitionLoaderImpl::convert(std::stop_token stop, OptionalRef<ICallQueue> queue, const aiScene& scene, const Textures& textures)
+    Task<AssimpSceneDefinitionLoaderImpl::Result> AssimpSceneDefinitionLoaderImpl::convert(std::stop_token stop, const aiScene& scene, const Textures& textures)
     {
         auto model = std::make_shared<Model>();
         AssimpSceneDefinitionConverter converter{ scene, *model, _config, _allocator, _texLoader };
@@ -83,7 +83,7 @@ namespace darmok
         {
             converter.addTexture(path, source);
         }
-        auto result = co_await converter.run(stop, queue);
+        auto result = co_await converter.run(stop);
         if (!result)
         {
             co_return unexpected{ std::move(result).error() };
@@ -91,19 +91,18 @@ namespace darmok
         co_return model;
     }
 
-    Task<AssimpSceneDefinitionLoaderImpl::Result> AssimpSceneDefinitionLoaderImpl::loadAsync(std::stop_token stop, IDataLoader& dataLoader, OptionalRef<ICallQueue> queue, std::filesystem::path path)
+    Task<AssimpSceneDefinitionLoaderImpl::Result> AssimpSceneDefinitionLoaderImpl::loadAsync(std::stop_token stop, IDataLoader& dataLoader, std::filesystem::path path)
     {
         auto dataResult = co_await dataLoader.loadAsync(stop, path);
         if (!dataResult)
         {
             co_return unexpected{ std::move(dataResult).error() };
         }
-        auto sceneResult = co_await runOnQueue(queue, [this, &path, &dataResult]()
-        {
-            AssimpLoader::Config config;
-            config.setPath(path);
-            return _assimpLoader.loadFromMemory(dataResult.value(), config);
-        });
+
+        AssimpLoader::Config config;
+        config.setPath(path);
+        auto sceneResult = _assimpLoader.loadFromMemory(dataResult.value(), config);
+
         if (!sceneResult)
         {
             co_return unexpected{ std::move(sceneResult).error() };
@@ -135,9 +134,7 @@ namespace darmok
                 }
             }
         }
-        // the conversion runs on the queue and yields in the middle
-        co_await scheduleOn(queue);
-        co_return co_await convert(stop, queue, *scene, textures);
+        co_return co_await convert(stop, *scene, textures);
     }
 
     AssimpSceneDefinitionConverterImpl::AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, const ImportConfig& config,
@@ -231,7 +228,7 @@ namespace darmok
         return {};
     }
     
-    Task<expected<void, std::string>> AssimpSceneDefinitionConverterImpl::run(std::stop_token stop, OptionalRef<ICallQueue> queue) noexcept
+    Task<expected<void, std::string>> AssimpSceneDefinitionConverterImpl::run(std::stop_token stop) noexcept
     {
         _scene.setName(convert<std::string>(_assimpScene.mName));
         if (!_config.root_mesh_regex().empty())
@@ -251,10 +248,6 @@ namespace darmok
                     co_return unexpected{ std::move(result).error() };
                 }
                 co_await stopPoint();
-                if (queue)
-                {
-                    co_await scheduleOn(queue);
-                }
             }
             co_return expected<void, std::string>{};
         }
@@ -283,10 +276,6 @@ namespace darmok
                     co_return unexpected{ std::move(result).error() };
                 }
                 co_await stopPoint();
-                if (queue)
-                {
-                    co_await scheduleOn(queue);
-                }
             }
             updateNodeComponents(entity, *node);
             for (auto i = node->mNumChildren; i > 0; --i)
@@ -550,7 +539,7 @@ namespace darmok
         else if (_texLoader)
         {
             auto result = (*_texLoader).load(path);
-            if (!result)
+            if (!result || !result.value())
             {
                 return false;
             }
@@ -857,9 +846,9 @@ namespace darmok
         return *this;
     }
 
-    Task<expected<void, std::string>> AssimpSceneDefinitionConverter::run(std::stop_token stop, OptionalRef<ICallQueue> queue) noexcept
+    Task<expected<void, std::string>> AssimpSceneDefinitionConverter::run(std::stop_token stop) noexcept
     {
-        return _impl->run(stop, queue);
+        return _impl->run(stop);
     }
 
     AssimpSceneDefinitionLoader::AssimpSceneDefinitionLoader(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader) noexcept
@@ -883,12 +872,12 @@ namespace darmok
 
     Task<AssimpSceneDefinitionLoader::Result> AssimpSceneDefinitionLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
     {
-        co_return co_await _impl->loadAsync(stop, _dataLoader, _queue, std::move(path));
+        co_return co_await _impl->loadAsync(stop, _dataLoader, std::move(path));
     }
 
     AssimpSceneDefinitionLoader::Result AssimpSceneDefinitionLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        return (*_impl)(path, data);
+        return _impl->decode(path, data);
     }
 
     AssimpSceneFileImporterImpl::AssimpSceneFileImporterImpl(bx::AllocatorI& alloc)

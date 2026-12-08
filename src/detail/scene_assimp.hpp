@@ -76,9 +76,7 @@ namespace darmok
             bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
         void addTexture(const std::string& path, const TextureSource& source) noexcept;
-        /// converts the scene, it yields in the middle (between meshes and nodes) so that
-        /// it can be stopped and other tasks can run: on the queue if there is one
-        Task<expected<void, std::string>> run(std::stop_token stop, OptionalRef<ICallQueue> queue = nullptr) noexcept;
+        Task<expected<void, std::string>> run(std::stop_token stop) noexcept;
     private:
         bx::AllocatorI& _allocator;
         std::unordered_map<std::string, TextureSource> _loadedTextures;
@@ -135,14 +133,12 @@ namespace darmok
         AssimpSceneDefinitionLoaderImpl(bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader = nullptr) noexcept;
         void setConfig(const Config& config) noexcept;
         bool supports(const std::filesystem::path& path) const noexcept;
-        Result operator()(const std::filesystem::path& path, const Data& data);
-        /// loads the data and the textures with the async loaders, the assimp parsing
-        /// and the conversion run on workers
-        Task<Result> loadAsync(std::stop_token stop, IDataLoader& dataLoader, OptionalRef<ICallQueue> queue, std::filesystem::path path);
+        Result decode(const std::filesystem::path& path, const Data& data);
+        Task<Result> loadAsync(std::stop_token stop, IDataLoader& dataLoader, std::filesystem::path path);
 
     private:
         using Textures = std::unordered_map<std::string, protobuf::TextureSource>;
-        Task<Result> convert(std::stop_token stop, OptionalRef<ICallQueue> queue, const aiScene& scene, const Textures& textures);
+        Task<Result> convert(std::stop_token stop, const aiScene& scene, const Textures& textures);
 
         Config _config;
         bx::AllocatorI& _allocator;
