@@ -49,8 +49,8 @@ namespace darmok
 			CoroutineUpdater& _updater;
 		};
 
-		// cancels the coroutine: it ends (without error) the next time it is
-		// resumed, e.g. on the next update if it is waiting for nextFrame
+		// cancels the coroutine: on the next update it is destroyed without being resumed
+		// (without error)
 		void stop() noexcept
 		{
 			_stop.requestStop();
@@ -83,6 +83,12 @@ namespace darmok
 			_dt = dt;
 			try
 			{
+				if (_stop.stopRequested())
+				{
+					_started = true;
+					_task = {}; // cancelled: destroys the suspended coroutine without resuming it
+					return {};
+				}
 				if (!_started)
 				{
 					_started = true;
@@ -100,15 +106,16 @@ namespace darmok
 				{
 					waiting.resume();
 				}
+				if (_task.stopped())
+				{
+					_task = {}; // cancelled from inside
+					return {};
+				}
 				if (_task.done())
 				{
 					// error result or rethrows coroutine exceptions
 					return _task.getHandle().promise().takeValue();
 				}
-			}
-			catch (const TaskCancelled&)
-			{
-				return {}; // stopped, not an error
 			}
 			catch (const std::exception& ex)
 			{

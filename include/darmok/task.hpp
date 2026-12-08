@@ -15,22 +15,29 @@
  *  - co_await scheduleOn(executor)            resume on an executor worker
  *  - co_await asyncOn(executor, fn)           run fn on a worker, get its result
  *  - co_await runOn(executor, taskflow)       run a tf::Taskflow to completion
- *  - spawn(executor, task) -> std::future<T>  start a task on an executor
- *  - syncWait(task)                           start a task and block until done
+ *  - spawn(executor, task) -> std::future<TaskOutcome<T>>  start a task on an executor
+ *  - syncWait(task) -> TaskOutcome<T>         start a task and block until done
  *  - co_await scheduleOnMain(context)         resume on the app's main thread
  *
  * Cancellation is cooperative and uses std::stop_token:
  *  - task.withStopToken(token), syncWait(task, token), spawn(executor, task, token)
  *  - the token is inherited by every child task that is co_awaited,
  *    unless the child was given its own token
- *  - a stopped task throws TaskCancelled when it reaches (or is resumed from)
- *    a co_await, so cancellation surfaces as an exception from syncWait / future::get
+ *  - cancellation is not an exception: when a stopped task reaches a co_await it is
+ *    never resumed (like unifex' unhandled_stopped): it, and every task awaiting it,
+ *    completes as "stopped" and its frames are destroyed normally (RAII still runs).
+ *    The tasks at the root see it: syncWait / spawn return TaskOutcome<T>, which is
+ *    an error of type TaskStopped when the task was stopped.
+ *  - code resumed from a co_await keeps running until its next co_await, use
+ *    `co_await stopPoint()` to check for a stop request at a specific place
  *  - co_await getStopToken() returns the token, for manual checks in loops
+ *  - exceptions are still propagated as exceptions
  *
  * Note: syncWait and std::future::get block the calling thread, don't call
  * them from an executor worker that the awaited work depends on.
  */
 
+#include <atomic>
 #include <chrono>
 #include <coroutine>
 #include <exception>
@@ -44,6 +51,8 @@
 #include <type_traits>
 #include <utility>
 
+#include <darmok/expected.hpp>
+
 #include <taskflow/taskflow.hpp>
 
 namespace darmok
@@ -51,14 +60,13 @@ namespace darmok
     template<typename T = void>
     class Task;
 
-    class TaskCancelled final : public std::exception
+    /// the error of a TaskOutcome when the task was stopped before it completed
+    struct TaskStopped final
     {
-    public:
-        const char* what() const noexcept override
-        {
-            return "task cancelled";
-        }
     };
+
+    template<typename T>
+    using TaskOutcome = expected<T, TaskStopped>;
 
     /// Owns a std::stop_source and requests stop when destroyed (or reset),
     /// so tasks started with its token can't outlive their owner unnoticed.
@@ -131,6 +139,12 @@ namespace darmok
         return {};
     }
 
+    /// `co_await stopPoint()` ends the task here if a stop was requested
+    [[nodiscard]] inline std::suspend_never stopPoint() noexcept
+    {
+        return {};
+    }
+
     namespace TaskDetail
     {
         template<typename T>
@@ -159,8 +173,8 @@ namespace darmok
             }
         };
 
-        // wraps any awaiter so that a stop request cancels the task
-        // both before suspending and when the task is resumed
+        // Wraps any awaiter in a Task coroutine: if a stop was requested the awaiter is not
+        // used and the task is stopped instead (the coroutine is never resumed).
         template<typename Awaiter, typename Promise>
         class StopAwaiter final
         {
@@ -173,18 +187,34 @@ namespace darmok
 
             bool await_ready()
             {
-                return _awaiter.await_ready();
+                return !_promise.stopRequested() && _awaiter.await_ready();
             }
 
             template<typename H>
-            decltype(auto) await_suspend(H handle)
+            std::coroutine_handle<> await_suspend(H handle)
             {
-                return _awaiter.await_suspend(handle);
+                if (_promise.stopRequested())
+                {
+                    return _promise.unhandledStopped();
+                }
+                using Result = decltype(_awaiter.await_suspend(handle));
+                if constexpr (std::is_void_v<Result>)
+                {
+                    _awaiter.await_suspend(handle);
+                    return std::noop_coroutine();
+                }
+                else if constexpr (std::is_same_v<Result, bool>)
+                {
+                    return _awaiter.await_suspend(handle) ? std::noop_coroutine() : std::coroutine_handle<>{ handle };
+                }
+                else
+                {
+                    return _awaiter.await_suspend(handle);
+                }
             }
 
             decltype(auto) await_resume()
             {
-                _promise.throwIfStopped();
                 return _awaiter.await_resume();
             }
 
@@ -226,11 +256,29 @@ namespace darmok
                 return _stopToken.stop_requested();
             }
 
-            void throwIfStopped() const
+            bool stopped() const noexcept
             {
-                if (stopRequested())
+                return _stopped;
+            }
+
+            // Completes this task as stopped without resuming it, and does the same to
+            // the tasks awaiting it. Returns what has to be resumed next: the root that
+            // is waiting for the outcome, or nothing.
+            std::coroutine_handle<> unhandledStopped() noexcept
+            {
+                auto* promise = this;
+                while (true)
                 {
-                    throw TaskCancelled{};
+                    promise->_stopped = true;
+                    if (!promise->_continuation)
+                    {
+                        return std::noop_coroutine();
+                    }
+                    if (!promise->_parent)
+                    {
+                        return promise->_continuation;
+                    }
+                    promise = promise->_parent;
                 }
             }
 
@@ -238,7 +286,6 @@ namespace darmok
             template<typename U>
             Task<U>&& await_transform(Task<U>&& task)
             {
-                throwIfStopped();
                 // a child that was given its own token keeps it
                 if (task.valid() && !task.getHandle().promise().getStopToken().stop_possible())
                 {
@@ -262,13 +309,14 @@ namespace darmok
             template<typename A>
             auto await_transform(A&& awaiter)
             {
-                throwIfStopped();
                 return StopAwaiter<std::remove_cvref_t<A>, TaskPromiseBase>{ *this, std::forward<A>(awaiter) };
             }
 
-            void setContinuation(std::coroutine_handle<> continuation) noexcept
+            // `parent` is the promise of the awaiting task, null if it is not a task
+            void setContinuation(std::coroutine_handle<> continuation, TaskPromiseBase* parent) noexcept
             {
                 _continuation = continuation;
+                _parent = parent;
             }
 
             std::coroutine_handle<> getContinuation() const noexcept
@@ -286,6 +334,8 @@ namespace darmok
 
         private:
             std::coroutine_handle<> _continuation;
+            TaskPromiseBase* _parent = nullptr;
+            std::atomic<bool> _stopped = false;
             std::exception_ptr _exception;
             std::stop_token _stopToken;
         };
@@ -346,9 +396,22 @@ namespace darmok
                 return !_task.valid() || _task.done();
             }
 
-            std::coroutine_handle<> await_suspend(std::coroutine_handle<> continuation) noexcept
+            // only tasks can await tasks: a stopped child stops the tasks awaiting it
+            template<typename P>
+            std::coroutine_handle<> await_suspend(std::coroutine_handle<P> parent) noexcept
             {
-                _task.getHandle().promise().setContinuation(continuation);
+                static_assert(std::is_base_of_v<TaskPromiseBase, P>, "a Task can only be awaited from another Task, use syncWait or spawn");
+                auto& parentPromise = parent.promise();
+                auto& childPromise = _task.getHandle().promise();
+                if (parentPromise.stopRequested())
+                {
+                    return parentPromise.unhandledStopped();
+                }
+                childPromise.setContinuation(parent, &parentPromise);
+                if (childPromise.stopRequested())
+                {
+                    return childPromise.unhandledStopped(); // never started
+                }
                 return _task.getHandle(); // symmetric transfer into the child
             }
 
@@ -412,6 +475,12 @@ namespace darmok
         [[nodiscard]] bool done() const noexcept
         {
             return _handle && _handle.done();
+        }
+
+        // was stopped before completing: it did not (and will not) produce a result
+        [[nodiscard]] bool stopped() const noexcept
+        {
+            return _handle && _handle.promise().stopped();
         }
 
         [[nodiscard]] Handle getHandle() const noexcept
@@ -495,24 +564,64 @@ namespace darmok
             };
         };
 
+        // awaits a Task from a non-task coroutine, giving the outcome instead of a value
         template<typename T>
-        TaskRoot runRoot(Task<T> task, std::promise<T> promise)
+        class RootAwaiter final
         {
-            try
+        public:
+            explicit RootAwaiter(Task<T>&& task) noexcept
+                : _task{ std::move(task) }
             {
-                if (task.valid())
+            }
+
+            bool await_ready() const noexcept
+            {
+                return !_task.valid();
+            }
+
+            std::coroutine_handle<> await_suspend(std::coroutine_handle<> continuation) noexcept
+            {
+                auto& promise = _task.getHandle().promise();
+                promise.setContinuation(continuation, nullptr);
+                if (promise.stopRequested())
                 {
-                    task.getHandle().promise().throwIfStopped();
+                    return promise.unhandledStopped(); // never started, resumes the root
+                }
+                return _task.getHandle();
+            }
+
+            TaskOutcome<T> await_resume()
+            {
+                if (!_task.valid())
+                {
+                    throw std::logic_error{ "awaiting an empty Task" };
+                }
+                auto& promise = _task.getHandle().promise();
+                if (promise.stopped())
+                {
+                    return unexpected<TaskStopped>{ TaskStopped{} };
                 }
                 if constexpr (std::is_void_v<T>)
                 {
-                    co_await std::move(task);
-                    promise.set_value();
+                    promise.takeValue();
+                    return {};
                 }
                 else
                 {
-                    promise.set_value(co_await std::move(task));
+                    return promise.takeValue();
                 }
+            }
+
+        private:
+            Task<T> _task;
+        };
+
+        template<typename T>
+        TaskRoot runRoot(Task<T> task, std::promise<TaskOutcome<T>> promise)
+        {
+            try
+            {
+                promise.set_value(co_await RootAwaiter<T>{ std::move(task) });
             }
             catch (...)
             {
@@ -522,15 +631,15 @@ namespace darmok
     }
 
     /// Start the task on the calling thread and block until it finishes.
-    /// Returns its value or rethrows its exception.
+    /// Returns its value (TaskStopped if it was stopped) or rethrows its exception.
     template<typename T>
-    T syncWait(Task<T>&& task, std::stop_token token = {})
+    TaskOutcome<T> syncWait(Task<T>&& task, std::stop_token token = {})
     {
         if (token.stop_possible())
         {
             std::move(task).withStopToken(std::move(token));
         }
-        std::promise<T> promise;
+        std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         TaskDetail::runRoot<T>(std::move(task), std::move(promise));
         return future.get();
@@ -539,13 +648,13 @@ namespace darmok
     /// Pumps `pump` on the calling thread while waiting, so work that has to
     /// resume on this thread (see scheduleOnMain) can make progress.
     template<typename T, typename Pump>
-    T syncWait(Task<T>&& task, std::stop_token token, Pump&& pump)
+    TaskOutcome<T> syncWait(Task<T>&& task, std::stop_token token, Pump&& pump)
     {
         if (token.stop_possible())
         {
             std::move(task).withStopToken(std::move(token));
         }
-        std::promise<T> promise;
+        std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         TaskDetail::runRoot<T>(std::move(task), std::move(promise));
         while (future.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
@@ -558,16 +667,16 @@ namespace darmok
 
     /// Start the task on one of the executor's workers.
     template<typename T>
-    [[nodiscard]] std::future<T> spawn(tf::Executor& executor, Task<T>&& task, std::stop_token token = {})
+    [[nodiscard]] std::future<TaskOutcome<T>> spawn(tf::Executor& executor, Task<T>&& task, std::stop_token token = {})
     {
         if (token.stop_possible())
         {
             std::move(task).withStopToken(std::move(token));
         }
-        std::promise<T> promise;
+        std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         // shared_ptr: taskflow callables are stored type-erased and may need to be copyable
-        auto state = std::make_shared<std::pair<Task<T>, std::promise<T>>>(std::move(task), std::move(promise));
+        auto state = std::make_shared<std::pair<Task<T>, std::promise<TaskOutcome<T>>>>(std::move(task), std::move(promise));
         executor.silent_async([state]()
         {
             TaskDetail::runRoot<T>(std::move(state->first), std::move(state->second));

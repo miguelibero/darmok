@@ -31,15 +31,18 @@ namespace darmok
         [[nodiscard]] virtual Result operator()(Argument arg) noexcept = 0;
 
         /// Asynchronous load, loading is cancelled when `token` is stopped:
-        /// awaiting the task then throws TaskCancelled (it is not an error result).
+        /// the task is then stopped (see task.hpp), it does not produce a result.
         /// The default just runs the synchronous load on the awaiting thread.
         /// `arg` is taken by value because the coroutine outlives the call.
         [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token token, Argument arg) noexcept
         {
-            if (token.stop_requested())
-            {
-                throw TaskCancelled{};
-            }
+            return std::move(loadSync(std::move(arg))).withStopToken(std::move(token));
+        }
+
+    private:
+        Task<Result> loadSync(Argument arg) noexcept
+        {
+            co_await stopPoint();
             co_return (*this)(std::move(arg));
         }
     };
@@ -538,13 +541,14 @@ namespace darmok
                 }
                 co_await _pending.wait(arg);
             }
-            // cancellation throws TaskCancelled from the co_awaits, the scope wakes up the waiters
+            // a stop request ends the task at the next co_await, the scope wakes up the waiters
             auto pending = _pending.start(arg, _async);
 
             co_await scheduleOnWorker(_async);
             auto defResult = _defLoader(arg);
 
             co_await scheduleOnMain(_async);
+            co_await stopPoint(); // don't create the resource if cancelled meanwhile
             if (!defResult)
             {
                 co_return unexpected<Error>{ std::move(defResult).error() };
