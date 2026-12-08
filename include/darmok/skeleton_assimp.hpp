@@ -10,12 +10,12 @@ namespace darmok
 {
     class AssimpSkeletonLoaderImpl;
 
-    class DARMOK_EXPORT AssimpSkeletonLoader final : public ThreadSafeLoader<ISkeletonLoader>
+    class DARMOK_EXPORT AssimpSkeletonLoader final : public DataDecodingLoader<ISkeletonLoader>
     {
     public:
         AssimpSkeletonLoader(IDataLoader& dataLoader) noexcept;
         ~AssimpSkeletonLoader() noexcept;
-        Result operator()(std::filesystem::path path) noexcept override;
+        Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
     private:
         std::unique_ptr<AssimpSkeletonLoaderImpl> _impl;
     };

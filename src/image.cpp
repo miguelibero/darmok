@@ -822,7 +822,7 @@ namespace darmok
 	}
 
 	ImageLoader::ImageLoader(IDataLoader& dataLoader, OptionalRef<bx::AllocatorI> alloc) noexcept
-		: _dataLoader{ dataLoader }
+		: DataDecodingLoader<IImageLoader>{ dataLoader }
 		, _alloc{ alloc }
 	{
 	}
@@ -845,15 +845,10 @@ namespace darmok
         return false;
     }
 
-	ImageLoader::Result ImageLoader::operator()(std::filesystem::path path) noexcept
+	ImageLoader::Result ImageLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
 	{
-		auto dataResult = _dataLoader(path);
-		if (!dataResult)
-		{
-			return unexpected{ std::move(dataResult).error() };
-		}
         auto& alloc = _alloc ? *_alloc : _defaultAlloc;
-		auto loadResult = Image::load(dataResult.value(), alloc);
+		auto loadResult = Image::load(data, alloc);
 		if (!loadResult)
 		{
 			return unexpected{ std::move(loadResult).error() };

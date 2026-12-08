@@ -133,6 +133,15 @@ namespace darmok
 		return {};
 	}
 
+	static OptionalRef<const Data> getConfig(const expected<Data, std::string>& result) noexcept
+	{
+		if (!result)
+		{
+			return nullptr;
+		}
+		return result.value();
+	}
+
 	FreetypeFontDefinitionLoader::Result FreetypeFontDefinitionLoader::operator()(std::filesystem::path path) noexcept
 	{
 		auto dataResult = _dataLoader(path);
@@ -140,7 +149,27 @@ namespace darmok
 		{
 			return unexpected{ dataResult.error() };
 		}
-		auto& data = dataResult.value();
+		// the config file next to the font is optional
+		auto configResult = _dataLoader(path.replace_extension(".json"));
+		return create(dataResult.value(), getConfig(configResult));
+	}
+
+	Task<FreetypeFontDefinitionLoader::Result> FreetypeFontDefinitionLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
+	{
+		auto dataResult = co_await _dataLoader.loadAsync(stop, path);
+		if (!dataResult)
+		{
+			co_return unexpected{ std::move(dataResult).error() };
+		}
+		auto configResult = co_await _dataLoader.loadAsync(stop, std::filesystem::path{ path }.replace_extension(".json"));
+		co_return co_await runOnWorker(_async, [&]()
+		{
+			return create(dataResult.value(), getConfig(configResult));
+		});
+	}
+
+	FreetypeFontDefinitionLoader::Result FreetypeFontDefinitionLoader::create(const Data& data, OptionalRef<const Data> config) noexcept
+	{
 		auto checkResult = checkFontData(data);
 		if (!checkResult)
 		{
@@ -150,10 +179,9 @@ namespace darmok
 		def->set_data(data.toString());
 		def->mutable_font_size()->set_y(48);
 
-		auto configResult = _dataLoader(path.replace_extension(".json"));
-		if (configResult)
+		if (config)
 		{
-			DataInputStream input{ configResult.value() };
+			DataInputStream input{ *config };
 			auto jsonResult = StreamUtils::parseJson(std::move(input));
 			if (!jsonResult)
 			{

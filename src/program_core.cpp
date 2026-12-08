@@ -910,18 +910,13 @@ namespace darmok
     }
 
     ProgramSourceLoader::ProgramSourceLoader(IDataLoader& dataLoader) noexcept
-        : _dataLoader{ dataLoader }
+        : DataDecodingLoader<IProgramSourceLoader>{ dataLoader }
     {
     }
 
-    ProgramSourceLoader::Result ProgramSourceLoader::operator()(std::filesystem::path path) noexcept
+    ProgramSourceLoader::Result ProgramSourceLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        auto result = (*_dataLoader)(path);
-        if (!result)
-        {
-            return unexpected{ result.error() };
-        }
-        auto jsonResult = StringUtils::parseOrderedJson(result.value().toString());
+        auto jsonResult = StringUtils::parseOrderedJson(data.toString());
         if(!jsonResult)
         {
             return unexpected{jsonResult.error()};

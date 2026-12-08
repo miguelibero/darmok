@@ -112,13 +112,12 @@ namespace darmok
 	using DataProgramSourceLoader = DataProtobufLoader<IProgramSourceLoader>;
 	using DataProgramDefinitionLoader = DataProtobufLoader<IProgramDefinitionLoader>;
 
-	class DARMOK_EXPORT ProgramSourceLoader final : public ThreadSafeLoader<IProgramSourceLoader>
+	class DARMOK_EXPORT ProgramSourceLoader final : public DataDecodingLoader<IProgramSourceLoader>
 	{
 	public:
 		ProgramSourceLoader(IDataLoader& dataLoader) noexcept;
-		Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
 	private:
-		OptionalRef<IDataLoader> _dataLoader;
 	};
 
 	class DARMOK_EXPORT ProgramDefinitionFromSourceLoader final : public FromDefinitionLoader<IProgramDefinitionFromSourceLoader, IProgramSourceLoader>

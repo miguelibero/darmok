@@ -160,10 +160,9 @@ namespace darmok
     {
     public:
         using Result = expected<std::shared_ptr<Skeleton>, std::string>;
-        AssimpSkeletonLoaderImpl(IDataLoader& dataLoader) noexcept;
-        Result operator()(const std::filesystem::path& path);
+        AssimpSkeletonLoaderImpl() noexcept = default;
+        Result operator()(const std::filesystem::path& path, const Data& data);
     private:
-        IDataLoader& _dataLoader;
         AssimpLoader _assimpLoader;
     };
 
@@ -171,10 +170,9 @@ namespace darmok
     {
     public:
 		using Result = expected<std::shared_ptr<SkeletalAnimation>, std::string>;
-        AssimpSkeletalAnimationLoaderImpl(IDataLoader& dataLoader) noexcept;
-        Result operator()(const std::filesystem::path& path);
+        AssimpSkeletalAnimationLoaderImpl() noexcept = default;
+        Result operator()(const std::filesystem::path& path, const Data& data);
     private:
-        IDataLoader& _dataLoader;
         AssimpLoader _assimpLoader;
     };
 

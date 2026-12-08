@@ -113,24 +113,19 @@ namespace darmok
     }
 
     DataSkeletalAnimatorDefinitionLoader::DataSkeletalAnimatorDefinitionLoader(IDataLoader& dataLoader) noexcept
-        : _dataLoader(dataLoader)
+        : DataDecodingLoader<ISkeletalAnimatorDefinitionLoader>{ dataLoader }
     {
     }
 
-    DataSkeletalAnimatorDefinitionLoader::Result DataSkeletalAnimatorDefinitionLoader::operator()(std::filesystem::path path) noexcept
+    DataSkeletalAnimatorDefinitionLoader::Result DataSkeletalAnimatorDefinitionLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        auto dataResult = _dataLoader(path);
-        if (!dataResult)
-        {
-            return unexpected{ dataResult.error() };
-        }
         auto format = protobuf::getPathFormat(path);
         auto res = std::make_shared<Resource>(SkeletalAnimator::createDefinition());
 
 		expected<void, std::string> result;
         if(format == protobuf::Format::Json)
         {
-            auto jsonResult = StringUtils::parseJson(dataResult.value().toString());
+            auto jsonResult = StringUtils::parseJson(data.toString());
             if(!jsonResult)
             {
                 return unexpected{ jsonResult.error() };
@@ -139,7 +134,7 @@ namespace darmok
 		}
         else
         {
-            DataInputStream input{ dataResult.value() };
+            DataInputStream input{ data };
             result = protobuf::read(*res, input, format);
         }
         if (!result)

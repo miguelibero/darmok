@@ -135,18 +135,12 @@ namespace darmok
     }
 
     MiniaudioSoundLoader::MiniaudioSoundLoader(IDataLoader& dataLoader) noexcept
-        : _dataLoader{ dataLoader }
+        : DataDecodingLoader<ISoundLoader>{ dataLoader }
     {
     }
 
-    MiniaudioSoundLoader::Result MiniaudioSoundLoader::operator()(std::filesystem::path path) noexcept
+    MiniaudioSoundLoader::Result MiniaudioSoundLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        auto dataResult = _dataLoader(path);
-        if (!dataResult)
-        {
-            return unexpected{ std::move(dataResult).error() };
-        }
-        auto& data = dataResult.value();
         auto implResult = SoundImpl::create(data);
         if (!implResult)
         {
@@ -157,18 +151,12 @@ namespace darmok
     }
 
     MiniaudioMusicLoader::MiniaudioMusicLoader(IDataLoader& dataLoader) noexcept
-        : _dataLoader(dataLoader)
+        : DataDecodingLoader<IMusicLoader>{ dataLoader }
     {
     }
 
-    MiniaudioMusicLoader::Result MiniaudioMusicLoader::operator()(std::filesystem::path path) noexcept
+    MiniaudioMusicLoader::Result MiniaudioMusicLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        auto dataResult = _dataLoader(path);
-        if (!dataResult)
-        {
-			return unexpected<std::string>{ dataResult.error() };
-        }
-		auto& data = dataResult.value();
         auto implResult = MusicImpl::create(data);
         if (!implResult)
         {

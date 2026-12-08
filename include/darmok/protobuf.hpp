@@ -614,27 +614,22 @@ namespace darmok
     }
 
     template<typename Interface>
-    class DARMOK_EXPORT DataProtobufLoader final : public ThreadSafeLoader<Interface>
+    class DARMOK_EXPORT DataProtobufLoader final : public DataDecodingLoader<Interface>
     {
     public:
         using Resource = Interface::Resource;
         using Result = Interface::Result;
 
         DataProtobufLoader(IDataLoader& dataLoader) noexcept
-            : _dataLoader{ dataLoader }
+            : DataDecodingLoader<Interface>{ dataLoader }
         {
         }
 
-        Result operator()(std::filesystem::path path) noexcept override
+        Result decode(const std::filesystem::path& path, Data&& data) noexcept override
         {
-            auto dataResult = (*_dataLoader)(path);
-			if (!dataResult)
-			{
-				return unexpected<std::string>{ dataResult.error() };
-			}
             auto format = protobuf::getPathFormat(path);
             auto res = std::make_shared<Resource>();
-            DataInputStream input{dataResult.value()};
+            DataInputStream input{data};
             auto readResult = protobuf::read(*res, input, format);
 			if (!readResult)
 			{
@@ -642,8 +637,6 @@ namespace darmok
 			}
             return res;
         }
-    private:
-        OptionalRef<IDataLoader> _dataLoader;
     };
 
     template<typename Loader>
