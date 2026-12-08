@@ -679,7 +679,7 @@ namespace darmok
 
         expected<void, std::string> operator()(const Input& input, Config& config) noexcept override
         {
-            auto loadResult = _loader(input.path);
+            auto loadResult = _loader.load(input.path);
             if (!loadResult)
             {
                 return unexpected{ std::move(loadResult).error() };

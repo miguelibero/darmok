@@ -32,7 +32,7 @@ namespace darmok
 		{
 		}
 
-		[[nodiscard]] Result operator()(std::filesystem::path path) noexcept override
+		[[nodiscard]] Result load(std::filesystem::path path) noexcept override
 		{
 			auto& assets = _assets->assets();
 			auto itr = assets.find(path.string());

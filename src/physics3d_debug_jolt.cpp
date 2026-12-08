@@ -397,7 +397,7 @@ namespace darmok::physics3d
         auto& fontPath = _def.font_path();
         if (!fontPath.empty())
         {
-            auto fontResult = _app->getAssets().getFontLoader()(fontPath);
+            auto fontResult = _app->getAssets().getFontLoader().load(fontPath);
             if (!fontResult)
             {
                 return unexpected<std::string>{ std::format("failed to load font '{}': {}", fontPath, fontResult.error()) };

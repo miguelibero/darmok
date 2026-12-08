@@ -168,7 +168,7 @@ namespace darmok
     public:
         using Resource = Data;
         virtual ~IDataLoader() = default;
-        [[nodiscard]] virtual expected<Data, std::string> operator()(const std::filesystem::path& path) = 0;
+        [[nodiscard]] virtual expected<Data, std::string> load(const std::filesystem::path& path) = 0;
 
         /// Asynchronous load, the task is stopped if `token` is stopped. The default loads
         /// synchronously on the awaiting thread. `path` is taken by value because the coroutine
@@ -176,7 +176,7 @@ namespace darmok
         [[nodiscard]] virtual Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path)
         {
             co_await stopPoint();
-            co_return (*this)(path);
+            co_return load(path);
         }
     };
 
@@ -192,7 +192,7 @@ namespace darmok
         bool getAbsolutePathsAllowed() const noexcept;
         void setAbsolutePathsAllowed(bool allowed) noexcept;
 
-        [[nodiscard]] expected<Data, std::string> operator()(const std::filesystem::path& path) noexcept override;
+        [[nodiscard]] expected<Data, std::string> load(const std::filesystem::path& path) noexcept override;
 
         /// enables real asynchronous loading in loadAsync
         void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;

@@ -224,7 +224,7 @@ namespace
     class IntLoader final : public ILoader<int>
     {
     public:
-        Result operator()(std::filesystem::path path) noexcept override
+        Result load(std::filesystem::path path) noexcept override
         {
             return std::make_shared<int>(static_cast<int>(path.string().size()));
         }

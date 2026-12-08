@@ -102,7 +102,7 @@ namespace
         std::atomic<int> syncCalls = 0;
         std::atomic<int> asyncCalls = 0;
 
-        expected<Data, std::string> operator()(const std::filesystem::path& path) override
+        expected<Data, std::string> load(const std::filesystem::path& path) override
         {
             ++syncCalls;
             return Data{ "abc", 3 };
@@ -144,7 +144,7 @@ TEST_CASE("decoding loader uses the async data loader", "[asset]")
     SizeLoader loader{ dataLoader };
     loader.setWorkCallQueue(queue);
 
-    auto sync = loader("x");
+    auto sync = loader.load("x");
     REQUIRE(*sync.value() == 3);
     REQUIRE(dataLoader.syncCalls == 1);
 

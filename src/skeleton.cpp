@@ -546,7 +546,7 @@ namespace darmok
             for (auto& anim : state.animations())
             {
                 auto& name = anim.name();
-                auto result = loader(getAnimationPath(name));
+                auto result = loader.load(getAnimationPath(name));
                 if (result)
                 {
                     anims.emplace(name, result.value());
@@ -700,7 +700,7 @@ namespace darmok
 
     expected<void, std::string> Skinnable::load(const Definition& def, IComponentLoadContext& ctxt)
     {
-        auto result = ctxt.getAssets().getArmatureLoader()(def.armature_path());
+        auto result = ctxt.getAssets().getArmatureLoader().load(def.armature_path());
         if (!result)
         {
             return unexpected{ result.error() };
