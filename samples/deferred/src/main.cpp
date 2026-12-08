@@ -34,6 +34,7 @@ namespace
 			r = glm::quat{ glm::radians(glm::vec3{ dt * speed, 0, 0 }) } *r;
 			trans.setRotation(r);
 		}
+        co_return expected<void, std::string>{};
 	}
 
 	class DeferredSampleAppDelegate final : public IAppDelegate

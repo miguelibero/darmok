@@ -209,7 +209,7 @@ namespace darmok
         class DARMOK_EXPORT TaskPromiseBase
         {
         public:
-            explicit TaskPromiseBase(std::stop_token token) noexcept;
+            explicit TaskPromiseBase(std::stop_token token = {}) noexcept;
 
             std::suspend_always initial_suspend() const noexcept
             {
@@ -282,6 +282,8 @@ namespace darmok
                 : TaskPromiseBase{ std::move(stop) }
             {
             }
+
+            TaskPromise() noexcept = default;
 
             Task<T> get_return_object() noexcept;
 
@@ -1192,13 +1194,22 @@ namespace darmok
 
         Result await_resume()
         {
+            if(_queue.empty())
+            {
+                run();
+            }
+
             if (_exception)
             {
                 std::rethrow_exception(_exception);
             }
             if constexpr (!std::is_void_v<Result>)
             {
-                return std::move(*_result);
+                if (_result)
+                {
+                    return std::move(*_result);
+                }
+                return {};
             }
         }
 

@@ -146,7 +146,6 @@ set(CORE_SOURCES
   color.cpp
   image.cpp
   shape.cpp
-  handle.cpp
   texture.cpp
   texture_pbr.cpp
   mesh_core.cpp
