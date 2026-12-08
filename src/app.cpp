@@ -306,28 +306,14 @@ namespace darmok
 		return _plat;
 	}
 
-	const AsyncContext& AppImpl::getAsyncContext() const noexcept
+	ICallQueue& AppImpl::getMainCallQueue() noexcept
 	{
-		return _asyncContext;
+		return _mainQueue;
 	}
 
-	void AppImpl::postMain(std::function<void()> func) noexcept
+	ICallQueue& AppImpl::getWorkerCallQueue()
 	{
-		std::lock_guard lock{ _mainMutex };
-		_mainQueue.push_back(std::move(func));
-	}
-
-	void AppImpl::drainMainQueue() noexcept
-	{
-		std::vector<std::function<void()>> queue;
-		{
-			std::lock_guard lock{ _mainMutex };
-			queue.swap(_mainQueue);
-		}
-		for (auto& func : queue)
-		{
-			func();
-		}
+		return _workerQueue.value();
 	}
 
 	tf::Executor& AppImpl::getTaskExecutor()
@@ -477,11 +463,9 @@ namespace darmok
 		auto maxEncoders = bgfx::getCaps()->limits.maxEncoders;
 		_taskExecutor.emplace(maxEncoders - 1);
 
-		_asyncContext.executor = &_taskExecutor.value();
-		_asyncContext.mainThread = std::this_thread::get_id();
-		_asyncContext.postMain = [this](std::function<void()> func) { postMain(std::move(func)); };
-		_assets.getImpl().setAsyncContext(_asyncContext);
-		_dataLoader.setAsyncContext(_asyncContext);
+		_workerQueue.emplace(_taskExecutor.value());
+		_assets.getImpl().setCallQueues(_mainQueue, _workerQueue.value());
+		_dataLoader.setWorkCallQueue(_workerQueue.value());
 
 		_input.getKeyboard().addListener(*this);
 		auto assetsResult = _assets.getImpl().init(_app);
@@ -538,10 +522,10 @@ namespace darmok
 		if (_taskExecutor)
 		{
 			_taskExecutor->wait_for_all();
-			drainMainQueue(); // let cancelled coroutines finish
-			_assets.getImpl().setAsyncContext({});
-			_dataLoader.setAsyncContext({});
-			_asyncContext = {};
+			_mainQueue.drain(); // let cancelled coroutines finish
+			_assets.getImpl().setCallQueues(nullptr, nullptr);
+			_dataLoader.setWorkCallQueue(nullptr);
+			_workerQueue.reset();
 			_taskExecutor.reset();
 		}
 
@@ -621,7 +605,7 @@ namespace darmok
 
 	expected<void, std::string> AppImpl::update(float deltaTime) noexcept
 	{
-		drainMainQueue();
+		_mainQueue.drain();
 		std::vector<std::string> errors;
 		if (!_paused)
 		{
@@ -1149,9 +1133,14 @@ namespace darmok
 		return _impl->getTaskExecutor();
 	}
 
-	const AsyncContext& App::getAsyncContext() const noexcept
+	ICallQueue& App::getMainCallQueue() noexcept
 	{
-		return _impl->getAsyncContext();
+		return _impl->getMainCallQueue();
+	}
+
+	ICallQueue& App::getWorkerCallQueue()
+	{
+		return _impl->getWorkerCallQueue();
 	}
 
 	const tf::Executor& App::getTaskExecutor() const noexcept

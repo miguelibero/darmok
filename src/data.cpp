@@ -621,9 +621,9 @@ namespace darmok
         return itr == rel.end() || *itr != "..";
     }
 
-    void FileDataLoader::setAsyncContext(const AsyncContext& context) noexcept
+    void FileDataLoader::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
     {
-        _async = context;
+        _queue = queue;
     }
 
     Task<expected<Data, std::string>> FileDataLoader::loadAsync(std::stop_token, std::filesystem::path path)
@@ -636,11 +636,9 @@ namespace darmok
             co_return unexpected<std::string>{ std::move(pathResult).error() };
         }
         auto& file = pathResult.value();
-        // The file is read block by block on a worker: between blocks the task goes back to the end
-        // of the executor queue (and checks for a stop request) without going through the main
-        // thread, that would cost a frame per block. It returns to the main thread once, at the end.
-        auto returnToMain = _async.postMain && _async.isMainThread();
-        co_await scheduleOnWorker(_async);
+        // The file is read block by block: between blocks the task goes back to the end
+        // of the call queue (and checks for a stop request)
+        co_await scheduleOn(_queue);
 
         std::ifstream in{ file, std::ios::binary | std::ios::ate };
         if (!in)
@@ -663,12 +661,8 @@ namespace darmok
             offset += count;
             if (offset < size)
             {
-                co_await scheduleOnWorker(_async);
+                co_await scheduleOn(_queue);
             }
-        }
-        if (returnToMain)
-        {
-            co_await scheduleOnMain(_async);
         }
         co_return std::move(data);
     }

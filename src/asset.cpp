@@ -141,40 +141,40 @@ namespace darmok
 	}
 #endif
 
-	void AssetContextImpl::setAsyncContext(const AsyncContext& context) noexcept
+	void AssetContextImpl::setCallQueues(OptionalRef<ICallQueue> main, OptionalRef<ICallQueue> worker) noexcept
 	{
-		// loaders that are thread safe load on workers, the rest hops between threads itself
-		_imageLoader.setAsyncContext(context);
-		_dataProgDefLoader.setAsyncContext(context);
-		_dataTexDefLoader.setAsyncContext(context);
-		_imgTexDefLoader.setAsyncContext(context);
-		_dataMeshDefLoader.setAsyncContext(context);
-		_dataMatDefLoader.setAsyncContext(context);
-		_dataArmDefLoader.setAsyncContext(context);
-		_dataTexAtlasDefLoader.setAsyncContext(context);
-		_texPackerDefLoader.setAsyncContext(context);
-		_dataSkelAnimDefLoader.setAsyncContext(context);
-		_dataSceneDefLoader.setAsyncContext(context);
+		// loaders that are thread safe read and decode from the worker queue, the others work from the main queue
+		_imageLoader.setWorkCallQueue(worker);
+		_dataProgDefLoader.setWorkCallQueue(worker);
+		_dataTexDefLoader.setWorkCallQueue(worker);
+		_imgTexDefLoader.setWorkCallQueue(worker);
+		_dataMeshDefLoader.setWorkCallQueue(worker);
+		_dataMatDefLoader.setWorkCallQueue(worker);
+		_dataArmDefLoader.setWorkCallQueue(worker);
+		_dataTexAtlasDefLoader.setWorkCallQueue(worker);
+		_texPackerDefLoader.setWorkCallQueue(worker);
+		_dataSkelAnimDefLoader.setWorkCallQueue(worker);
+		_dataSceneDefLoader.setWorkCallQueue(worker);
 #ifdef DARMOK_ASSIMP
-		_assimpSceneDefLoader.setAsyncContext(context);
+		_assimpSceneDefLoader.setWorkCallQueue(worker);
 #endif
 #ifdef DARMOK_OZZ
-		_ozzSkeletonLoader.setAsyncContext(context);
-		_ozzSkeletalAnimationLoader.setAsyncContext(context);
+		_ozzSkeletonLoader.setWorkCallQueue(worker);
+		_ozzSkeletalAnimationLoader.setWorkCallQueue(worker);
 #endif
 #ifdef DARMOK_FREETYPE
-		_freetypeFontDefLoader.setAsyncContext(context);
+		_freetypeFontDefLoader.setWorkCallQueue(worker);
 #endif
 #ifdef DARMOK_MINIAUDIO
-		_miniaudioSoundLoader.setAsyncContext(context);
-		_miniaudioMusicLoader.setAsyncContext(context);
+		_miniaudioSoundLoader.setWorkCallQueue(worker);
+		_miniaudioMusicLoader.setWorkCallQueue(worker);
 #endif
-		_progLoader.setAsyncContext(context);
-		_texLoader.setAsyncContext(context);
-		_materialLoader.setAsyncContext(context);
-		_meshLoader.setAsyncContext(context);
-		_armatureLoader.setAsyncContext(context);
-		_texAtlasLoader.setAsyncContext(context);
+		_progLoader.setWorkCallQueue(main);
+		_texLoader.setWorkCallQueue(main);
+		_materialLoader.setWorkCallQueue(main);
+		_meshLoader.setWorkCallQueue(main);
+		_armatureLoader.setWorkCallQueue(main);
+		_texAtlasLoader.setWorkCallQueue(main);
 	}
 
 	expected<void, std::string> AssetContextImpl::init(App& app) noexcept

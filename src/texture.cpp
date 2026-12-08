@@ -166,7 +166,7 @@ namespace darmok
 		}
 		// the image is loaded by the image loader's own async load, the texture definition is built on a worker
 		auto imgResult = co_await _imgLoader.loadAsync(stop, path);
-		co_return co_await runOnWorker(_async, [this, &imgResult]()
+		co_return co_await runOnQueue(_queue, [this, &imgResult]()
 		{
 			return create(imgResult);
 		});

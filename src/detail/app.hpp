@@ -155,7 +155,8 @@ namespace darmok
 		[[nodiscard]] const AssetContext& getAssets() const noexcept;
 		[[nodiscard]] Platform& getPlatform() noexcept;
 		[[nodiscard]] const Platform& getPlatform() const noexcept;
-		[[nodiscard]] const AsyncContext& getAsyncContext() const noexcept;
+		[[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
+		[[nodiscard]] ICallQueue& getWorkerCallQueue();
 		[[nodiscard]] tf::Executor& getTaskExecutor();
 		[[nodiscard]] const tf::Executor& getTaskExecutor() const;
 
@@ -230,13 +231,9 @@ namespace darmok
 #ifdef DARMOK_MINIAUDIO
 		AudioSystem _audio;
 #endif
-		void postMain(std::function<void()> func) noexcept;
-		void drainMainQueue() noexcept;
-
-		AsyncContext _asyncContext;
-		std::mutex _mainMutex;
-		std::vector<std::function<void()>> _mainQueue;
+		ManualCallQueue _mainQueue;
 		mutable std::optional<tf::Executor> _taskExecutor;
+		std::optional<ExecutorCallQueue> _workerQueue;
 		std::shared_ptr<tf::TFProfObserver> _taskObserver;
 
 		OwnRefCollection<IAppUpdater> _updaters;

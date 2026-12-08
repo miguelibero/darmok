@@ -17,7 +17,8 @@
  *  - co_await runOn(executor, taskflow)       run a tf::Taskflow to completion
  *  - spawn(executor, task) -> std::future<TaskOutcome<T>>  start a task on an executor
  *  - syncWait(task) -> TaskOutcome<T>         start a task and block until done
- *  - co_await scheduleOnMain(context)         resume on the app's main thread
+ *  - co_await scheduleOn(queue)               resume from an ICallQueue (main thread, executor, ...)
+ *  - co_await runOnQueue(queue, fn)          run fn from an ICallQueue, get its result
  *  - co_await whenAll(stop, tasks...)         run tasks concurrently, get a tuple of the results
  *  - co_await whenAny(stop, source, tasks...) run tasks concurrently, get the first result
  *  - whenAll / whenAny also take any container of tasks (std::move it in), whenAll then gives
@@ -46,6 +47,7 @@
 #include <functional>
 #include <future>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <ranges>
 #include <vector>
@@ -1141,7 +1143,7 @@ namespace darmok
     }
 
     /// Pumps `pump` on the calling thread while waiting, so work that has to
-    /// resume on this thread (see scheduleOnMain) can make progress.
+    /// resume on this thread (see ManualCallQueue) can make progress.
     template<typename T, typename Pump>
     TaskOutcome<T> syncWait(Task<T>&& task, Pump&& pump)
     {
@@ -1322,37 +1324,83 @@ namespace darmok
         return TaskflowAwaiter{ executor, taskflow };
     }
 
-    /// Where asynchronous work runs: the executor for background work and a
-    /// way to get back to the main thread (queue drained by the app update loop).
-    /// An empty context makes the awaiters below continue inline.
-    struct AsyncContext final
-    {
-        OptionalRef<tf::Executor> executor = nullptr;
-        std::thread::id mainThread;
-        std::function<void(std::function<void()>)> postMain;
-
-        [[nodiscard]] bool isMainThread() const noexcept
-        {
-            return std::this_thread::get_id() == mainThread;
-        }
-    };
-
-    class [[nodiscard]] MainThreadAwaiter final
+    /// Somewhere calls can be queued to run later, on some thread. The callers don't know which:
+    /// it can be the app's main thread (queue drained by the update loop), a tf::Executor, ...
+    class ICallQueue
     {
     public:
-        explicit MainThreadAwaiter(const AsyncContext& context) noexcept
-            : _context{ context }
+        virtual ~ICallQueue() = default;
+        /// may be called from any thread
+        virtual void enqueueCall(std::function<void()> call) = 0;
+    };
+
+    /// runs the calls on the workers of a tf::Executor
+    class ExecutorCallQueue final : public ICallQueue
+    {
+    public:
+        explicit ExecutorCallQueue(tf::Executor& executor) noexcept
+            : _executor{ executor }
+        {
+        }
+
+        void enqueueCall(std::function<void()> call) override
+        {
+            _executor.silent_async(std::move(call));
+        }
+
+    private:
+        tf::Executor& _executor;
+    };
+
+    /// keeps the calls until `drain` is called, on the thread that has to run them
+    /// (the main thread: the app update loop drains its main queue every frame)
+    class ManualCallQueue final : public ICallQueue
+    {
+    public:
+        void enqueueCall(std::function<void()> call) override
+        {
+            std::lock_guard lock{ _mutex };
+            _calls.push_back(std::move(call));
+        }
+
+        /// runs the calls queued so far, returns how many
+        size_t drain() noexcept
+        {
+            std::vector<std::function<void()>> calls;
+            {
+                std::lock_guard lock{ _mutex };
+                calls.swap(_calls);
+            }
+            for (auto& call : calls)
+            {
+                call();
+            }
+            return calls.size();
+        }
+
+    private:
+        std::mutex _mutex;
+        std::vector<std::function<void()>> _calls;
+    };
+
+    /// co_await scheduleOn(queue) continues the coroutine from the queue (at the end of it:
+    /// a way to yield). An empty queue continues inline.
+    class [[nodiscard]] QueueAwaiter final
+    {
+    public:
+        explicit QueueAwaiter(OptionalRef<ICallQueue> queue) noexcept
+            : _queue{ queue }
         {
         }
 
         bool await_ready() const noexcept
         {
-            return !_context.postMain || _context.isMainThread();
+            return _queue.empty();
         }
 
         void await_suspend(std::coroutine_handle<> handle)
         {
-            _context.postMain([handle]() { handle.resume(); });
+            _queue->enqueueCall([handle]() { handle.resume(); });
         }
 
         void await_resume() const noexcept
@@ -1360,76 +1408,46 @@ namespace darmok
         }
 
     private:
-        const AsyncContext& _context;
+        OptionalRef<ICallQueue> _queue;
     };
 
-    /// continues on the main thread (inline if already there or without context)
-    [[nodiscard]] inline MainThreadAwaiter scheduleOnMain(const AsyncContext& context) noexcept
+    [[nodiscard]] inline QueueAwaiter scheduleOn(OptionalRef<ICallQueue> queue) noexcept
     {
-        return MainThreadAwaiter{ context };
+        return QueueAwaiter{ queue };
     }
 
-    /// continues on an executor worker (inline without an executor)
-    [[nodiscard]] inline auto scheduleOnWorker(const AsyncContext& context) noexcept
-    {
-        struct Awaiter final
-        {
-            OptionalRef<tf::Executor> executor;
-            bool await_ready() const noexcept { return executor == nullptr; }
-            void await_suspend(std::coroutine_handle<> handle) const
-            {
-                executor->silent_async([handle]() { handle.resume(); });
-            }
-            void await_resume() const noexcept {}
-        };
-        return Awaiter{ context.executor };
-    }
-
-    /// co_await runOnWorker(context, fn) runs fn on an executor worker and resumes the
-    /// coroutine on the thread it suspended on: the main thread is returned to through the
-    /// context's queue, otherwise it just continues on the worker. fn's exception is rethrown.
-    /// Without an executor fn runs inline.
+    /// co_await runOnQueue(queue, fn) runs fn from the queue and continues the coroutine there with
+    /// fn's result, fn's exception is rethrown. runOnQueue takes an optional queue and runs
+    /// fn inline without one (the overload for an OptionalRef).
     template<typename F>
-    class [[nodiscard]] WorkerAwaiter final
+    class [[nodiscard]] QueueCallAwaiter final
     {
     public:
         using Result = std::invoke_result_t<F&>;
 
-        WorkerAwaiter(const AsyncContext& context, F&& func)
-            : _context{ context }
+        QueueCallAwaiter(OptionalRef<ICallQueue> queue, F&& func)
+            : _queue{ queue }
             , _func{ std::move(func) }
         {
         }
 
         bool await_ready() const noexcept
         {
-            return _context.executor == nullptr;
+            return _queue.empty();
         }
 
         void await_suspend(std::coroutine_handle<> handle)
         {
-            auto toMain = _context.postMain && _context.isMainThread();
             // `this` lives in the suspended coroutine frame until we resume it
-            _context.executor->silent_async([this, handle, toMain]()
+            _queue->enqueueCall([this, handle]()
             {
                 run();
-                if (toMain)
-                {
-                    _context.postMain([handle]() { handle.resume(); });
-                }
-                else
-                {
-                    handle.resume();
-                }
+                handle.resume();
             });
         }
 
         Result await_resume()
         {
-            if (_context.executor == nullptr)
-            {
-                run();
-            }
             if (_exception)
             {
                 std::rethrow_exception(_exception);
@@ -1450,11 +1468,11 @@ namespace darmok
             {
                 if constexpr (std::is_void_v<Result>)
                 {
-                    _func();
+                    std::invoke(_func);
                 }
                 else
                 {
-                    _result.emplace(_func());
+                    _result.emplace(std::invoke(_func));
                 }
             }
             catch (...)
@@ -1463,15 +1481,21 @@ namespace darmok
             }
         }
 
-        const AsyncContext& _context;
+        OptionalRef<ICallQueue> _queue;
         F _func;
         std::optional<Storage> _result;
         std::exception_ptr _exception;
     };
 
     template<typename F>
-    [[nodiscard]] WorkerAwaiter<std::decay_t<F>> runOnWorker(const AsyncContext& context, F&& func)
+    [[nodiscard]] QueueCallAwaiter<std::decay_t<F>> runOnQueue(ICallQueue& queue, F&& func)
     {
-        return WorkerAwaiter<std::decay_t<F>>{ context, std::decay_t<F>(std::forward<F>(func)) };
+        return QueueCallAwaiter<std::decay_t<F>>{ queue, std::decay_t<F>(std::forward<F>(func)) };
+    }
+
+    template<typename F>
+    [[nodiscard]] QueueCallAwaiter<std::decay_t<F>> runOnQueue(OptionalRef<ICallQueue> queue, F&& func)
+    {
+        return QueueCallAwaiter<std::decay_t<F>>{ queue, std::decay_t<F>(std::forward<F>(func)) };
     }
 }

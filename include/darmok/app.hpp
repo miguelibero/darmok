@@ -58,7 +58,7 @@ namespace darmok
 {
 	template<typename T>
 	class Task;
-	struct AsyncContext;
+	class ICallQueue;
 	class CoroutineUpdater;
 	class IAppDelegateFactory;
 	class App;
@@ -177,8 +177,10 @@ namespace darmok
 		[[nodiscard]] AssetContext& getAssets() noexcept;
 		[[nodiscard]] const AssetContext& getAssets() const noexcept;
 
-		/// executor and main thread scheduling for coroutines (see <darmok/task.hpp>)
-		[[nodiscard]] const AsyncContext& getAsyncContext() const noexcept;
+		/// where coroutines can schedule work (see <darmok/task.hpp>): the main queue is drained
+		/// by the update loop, the worker queue runs on the task executor (only available after init)
+		[[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
+		[[nodiscard]] ICallQueue& getWorkerCallQueue();
 		[[nodiscard]] tf::Executor& getTaskExecutor() noexcept;
 		[[nodiscard]] const tf::Executor& getTaskExecutor() const noexcept;
 

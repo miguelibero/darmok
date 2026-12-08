@@ -230,11 +230,11 @@ namespace
         }
     };
 
-    Task<int> hopToMain(Stop, const AsyncContext& context, std::thread::id& workerId, std::thread::id& afterId)
+    Task<int> hopToMain(Stop, ICallQueue& worker, ICallQueue& main, std::thread::id& workerId, std::thread::id& afterId)
     {
-        co_await scheduleOnWorker(context);
+        co_await scheduleOn(worker);
         workerId = std::this_thread::get_id();
-        co_await scheduleOnMain(context);
+        co_await scheduleOn(main);
         afterId = std::this_thread::get_id();
         co_return 1;
     }
@@ -255,31 +255,12 @@ TEST_CASE("loader async", "[task]")
 TEST_CASE("schedule on main thread", "[task]")
 {
     tf::Executor executor{ 2 };
-    std::mutex mutex;
-    std::vector<std::function<void()>> queue;
-    AsyncContext context;
-    context.executor = &executor;
-    context.mainThread = std::this_thread::get_id();
-    context.postMain = [&](std::function<void()> func)
-    {
-        std::lock_guard lock{ mutex };
-        queue.push_back(std::move(func));
-    };
+    ExecutorCallQueue worker{ executor };
+    ManualCallQueue main;
 
     std::thread::id workerId, afterId;
-    auto pump = [&]()
-    {
-        std::vector<std::function<void()>> pending;
-        {
-            std::lock_guard lock{ mutex };
-            pending.swap(queue);
-        }
-        for (auto& func : pending)
-        {
-            func();
-        }
-    };
-    REQUIRE(syncWait(hopToMain(noStop, context, workerId, afterId), pump) == 1);
+    auto pump = [&]() { main.drain(); };
+    REQUIRE(syncWait(hopToMain(noStop, worker, main, workerId, afterId), pump) == 1);
     REQUIRE(workerId != std::this_thread::get_id());
     REQUIRE(afterId == std::this_thread::get_id());
 }
