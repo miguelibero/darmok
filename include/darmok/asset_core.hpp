@@ -3,6 +3,7 @@
 #include <darmok/export.h>
 #include <darmok/optional_ref.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/task.hpp>
 
 #include <memory>
 #include <string>
@@ -75,8 +76,8 @@ namespace darmok
 
         virtual expected<void, std::string> init(OptionalRef<std::ostream> log = nullptr) noexcept;
         virtual expected<void, std::string> shutdown() noexcept;
-        virtual expected<Effect, std::string> prepare(const Input& input) noexcept;
-        virtual expected<void, std::string> operator()(const Input& input, Config& config) noexcept;
+        virtual Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept;
+        virtual Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept;
     };
 
     class CommandLineFileImporterImpl;
@@ -178,8 +179,8 @@ namespace darmok
 
         const std::string& getName() const noexcept override;
 
-        expected<Effect, std::string> prepare(const Input& input) noexcept override;
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
     private:
         size_t _bufferSize;
     };

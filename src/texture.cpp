@@ -653,18 +653,18 @@ namespace darmok
         return name;
     }
 
-    expected<TextureFileImporter::Effect, std::string> TextureFileImporter::prepare(const Input& input) noexcept
+    Task<expected<TextureFileImporter::Effect, std::string>> TextureFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
         Effect effect;
         if(input.config.is_null())
         {
-            return effect;
+            co_return effect;
         }
 
         auto imgResult = _imgImporter.prepare(input);
         if(!imgResult)
         {
-            return unexpected{std::move(imgResult).error()};
+            co_return unexpected{std::move(imgResult).error()};
         }
         effect.dependencies = _imgImporter.getDependencies();
 
@@ -684,15 +684,15 @@ namespace darmok
         }
         auto binary = _outputFormat == protobuf::Format::Binary;
         effect.outputs.emplace_back(outputPath, binary);
-        return effect;
+        co_return effect;
     }
 
-    expected<void, std::string> TextureFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> TextureFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
         auto imgResult = _imgImporter(input);
         if(!imgResult)
         {
-            return unexpected{std::move(imgResult).error()};
+            co_return unexpected{std::move(imgResult).error()};
         }
         auto img = std::move(imgResult).value();
 
@@ -700,7 +700,7 @@ namespace darmok
         auto loadResult = TextureDefinitionWrapper{def}.loadImage(img);
         if(!loadResult)
         {
-            return unexpected{loadResult.error()};
+            co_return unexpected{loadResult.error()};
         }
 
         for(auto& out : config.outputStreams)
@@ -712,10 +712,10 @@ namespace darmok
             auto result = protobuf::write(def, *out, _outputFormat);
             if(!result)
             {
-                return unexpected{result.error()};
+                co_return unexpected{result.error()};
             }
         }
-        return {};
+        co_return expected<void, std::string>{};
     }
 }
 
