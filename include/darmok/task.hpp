@@ -3,7 +3,7 @@
 /*
  * Lazy, move-only coroutine Task<T> with Taskflow as the execution backend.
  *
- * Design follows "bottom-up coroutines in C++":
+ * Design follows [bottom-up coroutines in C++](https://forcedrift.github.io/roshaniruku/posts/bottom-up-coroutines-in-cpp/):
  *  - Task<T> owns its coroutine frame and is lazy (initial_suspend = suspend_always).
  *  - `co_await task` stores the awaiting coroutine as the continuation and
  *    transfers control to the child (symmetric transfer); the child's
@@ -17,12 +17,25 @@
  *  - co_await runOn(executor, taskflow)       run a tf::Taskflow to completion
  *  - spawn(executor, task) -> std::future<TaskOutcome<T>>  start a task on an executor
  *  - syncWait(task) -> TaskOutcome<T>         start a task and block until done
- *  - co_await scheduleOn(queue)               resume from an ICallQueue (main thread, executor, ...)
- *  - co_await runOnQueue(queue, fn)          run fn from an ICallQueue, get its result
+ *  - blockOn(task) -> TaskOutcome<T>          same, going back to the calling thread after each co_await
  *  - co_await whenAll(stop, tasks...)         run tasks concurrently, get a tuple of the results
  *  - co_await whenAny(stop, source, tasks...) run tasks concurrently, get the first result
  *  - whenAll / whenAny also take any container of tasks (std::move it in), whenAll then gives
  *    a std::vector of the results in the same order
+ *
+ * Call queues (ICallQueue, a single enqueueCall method) hide where work runs: the main
+ * thread (ManualCallQueue, drained by the update loop), an executor (ExecutorCallQueue)...
+ *  - co_await scheduleOn(queue)               continue from the queue, and stay there until the next co_await
+ *  - co_await runOnQueue(queue, fn)           run fn from the queue and get its result
+ *  - both take an OptionalRef<ICallQueue> too: without a queue they just run inline
+ *
+ * Home queue: a root task can be given a queue with `task.setHomeQueue(queue)`, from the
+ * thread that queue runs on (CoroutineUpdater gives its tasks the main queue). The tasks it awaits
+ * (whenAll and whenAny children included) inherit it, and after a co_await that finishes on another
+ * thread (a child task, whenAll/whenAny, runOnQueue, asyncOn, runOn(executor, taskflow)) the
+ * task is resumed from its home queue, so its code keeps running on the home thread. Only
+ * scheduleOn(queue) and scheduleOn(executor) leave it on the thread they schedule to.
+ * Tasks without a home (syncWait, spawn) continue on whichever thread finishes the wait.
  *
  * Cancellation is cooperative and uses std::stop_token. Every Task coroutine takes a
  * std::stop_token as its first parameter (member functions and lambdas included),
@@ -32,11 +45,13 @@
  *    completes as "stopped" and its frames are destroyed normally (RAII still runs).
  *    The tasks at the root see it: syncWait / spawn return TaskOutcome<T>, which is
  *    an error of type TaskStopped when the task was stopped.
- *  - code resumed from a co_await keeps running until its next co_await, use
- *    `co_await stopPoint()` to check for a stop request at a specific place
+ *  - the stop request is also checked when a task is resumed after a queue hop, a child
+ *    task, whenAll/whenAny, asyncOn or runOn(executor, taskflow): a stopped task does not
+ *    continue past those. Awaiters from elsewhere (like CoroutineUpdater::nextFrame) resume
+ *    it as they please, use `co_await stopPoint()` to check for a stop request there
  *  - exceptions are still propagated as exceptions
  *
- * Note: syncWait and std::future::get block the calling thread, don't call
+ * Note: syncWait, blockOn and std::future::get block the calling thread, don't call
  * them from an executor worker that the awaited work depends on.
  */
 
@@ -65,8 +80,6 @@
 
 namespace darmok
 {
-    /// Somewhere calls can be queued to run later, on some thread. The callers don't know which:
-    /// it can be the app's main thread (queue drained by the update loop), a tf::Executor, ...
     class ICallQueue
     {
     public:
@@ -78,7 +91,6 @@ namespace darmok
     template<typename T = void>
     class Task;
 
-    /// the error of a TaskOutcome when the task was stopped before it completed
     struct TaskStopped final
     {
     };
@@ -86,9 +98,6 @@ namespace darmok
     template<typename T>
     using TaskOutcome = expected<T, TaskStopped>;
 
-    /// Owns a std::stop_source and requests stop when destroyed (or reset),
-    /// so tasks started with its token can't outlive their owner unnoticed.
-    /// Move-only: a moved-from source no longer requests stop.
     class ScopedStopTokenSource final
     {
     public:
@@ -137,7 +146,6 @@ namespace darmok
             return _source.stop_requested();
         }
 
-        /// requests stop on the current token and starts a fresh one
         void reset() noexcept
         {
             requestStop();
@@ -148,7 +156,6 @@ namespace darmok
         std::stop_source _source;
     };
 
-    /// `co_await stopPoint()` ends the task here if a stop was requested
     [[nodiscard]] inline std::suspend_never stopPoint() noexcept
     {
         return {};
@@ -159,7 +166,6 @@ namespace darmok
         template<typename T>
         class TaskPromise;
 
-        // Returned from final_suspend: resume whoever awaited us, if anyone.
         struct TaskFinalAwaiter final
         {
             bool await_ready() const noexcept
@@ -173,7 +179,6 @@ namespace darmok
                 auto& promise = handle.promise();
                 if (auto continuation = promise.getContinuation())
                 {
-                    // the awaiting task continues on its home queue, unless it was stopped meanwhile
                     if (auto parent = promise.getParent())
                     {
                         return parent->continueWith(continuation, true);
@@ -188,8 +193,6 @@ namespace darmok
             }
         };
 
-        // Wraps any awaiter in a Task coroutine: if a stop was requested the awaiter is not
-        // used and the task is stopped instead (the coroutine is never resumed).
         template<typename Awaiter, typename Promise>
         class StopAwaiter final
         {
@@ -276,9 +279,6 @@ namespace darmok
                 return _stopped;
             }
 
-            // Completes this task as stopped without resuming it, and does the same to
-            // the tasks awaiting it. Returns what has to be resumed next: the root that
-            // is waiting for the outcome, or nothing.
             std::coroutine_handle<> unhandledStopped() noexcept
             {
                 auto promise = std::ref(*this);
@@ -299,9 +299,6 @@ namespace darmok
                 }
             }
 
-            /// The queue the task goes back to after each co_await (only if it was resumed
-            /// from another thread), set on the root task from the thread that has to run it.
-            /// Tasks awaited by it inherit it.
             void setHome(ICallQueue& queue) noexcept
             {
                 _home = queue;
@@ -319,10 +316,6 @@ namespace darmok
                 return _parent;
             }
 
-            // What to resume, on the current thread, to continue the suspended coroutine `handle`
-            // of this task: the task is stopped instead if a stop was requested (the code after a
-            // co_await never runs for a stopped task), and with `goHome` it is continued
-            // from the home queue when this is not the home thread (nothing to resume now then).
             std::coroutine_handle<> continueWith(std::coroutine_handle<> handle, bool goHome) noexcept
             {
                 if (stopRequested())
@@ -340,7 +333,6 @@ namespace darmok
                 return handle;
             }
 
-            // tasks are awaited as they are, see TaskAwaiter
             template<typename U>
             Task<U>&& await_transform(Task<U>&& task) noexcept
             {
@@ -353,7 +345,6 @@ namespace darmok
                 return StopAwaiter<std::remove_cvref_t<A>, TaskPromiseBase>{ *this, std::forward<A>(awaiter) };
             }
 
-            // `parent` is the promise of the awaiting task, null if it is not a task
             void setContinuation(std::coroutine_handle<> continuation, OptionalRef<TaskPromiseBase> parent) noexcept
             {
                 _continuation = continuation;
@@ -392,10 +383,6 @@ namespace darmok
         {
             static_assert(!std::is_reference_v<T>, "Task<T&> is not supported");
         public:
-            // The coroutine parameters are passed to the promise constructor: this takes the
-            // stop token that has to be the first parameter (after the object, for members).
-            // There is no default constructor on purpose, a Task coroutine without
-            // a std::stop_token first parameter does not compile.
             template<typename... A>
             explicit TaskPromise(std::stop_token stop, A&&...) noexcept
                 : TaskPromiseBase{ std::move(stop) }
@@ -431,10 +418,6 @@ namespace darmok
         class TaskPromise<void> final : public TaskPromiseBase
         {
         public:
-            // The coroutine parameters are passed to the promise constructor: this takes the
-            // stop token that has to be the first parameter (after the object, for members).
-            // There is no default constructor on purpose, a Task coroutine without
-            // a std::stop_token first parameter does not compile.
             template<typename... A>
             explicit TaskPromise(std::stop_token stop, A&&...) noexcept
                 : TaskPromiseBase{ std::move(stop) }
@@ -466,7 +449,6 @@ namespace darmok
         public:
             using Handle = std::coroutine_handle<TaskPromise<T>>;
 
-            // the awaiter owns the child task, so its frame dies with the co_await expression
             explicit TaskAwaiter(Task<T>&& task) noexcept
                 : _task{ std::move(task) }
             {
@@ -477,7 +459,6 @@ namespace darmok
                 return !_task.valid() || _task.done();
             }
 
-            // only tasks can await tasks: a stopped child stops the tasks awaiting it
             template<typename P>
             std::coroutine_handle<> await_suspend(std::coroutine_handle<P> parent) noexcept
             {
@@ -491,9 +472,9 @@ namespace darmok
                 childPromise.setContinuation(parent, parentPromise);
                 if (childPromise.stopRequested())
                 {
-                    return childPromise.unhandledStopped(); // never started
+                    return childPromise.unhandledStopped();
                 }
-                return _task.getHandle(); // symmetric transfer into the child
+                return _task.getHandle();
             }
 
             T await_resume()
@@ -558,7 +539,6 @@ namespace darmok
             return _handle && _handle.done();
         }
 
-        // was stopped before completing: it did not (and will not) produce a result
         [[nodiscard]] bool stopped() const noexcept
         {
             return _handle && _handle.promise().stopped();
@@ -569,8 +549,6 @@ namespace darmok
             return _handle;
         }
 
-        /// Makes the task go back to the queue after each co_await, call it before starting the task
-        /// from the thread the queue runs on (the main thread for the main queue).
         void setHomeQueue(ICallQueue& queue) noexcept
         {
             if (_handle)
@@ -579,7 +557,6 @@ namespace darmok
             }
         }
 
-        // only rvalue tasks can be awaited: awaiting transfers ownership
         auto operator co_await() && noexcept
         {
             return TaskDetail::TaskAwaiter<T>{ std::move(*this) };
@@ -618,7 +595,6 @@ namespace darmok
             return Task<void>{ std::coroutine_handle<TaskPromise<void>>::from_promise(*this) };
         }
 
-        // Eager, self-destroying root coroutine used to start a Task from non-coroutine code.
         struct TaskRoot final
         {
             struct promise_type
@@ -640,12 +616,11 @@ namespace darmok
                 }
                 void unhandled_exception() const noexcept
                 {
-                    std::terminate(); // everything is routed into the std::promise below
+                    std::terminate();
                 }
             };
         };
 
-        // the promise of the task a handle belongs to, null for other coroutines
         template<typename P>
         OptionalRef<TaskPromiseBase> promiseOf(std::coroutine_handle<P> handle) noexcept
         {
@@ -659,7 +634,6 @@ namespace darmok
             }
         }
 
-        // resumes the coroutine of a task, see TaskPromiseBase::continueWith
         inline void resumeOnHome(std::coroutine_handle<> handle, OptionalRef<TaskPromiseBase> promise, bool goHome = true) noexcept
         {
             if (promise)
@@ -672,7 +646,6 @@ namespace darmok
             }
         }
 
-        // awaits a Task from a non-task coroutine, giving the outcome instead of a value
         template<typename T>
         class RootAwaiter final
         {
@@ -693,7 +666,7 @@ namespace darmok
                 promise.setContinuation(continuation, nullptr);
                 if (promise.stopRequested())
                 {
-                    return promise.unhandledStopped(); // never started, resumes the root
+                    return promise.unhandledStopped();
                 }
                 return _task.getHandle();
             }
@@ -740,7 +713,6 @@ namespace darmok
 
     namespace TaskDetail
     {
-        // void results are stored as std::monostate
         template<typename T>
         using Slot = std::conditional_t<std::is_void_v<T>, std::monostate, T>;
 
@@ -757,16 +729,12 @@ namespace darmok
             }
         }
 
-        // Shared by whenAll and whenAny: starts the child tasks one after the other on the
-        // awaiting thread (they run concurrently as soon as they suspend on something) and
-        // resumes the awaiting task, on whichever thread finishes last, once ALL of them
-        // are done, so none of them can outlive the state or the frames they refer to.
         template<typename Derived>
         class WhenState
         {
         public:
             explicit WhenState(size_t count) noexcept
-                : _pending{ count + 1 } // + 1 for the starter, it may not resume before everything is started
+                : _pending{ count + 1 }
             {
             }
 
@@ -779,7 +747,7 @@ namespace darmok
                 static_cast<Derived*>(this)->start();
                 if (_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
                 {
-                    return resumeTarget(); // everything completed while starting
+                    return resumeTarget();
                 }
                 return std::noop_coroutine();
             }
@@ -788,7 +756,7 @@ namespace darmok
             {
                 if (_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
                 {
-                    resumeTarget().resume(); // this state may be gone afterwards
+                    resumeTarget().resume();
                 }
             }
 
@@ -813,7 +781,6 @@ namespace darmok
                 _anyStopped = true;
             }
 
-            // the promise of the awaiting task
             OptionalRef<TaskPromiseBase> getPromise() const noexcept
             {
                 return _promise;
@@ -831,7 +798,6 @@ namespace darmok
                 {
                     return _parent;
                 }
-                // stopped: the awaiting task is stopped instead of resumed, otherwise it continues from its home queue
                 return static_cast<Derived*>(this)->parentStopped() ? _promise->unhandledStopped() : _promise->continueWith(_parent, true);
             }
 
@@ -869,11 +835,9 @@ namespace darmok
             std::unique_ptr<State> _state;
         };
 
-        // runs a child task of a whenAll or whenAny, `complete` stores its value (in its slot)
         template<typename State, typename T, typename Complete>
         TaskRoot runWhenChild(State& state, Task<T> task, Complete complete)
         {
-            // the child tasks go back to the home queue of the awaiting task too
             if (auto promise = state.getPromise(); promise && task.valid())
             {
                 task.getHandle().promise().inheritHome(*promise);
@@ -906,8 +870,6 @@ namespace darmok
             using type = T;
         };
 
-        // a range of tasks that all have the same result type, it has to be a forward range
-        // because the tasks are counted before they are started
         template<typename R>
         concept TaskRange = std::ranges::forward_range<R>
             && requires { typename TaskValue<std::ranges::range_value_t<R>>::type; };
@@ -915,7 +877,6 @@ namespace darmok
         template<typename R>
         using RangeTaskValue = TaskValue<std::ranges::range_value_t<R>>::type;
 
-        // Holds the range that was passed to whenAll, the tasks are moved out of it as they are started.
         template<typename R>
         class WhenAllRangeState final : public WhenState<WhenAllRangeState<R>>
         {
@@ -1023,7 +984,6 @@ namespace darmok
             std::tuple<std::optional<Slot<Ts>>...> _results;
         };
 
-        // Holds the range that was passed to whenAny, the tasks are moved out of it as they are started.
         template<typename R>
         class WhenAnyRangeState final : public WhenState<WhenAnyRangeState<R>>
         {
@@ -1066,7 +1026,6 @@ namespace darmok
                 }
             }
 
-            // nobody won (all stopped, or no tasks): the awaiting task is stopped
             bool parentStopped() const noexcept
             {
                 return !_won;
@@ -1079,7 +1038,6 @@ namespace darmok
             }
 
         private:
-            // the first task to complete wins and stops the others
             bool win() noexcept
             {
                 if (_won.exchange(true))
@@ -1096,7 +1054,6 @@ namespace darmok
             std::optional<Result> _result;
         };
 
-        // the result of whenAny: the type itself if all tasks have the same, otherwise a variant
         template<typename... Ts>
         struct AnyResult
         {
@@ -1152,7 +1109,6 @@ namespace darmok
                 }
             }
 
-            // nobody won (all stopped): the awaiting task is stopped
             bool parentStopped() const noexcept
             {
                 return !_won;
@@ -1165,7 +1121,6 @@ namespace darmok
             }
 
         private:
-            // the first task to complete wins and stops the others
             bool win() noexcept
             {
                 if (_won.exchange(true))
@@ -1192,10 +1147,6 @@ namespace darmok
         };
     }
 
-    /// Runs the tasks concurrently and gives the tuple of their results (std::monostate
-    /// for tasks without a result) once ALL of them are done. If one of them threw, the
-    /// first exception is rethrown, and if one was stopped the awaiting task is stopped.
-    /// The tasks need their own stop token (pass them the same `stop`).
     template<typename... Ts>
     Task<std::tuple<TaskDetail::Slot<Ts>...>> whenAll(std::stop_token, Task<Ts>... tasks)
     {
@@ -1203,8 +1154,6 @@ namespace darmok
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)...) };
     }
 
-    /// whenAll for any range of tasks (a container with iterators) only known at runtime, gives the
-    /// results in the same order. The range is taken by value, move the container in.
     template<TaskDetail::TaskRange R>
     Task<std::vector<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>>> whenAll(std::stop_token, R tasks)
     {
@@ -1212,12 +1161,6 @@ namespace darmok
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)) };
     }
 
-    /// Runs the tasks concurrently and gives the result of the first one to complete,
-    /// the type itself if they all have the same result type, otherwise a std::variant
-    /// (tasks without a result give std::monostate). If it threw, its exception is rethrown.
-    /// When it completes `source` is stopped, create the tasks with its token to cancel the
-    /// other tasks, whenAny still waits for them to finish so they never outlive the caller.
-    /// If every task is stopped the awaiting task is stopped.
     template<typename... Ts>
         requires (sizeof...(Ts) > 0)
     Task<typename TaskDetail::AnyResult<Ts...>::type> whenAny(std::stop_token, std::stop_source& source, Task<Ts>... tasks)
@@ -1226,9 +1169,6 @@ namespace darmok
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)...) };
     }
 
-    /// whenAny for any range of tasks (a container with iterators) with the same result type, gives the
-    /// result of the first one to complete. The range is taken by value, move the container in.
-    /// With no tasks the awaiting task is stopped, as when all of them are stopped.
     template<TaskDetail::TaskRange R>
     Task<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>> whenAny(std::stop_token, std::stop_source& source, R tasks)
     {
@@ -1236,8 +1176,6 @@ namespace darmok
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)) };
     }
 
-    /// Start the task on the calling thread and block until it finishes.
-    /// Returns its value (TaskStopped if it was stopped) or rethrows its exception.
     template<typename T>
     TaskOutcome<T> syncWait(Task<T>&& task)
     {
@@ -1247,8 +1185,6 @@ namespace darmok
         return future.get();
     }
 
-    /// Pumps `pump` on the calling thread while waiting, so work that has to
-    /// resume on this thread (see ManualCallQueue) can make progress.
     template<typename T, typename Pump>
     TaskOutcome<T> syncWait(Task<T>&& task, Pump&& pump)
     {
@@ -1263,13 +1199,11 @@ namespace darmok
         return future.get();
     }
 
-    /// Start the task on one of the executor's workers.
     template<typename T>
     [[nodiscard]] std::future<TaskOutcome<T>> spawn(tf::Executor& executor, Task<T>&& task)
     {
         std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
-        // shared_ptr: taskflow callables are stored type-erased and may need to be copyable
         auto state = std::make_shared<std::pair<Task<T>, std::promise<TaskOutcome<T>>>>(std::move(task), std::move(promise));
         executor.silent_async([state]()
         {
@@ -1278,7 +1212,6 @@ namespace darmok
         return future;
     }
 
-    /// co_await scheduleOn(executor) continues the coroutine on an executor worker.
     class [[nodiscard]] ScheduleAwaiter final
     {
     public:
@@ -1311,8 +1244,6 @@ namespace darmok
         return ScheduleAwaiter{ executor };
     }
 
-    /// co_await asyncOn(executor, fn) runs fn on an executor worker and
-    /// resumes the coroutine there with fn's result (or exception).
     template<typename F>
     class [[nodiscard]] AsyncAwaiter final
     {
@@ -1334,7 +1265,6 @@ namespace darmok
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto promise = TaskDetail::promiseOf(handle);
-            // `this` lives in the suspended coroutine frame until we resume it
             _executor.silent_async([this, handle, promise]()
             {
                 try
@@ -1384,9 +1314,6 @@ namespace darmok
         return AsyncAwaiter<std::decay_t<F>>{ executor, std::decay_t<F>(std::forward<F>(func)) };
     }
 
-    /// co_await runOn(executor, taskflow) runs the taskflow and resumes the
-    /// coroutine (on an executor worker) once it has completed.
-    /// The taskflow must outlive the await.
     class [[nodiscard]] TaskflowAwaiter final
     {
     public:
@@ -1406,9 +1333,6 @@ namespace darmok
         {
             auto promise = TaskDetail::promiseOf(handle);
             auto& executor = _executor;
-            // The taskflow may be destroyed as soon as the coroutine resumes, but taskflow only
-            // lets go of it once the run's future is ready (that is after the on-finish callback).
-            // So a job cooperatively waits for the future, then resumes the coroutine.
             auto future = std::make_shared<tf::Future<void>>(executor.run(_taskflow));
             executor.silent_async([&executor, future, handle, promise]()
             {
@@ -1434,7 +1358,6 @@ namespace darmok
         return TaskflowAwaiter{ executor, taskflow };
     }
 
-    /// runs the calls on the workers of a tf::Executor
     class ExecutorCallQueue final : public ICallQueue
     {
     public:
@@ -1452,8 +1375,6 @@ namespace darmok
         tf::Executor& _executor;
     };
 
-    /// keeps the calls until `drain` is called, on the thread that has to run them
-    /// (the main thread: the app update loop drains its main queue every frame)
     class ManualCallQueue final : public ICallQueue
     {
     public:
@@ -1463,7 +1384,6 @@ namespace darmok
             _calls.push_back(std::move(call));
         }
 
-        /// runs the calls queued so far, returns how many
         size_t drain() noexcept
         {
             std::vector<std::function<void()>> calls;
@@ -1483,8 +1403,6 @@ namespace darmok
         std::vector<std::function<void()>> _calls;
     };
 
-    /// co_await scheduleOn(queue) continues the coroutine from the queue (at the end of it:
-    /// a way to yield). An empty queue continues inline.
     class [[nodiscard]] QueueAwaiter final
     {
     public:
@@ -1502,7 +1420,6 @@ namespace darmok
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto promise = TaskDetail::promiseOf(handle);
-            // continues from the queue, not at home: that is the point of scheduling on it
             _queue->enqueueCall([handle, promise]() { TaskDetail::resumeOnHome(handle, promise, false); });
         }
 
@@ -1519,9 +1436,6 @@ namespace darmok
         return QueueAwaiter{ queue };
     }
 
-    /// co_await runOnQueue(queue, fn) runs fn from the queue and continues the coroutine with
-    /// fn's result (from the task's home queue), fn's exception is rethrown. runOnQueue takes an optional queue and runs
-    /// fn inline without one (the overload for an OptionalRef).
     template<typename F>
     class [[nodiscard]] QueueCallAwaiter final
     {
@@ -1543,7 +1457,6 @@ namespace darmok
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto promise = TaskDetail::promiseOf(handle);
-            // `this` lives in the suspended coroutine frame until we resume it
             _queue->enqueueCall([this, handle, promise]()
             {
                 run();
@@ -1604,9 +1517,6 @@ namespace darmok
         return QueueCallAwaiter<std::decay_t<F>>{ queue, std::decay_t<F>(std::forward<F>(func)) };
     }
 
-    /// Starts the task on the calling thread and blocks until it finishes. The task goes
-    /// back to the calling thread after each co_await (its home is a queue that is drained here),
-    /// so what it runs on this thread, before and after waiting for others, stays on it.
     template<typename T>
     TaskOutcome<T> blockOn(Task<T>&& task)
     {
@@ -1614,4 +1524,64 @@ namespace darmok
         task.setHomeQueue(home);
         return syncWait(std::move(task), [&home]() { home.drain(); });
     }
+
+    template<typename Arg>
+    class AsyncObserver final
+    {
+    public:
+        [[nodiscard]] bool isPending(const Arg& arg) const noexcept
+        {
+            return _waiters.contains(arg);
+        }
+
+        [[nodiscard]] auto wait(const Arg& arg)
+        {
+            struct Awaiter final
+            {
+                Waiters& waiters;
+                bool await_ready() const noexcept { return false; }
+                void await_suspend(std::coroutine_handle<> handle) { waiters.push_back(handle); }
+                void await_resume() const noexcept {}
+            };
+            return Awaiter{ _waiters.at(arg) };
+        }
+
+        class Scope final
+        {
+        public:
+            Scope(AsyncObserver& loads, const Arg& arg)
+                : _loads{ loads }
+            , _arg{ arg }
+            {
+                _loads._waiters.emplace(_arg, Waiters{});
+            }
+
+            Scope(const Scope&) = delete;
+            Scope& operator=(const Scope&) = delete;
+
+            ~Scope()
+            {
+                auto itr = _loads._waiters.find(_arg);
+                auto waiters = std::move(itr->second);
+                _loads._waiters.erase(itr);
+                for (auto handle : waiters)
+                {
+                    handle.resume();
+                }
+            }
+
+        private:
+            AsyncObserver& _loads;
+            Arg _arg;
+        };
+
+        [[nodiscard]] Scope start(const Arg& arg)
+        {
+            return Scope{ *this, arg };
+        }
+
+    private:
+        using Waiters = std::vector<std::coroutine_handle<>>;
+        std::unordered_map<Arg, Waiters> _waiters;
+    };
 }
