@@ -69,6 +69,9 @@ I'm still learning CMake, so if you see something that should be fixed please le
 
 * bgfx window setup (GLFW on windows & linux)
 * update logic methods with delta time
+* C++ coroutines similar to Unity3d
+    * support for cancelling tasks using std::stop_token
+    * support for whenAny and whenAll
 * renderer
     * point, spot, directional & ambient lights
     * forward render
@@ -85,7 +88,7 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * sprites and spritesheets
     * loading models using assimp (FBX, gltf, etc...)
     * serializing assets into protocol buffers
-    * asyncronous asset loading    
+    * asyncronous loading with coroutines
 * entity component scene using entt
     * transform, camera
     * type filtering
@@ -112,9 +115,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * signed distance field with border color
 * play sounds and music (wav & mp3)
 * editor using imgui
-* C++ coroutines similar to Unity3d
-    * support for cancelling tasks using std::stop_token
-    * support for whenAny and whenAll
 
 #### Upcoming
 
