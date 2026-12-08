@@ -76,7 +76,9 @@ namespace darmok
             bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
         void addTexture(const std::string& path, const TextureSource& source) noexcept;
-        expected<void, std::string> operator()() noexcept;
+        /// converts the scene, it yields in the middle (between meshes and nodes) so that
+        /// it can be stopped and other tasks can run: on the queue if there is one
+        Task<expected<void, std::string>> run(std::stop_token stop, OptionalRef<ICallQueue> queue = nullptr) noexcept;
     private:
         bx::AllocatorI& _allocator;
         std::unordered_map<std::string, TextureSource> _loadedTextures;
@@ -111,13 +113,14 @@ namespace darmok
         // color textures are stored gamma encoded, the rest (normals, metallic/roughness, occlusion...) are linear data
         static bool isSrgbTexture(protobuf::MaterialTexture::Type type) noexcept;
 
-        expected<EntityId, std::string> updateNode(const aiNode& assimpNode, EntityId parentEntity = 0) noexcept;
+        // creates the entity of a node, 0 if the node is skipped
+        EntityId addNode(const aiNode& assimpNode, EntityId parentEntity) noexcept;
+        void updateNodeComponents(EntityId entity, const aiNode& assimpNode) noexcept;
         void updateMaterial(MaterialDefinition& matDef, const aiMaterial& assimpMat) noexcept;
         expected<bool, std::string> updateMesh(MeshSource& meshSrc, const aiMesh& assimpMesh) noexcept;
         void updateArmature(ArmatureDefinition& armDef, const aiMesh& assimpMesh) noexcept;
         void updateCamera(EntityId entity, const aiCamera& assimpCam) noexcept;
         void updateLight(EntityId entity, const aiLight& assimpLight) noexcept;
-        expected<bool, std::string> updateMeshes(EntityId entity, const std::regex& regex) noexcept;
 
         bool updateBoneData(const std::vector<aiBone*>& bones, VertexDataWriter& writer) const noexcept;
         expected<void, std::string> addMeshComponents(EntityId entity, int index, bool addChild) noexcept;
@@ -139,7 +142,7 @@ namespace darmok
 
     private:
         using Textures = std::unordered_map<std::string, protobuf::TextureSource>;
-        Result convert(const aiScene& scene, const Textures& textures);
+        Task<Result> convert(std::stop_token stop, OptionalRef<ICallQueue> queue, const aiScene& scene, const Textures& textures);
 
         Config _config;
         bx::AllocatorI& _allocator;
@@ -163,7 +166,7 @@ namespace darmok
         const std::string& getName() const noexcept;
         void setLogOutput(OptionalRef<std::ostream> log) noexcept;
         expected<Effect, std::string> prepare(const Input& input) noexcept;
-        expected<void, std::string> operator()(const Input& input, ImportConfig& config) noexcept;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, ImportConfig& config) noexcept;
 
         void setBgfxShadercPath(const std::filesystem::path& path) noexcept;
         void addBgfxShaderIncludePath(const std::filesystem::path& path) noexcept;
