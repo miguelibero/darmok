@@ -41,6 +41,9 @@
  *    completes as "stopped" and its frames are destroyed normally (RAII still runs).
  *    The tasks at the root see it: syncWait / spawn return TaskOutcome<T>, which is
  *    an error of type TaskStopped when the task was stopped.
+ *  - a task that is awaited uses the stop token of the task awaiting it, whatever token it was
+ *    created with (whenAll children too). The whenAny children use the token of its source,
+ *    that is also stopped when the task awaiting whenAny is
  *  - the stop request is also checked when a task is resumed after a queue hop, a child
  *    task, whenAll/whenAny or asyncOn: a stopped task does not
  *    continue past those. Awaiters from elsewhere (like CoroutineUpdater::nextFrame) resume
@@ -228,6 +231,9 @@ namespace darmok
 
             void setHome(ICallQueue& queue) noexcept;
             void inheritHome(const TaskPromiseBase& other) noexcept;
+            // the tasks that are awaited (also by whenAll and whenAny) use the token of the
+            // task that awaits them, whatever token they were created with
+            void setStopToken(std::stop_token token) noexcept;
             OptionalRef<TaskPromiseBase> getParent() const noexcept;
 
             std::coroutine_handle<> continueWith(std::coroutine_handle<> handle, bool goHome) noexcept;
@@ -351,6 +357,7 @@ namespace darmok
                     return parentPromise.unhandledStopped();
                 }
                 childPromise.setContinuation(parent, parentPromise);
+                childPromise.setStopToken(parentPromise.getStopToken());
                 if (childPromise.stopRequested())
                 {
                     return childPromise.unhandledStopped();
@@ -657,6 +664,17 @@ namespace darmok
                 return _promise;
             }
 
+            std::stop_token childStopToken() const noexcept
+            {
+                return _promise->getStopToken();
+            }
+
+            // stops the source when the task that waits is stopped
+            void linkSource(std::stop_source& source)
+            {
+                _sourceLink.emplace(_promise->getStopToken(), [&source]() { source.request_stop(); });
+            }
+
         protected:
             std::atomic<bool> _anyStopped = false;
             std::atomic<bool> _hasException = false;
@@ -675,6 +693,7 @@ namespace darmok
             std::atomic<size_t> _pending;
             std::coroutine_handle<> _parent;
             OptionalRef<TaskPromiseBase> _promise;
+            std::optional<std::stop_callback<std::function<void()>>> _sourceLink;
         };
 
         template<typename State>
@@ -711,7 +730,10 @@ namespace darmok
         {
             if (auto promise = state.getPromise(); promise && task.valid())
             {
-                task.getHandle().promise().inheritHome(*promise);
+                auto& childPromise = task.getHandle().promise();
+                childPromise.inheritHome(*promise);
+                // the children use the token of the task that waits for them
+                childPromise.setStopToken(state.childStopToken());
             }
             try
             {
@@ -868,8 +890,14 @@ namespace darmok
             {
             }
 
+            std::stop_token childStopToken() const noexcept
+            {
+                return _source.get_token();
+            }
+
             void start()
             {
+                this->linkSource(_source);
                 size_t index = 0;
                 for (auto& task : _tasks)
                 {
@@ -953,7 +981,15 @@ namespace darmok
 
             void start()
             {
+                this->linkSource(_source);
                 startAll(std::index_sequence_for<Ts...>{});
+            }
+
+            // the children are stopped by the source, that is stopped by the winner
+            // or when the task that waits is stopped
+            std::stop_token childStopToken() const noexcept
+            {
+                return _source.get_token();
             }
 
             template<size_t I, typename V>

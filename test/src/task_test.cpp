@@ -286,8 +286,8 @@ TEST_CASE("child with its own stop token", "[task]")
     tf::Executor executor{ 1 };
     std::stop_source stopped;
     stopped.request_stop();
-    // the stopped child stops the parent awaiting it
-    REQUIRE(!syncWait(parentOfOwnToken(noStop, executor, stopped.get_token())));
+    // the child uses the token of the parent awaiting it, its own is ignored
+    REQUIRE(syncWait(parentOfOwnToken(noStop, executor, stopped.get_token())).value() == 1);
 }
 
 namespace
@@ -573,4 +573,53 @@ TEST_CASE("a stopped task does not continue after a co_await", "[task]")
     bool reached = false;
     REQUIRE(!syncWait(stopAfterRun(source.get_token(), source, worker, reached)));
     REQUIRE(!reached);
+}
+
+namespace
+{
+    // the children have a token that is never stopped
+    Task<int> allOfForever(Stop stop, tf::Executor& executor)
+    {
+        auto [a, b] = co_await whenAll(stop, forever(std::stop_token{}, executor), forever(std::stop_token{}, executor));
+        co_return a + b;
+    }
+
+    Task<int> anyOfForever(Stop stop, tf::Executor& executor, std::stop_source& source)
+    {
+        // the source is only stopped by a winner, there is none
+        co_return co_await whenAny(stop, source, forever(source.get_token(), executor), forever(source.get_token(), executor));
+    }
+
+    Task<int> awaitsForever(Stop, tf::Executor& executor)
+    {
+        co_return co_await forever(std::stop_token{}, executor);
+    }
+
+    template<typename F>
+    bool stoppedFromOutside(std::stop_source& source, F&& makeTask)
+    {
+        std::jthread stopper{ [&source]()
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            source.request_stop();
+        } };
+        return !syncWait(makeTask());
+    }
+}
+
+TEST_CASE("stopping a task stops the children it waits for", "[task]")
+{
+    tf::Executor executor{ 3 };
+    {
+        std::stop_source source;
+        REQUIRE(stoppedFromOutside(source, [&]() { return allOfForever(source.get_token(), executor); }));
+    }
+    {
+        std::stop_source source, anySource;
+        REQUIRE(stoppedFromOutside(source, [&]() { return anyOfForever(source.get_token(), executor, anySource); }));
+    }
+    {
+        std::stop_source source;
+        REQUIRE(stoppedFromOutside(source, [&]() { return awaitsForever(source.get_token(), executor); }));
+    }
 }
