@@ -78,5 +78,15 @@ function init()
         { GamepadStick.Left, InputDirType.Down }
     }, move_mesh)
     app.input:add_listener("mouse", MouseButton.Left, move_mouse)
-    
+
+    -- load the texture in the background, the cube stays green until it is ready
+    app:start_coroutine(function()
+        local tex, err = coroutine.yield(app.assets:load_texture_async("test.png"))
+        if tex == nil then
+            print("could not load texture: " .. tostring(err))
+            return
+        end
+        greenMat:set_texture(tex)
+    end)
+
 end

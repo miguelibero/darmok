@@ -9,6 +9,7 @@
 namespace darmok
 {
 	class IAssetContext;
+	class ILuaYieldInstruction;
 	class Program;
 	class Texture;
 	class TextureAtlas;
@@ -46,5 +47,15 @@ namespace darmok
 		static std::shared_ptr<SkeletalAnimation> loadSkeletalAnimation(IAssetContext& assets, const std::string& path);
 		static std::shared_ptr<SkeletalAnimatorDefinition> loadSkeletalAnimatorDefinition(IAssetContext& assets, const std::string& path);
 		static sol::table loadSkeletalAnimations(IAssetContext& assets, const SkeletalAnimatorDefinition& def, sol::this_state ts);
+
+		// async versions return a yield instruction, use them inside a coroutine:
+		// local tex, err = coroutine.yield(assets:load_texture_async(path))
+		static std::shared_ptr<ILuaYieldInstruction> loadProgramAsync(IAssetContext& assets, const std::string& path);
+		static std::shared_ptr<ILuaYieldInstruction> loadTextureAsync(IAssetContext& assets, const std::string& path);
+		static std::shared_ptr<ILuaYieldInstruction> loadTextureAtlasAsync(IAssetContext& assets, const std::string& path);
+		static std::shared_ptr<ILuaYieldInstruction> loadSoundAsync(IAssetContext& assets, const std::string& path);
+		static std::shared_ptr<ILuaYieldInstruction> loadMusicAsync(IAssetContext& assets, const std::string& path);
+		static std::shared_ptr<ILuaYieldInstruction> loadSkeletonAsync(IAssetContext& assets, const std::string& path);
+		static std::shared_ptr<ILuaYieldInstruction> loadSkeletalAnimationAsync(IAssetContext& assets, const std::string& path);
 	};
 }

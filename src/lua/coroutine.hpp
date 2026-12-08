@@ -11,6 +11,10 @@
 
 #include <vector>
 #include <memory>
+#include <future>
+#include <filesystem>
+#include <stop_token>
+#include <chrono>
 
 #include <bx/bx.h>
 #include <glm/glm.hpp>
@@ -24,7 +28,77 @@ namespace darmok
 		virtual ~ILuaYieldInstruction() = default;
 		virtual void update(float deltaTime) {};
 		virtual bool finished() const = 0;
+		// values given back to lua when the coroutine resumes, so yield() can return them
+		virtual std::vector<sol::object> resumeValues(sol::state_view lua) { return {}; }
 	};
+
+	// waits for an async task started with spawn, the lua coroutine gets (resource) or (nil, error)
+	// dropping the instruction before it finishes cancels the task
+	template<typename Result>
+	class LuaTaskYield final : public ILuaYieldInstruction
+	{
+	public:
+		LuaTaskYield(std::stop_source stop, std::future<TaskOutcome<Result>> future) noexcept
+			: _stop{ std::move(stop) }
+			, _future{ std::move(future) }
+		{
+		}
+
+		~LuaTaskYield() noexcept
+		{
+			if (_future.valid())
+			{
+				_stop.request_stop();
+			}
+		}
+
+		bool finished() const noexcept override
+		{
+			return !_future.valid() || _future.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+		}
+
+		std::vector<sol::object> resumeValues(sol::state_view lua) override
+		{
+			auto error = [&lua](const std::string& msg) -> std::vector<sol::object> {
+				return { sol::make_object(lua, sol::lua_nil), sol::make_object(lua, msg) };
+			};
+			if (!_future.valid())
+			{
+				return error("already consumed");
+			}
+			try
+			{
+				auto outcome = _future.get();
+				if (!outcome)
+				{
+					return error("task stopped");
+				}
+				auto& result = outcome.value();
+				if (!result)
+				{
+					return error(result.error());
+				}
+				return { sol::make_object(lua, result.value()) };
+			}
+			catch (const std::exception& ex)
+			{
+				return error(ex.what());
+			}
+		}
+
+	private:
+		std::stop_source _stop;
+		std::future<TaskOutcome<Result>> _future;
+	};
+
+	template<typename Loader>
+	std::shared_ptr<ILuaYieldInstruction> makeLuaLoadYield(Loader& loader, std::filesystem::path path) noexcept
+	{
+		using Result = typename Loader::Result;
+		std::stop_source stop;
+		auto future = spawn(loader.loadAsync(stop.get_token(), std::move(path)));
+		return std::make_shared<LuaTaskYield<Result>>(std::move(stop), std::move(future));
+	}
 
 	class LuaCombinedYieldInstruction final : public ILuaYieldInstruction
 	{

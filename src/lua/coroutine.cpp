@@ -397,10 +397,13 @@ namespace darmok
 		} guard{ *state };
 
 		auto& coroutine = state->bundle->coroutine;
+		// what the awaited instruction returns from yield()
+		std::vector<sol::object> resumeValues;
 		while (coroutine.runnable())
 		{
 			co_await stopPoint();
-			auto result = LuaUtils::wrapResult(coroutine(), "running coroutine");
+			auto result = LuaUtils::wrapResult(coroutine(sol::as_args(resumeValues)), "running coroutine");
+			resumeValues.clear();
 			if (!result)
 			{
 				co_return unexpected{ std::move(result).error() };
@@ -424,6 +427,7 @@ namespace darmok
 					instr->update(dt);
 				}
 				while (!instr->finished());
+				resumeValues = instr->resumeValues(sol::state_view{ coroutine.lua_state() });
 			}
 		}
 		co_return Result{};

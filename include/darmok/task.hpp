@@ -1092,6 +1092,17 @@ namespace darmok
         return future.get();
     }
 
+    // start a task without blocking, the future is ready when it is done
+    // the task keeps running if the future is dropped, use its stop token to cancel it
+    template<typename T>
+    [[nodiscard]] std::future<TaskOutcome<T>> spawn(Task<T>&& task)
+    {
+        std::promise<TaskOutcome<T>> promise;
+        auto future = promise.get_future();
+        TaskDetail::runRoot<T>(std::move(task), std::move(promise));
+        return future;
+    }
+
     template<typename T, typename Pump>
     TaskOutcome<T> syncWait(Task<T>&& task, Pump&& pump)
     {

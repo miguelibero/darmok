@@ -6,6 +6,7 @@
 #include "lua/material.hpp"
 #include "lua/skeleton.hpp"
 #include "lua/asset_pack.hpp"
+#include "lua/coroutine.hpp"
 #include "lua/scene_serialize.hpp"
 #include <darmok/shape.hpp>
 #include <darmok/asset.hpp>
@@ -80,6 +81,41 @@ namespace darmok
 		return t;
 	}
 
+	std::shared_ptr<ILuaYieldInstruction> LuaAssetContext::loadProgramAsync(IAssetContext& assets, const std::string& path)
+	{
+		return makeLuaLoadYield(assets.getProgramLoader(), path);
+	}
+
+	std::shared_ptr<ILuaYieldInstruction> LuaAssetContext::loadTextureAsync(IAssetContext& assets, const std::string& path)
+	{
+		return makeLuaLoadYield(assets.getTextureLoader(), path);
+	}
+
+	std::shared_ptr<ILuaYieldInstruction> LuaAssetContext::loadTextureAtlasAsync(IAssetContext& assets, const std::string& path)
+	{
+		return makeLuaLoadYield(assets.getTextureAtlasLoader(), path);
+	}
+
+	std::shared_ptr<ILuaYieldInstruction> LuaAssetContext::loadSoundAsync(IAssetContext& assets, const std::string& path)
+	{
+		return makeLuaLoadYield(assets.getSoundLoader(), path);
+	}
+
+	std::shared_ptr<ILuaYieldInstruction> LuaAssetContext::loadMusicAsync(IAssetContext& assets, const std::string& path)
+	{
+		return makeLuaLoadYield(assets.getMusicLoader(), path);
+	}
+
+	std::shared_ptr<ILuaYieldInstruction> LuaAssetContext::loadSkeletonAsync(IAssetContext& assets, const std::string& path)
+	{
+		return makeLuaLoadYield(assets.getSkeletonLoader(), path);
+	}
+
+	std::shared_ptr<ILuaYieldInstruction> LuaAssetContext::loadSkeletalAnimationAsync(IAssetContext& assets, const std::string& path)
+	{
+		return makeLuaLoadYield(assets.getSkeletalAnimationLoader(), path);
+	}
+
 	void LuaAssetContext::bind(sol::state_view& lua) noexcept
 	{
 		LuaProgram::bind(lua);
@@ -101,7 +137,14 @@ namespace darmok
 			"load_skeleton", &LuaAssetContext::loadSkeleton,
 			"load_skeletal_animation", &LuaAssetContext::loadSkeletalAnimation,
 			"load_skeletal_animator_definition", &LuaAssetContext::loadSkeletalAnimatorDefinition,
-			"load_skeletal_animations", &LuaAssetContext::loadSkeletalAnimations
+			"load_skeletal_animations", &LuaAssetContext::loadSkeletalAnimations,
+			"load_program_async", &LuaAssetContext::loadProgramAsync,
+			"load_texture_async", &LuaAssetContext::loadTextureAsync,
+			"load_texture_atlas_async", &LuaAssetContext::loadTextureAtlasAsync,
+			"load_sound_async", &LuaAssetContext::loadSoundAsync,
+			"load_music_async", &LuaAssetContext::loadMusicAsync,
+			"load_skeleton_async", &LuaAssetContext::loadSkeletonAsync,
+			"load_skeletal_animation_async", &LuaAssetContext::loadSkeletalAnimationAsync
 		);
 
 		LuaAssetPack::bind(lua);
