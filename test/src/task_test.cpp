@@ -4,6 +4,8 @@
 #include <darmok/loader.hpp>
 
 #include <atomic>
+#include <deque>
+#include <list>
 #include <mutex>
 #include <stdexcept>
 #include <thread>
@@ -430,6 +432,16 @@ namespace
         co_return co_await whenAll(stop, delayedInt(stop, executor, 1), delayedVoid(stop, executor, counter), delayedString(stop, executor, "two"));
     }
 
+    Task<std::vector<int>> allVector(Stop stop, tf::Executor& executor, int count)
+    {
+        std::vector<Task<int>> tasks;
+        for (int i = 0; i < count; ++i)
+        {
+            tasks.push_back(delayedInt(stop, executor, i * 10));
+        }
+        co_return co_await whenAll(stop, std::move(tasks));
+    }
+
     Task<int> throwingInt(Stop)
     {
         throw std::runtime_error{ "boom" };
@@ -456,6 +468,30 @@ namespace
         co_return co_await whenAny(stop, source, forever(source.get_token(), executor), delayedInt(source.get_token(), executor, 7));
     }
 
+    // any container with iterators works, not only a vector
+    Task<int> anyOfList(Stop stop, tf::Executor& executor, std::stop_source& source)
+    {
+        std::list<Task<int>> tasks;
+        tasks.push_back(forever(source.get_token(), executor));
+        tasks.push_back(delayedInt(source.get_token(), executor, 9));
+        co_return co_await whenAny(stop, source, std::move(tasks));
+    }
+
+    Task<std::vector<int>> allOfDeque(Stop stop, tf::Executor& executor)
+    {
+        std::deque<Task<int>> tasks;
+        for (int i = 1; i <= 3; ++i)
+        {
+            tasks.push_back(delayedInt(stop, executor, i));
+        }
+        co_return co_await whenAll(stop, std::move(tasks));
+    }
+
+    Task<int> anyOfNone(Stop stop, std::stop_source& source)
+    {
+        co_return co_await whenAny(stop, source, std::vector<Task<int>>{});
+    }
+
     Task<std::variant<int, std::string>> anyMixed(Stop stop, tf::Executor& executor, std::stop_source& source)
     {
         co_return co_await whenAny(stop, source, forever(source.get_token(), executor), delayedString(source.get_token(), executor, "fast"));
@@ -473,6 +509,11 @@ TEST_CASE("whenAll", "[task]")
 
     REQUIRE_THROWS_AS(run(allWithFailure(noStop, executor)), std::runtime_error);
 
+    // a list of tasks only known at runtime keeps the order of the results
+    REQUIRE(run(allVector(noStop, executor, 5)) == std::vector<int>{ 0, 10, 20, 30, 40 });
+    REQUIRE(run(allVector(noStop, executor, 0)).empty());
+    REQUIRE(run(allOfDeque(noStop, executor)) == std::vector<int>{ 1, 2, 3 });
+
     // stopped before: nothing starts and the awaiting task is stopped
     std::stop_source source;
     source.request_stop();
@@ -487,6 +528,13 @@ TEST_CASE("whenAny", "[task]")
     std::stop_source source;
     REQUIRE(run(anyOfTwo(noStop, executor, source)) == 7);
     REQUIRE(source.stop_requested()); // the loser was stopped, and it finished before we got here
+
+    std::stop_source listSource;
+    REQUIRE(run(anyOfList(noStop, executor, listSource)) == 9);
+
+    // no tasks: nobody wins and the awaiting task is stopped
+    std::stop_source noneSource;
+    REQUIRE(!syncWait(anyOfNone(noStop, noneSource)));
 
     std::stop_source mixedSource;
     auto mixed = run(anyMixed(noStop, executor, mixedSource));

@@ -20,6 +20,8 @@
  *  - co_await scheduleOnMain(context)         resume on the app's main thread
  *  - co_await whenAll(stop, tasks...)         run tasks concurrently, get a tuple of the results
  *  - co_await whenAny(stop, source, tasks...) run tasks concurrently, get the first result
+ *  - whenAll / whenAny also take any container of tasks (std::move it in), whenAll then gives
+ *    a std::vector of the results in the same order
  *
  * Cancellation is cooperative and uses std::stop_token. Every Task coroutine takes a
  * std::stop_token as its first parameter (member functions and lambdas included),
@@ -45,6 +47,8 @@
 #include <future>
 #include <memory>
 #include <optional>
+#include <ranges>
+#include <vector>
 #include <thread>
 #include <tuple>
 #include <variant>
@@ -773,6 +777,98 @@ namespace darmok
             state.childDone();
         }
 
+        // same as runWhenChild for a number of tasks only known at runtime
+        template<typename State, typename T>
+        TaskRoot runWhenChildAt(State& state, size_t index, Task<T> task)
+        {
+            try
+            {
+                auto outcome = co_await RootAwaiter<T>{ std::move(task) };
+                if (outcome)
+                {
+                    state.complete(index, takeSlot<T>(std::move(outcome)));
+                }
+                else
+                {
+                    state.markStopped();
+                }
+            }
+            catch (...)
+            {
+                state.setException(std::current_exception());
+            }
+            state.childDone();
+        }
+
+        template<typename>
+        struct TaskValue;
+
+        template<typename T>
+        struct TaskValue<Task<T>>
+        {
+            using type = T;
+        };
+
+        // a range of tasks that all have the same result type, it has to be a forward range
+        // because the tasks are counted before they are started
+        template<typename R>
+        concept TaskRange = std::ranges::forward_range<R>
+            && requires { typename TaskValue<std::ranges::range_value_t<R>>::type; };
+
+        template<typename R>
+        using RangeTaskValue = TaskValue<std::ranges::range_value_t<R>>::type;
+
+        // Holds the range that was passed to whenAll, the tasks are moved out of it as they are started.
+        template<typename R>
+        class WhenAllRangeState final : public WhenState<WhenAllRangeState<R>>
+        {
+        public:
+            using Value = RangeTaskValue<R>;
+
+            explicit WhenAllRangeState(R&& tasks)
+                : WhenState<WhenAllRangeState>{ static_cast<size_t>(std::ranges::distance(tasks)) }
+                , _tasks{ std::move(tasks) }
+                , _results( static_cast<size_t>(std::ranges::distance(_tasks)) )
+            {
+            }
+
+            void start()
+            {
+                size_t index = 0;
+                for (auto& task : _tasks)
+                {
+                    runWhenChildAt(*this, index++, std::move(task));
+                }
+            }
+
+            template<typename V>
+            void complete(size_t index, V&& value)
+            {
+                _results[index].emplace(std::forward<V>(value));
+            }
+
+            bool parentStopped() const noexcept
+            {
+                return this->_anyStopped;
+            }
+
+            std::vector<Slot<Value>> result()
+            {
+                this->rethrowIfFailed();
+                std::vector<Slot<Value>> results;
+                results.reserve(_results.size());
+                for (auto& result : _results)
+                {
+                    results.push_back(std::move(*result));
+                }
+                return results;
+            }
+
+        private:
+            R _tasks;
+            std::vector<std::optional<Slot<Value>>> _results;
+        };
+
         template<typename... Ts>
         class WhenAllState final : public WhenState<WhenAllState<Ts...>>
         {
@@ -822,6 +918,76 @@ namespace darmok
 
             std::tuple<Task<Ts>...> _tasks;
             std::tuple<std::optional<Slot<Ts>>...> _results;
+        };
+
+        // Holds the range that was passed to whenAny, the tasks are moved out of it as they are started.
+        template<typename R>
+        class WhenAnyRangeState final : public WhenState<WhenAnyRangeState<R>>
+        {
+        public:
+            using Result = Slot<RangeTaskValue<R>>;
+
+            WhenAnyRangeState(std::stop_source& source, R&& tasks)
+                : WhenState<WhenAnyRangeState>{ static_cast<size_t>(std::ranges::distance(tasks)) }
+                , _source{ source }
+                , _tasks{ std::move(tasks) }
+            {
+            }
+
+            void start()
+            {
+                size_t index = 0;
+                for (auto& task : _tasks)
+                {
+                    runWhenChildAt(*this, index++, std::move(task));
+                }
+            }
+
+            template<typename V>
+            void complete(size_t, V&& value)
+            {
+                if (win())
+                {
+                    _result.emplace(std::forward<V>(value));
+                }
+            }
+
+            void setException(std::exception_ptr exception) noexcept
+            {
+                if (win())
+                {
+                    WhenState<WhenAnyRangeState>::setException(std::move(exception));
+                }
+            }
+
+            // nobody won (all stopped, or no tasks): the awaiting task is stopped
+            bool parentStopped() const noexcept
+            {
+                return !_won;
+            }
+
+            Result result()
+            {
+                this->rethrowIfFailed();
+                return std::move(*_result);
+            }
+
+        private:
+            // the first task to complete wins and stops the others
+            bool win() noexcept
+            {
+                if (_won.exchange(true))
+                {
+                    return false;
+                }
+                _source.request_stop();
+                return true;
+            }
+
+            std::stop_source& _source;
+            std::atomic<bool> _won = false;
+            R _tasks;
+            std::optional<Result> _result;
         };
 
         // the result of whenAny: the type itself if all tasks have the same, otherwise a variant
@@ -928,6 +1094,15 @@ namespace darmok
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)...) };
     }
 
+    /// whenAll for any range of tasks (a container with iterators) only known at runtime, gives the
+    /// results in the same order. The range is taken by value, move the container in.
+    template<TaskDetail::TaskRange R>
+    Task<std::vector<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>>> whenAll(std::stop_token, R tasks)
+    {
+        using State = TaskDetail::WhenAllRangeState<R>;
+        co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)) };
+    }
+
     /// Runs the tasks concurrently and gives the result of the first one to complete,
     /// the type itself if they all have the same result type, otherwise a std::variant
     /// (tasks without a result give std::monostate). If it threw, its exception is rethrown.
@@ -940,6 +1115,16 @@ namespace darmok
     {
         using State = TaskDetail::WhenAnyState<Ts...>;
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)...) };
+    }
+
+    /// whenAny for any range of tasks (a container with iterators) with the same result type, gives the
+    /// result of the first one to complete. The range is taken by value, move the container in.
+    /// With no tasks the awaiting task is stopped, as when all of them are stopped.
+    template<TaskDetail::TaskRange R>
+    Task<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>> whenAny(std::stop_token, std::stop_source& source, R tasks)
+    {
+        using State = TaskDetail::WhenAnyRangeState<R>;
+        co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)) };
     }
 
     /// Start the task on the calling thread and block until it finishes.

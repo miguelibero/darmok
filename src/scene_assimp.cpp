@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "detail/scene_assimp.hpp"
 #include <filesystem>
 #include <fstream>
@@ -66,15 +67,73 @@ namespace darmok
 		{
 			return unexpected{ sceneResult.error() };
 		}
-        auto model = std::make_shared<Model>();
+        return convert(**sceneResult, {});
+    }
 
-        AssimpSceneDefinitionConverter converter{ **sceneResult, *model, _config, _allocator, _texLoader };
+    AssimpSceneDefinitionLoaderImpl::Result AssimpSceneDefinitionLoaderImpl::convert(const aiScene& scene, const Textures& textures)
+    {
+        auto model = std::make_shared<Model>();
+        AssimpSceneDefinitionConverter converter{ scene, *model, _config, _allocator, _texLoader };
+        for (auto& [path, source] : textures)
+        {
+            converter.addTexture(path, source);
+        }
         auto result = converter();
-        if(!result )
+        if (!result)
         {
             return unexpected{ result.error() };
-		}
+        }
         return model;
+    }
+
+    Task<AssimpSceneDefinitionLoaderImpl::Result> AssimpSceneDefinitionLoaderImpl::loadAsync(std::stop_token stop, IDataLoader& dataLoader, const AsyncContext& async, std::filesystem::path path)
+    {
+        auto dataResult = co_await dataLoader.loadAsync(stop, path);
+        if (!dataResult)
+        {
+            co_return unexpected{ std::move(dataResult).error() };
+        }
+        auto sceneResult = co_await runOnWorker(async, [this, &path, &dataResult]()
+        {
+            AssimpLoader::Config config;
+            config.setPath(path);
+            return _assimpLoader.loadFromMemory(dataResult.value(), config);
+        });
+        if (!sceneResult)
+        {
+            co_return unexpected{ std::move(sceneResult).error() };
+        }
+        auto scene = std::move(sceneResult).value();
+
+        // external textures are loaded all at the same time by the texture loader's own async load,
+        // one that fails is left out and the converter reports it
+        Textures textures;
+        if (_texLoader)
+        {
+            std::vector<std::string> paths;
+            std::vector<Task<ITextureSourceLoader::Result>> tasks;
+            for (auto& dep : AssimpSceneDefinitionConverter::getDependencies(*scene))
+            {
+                if (std::find(paths.begin(), paths.end(), dep) != paths.end())
+                {
+                    continue;
+                }
+                paths.push_back(dep);
+                tasks.push_back(_texLoader->loadAsync(stop, dep));
+            }
+            auto results = co_await whenAll(stop, std::move(tasks));
+            for (size_t i = 0; i < results.size(); ++i)
+            {
+                if (results[i])
+                {
+                    textures.emplace(std::move(paths[i]), *results[i].value());
+                }
+            }
+        }
+        co_return co_await runOnWorker(async, [this, &scene, &textures]()
+        {
+            return convert(*scene, textures);
+        });
     }
 
     AssimpSceneDefinitionConverterImpl::AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, const ImportConfig& config,
@@ -472,6 +531,10 @@ namespace darmok
                 return false;
             }
         }
+        else if (auto itr = _loadedTextures.find(path); itr != _loadedTextures.end())
+        {
+            texSrc = itr->second;
+        }
         else if (_texLoader)
         {
             auto result = (*_texLoader)(path);
@@ -497,6 +560,11 @@ namespace darmok
             return false;
         }
         return true;
+    }
+
+    void AssimpSceneDefinitionConverterImpl::addTexture(const std::string& path, const TextureSource& source) noexcept
+    {
+        _loadedTextures.insert_or_assign(path, source);
     }
 
     const std::vector<AssimpSceneDefinitionConverterImpl::AssimpMaterialTexture> AssimpSceneDefinitionConverterImpl::_materialTextures =
@@ -771,6 +839,12 @@ namespace darmok
         return AssimpSceneDefinitionConverterImpl::getDependencies(scene);
     }
 
+    AssimpSceneDefinitionConverter& AssimpSceneDefinitionConverter::addTexture(const std::string& path, const protobuf::TextureSource& source) noexcept
+    {
+        _impl->addTexture(path, source);
+        return *this;
+    }
+
     expected<void, std::string> AssimpSceneDefinitionConverter::operator()() noexcept
     {
         return (*_impl)();
@@ -793,6 +867,11 @@ namespace darmok
     bool AssimpSceneDefinitionLoader::supports(const std::filesystem::path& path) const noexcept
     {
         return _impl->supports(path);
+    }
+
+    Task<AssimpSceneDefinitionLoader::Result> AssimpSceneDefinitionLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
+    {
+        co_return co_await _impl->loadAsync(stop, _dataLoader, _async, std::move(path));
     }
 
     AssimpSceneDefinitionLoader::Result AssimpSceneDefinitionLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
