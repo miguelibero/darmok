@@ -18,6 +18,7 @@
 #include <darmok/scene_filter.hpp>
 #include <darmok/shape.hpp>
 #include <darmok/coroutine.hpp>
+#include <darmok/task.hpp>
 
 namespace
 {
@@ -33,54 +34,41 @@ namespace
 		bool v; // entt does not accept empty structs
 	};
 
-	class ScreenBounceUpdater final : public IAppUpdater
+	Task<expected<void, std::string>> screenBounce(CoroutineUpdater& updater, Window& win, Transform& trans, glm::vec2 size, float speed)
 	{
-	public:
-		ScreenBounceUpdater(Window& win, Transform& trans, const glm::vec2& size = {1, 1}, float speed = 100.f) noexcept
-			: _win{ win }
-			, _trans{ trans }
-			, _size{ size }
-			, _dir{ speed }
+		glm::vec2 dir{ speed };
+		while (true)
 		{
-		}
-
-		expected<void, std::string> update(float dt) noexcept override
-		{
-			auto margin = _size * 0.5F * glm::vec2{ _trans.getScale() };
-			auto max = glm::vec2{ _win.getPixelSize() } - margin;
+			auto dt = co_await updater.nextFrame();
+			auto margin = size * 0.5F * glm::vec2{ trans.getScale() };
+			auto max = glm::vec2{ win.getPixelSize() } - margin;
 			auto min = margin;
-			auto pos = _trans.getPosition() + (glm::vec3{ _dir, 0 } *dt);
+			auto pos = trans.getPosition() + (glm::vec3{ dir, 0 } * dt);
 			if (pos.x > max.x)
 			{
 				pos.x = max.x;
-				_dir.x *= -1;
+				dir.x *= -1;
 			}
 			if (pos.y > max.y)
 			{
 				pos.y = max.y;
-				_dir.y *= -1;
+				dir.y *= -1;
 			}
 			if (pos.x < min.x)
 			{
 				pos.x = min.x;
-				_dir.x *= -1;
+				dir.x *= -1;
 			}
 			if (pos.y < min.y)
 			{
 				pos.y = min.y;
-				_dir.y *= -1;
+				dir.y *= -1;
 			}
-			_trans.setPosition(pos);
-			return {};
+			trans.setPosition(pos);
 		}
-	private:
-		Window& _win;
-		Transform& _trans;
-		glm::vec2 _size;
-		glm::vec2 _dir;
-	};
+	}
 
-	Task<> rotate(CoroutineUpdater& updater, Transform& trans, float speed)
+	Task<expected<void, std::string>> rotate(CoroutineUpdater& updater, Transform& trans, float speed)
 	{
 		while (true)
 		{
@@ -123,16 +111,38 @@ namespace
 			_debugMaterial = std::make_shared<Material>(Colors::red(), Material::Definition::Unlit);
 			_debugMaterial->primitiveType = Material::Definition::Line;
 
-			createBouncingSprite(scene);
-			createSpriteAnimation(scene);
-			createRotatingCube(scene);
-
+			_app.startCoroutine([this, &scene](std::stop_token token, CoroutineUpdater&)
+			{
+				return loadAssets(token, scene);
+			});
 			return {};
 		}
 
-		void createBouncingSprite(Scene& scene) noexcept
+		// the textures are loaded in the background, the scene fills up when they are ready
+		Task<expected<void, std::string>> loadAssets(std::stop_token token, Scene& scene)
 		{
-			auto tex = _app.getAssets().getTextureLoader()("engine.png").value();
+			auto bounceResult = co_await createBouncingSprite(scene, token);
+			if (!bounceResult)
+			{
+				co_return bounceResult;
+			}
+			auto cubeResult = co_await createRotatingCube(scene, token);
+			if (!cubeResult)
+			{
+				co_return cubeResult;
+			}
+			createSpriteAnimation(scene);
+			co_return expected<void, std::string>{};
+		}
+
+		Task<expected<void, std::string>> createBouncingSprite(Scene& scene, std::stop_token token) noexcept
+		{
+			auto texResult = co_await _app.getAssets().getTextureLoader().loadAsync(token, "engine.png");
+			if (!texResult)
+			{
+				co_return unexpected<std::string>{ std::move(texResult).error() };
+			}
+			auto tex = std::move(texResult).value();
 			auto sprite = scene.createEntity();
 			auto& trans = scene.addComponent<Transform>(sprite);
 			float scale = 0.5f;
@@ -160,7 +170,11 @@ namespace
 			scene.addComponent<Culling2D>(spriteBorder);
 
 			scene.addComponent<Culling2D>(sprite);
-			_app.addUpdater<ScreenBounceUpdater>(win, trans, size, 100.f);
+			_app.startCoroutine([&win, &trans, size](std::stop_token, CoroutineUpdater& updater)
+			{
+				return screenBounce(updater, win, trans, size, 100.f);
+			});
+			co_return expected<void, std::string>{};
 		}
 
 		void createSpriteAnimation(Scene& scene) noexcept
@@ -189,9 +203,14 @@ namespace
 			scene.addComponent<Transform>(anim, glm::vec3{ winSize, 0.f } / 2.f);
 		}
 
-		void createRotatingCube(Scene& scene) noexcept
+		Task<expected<void, std::string>> createRotatingCube(Scene& scene, std::stop_token token) noexcept
 		{
-			auto texture = _app.getAssets().getTextureLoader()("brick.png").value();
+			auto texResult = co_await _app.getAssets().getTextureLoader().loadAsync(token, "brick.png");
+			if (!texResult)
+			{
+				co_return unexpected<std::string>{ std::move(texResult).error() };
+			}
+			auto texture = std::move(texResult).value();
 			auto material = std::make_shared<Material>(texture, Material::Definition::Unlit);
 			material->baseColor = Colors::red();
 
@@ -203,10 +222,11 @@ namespace
 			scene.addComponent<Culling3D>(cube);
 			scene.addComponent<Renderable>(cube, std::move(cubeMesh), material);
 			auto& trans = scene.addComponent<Transform>(cube);
-			_app.startCoroutine([&trans](CoroutineUpdater& updater)
+			_app.startCoroutine([&trans](std::stop_token, CoroutineUpdater& updater)
 			{
 				return rotate(updater, trans, 100.f);
 			});
+			co_return expected<void, std::string>{};
 		}
 	private:
 		App& _app;

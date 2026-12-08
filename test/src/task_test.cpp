@@ -223,9 +223,7 @@ TEST_CASE("loader async", "[task]")
 
     std::stop_source source;
     source.request_stop();
-    auto cancelled = syncWait(loader.loadAsync(source.get_token(), "abc"));
-    REQUIRE(!cancelled.has_value());
-    REQUIRE(cancelled.error() == "cancelled");
+    REQUIRE_THROWS_AS(syncWait(loader.loadAsync(source.get_token(), "abc")), TaskCancelled);
 }
 
 TEST_CASE("schedule on main thread", "[task]")
@@ -281,4 +279,71 @@ TEST_CASE("child keeps its own stop token", "[task]")
     std::stop_source stopped;
     stopped.request_stop();
     REQUIRE_THROWS_AS(syncWait(parentOfOwnToken(executor, stopped.get_token())), TaskCancelled);
+}
+
+#include <darmok/coroutine.hpp>
+
+namespace
+{
+    Task<expected<void, std::string>> waitThenFlag(CoroutineUpdater& updater, bool& done)
+    {
+        co_await updater.waitFor(std::chrono::milliseconds(250));
+        done = true;
+        co_return expected<void, std::string>{};
+    }
+
+    Task<expected<void, std::string>> failAfterFrame(CoroutineUpdater& updater)
+    {
+        co_await updater.nextFrame();
+        co_return unexpected<std::string>{ "failed" };
+    }
+}
+
+TEST_CASE("coroutine updater waitFor", "[task]")
+{
+    bool done = false;
+    CoroutineUpdater updater{ [&done](std::stop_token, CoroutineUpdater& u) { return waitThenFlag(u, done); } };
+    REQUIRE(updater.update(0.f)); // starts the coroutine
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(!done);
+    REQUIRE(updater.update(0.1f)); // 0.3s >= 0.25s
+    REQUIRE(done);
+}
+
+TEST_CASE("coroutine updater reports error results", "[task]")
+{
+    CoroutineUpdater updater{ [](std::stop_token, CoroutineUpdater& u) { return failAfterFrame(u); } };
+    REQUIRE(updater.update(0.f));
+    auto result = updater.update(0.1f);
+    REQUIRE(!result);
+    REQUIRE(result.error() == "failed");
+    REQUIRE(updater.update(0.1f)); // finished, reported once
+}
+
+namespace
+{
+    Task<expected<void, std::string>> countFrames(CoroutineUpdater& updater, int& frames)
+    {
+        while (true)
+        {
+            co_await updater.nextFrame();
+            ++frames;
+        }
+    }
+}
+
+TEST_CASE("coroutine updater stop", "[task]")
+{
+    int frames = 0;
+    CoroutineUpdater updater{ [&frames](std::stop_token, CoroutineUpdater& u) { return countFrames(u, frames); } };
+    REQUIRE(updater.update(0.1f)); // starts
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(frames == 2);
+    updater.stop();
+    REQUIRE(updater.update(0.1f)); // cancelled, not an error
+    REQUIRE(frames == 2);
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(frames == 2);
 }
