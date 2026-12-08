@@ -1197,4 +1197,94 @@ namespace darmok
         };
         return Awaiter{ context.executor };
     }
+
+    /// co_await runOnWorker(context, fn) runs fn on an executor worker and resumes the
+    /// coroutine on the thread it suspended on: the main thread is returned to through the
+    /// context's queue, otherwise it just continues on the worker. fn's exception is rethrown.
+    /// Without an executor fn runs inline.
+    template<typename F>
+    class [[nodiscard]] WorkerAwaiter final
+    {
+    public:
+        using Result = std::invoke_result_t<F&>;
+
+        WorkerAwaiter(const AsyncContext& context, F&& func)
+            : _context{ context }
+            , _func{ std::move(func) }
+        {
+        }
+
+        bool await_ready() const noexcept
+        {
+            return _context.executor == nullptr;
+        }
+
+        void await_suspend(std::coroutine_handle<> handle)
+        {
+            auto toMain = _context.postMain && _context.isMainThread();
+            // `this` lives in the suspended coroutine frame until we resume it
+            _context.executor->silent_async([this, handle, toMain]()
+            {
+                run();
+                if (toMain)
+                {
+                    _context.postMain([handle]() { handle.resume(); });
+                }
+                else
+                {
+                    handle.resume();
+                }
+            });
+        }
+
+        Result await_resume()
+        {
+            if (_context.executor == nullptr)
+            {
+                run();
+            }
+            if (_exception)
+            {
+                std::rethrow_exception(_exception);
+            }
+            if constexpr (!std::is_void_v<Result>)
+            {
+                return std::move(*_result);
+            }
+        }
+
+    private:
+        struct Empty {};
+        using Storage = std::conditional_t<std::is_void_v<Result>, Empty, Result>;
+
+        void run() noexcept
+        {
+            try
+            {
+                if constexpr (std::is_void_v<Result>)
+                {
+                    _func();
+                }
+                else
+                {
+                    _result.emplace(_func());
+                }
+            }
+            catch (...)
+            {
+                _exception = std::current_exception();
+            }
+        }
+
+        const AsyncContext& _context;
+        F _func;
+        std::optional<Storage> _result;
+        std::exception_ptr _exception;
+    };
+
+    template<typename F>
+    [[nodiscard]] WorkerAwaiter<std::decay_t<F>> runOnWorker(const AsyncContext& context, F&& func)
+    {
+        return WorkerAwaiter<std::decay_t<F>>{ context, std::decay_t<F>(std::forward<F>(func)) };
+    }
 }

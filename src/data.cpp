@@ -14,27 +14,56 @@
 
 namespace darmok
 {
-    DataView::DataView(const void* ptr, size_t size) noexcept
+    DataView::DataView(const void* ptr, size_t size, bool writable) noexcept
         : _ptr{ ptr }
         , _size{ size }
+        , _writable{ writable }
+    {
+    }
+
+    DataView::DataView(const void* ptr, size_t size) noexcept
+        : DataView(ptr, size, false)
+    {
+    }
+
+    DataView::DataView(void* ptr, size_t size) noexcept
+        : DataView(ptr, size, true)
     {
     }
 
     DataView::DataView(std::string_view str) noexcept
-        : _ptr{ str.data() }
-        , _size{ str.size() }
+        : DataView(str.data(), str.size(), false)
+    {
+    }
+
+    DataView::DataView(Data& data) noexcept
+        : DataView(data.ptr(), data.size(), true)
+    {
+    }
+
+    DataView::DataView(bgfx::Memory& mem) noexcept
+        : DataView(mem.data, mem.size, true)
     {
     }
 
     DataView::DataView(const Data& data) noexcept
-        : DataView(data.ptr(), data.size())
+        : DataView(data.ptr(), data.size(), false)
     {
-
     }
 
     DataView::DataView(const bgfx::Memory& mem) noexcept
-        : DataView(mem.data, mem.size)
+        : DataView(mem.data, mem.size, false)
     {
+    }
+
+    bool DataView::writable() const noexcept
+    {
+        return _writable;
+    }
+
+    void* DataView::writePtr() const noexcept
+    {
+        return _writable ? const_cast<void*>(_ptr) : nullptr;
     }
 
     const void* DataView::ptr() const noexcept
@@ -75,6 +104,20 @@ namespace darmok
     {
         // raw bytes, not hex
         return std::string{ stringView() };
+    }
+
+    expected<size_t, std::string> DataView::write(std::istream& in) const noexcept
+    {
+        if (!_writable)
+        {
+            return unexpected<std::string>{ "data view is read-only" };
+        }
+        if (empty())
+        {
+            return size_t{ 0 };
+        }
+        in.read(static_cast<char*>(writePtr()), static_cast<std::streamsize>(_size));
+        return static_cast<size_t>(in.gcount());
     }
 
     expected<void, std::string> DataView::write(const std::filesystem::path& path) const noexcept
@@ -166,7 +209,7 @@ namespace darmok
         void* ptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
-        return DataView(ptr, size);
+        return DataView(ptr, size, _writable);
     }
 
     const bgfx::Memory* DataView::makeRef(size_t offset, size_t size) const noexcept
@@ -304,10 +347,15 @@ namespace darmok
 
     std::string_view Data::stringView(size_t offset, size_t size) const noexcept
     {
-        return DataView{ _ptr, _size }.stringView(offset, size);
+        return DataView{ static_cast<const void*>(_ptr), _size }.stringView(offset, size);
     }
 
     DataView Data::view(size_t offset, size_t size) const noexcept
+    {
+        return DataView{ static_cast<const void*>(_ptr), _size }.view(offset, size);
+    }
+
+    DataView Data::view(size_t offset, size_t size) noexcept
     {
         return DataView{ _ptr, _size }.view(offset, size);
     }
@@ -581,58 +629,38 @@ namespace darmok
     Task<expected<Data, std::string>> FileDataLoader::loadAsync(std::stop_token, std::filesystem::path path)
     {
         co_await stopPoint();
-        auto returnToMain = _async.postMain && _async.isMainThread();
-        co_await scheduleOnWorker(_async);
 
-        expected<Data, std::string> result = unexpected<std::string>{ "" };
         auto pathResult = resolvePath(path);
         if (!pathResult)
         {
-            result = unexpected<std::string>{ std::move(pathResult).error() };
+            co_return unexpected<std::string>{ std::move(pathResult).error() };
         }
-        else if (std::ifstream in{ pathResult.value(), std::ios::binary | std::ios::ate })
+        auto& file = pathResult.value();
+        // the file is read block by block on workers, between blocks the coroutine is back
+        // on its own thread so the main thread is never blocked for long
+        std::ifstream in{ file, std::ios::binary | std::ios::ate };
+        if (!in)
         {
-            auto size = static_cast<size_t>(in.tellg());
-            in.seekg(0);
-            Data data{ size, _alloc };
-            auto block = _blockSize == 0 ? size : _blockSize;
-            size_t offset = 0;
-            auto failed = false;
-            while (offset < size)
-            {
-                auto count = std::min(block, size - offset);
-                in.read(static_cast<char*>(data.ptr()) + offset, static_cast<std::streamsize>(count));
-                if (static_cast<size_t>(in.gcount()) != count)
-                {
-                    failed = true;
-                    break;
-                }
-                offset += count;
-                if (offset < size)
-                {
-                    // back to the end of the queue, a stop request ends the task here
-                    co_await scheduleOnWorker(_async);
-                }
-            }
-            if (failed)
-            {
-                result = unexpected<std::string>{ "failed to read " + pathResult.value().string() };
-            }
-            else
-            {
-                result = std::move(data);
-            }
+            co_return unexpected<std::string>{ "could not open " + file.string() };
         }
-        else
+        auto size = static_cast<size_t>(in.tellg());
+        in.seekg(0);
+        Data data{ size, _alloc };
+        auto block = _blockSize == 0 ? size : _blockSize;
+        size_t offset = 0;
+        while (offset < size)
         {
-            result = unexpected<std::string>{ "could not open " + pathResult.value().string() };
+            auto count = std::min(block, size - offset);
+            auto dst = data.view(offset, count);
+            // the coroutine is suspended while this runs, so the stream is not shared
+            auto read = co_await runOnWorker(_async, [&]() { return dst.write(in); });
+            if (!read || read.value() != count)
+            {
+                co_return unexpected<std::string>{ "failed to read " + file.string() };
+            }
+            offset += count;
         }
-
-        if (returnToMain)
-        {
-            co_await scheduleOnMain(_async);
-        }
-        co_return result;
+        co_return std::move(data);
     }
 
     expected<std::filesystem::path, std::string> FileDataLoader::resolvePath(const std::filesystem::path& path) const noexcept
