@@ -1508,13 +1508,13 @@ namespace darmok
 		return _impl->init(log);
     }
 
-    expected<SlangProgramFileImporter::Effect, std::string> SlangProgramFileImporter::prepare(const Input& input) noexcept
+    Task<expected<SlangProgramFileImporter::Effect, std::string>> SlangProgramFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
-		return _impl->prepare(input);
+		co_return _impl->prepare(input);
     }
 
-    expected<void, std::string> SlangProgramFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> SlangProgramFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
-		return (*_impl)(input, config);
+		co_return (*_impl)(input, config);
     }
 }

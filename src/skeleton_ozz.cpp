@@ -26,14 +26,9 @@ namespace darmok
         }
 
         template<typename T>
-        expected<T, std::string> loadFromData(IDataLoader& loader, const std::filesystem::path& path) noexcept
+        expected<T, std::string> loadFromData(const DataView& data) noexcept
         {
-            auto dataResult = loader(path);
-            if (!dataResult)
-            {
-                return unexpected<std::string>{dataResult.error()};
-            }
-            DataOzzStream stream{ dataResult.value() };
+            DataOzzStream stream{ data };
             ozz::io::IArchive archive(&stream);
             if (!archive.TestTag<T>())
             {
@@ -185,13 +180,13 @@ namespace darmok
     }
 
     OzzSkeletonLoader::OzzSkeletonLoader(IDataLoader& dataLoader) noexcept
-        : _dataLoader(dataLoader)
+        : DataDecodingLoader<ISkeletonLoader>{ dataLoader }
     {
     }
 
-    OzzSkeletonLoader::Result OzzSkeletonLoader::operator()(std::filesystem::path path) noexcept
+    OzzSkeletonLoader::Result OzzSkeletonLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        auto skelResult = OzzUtils::loadFromData<ozz::animation::Skeleton>(_dataLoader, path);
+        auto skelResult = OzzUtils::loadFromData<ozz::animation::Skeleton>(data);
         if (!skelResult)
         {
             return unexpected<std::string>{skelResult.error()};
@@ -201,13 +196,13 @@ namespace darmok
     }
 
     OzzSkeletalAnimationLoader::OzzSkeletalAnimationLoader(IDataLoader& dataLoader) noexcept
-        : _dataLoader(dataLoader)
+        : DataDecodingLoader<ISkeletalAnimationLoader>{ dataLoader }
     {
     }
 
-    OzzSkeletalAnimationLoader::Result OzzSkeletalAnimationLoader::operator()(std::filesystem::path path) noexcept
+    OzzSkeletalAnimationLoader::Result OzzSkeletalAnimationLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        auto anim = OzzUtils::loadFromData<ozz::animation::Animation>(_dataLoader, path);
+        auto anim = OzzUtils::loadFromData<ozz::animation::Animation>(data);
         if (!anim)
         {
             return unexpected<std::string>{"archive doesn't contain an animation"};
@@ -920,7 +915,7 @@ namespace darmok
     {
         auto& assets = ctxt.getAssets();
 
-        auto skelResult = assets.getSkeletonLoader()(def.skeleton_path());
+        auto skelResult = assets.getSkeletonLoader().load(def.skeleton_path());
         if (!skelResult)
         {
 			return unexpected{ skelResult.error() };

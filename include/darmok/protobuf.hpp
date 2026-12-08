@@ -4,6 +4,7 @@
 #include <darmok/expected.hpp>
 #include <darmok/data.hpp>
 #include <darmok/data_stream.hpp>
+#include <darmok/loader.hpp>
 #include <darmok/asset_core.hpp>
 #include <darmok/scene_fwd.hpp>
 #include <filesystem>
@@ -528,13 +529,19 @@ namespace darmok
             void set(google::protobuf::Message& msg, const T& val) noexcept override
             {
                 auto enumVal = _field->enum_type()->FindValueByNumber(static_cast<int>(val));
-                msg.GetReflection()->SetEnum(&msg, _field, enumVal);
+                if (enumVal)
+                {
+                    msg.GetReflection()->SetEnum(&msg, _field, enumVal);
+                }
             }
 
             void add(google::protobuf::Message& msg, const T& val) noexcept override
             {
                 auto enumVal = _field->enum_type()->FindValueByNumber(static_cast<int>(val));
-                msg.GetReflection()->AddEnum(&msg, _field, enumVal);
+                if (enumVal)
+                {
+                    msg.GetReflection()->AddEnum(&msg, _field, enumVal);
+                }
             }
         };
 
@@ -607,27 +614,22 @@ namespace darmok
     }
 
     template<typename Interface>
-    class DARMOK_EXPORT DataProtobufLoader final : public Interface
+    class DARMOK_EXPORT DataProtobufLoader final : public DataDecodingLoader<Interface>
     {
     public:
         using Resource = Interface::Resource;
         using Result = Interface::Result;
 
         DataProtobufLoader(IDataLoader& dataLoader) noexcept
-            : _dataLoader{ dataLoader }
+            : DataDecodingLoader<Interface>{ dataLoader }
         {
         }
 
-        Result operator()(std::filesystem::path path) noexcept override
+        Result decode(const std::filesystem::path& path, Data&& data) noexcept override
         {
-            auto dataResult = (*_dataLoader)(path);
-			if (!dataResult)
-			{
-				return unexpected<std::string>{ dataResult.error() };
-			}
             auto format = protobuf::getPathFormat(path);
             auto res = std::make_shared<Resource>();
-            DataInputStream input{dataResult.value()};
+            DataInputStream input{data};
             auto readResult = protobuf::read(*res, input, format);
 			if (!readResult)
 			{
@@ -635,8 +637,6 @@ namespace darmok
 			}
             return res;
         }
-    private:
-        OptionalRef<IDataLoader> _dataLoader;
     };
 
     template<typename Loader>
@@ -650,12 +650,12 @@ namespace darmok
         {
         }
 
-        expected<Effect, std::string> prepare(const Input& input) noexcept override
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override
         {
             Effect effect;
             if (input.config.is_null())
             {
-                return effect;
+                co_return effect;
             }
 
             auto outputPath = input.getOutputPath(".pb");
@@ -674,20 +674,20 @@ namespace darmok
             }
             auto binary = _outputFormat == protobuf::Format::Binary;
             effect.outputs.emplace_back(outputPath, binary);
-            return effect;
+            co_return effect;
         }
 
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override
         {
-            auto loadResult = _loader(input.path);
+            auto loadResult = _loader.load(input.path);
             if (!loadResult)
             {
-                return unexpected{ std::move(loadResult).error() };
+                co_return unexpected{ std::move(loadResult).error() };
             }
             auto& msg = loadResult.value();
             if (!msg)
             {
-                return unexpected{ "empty protobuf message" };
+                co_return unexpected{ "empty protobuf message" };
             }
             for (auto& out : config.outputStreams)
             {
@@ -698,10 +698,10 @@ namespace darmok
                 auto result = protobuf::write(*msg, *out, _outputFormat);
                 if (!result)
                 {
-                    return unexpected{ std::move(result).error() };
+                    co_return unexpected{ std::move(result).error() };
                 }
             }
-            return {};
+            co_return expected<void, std::string>{};
         }
 
         const std::string& getName() const noexcept override

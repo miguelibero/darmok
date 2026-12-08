@@ -101,7 +101,7 @@ namespace darmok::editor
         auto action = handleAssetReferenceInput(assetPath, "TEXTURE");
         if(action == ReferenceInputAction::Changed || (!assetPath.empty() && tex == nullptr))
         {
-            if (auto result = loader(assetPath))
+            if (auto result = loader.load(assetPath))
             {
                 tex = result.value();
             }
@@ -746,7 +746,7 @@ namespace darmok::editor
         }
 
         auto& assets = app.getAssets();
-        auto dataResult = assets.getDataLoader()(path);
+        auto dataResult = assets.getDataLoader().load(path);
         if (!dataResult)
         {
             return unexpected{ std::move(dataResult).error() };

@@ -6,33 +6,64 @@
 
 #include <stdexcept>
 #include <sstream>
+#include <iomanip>
 #include <algorithm>
+#include <fstream>
 #include <cstdio>
 #include <cstdlib>
 
 namespace darmok
 {
-    DataView::DataView(const void* ptr, size_t size) noexcept
+    DataView::DataView(const void* ptr, size_t size, bool writable) noexcept
         : _ptr{ ptr }
         , _size{ size }
+        , _writable{ writable }
+    {
+    }
+
+    DataView::DataView(const void* ptr, size_t size) noexcept
+        : DataView(ptr, size, false)
+    {
+    }
+
+    DataView::DataView(void* ptr, size_t size) noexcept
+        : DataView(ptr, size, true)
     {
     }
 
     DataView::DataView(std::string_view str) noexcept
-        : _ptr{ str.data() }
-        , _size{ str.size() }
+        : DataView(str.data(), str.size(), false)
+    {
+    }
+
+    DataView::DataView(Data& data) noexcept
+        : DataView(data.ptr(), data.size(), true)
+    {
+    }
+
+    DataView::DataView(bgfx::Memory& mem) noexcept
+        : DataView(mem.data, mem.size, true)
     {
     }
 
     DataView::DataView(const Data& data) noexcept
-        : DataView(data.ptr(), data.size())
+        : DataView(data.ptr(), data.size(), false)
     {
-
     }
 
     DataView::DataView(const bgfx::Memory& mem) noexcept
-        : DataView(mem.data, mem.size)
+        : DataView(mem.data, mem.size, false)
     {
+    }
+
+    bool DataView::writable() const noexcept
+    {
+        return _writable;
+    }
+
+    void* DataView::writePtr() const noexcept
+    {
+        return _writable ? const_cast<void*>(_ptr) : nullptr;
     }
 
     const void* DataView::ptr() const noexcept
@@ -71,7 +102,22 @@ namespace darmok
 
     std::string DataView::toString() const noexcept
     {
-        return toHex();
+        // raw bytes, not hex
+        return std::string{ stringView() };
+    }
+
+    expected<size_t, std::string> DataView::write(std::istream& in) const noexcept
+    {
+        if (!_writable)
+        {
+            return unexpected<std::string>{ "data view is read-only" };
+        }
+        if (empty())
+        {
+            return size_t{ 0 };
+        }
+        in.read(static_cast<char*>(writePtr()), static_cast<std::streamsize>(_size));
+        return static_cast<size_t>(in.gcount());
     }
 
     expected<void, std::string> DataView::write(const std::filesystem::path& path) const noexcept
@@ -103,9 +149,10 @@ namespace darmok
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
         std::stringstream ss;
+        ss << std::hex << std::setfill('0');
         for (size_t i = 0; i < size; i++)
         {
-            ss << std::hex << ((uint8_t*)ptr)[i];
+            ss << std::setw(2) << static_cast<int>(((uint8_t*)ptr)[i]);
         }
         return ss.str();
     }
@@ -162,7 +209,7 @@ namespace darmok
         void* ptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
-        return DataView(ptr, size);
+        return DataView(ptr, size, _writable);
     }
 
     const bgfx::Memory* DataView::makeRef(size_t offset, size_t size) const noexcept
@@ -191,9 +238,11 @@ namespace darmok
 
     size_t DataView::fixOffset(size_t offset, void*& ptr) const noexcept
     {
-        if (offset >= _size)
+        // an offset past the end gives an empty view,
+        // (_size - 1 would underflow for empty data and return the last byte otherwise)
+        if (offset > _size)
         {
-            offset = _size - 1;
+            offset = _size;
         }
         ptr = ((uint8_t*)_ptr) + offset;
         return offset;
@@ -298,10 +347,15 @@ namespace darmok
 
     std::string_view Data::stringView(size_t offset, size_t size) const noexcept
     {
-        return DataView{ _ptr, _size }.stringView(offset, size);
+        return DataView{ static_cast<const void*>(_ptr), _size }.stringView(offset, size);
     }
 
     DataView Data::view(size_t offset, size_t size) const noexcept
+    {
+        return DataView{ static_cast<const void*>(_ptr), _size }.view(offset, size);
+    }
+
+    DataView Data::view(size_t offset, size_t size) noexcept
     {
         return DataView{ _ptr, _size }.view(offset, size);
     }
@@ -429,8 +483,12 @@ namespace darmok
         long size = ftell(fh);
         fseek(fh, 0, SEEK_SET);
         Data data(size, alloc);
-        fread(data.ptr(), size, 1, fh);
+        auto read = size > 0 ? fread(data.ptr(), size, 1, fh) : 1;
         fclose(fh);
+        if (read != 1)
+        {
+            return unexpected{ "failed to read " + path.string() };
+        }
         return data;
     }
 
@@ -506,7 +564,18 @@ namespace darmok
     FileDataLoader::FileDataLoader(const OptionalRef<bx::AllocatorI>& alloc)
         : _alloc{ alloc }
         , _absolutePathsAllowed{ true }
+        , _blockSize{ DefaultBlockSize }
     {
+    }
+
+    void FileDataLoader::setBlockSize(size_t size) noexcept
+    {
+        _blockSize = size;
+    }
+
+    size_t FileDataLoader::getBlockSize() const noexcept
+    {
+        return _blockSize;
     }
 
     bool FileDataLoader::setBasePath(const std::filesystem::path& path) noexcept
@@ -556,23 +625,69 @@ namespace darmok
         return itr == rel.end() || *itr != "..";
     }
 
-    expected<Data, std::string> FileDataLoader::operator()(const std::filesystem::path& path) noexcept
+    void FileDataLoader::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
+    {
+        _queue = queue;
+    }
+
+    Task<expected<Data, std::string>> FileDataLoader::loadAsync(std::stop_token, std::filesystem::path path)
+    {
+        co_await stopPoint();
+
+        auto pathResult = resolvePath(path);
+        if (!pathResult)
+        {
+            co_return unexpected<std::string>{ std::move(pathResult).error() };
+        }
+        auto& file = pathResult.value();
+        // The file is read block by block: between blocks the task goes back to the end
+        // of the call queue (and checks for a stop request)
+        co_await scheduleOn(_queue);
+
+        std::ifstream in{ file, std::ios::binary | std::ios::ate };
+        if (!in)
+        {
+            co_return unexpected<std::string>{ "could not open " + file.string() };
+        }
+        auto size = static_cast<size_t>(in.tellg());
+        in.seekg(0);
+        Data data{ size, _alloc };
+        auto block = _blockSize == 0 ? size : _blockSize;
+        size_t offset = 0;
+        while (offset < size)
+        {
+            auto count = std::min(block, size - offset);
+            auto read = data.view(offset, count).write(in);
+            if (!read || read.value() != count)
+            {
+                co_return unexpected<std::string>{ "failed to read " + file.string() };
+            }
+            offset += count;
+            if (offset < size)
+            {
+                co_await scheduleOn(_queue);
+            }
+        }
+        co_return std::move(data);
+    }
+
+    expected<std::filesystem::path, std::string> FileDataLoader::resolvePath(const std::filesystem::path& path) const noexcept
     {
         if (path.is_absolute())
         {
             if (_absolutePathsAllowed)
             {
-                return Data::fromFile(path, _alloc);
+                return path;
             }
-            for(auto& rootPath : _rootPaths)
+            for (auto& rootPath : _rootPaths)
             {
                 auto basePath = rootPath / _basePath;
-                if(isSubpath(basePath, path))
+                if (isSubpath(basePath, path))
                 {
-                    return Data::fromFile(path, _alloc);
+                    return path;
                 }
             }
-            return unexpected{"paths outside of root"};
+            return unexpected<std::string>{ "paths outside of root" };
         }
         auto fpath = (_basePath / path).relative_path();
         for (auto& rootPath : _rootPaths)
@@ -580,12 +695,12 @@ namespace darmok
             auto combPath = rootPath / fpath;
             if (std::filesystem::exists(combPath))
             {
-                return Data::fromFile(combPath, _alloc);
+                return combPath;
             }
         }
-        auto err = std::string{ "path " } + path.string() + " does not exist";
-        return unexpected{ std::move(err) };
+        return unexpected<std::string>{ std::string{ "path " } + path.string() + " does not exist" };
     }
+
 }
 
 std::ostream& operator<<(std::ostream& out, const darmok::DataView& data)

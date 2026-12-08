@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <functional>
+#include <stop_token>
 #include <filesystem>
 
 #include <bx/bx.h>
@@ -54,6 +56,10 @@ namespace tf
 
 namespace darmok
 {
+	template<typename T>
+	class Task;
+	class ICallQueue;
+	class CoroutineUpdater;
 	class IAppDelegateFactory;
 	class App;
 	class AppImpl;
@@ -171,6 +177,8 @@ namespace darmok
 		[[nodiscard]] AssetContext& getAssets() noexcept;
 		[[nodiscard]] const AssetContext& getAssets() const noexcept;
 
+		[[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
+		[[nodiscard]] ICallQueue& getWorkerCallQueue();
 		[[nodiscard]] tf::Executor& getTaskExecutor() noexcept;
 		[[nodiscard]] const tf::Executor& getTaskExecutor() const noexcept;
 
@@ -213,6 +221,8 @@ namespace darmok
 			addUpdater(std::move(ptr));
 			return ref;
 		}
+
+		CoroutineUpdater& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, CoroutineUpdater&)> func) noexcept;
 
 		expected<void, std::string> addComponent(std::unique_ptr<IAppComponent> component) noexcept;
 		bool removeComponent(entt::id_type type) noexcept;

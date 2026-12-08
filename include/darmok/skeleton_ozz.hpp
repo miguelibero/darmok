@@ -15,21 +15,17 @@ namespace darmok
 {
     class IDataLoader;
 
-    class DARMOK_EXPORT OzzSkeletonLoader final : public ISkeletonLoader
+    class DARMOK_EXPORT OzzSkeletonLoader final : public DataDecodingLoader<ISkeletonLoader>
 	{
 	public:
 		OzzSkeletonLoader(IDataLoader& dataLoader) noexcept;
-		Result operator()(std::filesystem::path path) noexcept override;
-	private:
-		IDataLoader& _dataLoader;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
 	};
 
-	class DARMOK_EXPORT OzzSkeletalAnimationLoader final : public ISkeletalAnimationLoader
+	class DARMOK_EXPORT OzzSkeletalAnimationLoader final : public DataDecodingLoader<ISkeletalAnimationLoader>
 	{
 	public:
 		OzzSkeletalAnimationLoader(IDataLoader& dataLoader) noexcept;
-		Result operator()(std::filesystem::path path) noexcept override;
-	private:
-		IDataLoader& _dataLoader;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
 	};
 }

@@ -33,19 +33,19 @@ currently using:
 * [utfcpp](https://github.com/nemtrif/utfcpp) for unicode string encoding
 
 planned to use:
+* [brisk UI](https://docs.brisklib.com/about/) for in-game UI
 * [recast navigation](http://recastnav.com/) for pathfinding
 * [BehaviorTree.CPP](https://www.behaviortree.dev/) for behavior trees
 * [Box2D](https://box2d.org/) 2D physics
 * [ldtk](https://ldtk.io/) for 2D level editor
 * [spine](https://github.com/EsotericSoftware/spine-runtimes) for 2d skeletal animations
  backends
-* [TooManyCooks](https://github.com/tzcnt/TooManyCooks) for C# style async/await
 
 Trying to target the following platforms:
 * desktop (windows, macos, linux)
 * mobile (iOS, Android) (pending)
 
-Some philosofical decisions (could be controversial)
+Some philosophical decisions (could be controversial)
 * use modern C++ patterns where possible
 * use as much stl as possible (need to look into memory management at some point)
 * no naked pointers
@@ -69,6 +69,9 @@ I'm still learning CMake, so if you see something that should be fixed please le
 
 * bgfx window setup (GLFW on windows & linux)
 * update logic methods with delta time
+* C++ coroutines similar to Unity3d
+    * support for cancelling tasks using std::stop_token
+    * support for whenAny and whenAll
 * renderer
     * point, spot, directional & ambient lights
     * forward render
@@ -85,6 +88,7 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * sprites and spritesheets
     * loading models using assimp (FBX, gltf, etc...)
     * serializing assets into protocol buffers
+    * asyncronous loading with coroutines
 * entity component scene using entt
     * transform, camera
     * type filtering
@@ -106,7 +110,9 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * copy files
     * assimp scenes
     * ozz skeleton & animations
-* dynamic font texture generation
+* text
+    * dynamic font texture generation
+    * signed distance field with border color
 * play sounds and music (wav & mp3)
 * editor using imgui
 
@@ -118,10 +124,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * bloom
     * SSAO
     * clustered renderer
-* text improvements
-    * finish all the TextRenderConfig options
-    * dynamic distance field rendering with border support
-* asset loading progress (maybe implement progressive loading)
 * possible refactors
     * maybe replace Data for std::vector<uint8_t> and DataView for std::span<uint8_t>
     * OptionalRef should be std::optional<T&> (C++26)
@@ -146,7 +148,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
 * more sound options (spatialization, effects)
 * animation root motion & inverse kinematics
 * [openusd](https://github.com/PixarAnimationStudios/OpenUSD) scene format support
-* async/await C++ coroutines like in Unity3d
 
 ## Interesting Related Projects
 * [SuperNovaEngine](https://github.com/skaarj1989/SupernovaEngine) a very similar engine but much more advanced

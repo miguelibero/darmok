@@ -22,13 +22,15 @@ namespace darmok
     {
     };
 
-    class DARMOK_EXPORT FreetypeFontDefinitionLoader : public IFreetypeFontDefinitionLoader
+    class DARMOK_EXPORT FreetypeFontDefinitionLoader : public ThreadSafeLoader<IFreetypeFontDefinitionLoader>
     {
     public:
         FreetypeFontDefinitionLoader(IDataLoader& dataLoader) noexcept;
-        [[nodiscard]] Result operator()(std::filesystem::path path) noexcept override;
+        [[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
         static expected<void, std::string> checkFontData(const DataView& data) noexcept;
     private:
+        Result create(const Data& data, OptionalRef<const Data> config) noexcept;
+
         IDataLoader& _dataLoader;
     };
 
@@ -62,8 +64,8 @@ namespace darmok
 
 		expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
-        expected<Effect, std::string> prepare(const Input& input) noexcept override;
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
     private:
         std::unique_ptr<FreetypeFontFileImporterImpl> _impl;
     };

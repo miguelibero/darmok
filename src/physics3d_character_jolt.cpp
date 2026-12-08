@@ -32,6 +32,7 @@ namespace darmok::physics3d
         }
         _system = system;
         _ctrl = ctrl;
+        _entity = entity;
         return doLoad(entity);
     }
 
@@ -43,7 +44,6 @@ namespace darmok::physics3d
 
     expected<void, std::string> CharacterControllerImpl::doLoad(Entity entity) noexcept
     {
-        _ctrl.reset();
         if (entity != entt::null)
         {
             return update(entity, 0.F);
@@ -79,7 +79,7 @@ namespace darmok::physics3d
         {
             return glm::vec3(0);
         }
-        return JoltUtils::convert(_jolt->GetPosition());
+        return convert<glm::vec3>(_jolt->GetPosition());
     }
 
     void CharacterControllerImpl::setPosition(const glm::vec3& pos) noexcept
@@ -91,7 +91,7 @@ namespace darmok::physics3d
         }
         if (_jolt)
         {
-            _jolt->SetPosition(JoltUtils::convert(pos));
+            _jolt->SetPosition(convert<JPH::Vec3>(pos));
         }
     }
 
@@ -104,7 +104,7 @@ namespace darmok::physics3d
         }
         if (_jolt)
         {
-            _jolt->SetLinearVelocity(JoltUtils::convert(velocity));
+            _jolt->SetLinearVelocity(convert<JPH::Vec3>(velocity));
         }
     }
 
@@ -114,7 +114,7 @@ namespace darmok::physics3d
         {
             return glm::vec3(0);
         }
-        return JoltUtils::convert(_jolt->GetLinearVelocity());
+        return convert<glm::vec3>(_jolt->GetLinearVelocity());
     }
 
     glm::quat CharacterControllerImpl::getRotation() const noexcept
@@ -123,7 +123,7 @@ namespace darmok::physics3d
         {
             return glm::vec3(0);
         }
-        return JoltUtils::convert(_jolt->GetRotation());
+        return convert<glm::quat>(_jolt->GetRotation());
     }
 
     void CharacterControllerImpl::setRotation(const glm::quat& rot) noexcept
@@ -135,7 +135,7 @@ namespace darmok::physics3d
         }
         if (_jolt)
         {
-            _jolt->SetRotation(JoltUtils::convert(rot));
+            _jolt->SetRotation(convert<JPH::Quat>(rot));
         }
     }
 
@@ -145,7 +145,7 @@ namespace darmok::physics3d
         {
             return glm::vec3(0);
         }
-        return JoltUtils::convert(_jolt->GetGroundVelocity());
+        return convert<glm::vec3>(_jolt->GetGroundVelocity());
     }
 
     glm::vec3 CharacterControllerImpl::getGroundNormal() const noexcept
@@ -154,7 +154,7 @@ namespace darmok::physics3d
         {
             return glm::vec3(0);
         }
-        return JoltUtils::convert(_jolt->GetGroundNormal());
+        return convert<glm::vec3>(_jolt->GetGroundNormal());
     }
 
     glm::vec3 CharacterControllerImpl::getGroundPosition() const noexcept
@@ -163,7 +163,7 @@ namespace darmok::physics3d
         {
             return glm::vec3(0);
         }
-        return JoltUtils::convert(_jolt->GetGroundPosition());
+        return convert<glm::vec3>(_jolt->GetGroundPosition());
     }
 
     PhysicsShape CharacterControllerImpl::getShape() const noexcept
@@ -199,7 +199,8 @@ namespace darmok::physics3d
         {
             return nullptr;
         }
-        auto entity = scene->getEntity(_ctrl.value());
+        // the component address can change when the storage grows, so use the stored entity
+        auto entity = _entity != entt::null ? _entity : scene->getEntity(_ctrl.value());
         return scene->getComponent<PhysicsBody>(entity);
     }
 
@@ -215,15 +216,15 @@ namespace darmok::physics3d
         {
             return;
         }
-        auto linv = JoltUtils::convert(linearVelocity);
-        auto angv = JoltUtils::convert(angularVelocity);
+        auto linv = convert<glm::vec3>(linearVelocity);
+        auto angv = convert<glm::vec3>(angularVelocity);
         auto result = _delegate->onAdjustBodyVelocity(_ctrl.value(), body.value(), linv, angv);
         if (!result)
         {
             _pendingErrors.push_back("onAdjustBodyVelocity: " + result.error());
         }
-        linearVelocity = JoltUtils::convert(linv);
-        angularVelocity = JoltUtils::convert(angv);
+        linearVelocity = convert<JPH::Vec3>(linv);
+        angularVelocity = convert<JPH::Vec3>(angv);
     }
 
     bool CharacterControllerImpl::OnContactValidate(const JPH::CharacterVirtual* inCharacter, const JPH::CharacterContact& inContact) noexcept
@@ -258,7 +259,7 @@ namespace darmok::physics3d
             return;
         }
         
-        Contact contact{ JoltUtils::convert(inContact.mPosition), JoltUtils::convert(inContact.mContactNormal) };
+        Contact contact{ convert<glm::vec3>(inContact.mPosition), convert<glm::vec3>(inContact.mContactNormal) };
         CharacterContactSettings darmokSettings
         {
             ioSettings.mCanPushCharacter, ioSettings.mCanReceiveImpulses
@@ -283,14 +284,14 @@ namespace darmok::physics3d
         {
             return;
         }
-        Contact contact{ JoltUtils::convert(contactPosition), JoltUtils::convert(contactNormal), JoltUtils::convert(contactVelocity) };
-        glm::vec3 charVel = JoltUtils::convert(characterVelocity);
+        Contact contact{ convert<glm::vec3>(contactPosition), convert<glm::vec3>(contactNormal), convert<glm::vec3>(contactVelocity) };
+        glm::vec3 charVel = convert<glm::vec3>(characterVelocity);
         auto result = _delegate->onContactSolve(_ctrl.value(), body.value(), contact, charVel);
         if (!result)
         {
             _pendingErrors.push_back("onContactSolve: " + result.error());
         }
-        newCharacterVelocity = JoltUtils::convert(charVel);
+        newCharacterVelocity = convert<JPH::Vec3>(charVel);
     }
 
     expected<void, std::string> CharacterControllerImpl::tryCreateCharacter(Transform& trans) noexcept
@@ -328,7 +329,7 @@ namespace darmok::physics3d
         settings->mCharacterPadding = _def.padding();
         settings->mPenetrationRecoverySpeed = _def.penetration_recovery_speed();
         settings->mPredictiveContactDistance = _def.predictive_contact_distance();
-        settings->mSupportingVolume = JoltUtils::convert(convert<Plane>(_def.supporting_plane()));
+        settings->mSupportingVolume = convert<JPH::Plane>(convert<Plane>(_def.supporting_plane()));
 
         auto userData = (uint64_t)_ctrl.ptr();
         _jolt = new JPH::CharacterVirtual(settings, joltTrans.position, joltTrans.rotation, userData, joltSystem.ptr());
@@ -374,15 +375,7 @@ namespace darmok::physics3d
         {
              auto& bodyId = rb->getImpl().getBodyId();
              bodyFilter.IgnoreBody(bodyId);
-             auto& iface = joltSystem->GetBodyInterface();
-             JPH::Vec3 pos;
-             JPH::Quat rot;
-             iface.GetPositionAndRotation(bodyId, pos, rot);
-             _jolt->SetPosition(pos);
-             _jolt->SetRotation(rot);
-             _jolt->SetLinearVelocity(iface.GetLinearVelocity(bodyId));
         }
-
         JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
 
         auto layer = _def.layer();
@@ -393,6 +386,15 @@ namespace darmok::physics3d
             joltSystem->GetDefaultLayerFilter(layer),
             bodyFilter, {}, getSystemImpl().getTempAllocator()
         );
+
+        // the controller drives the rigid body, so that sensors and contacts see the character
+        if (rb && rb->isEnabled())
+        {
+            auto& iface = joltSystem->GetBodyInterface();
+            auto& bodyId = rb->getImpl().getBodyId();
+            iface.SetPositionAndRotation(bodyId, _jolt->GetPosition(), _jolt->GetRotation(), JPH::EActivation::Activate);
+            iface.SetLinearVelocity(bodyId, _jolt->GetLinearVelocity());
+        }
 
         // if the entity has a rigid body, that component will update the transform
         if (!getPhysicsBody())

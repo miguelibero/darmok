@@ -48,7 +48,8 @@ jobs:
       with:
         configurePreset: 'release'
         # configurePresetAdditionalArgs: "['-DENABLE_YOUR_FEATURE=1']"
-        # buildPreset: 'release'
+        # build and run the unit tests (ctest), the test preset prints the output of failed tests
+        buildPreset: 'release'
         buildPresetAdditionalArgs: "['--config Release']"
-        # testPreset: 'release'
-        testPresetAdditionalArgs: "['--config Release']"
+        testPreset: 'release'
+        testPresetAdditionalArgs: "['--build-config', 'Release']"

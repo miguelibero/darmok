@@ -65,7 +65,8 @@ namespace darmok::editor
 
 			scene = Scene::Definition{};
             AssimpSceneDefinitionConverter converter{ *_fileInput.scene, scene, importConfig, assets.getAllocator(), texLoader, progLoader };
-            auto convertResult = converter();
+            auto convertOutcome = blockOn(converter.run(std::stop_token{}));
+            auto convertResult = convertOutcome ? std::move(convertOutcome).value() : unexpected<std::string>{ "task stopped" };
             if (!convertResult)
             {
                 getApp().showError(convertResult.error());

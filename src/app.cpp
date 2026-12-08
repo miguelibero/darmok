@@ -1,4 +1,5 @@
 #include "detail/app.hpp"
+#include <darmok/coroutine.hpp>
 #include "detail/input.hpp"
 #include "detail/window.hpp"
 #include "detail/audio_mini.hpp"
@@ -305,6 +306,21 @@ namespace darmok
 		return _plat;
 	}
 
+	std::stop_token AppImpl::getCoroutineStopToken() const noexcept
+	{
+		return _coroutineStop.get_token();
+	}
+
+	ICallQueue& AppImpl::getMainCallQueue() noexcept
+	{
+		return _mainQueue;
+	}
+
+	ICallQueue& AppImpl::getWorkerCallQueue()
+	{
+		return _workerQueue.value();
+	}
+
 	tf::Executor& AppImpl::getTaskExecutor()
 	{
 		return _taskExecutor.value();
@@ -452,6 +468,10 @@ namespace darmok
 		auto maxEncoders = bgfx::getCaps()->limits.maxEncoders;
 		_taskExecutor.emplace(maxEncoders - 1);
 
+		_workerQueue.emplace(_taskExecutor.value());
+		_assets.getImpl().setWorkCallQueue(_workerQueue.value());
+		_dataLoader.setWorkCallQueue(_workerQueue.value());
+
 		_input.getKeyboard().addListener(*this);
 		auto assetsResult = _assets.getImpl().init(_app);
 		if (!assetsResult)
@@ -466,6 +486,7 @@ namespace darmok
 		}
 #endif
 
+		_coroutineStop = {};
 		_running = true;
 		_renderReset = true;
 
@@ -504,9 +525,15 @@ namespace darmok
 			}
 		}
 
+		_coroutineStop.request_stop();
+
 		if (_taskExecutor)
 		{
 			_taskExecutor->wait_for_all();
+			_mainQueue.drain();
+			_assets.getImpl().setWorkCallQueue(nullptr);
+			_dataLoader.setWorkCallQueue(nullptr);
+			_workerQueue.reset();
 			_taskExecutor.reset();
 		}
 
@@ -586,6 +613,7 @@ namespace darmok
 
 	expected<void, std::string> AppImpl::update(float deltaTime) noexcept
 	{
+		_mainQueue.drain();
 		std::vector<std::string> errors;
 		if (!_paused)
 		{
@@ -1113,6 +1141,16 @@ namespace darmok
 		return _impl->getTaskExecutor();
 	}
 
+	ICallQueue& App::getMainCallQueue() noexcept
+	{
+		return _impl->getMainCallQueue();
+	}
+
+	ICallQueue& App::getWorkerCallQueue()
+	{
+		return _impl->getWorkerCallQueue();
+	}
+
 	const tf::Executor& App::getTaskExecutor() const noexcept
 	{
 		return _impl->getTaskExecutor();
@@ -1218,6 +1256,11 @@ namespace darmok
 	void App::addUpdater(std::unique_ptr<IAppUpdater> updater) noexcept
 	{
 		_impl->addUpdater(std::move(updater));
+	}
+
+	CoroutineUpdater& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, CoroutineUpdater&)> func) noexcept
+	{
+		return addUpdater<CoroutineUpdater>(std::move(func), getMainCallQueue(), _impl->getCoroutineStopToken());
 	}
 
 	void App::addUpdater(IAppUpdater& updater) noexcept
@@ -1401,7 +1444,9 @@ namespace darmok
 
 	void BgfxCallbacks::cacheWrite(uint64_t resId, const void* data, uint32_t size) noexcept
 	{
-		_cache.emplace(resId, Data(data, size));
+		const std::lock_guard lock(_cacheMutex);
+		// replace stale entries, emplace would keep the old data
+		_cache.insert_or_assign(resId, Data(data, size));
 	}
 
 	void BgfxCallbacks::screenShot(
@@ -1431,6 +1476,10 @@ namespace darmok
 			{
 				StreamUtils::log(std::format("screenshot error: {}", err.getMessage().getCPtr()));
 			}
+		}
+		else
+		{
+			StreamUtils::log(std::format("could not open screenshot file: {}", path.string()));
 		}
 		AppEnvDetail::debugShotSaved = true;
 	}

@@ -7,6 +7,8 @@ import "math.proto";
 message FreetypeFont {
     bytes data = 1;
     Uvec2 font_size = 2;
+    // render the glyph atlas as a signed distance field
+    bool distance_field = 3;
 }
 
 message TextRenderer {
@@ -40,4 +42,9 @@ message Text {
     LayoutDirection line_direction = 6;
     Orientation orientation = 7;
     Uvec2 content_size = 8;
+
+    // only used by distance field fonts
+    Color border_color = 9;
+    // border width in glyph atlas texels, 0 disables the border
+    float border_width = 10;
 }

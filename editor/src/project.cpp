@@ -165,7 +165,7 @@ namespace darmok::editor
 
         if (_scene)
         {
-            DARMOK_TRY(_sceneLoader(_sceneDef, *_scene));
+            DARMOK_TRY(_sceneLoader.load(_sceneDef, *_scene));
         }
         return entityId;
     }
@@ -220,7 +220,7 @@ namespace darmok::editor
         {
             _app.addAssetsRootPath(_path.parent_path());
         }
-        auto loadResult = _sceneLoader(_sceneDef, *_scene);
+        auto loadResult = _sceneLoader.load(_sceneDef, *_scene);
         if (!loadResult)
         {
             _loadError = loadResult.error();
@@ -337,7 +337,7 @@ namespace darmok::editor
         cam.setPerspective(glm::radians(60.f), 0.3f, 1000.f);
 
         std::shared_ptr<Texture> skybox;
-        DARMOK_TRY_VALUE(skybox, _app.getAssets().getTextureLoader()("skybox.bin"));
+        DARMOK_TRY_VALUE(skybox, _app.getAssets().getTextureLoader().load("skybox.bin"));
         DARMOK_TRY(cam.addComponent<SkyboxRenderer>(skybox));
         DARMOK_TRY(cam.addComponent<GridRenderer>());
         DARMOK_TRY(cam.addComponent<LightingRenderComponent>());

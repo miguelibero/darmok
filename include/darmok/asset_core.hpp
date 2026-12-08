@@ -3,6 +3,7 @@
 #include <darmok/export.h>
 #include <darmok/optional_ref.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/task.hpp>
 
 #include <memory>
 #include <string>
@@ -75,8 +76,8 @@ namespace darmok
 
         virtual expected<void, std::string> init(OptionalRef<std::ostream> log = nullptr) noexcept;
         virtual expected<void, std::string> shutdown() noexcept;
-        virtual expected<Effect, std::string> prepare(const Input& input) noexcept;
-        virtual expected<void, std::string> operator()(const Input& input, Config& config) noexcept;
+        virtual Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept;
+        virtual Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept;
     };
 
     class CommandLineFileImporterImpl;
@@ -107,13 +108,13 @@ namespace darmok
         using Paths = std::vector<std::filesystem::path>;
         BaseCommandLineFileImporter() noexcept;
         virtual ~BaseCommandLineFileImporter() noexcept;
-        int operator()(const CmdArgs& args) noexcept;
+        int run(const CmdArgs& args) noexcept;
         static void setup(CLI::App& cli, Config& cfg, bool required = false) noexcept;
 
 
     protected:
-        virtual expected<Paths, std::string> getOutputPaths(const Config& config) const noexcept = 0;
-        virtual bool import(const Config& config, std::ostream& log) const noexcept = 0;
+        virtual Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop, const Config& config) const noexcept = 0;
+        virtual Task<bool> import(std::stop_token stop, const Config& config, std::ostream& log) const noexcept = 0;
     private:
         friend class CommandLineFileImporterImpl;
         std::unique_ptr<CommandLineFileImporterImpl> _impl;
@@ -140,8 +141,8 @@ namespace darmok
             return *ptr;
         }
 
-        expected<Paths, std::string> getOutputPaths() const noexcept;
-		bool operator()(std::ostream& log) const noexcept;
+        Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
+		Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
 	private:
 		std::unique_ptr<FileImporterImpl> _impl;
     };
@@ -162,8 +163,8 @@ namespace darmok
         DarmokCoreAssetFileImporter& addSlangShaderIncludePath(const std::filesystem::path &path) noexcept;
         DarmokCoreAssetFileImporter& setIncludeShaderDebugInfo(bool debug) noexcept;
         DarmokCoreAssetFileImporter& setShaderOptimizationLevel(int level) noexcept;
-        expected<Paths, std::string> getOutputPaths() const noexcept;
-        bool operator()(std::ostream& log) const noexcept;
+        Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
+        Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
     private:
         bx::DefaultAllocator _alloc;
         FileImporter _importer;
@@ -178,8 +179,8 @@ namespace darmok
 
         const std::string& getName() const noexcept override;
 
-        expected<Effect, std::string> prepare(const Input& input) noexcept override;
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
     private:
         size_t _bufferSize;
     };

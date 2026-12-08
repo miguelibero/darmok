@@ -24,209 +24,63 @@ namespace darmok
             return name;
 		}
 
-		void basicProperty(const google::protobuf::FieldDescriptor& field) noexcept
+		// registers a lua property for a field with the given converter,
+		// repeated fields are exposed as a vector
+		template<typename Converter, typename V>
+		void fieldProperty(const google::protobuf::FieldDescriptor& field) noexcept
 		{
-			using namespace google::protobuf;
-			auto fieldName = field.name();
-
 			if (field.is_repeated())
 			{
-				switch (field.cpp_type()) {
-				case FieldDescriptor::CPPTYPE_INT32:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::Int32FieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, const std::vector<int32_t>& val) {
-							protobuf::Int32FieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_INT64:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::Int64FieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, const std::vector<int64_t>& val) {
-							protobuf::Int64FieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_UINT32:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::Uint32FieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, const std::vector<uint32_t>& val) {
-							protobuf::Uint32FieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_UINT64:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::Uint64FieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, const std::vector<uint64_t>& val) {
-							protobuf::Uint64FieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_DOUBLE:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::DoubleFieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, const std::vector<double>& val) {
-							protobuf::DoubleFieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_FLOAT:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::FloatFieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, const std::vector<float> val) {
-							protobuf::FloatFieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_BOOL:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::BoolFieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, const std::vector<bool>& val) {
-							protobuf::BoolFieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_ENUM:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::EnumFieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, std::vector<int> val) {
-							protobuf::EnumFieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_STRING:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return protobuf::StringFieldConverter{ field }.getVector(msg);
-						},
-						[&field](Message& msg, const std::vector<std::string>& val) {
-							protobuf::StringFieldConverter{ field }.setVector(msg, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_MESSAGE:
-					break;
-				}
-			}
-			else if (field.is_map())
-			{
-
+				_userType[field.name()] = sol::property(
+					[&field](const Message& msg) {
+						return Converter{ field }.getVector(msg);
+					},
+					[&field](Message& msg, const std::vector<V>& val) {
+						Converter{ field }.setVector(msg, val);
+					}
+				);
 			}
 			else
 			{
-				switch (field.cpp_type()) {
-				case FieldDescriptor::CPPTYPE_INT32:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetInt32(msg, &field);
-						},
-						[&field](Message& msg, int32_t val) {
-							msg.GetReflection()->SetInt32(&msg, &field, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_INT64:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetInt64(msg, &field);
-						},
-						[&field](Message& msg, int64_t val) {
-							msg.GetReflection()->SetInt64(&msg, &field, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_UINT32:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetUInt32(msg, &field);
-						},
-						[&field](Message& msg, uint32_t val) {
-							msg.GetReflection()->SetUInt32(&msg, &field, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_UINT64:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetUInt64(msg, &field);
-						},
-						[&field](Message& msg, uint32_t val) {
-							msg.GetReflection()->SetUInt64(&msg, &field, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_DOUBLE:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetDouble(msg, &field);
-						},
-						[&field](Message& msg, double val) {
-							msg.GetReflection()->SetDouble(&msg, &field, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_FLOAT:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetFloat(msg, &field);
-						},
-						[&field](Message& msg, float val) {
-							msg.GetReflection()->SetFloat(&msg, &field, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_BOOL:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetBool(msg, &field);
-						},
-						[&field](Message& msg, bool val) {
-							msg.GetReflection()->SetBool(&msg, &field, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_ENUM:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetEnumValue(msg, &field);
-						},
-						[&field](Message& msg, int val) {
-							auto enumVal = field.enum_type()->FindValueByNumber(val);
-							msg.GetReflection()->SetEnum(&msg, &field, enumVal);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_STRING:
-					_userType[fieldName] = sol::property(
-						[&field](const Message& msg) {
-							return msg.GetReflection()->GetString(msg, &field);
-						},
-						[&field](Message& msg, const std::string& val) {
-							msg.GetReflection()->SetString(&msg, &field, val);
-						}
-					);
-					break;
-				case FieldDescriptor::CPPTYPE_MESSAGE:
-					break;
-				}
+				_userType[field.name()] = sol::property(
+					[&field](const Message& msg) -> V {
+						return Converter{ field }.get(msg);
+					},
+					[&field](Message& msg, const V& val) {
+						Converter{ field }.set(msg, val);
+					}
+				);
+			}
+		}
+
+		void basicProperty(const google::protobuf::FieldDescriptor& field) noexcept
+		{
+			using namespace google::protobuf;
+
+			// message fields (and maps, which are repeated message fields)
+			// are bound with protobufProperty or convertProtobufProperty
+			switch (field.cpp_type())
+			{
+			case FieldDescriptor::CPPTYPE_INT32:
+				return fieldProperty<darmok::protobuf::Int32FieldConverter<int32_t>, int32_t>(field);
+			case FieldDescriptor::CPPTYPE_INT64:
+				return fieldProperty<darmok::protobuf::Int64FieldConverter<int64_t>, int64_t>(field);
+			case FieldDescriptor::CPPTYPE_UINT32:
+				return fieldProperty<darmok::protobuf::Uint32FieldConverter<uint32_t>, uint32_t>(field);
+			case FieldDescriptor::CPPTYPE_UINT64:
+				return fieldProperty<darmok::protobuf::Uint64FieldConverter<uint64_t>, uint64_t>(field);
+			case FieldDescriptor::CPPTYPE_DOUBLE:
+				return fieldProperty<darmok::protobuf::DoubleFieldConverter<double>, double>(field);
+			case FieldDescriptor::CPPTYPE_FLOAT:
+				return fieldProperty<darmok::protobuf::FloatFieldConverter<float>, float>(field);
+			case FieldDescriptor::CPPTYPE_BOOL:
+				return fieldProperty<darmok::protobuf::BoolFieldConverter<bool>, bool>(field);
+			case FieldDescriptor::CPPTYPE_ENUM:
+				return fieldProperty<darmok::protobuf::EnumFieldConverter<int>, int>(field);
+			case FieldDescriptor::CPPTYPE_STRING:
+				return fieldProperty<darmok::protobuf::StringFieldConverter<std::string>, std::string>(field);
+			case FieldDescriptor::CPPTYPE_MESSAGE:
+				break;
 			}
 		}
 
@@ -251,7 +105,7 @@ namespace darmok
 		}
 
         LuaProtobufBinding(sol::state_view& lua, std::string_view name = {}, bool autoRegister = true) noexcept
-            : LuaProtobufBinding( lua.new_usertype<T>(getProtobufName(name), sol::default_constructor))
+            : LuaProtobufBinding( lua.new_usertype<T>(getProtobufName(name), sol::default_constructor), autoRegister)
         {
         }
 

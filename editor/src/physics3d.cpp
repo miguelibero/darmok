@@ -43,7 +43,9 @@ namespace darmok::editor
         }
         else if (section == MainMenuSection::AddCameraComponent)
         {
+#ifdef _DEBUG
             DARMOK_TRY(_app->drawCameraComponentMenu<physics3d::PhysicsDebugRenderer>("Physics3d Debug"));
+#endif
         }
         return {};
     }

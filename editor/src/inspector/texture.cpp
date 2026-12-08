@@ -37,7 +37,7 @@ namespace darmok::editor
         dialogOptions.filters = { "*.png", "*.jpg", "*.jpeg", "*.bmp" };
         if (getApp().drawFileInput("Load Image", imgPath, dialogOptions))
         {
-            if (auto dataResult = assets.getDataLoader()(imgPath))
+            if (auto dataResult = assets.getDataLoader().load(imgPath))
             {
                 auto encoding = Image::getEncodingForPath(imgPath);
                 auto result = TextureSourceWrapper{ src }.loadData(dataResult.value(), encoding);

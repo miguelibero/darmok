@@ -5,6 +5,15 @@
 #include <bx/platform.h>
 #include <fstream>
 #include <sstream>
+#include <chrono>
+#include <array>
+#include <string_view>
+
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace darmok
 {
@@ -71,7 +80,7 @@ namespace darmok
             bx::debugOutput(bx::StringView{ msg.data(), static_cast<int32_t>(msg.size()) });
         }
 
-        static const unsigned char _utf8Bom[3] = { 0xEF, 0xBB, 0xBF };
+        static constexpr std::string_view _utf8Bom{ "\xEF\xBB\xBF", 3 };
 
         void writeUtf8Bom(std::ostream& out)
         {
@@ -141,6 +150,103 @@ namespace darmok
       : std::ostream(&_buffer)
       , _buffer(os.rdbuf(), prefix)
     {
+    }
+
+    SpinnerBuffer::SpinnerBuffer(std::streambuf& buffer, bool enabled) noexcept
+        : _buffer{ buffer }
+    {
+        if (!enabled)
+        {
+            return;
+        }
+        _thread = std::jthread([this](std::stop_token stop)
+        {
+            using namespace std::chrono_literals;
+            std::mutex waitMutex;
+            std::condition_variable_any cv;
+            while (!stop.stop_requested())
+            {
+                draw();
+                std::unique_lock lock{ waitMutex };
+                cv.wait_for(lock, stop, 100ms, [] { return false; });
+            }
+        });
+    }
+
+    SpinnerBuffer::~SpinnerBuffer() noexcept
+    {
+        if (_thread.joinable())
+        {
+            _thread.request_stop();
+            _thread.join();
+        }
+        std::lock_guard lock{ _mutex };
+        clearSpinner();
+        _buffer.pubsync();
+    }
+
+    void SpinnerBuffer::clearSpinner() noexcept
+    {
+        if (_visible)
+        {
+            static constexpr std::string_view clear = "\r\x1b[K";
+            _buffer.sputn(clear.data(), clear.size());
+            _visible = false;
+        }
+    }
+
+    void SpinnerBuffer::draw() noexcept
+    {
+        static constexpr std::array<std::string_view, 8> frames{ "\u28FE", "\u28FD", "\u28FB", "\u28BF", "\u287F", "\u28DF", "\u28EF", "\u28F7" };
+        std::lock_guard lock{ _mutex };
+        auto frame = frames[_frame++ % frames.size()];
+        _buffer.sputc('\r');
+        _buffer.sputn(frame.data(), frame.size());
+        _buffer.sputc(' ');
+        _buffer.pubsync();
+        _visible = true;
+    }
+
+    int SpinnerBuffer::overflow(int ch)
+    {
+        if (ch == EOF)
+        {
+            return 0;
+        }
+        std::lock_guard lock{ _mutex };
+        clearSpinner();
+        return _buffer.sputc(static_cast<char>(ch));
+    }
+
+    std::streamsize SpinnerBuffer::xsputn(const char* s, std::streamsize n)
+    {
+        std::lock_guard lock{ _mutex };
+        clearSpinner();
+        return _buffer.sputn(s, n);
+    }
+
+    int SpinnerBuffer::sync()
+    {
+        std::lock_guard lock{ _mutex };
+        return _buffer.pubsync();
+    }
+
+    SpinnerStream::SpinnerStream(std::ostream& os) noexcept
+        : std::ostream(&_buffer)
+        , _buffer(*os.rdbuf(), isTerminal(os))
+    {
+    }
+
+    bool SpinnerStream::isTerminal(const std::ostream& os) noexcept
+    {
+#ifdef _WIN32
+        if (&os == &std::cout) return _isatty(_fileno(stdout)) != 0;
+        if (&os == &std::cerr) return _isatty(_fileno(stderr)) != 0;
+#else
+        if (&os == &std::cout) return isatty(STDOUT_FILENO) != 0;
+        if (&os == &std::cerr) return isatty(STDERR_FILENO) != 0;
+#endif
+        return false;
     }
 
     StreamWriter::StreamWriter(std::ostream& stream) noexcept

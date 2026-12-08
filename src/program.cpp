@@ -5,6 +5,7 @@
 #include <darmok/collection.hpp>
 #include <darmok/protobuf.hpp>
 #include "generated/shaders/core/gui.h"
+#include "generated/shaders/core/sdf.h"
 #include "generated/shaders/core/forward.h"
 #include "generated/shaders/core/forward_basic.h"
 #include "generated/shaders/core/shadow.h"
@@ -189,6 +190,8 @@ namespace darmok
         {
         case protobuf::StandardProgram::Gui:
             return protobuf::readStaticMem(def, darmok_program_gui);
+        case protobuf::StandardProgram::Sdf:
+            return protobuf::readStaticMem(def, darmok_program_sdf);
         case protobuf::StandardProgram::Forward:
             return protobuf::readStaticMem(def, darmok_program_forward);
         case protobuf::StandardProgram::ForwardBasic:

@@ -141,6 +141,37 @@ namespace darmok
 	}
 #endif
 
+	void AssetContextImpl::setWorkCallQueue(OptionalRef<ICallQueue> worker) noexcept
+	{
+		// the loaders that are thread safe read and decode from the worker queue, the ones that create
+		// the resources work on the thread of the loading task (see FromDefinitionLoader)
+		_imageLoader.setWorkCallQueue(worker);
+		_dataProgDefLoader.setWorkCallQueue(worker);
+		_dataTexDefLoader.setWorkCallQueue(worker);
+		_imgTexDefLoader.setWorkCallQueue(worker);
+		_dataMeshDefLoader.setWorkCallQueue(worker);
+		_dataMatDefLoader.setWorkCallQueue(worker);
+		_dataArmDefLoader.setWorkCallQueue(worker);
+		_dataTexAtlasDefLoader.setWorkCallQueue(worker);
+		_texPackerDefLoader.setWorkCallQueue(worker);
+		_dataSkelAnimDefLoader.setWorkCallQueue(worker);
+		_dataSceneDefLoader.setWorkCallQueue(worker);
+#ifdef DARMOK_ASSIMP
+		_assimpSceneDefLoader.setWorkCallQueue(worker);
+#endif
+#ifdef DARMOK_OZZ
+		_ozzSkeletonLoader.setWorkCallQueue(worker);
+		_ozzSkeletalAnimationLoader.setWorkCallQueue(worker);
+#endif
+#ifdef DARMOK_FREETYPE
+		_freetypeFontDefLoader.setWorkCallQueue(worker);
+#endif
+#ifdef DARMOK_MINIAUDIO
+		_miniaudioSoundLoader.setWorkCallQueue(worker);
+		_miniaudioMusicLoader.setWorkCallQueue(worker);
+#endif
+	}
+
 	expected<void, std::string> AssetContextImpl::init(App& app) noexcept
 	{
 #ifdef DARMOK_FREETYPE
@@ -363,13 +394,13 @@ namespace darmok
 		return *this;
 	}
 
-	expected<DarmokAssetFileImporter::Paths, std::string> DarmokAssetFileImporter::getOutputPaths() const noexcept
+	Task<expected<DarmokAssetFileImporter::Paths, std::string>> DarmokAssetFileImporter::getOutputPaths(std::stop_token stop) const noexcept
 	{
-		return _importer.getOutputPaths();
+		return _importer.getOutputPaths(stop);
 	}
 
-	bool DarmokAssetFileImporter::operator()(std::ostream& log) const noexcept
+	Task<bool> DarmokAssetFileImporter::run(std::stop_token stop, std::ostream& log) const noexcept
 	{
-		return _importer(log);
+		return _importer.run(stop, log);
 	}
 }

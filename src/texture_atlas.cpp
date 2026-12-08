@@ -454,7 +454,7 @@ namespace darmok
 			node.append_attribute("imagePath") = imagePath.string();
 			if (imgLoad)
 			{
-				auto texResult = imgLoad->texLoader(imagePath);
+				auto texResult = imgLoad->texLoader.load(imagePath);
 				if (!texResult)
 				{
 					return unexpected{ texResult.error() };
@@ -534,7 +534,7 @@ namespace darmok
 		TextureAtlasBounds bounds{};
 		for (const auto& elm : elements)
 		{
-			if (StringUtils::startsWith(elm.name(), prefix))
+			if (elm.name().starts_with(prefix))
 			{
 				// TODO: algorithm to combine bounds
 				bounds = TextureAtlasUtils::getBounds(elm);
@@ -585,7 +585,7 @@ namespace darmok
 
 		for (const auto& elm : elements)
 		{
-			if (StringUtils::startsWith(elm.name(), namePrefix))
+			if (elm.name().starts_with(namePrefix))
 			{
 				if (auto meshResult = TextureAtlasUtils::createSprite(elm, layout, size, config))
 				{
@@ -597,20 +597,13 @@ namespace darmok
 	}
 
 	TexturePackerDefinitionLoader::TexturePackerDefinitionLoader(IDataLoader& dataLoader, ITextureDefinitionLoader& texLoader) noexcept
-		: _dataLoader{ dataLoader }
+		: DataDecodingLoader<ITextureAtlasDefinitionLoader>{ dataLoader }
 		, _texLoader{ texLoader }
 	{
 	}
 
-	TexturePackerDefinitionLoader::Result TexturePackerDefinitionLoader::operator()(std::filesystem::path path) noexcept
+	TexturePackerDefinitionLoader::Result TexturePackerDefinitionLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
 	{
-		auto dataResult = _dataLoader(path);
-		if (!dataResult)
-		{
-			return unexpected{ dataResult.error() };
-		}
-
-		auto data = std::move(dataResult.value());
 
 		pugi::xml_document doc;
 		auto xmlResult = doc.load_buffer_inplace(data.ptr(), data.size());
@@ -636,7 +629,7 @@ namespace darmok
 
 	TextureAtlasLoader::Result TextureAtlasLoader::create(std::shared_ptr<TextureAtlas::Definition> def) noexcept
 	{
-		auto texResult = _texLoader(def->texture_path());
+		auto texResult = _texLoader.load(def->texture_path());
 		if (!texResult)
 		{
 			return unexpected<std::string>{ texResult.error() };
@@ -711,12 +704,12 @@ namespace darmok
 	const std::string TexturePackerAtlasFileImporter::_rmluiSpriteNameFormatOption = "rmluiSpriteNameFormat";
 	const std::string TexturePackerAtlasFileImporter::_rmluiBoxNameFormatOption = "rmluiBoxNameFormat";
 
-	expected<TexturePackerAtlasFileImporter::Effect, std::string> TexturePackerAtlasFileImporter::prepare(const Input& input) noexcept
+	Task<expected<TexturePackerAtlasFileImporter::Effect, std::string>> TexturePackerAtlasFileImporter::prepare(std::stop_token, const Input& input) noexcept
 	{
 		Effect effect;
 		if (input.config.is_null())
 		{
-			return effect;
+			co_return effect;
 		}
 		_xmlDoc.load_file(input.path.c_str());
 
@@ -797,10 +790,10 @@ namespace darmok
 			effect.dependencies.insert(basePath / path);
 		}
 
-		return effect;
+		co_return effect;
 	}
 
-	expected<void, std::string> TexturePackerAtlasFileImporter::operator()(const Input& input, Config& config) noexcept
+	Task<expected<void, std::string>> TexturePackerAtlasFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
 	{
 		auto tempSheetPath = getTempPath();
 		auto tempTexturePath = getTempPath();
@@ -841,18 +834,18 @@ namespace darmok
 				*_log << "TexturePacker error output:\n";
 				*_log << result.err;
 			}
-			return unexpected{ "failed to run texture packer" };
+			co_return unexpected{ "failed to run texture packer" };
 		}
 		auto dataResult = Data::fromFile(tempSheetPath);
 		if (!dataResult)
 		{
-			return unexpected{ dataResult.error() };
+			co_return unexpected{ dataResult.error() };
 		}
 		auto sheetData = std::move(dataResult).value();
 		dataResult = Data::fromFile(tempTexturePath);
 		if (!dataResult)
 		{
-			return unexpected{ dataResult.error() };
+			co_return unexpected{ dataResult.error() };
 		}
 		auto textureData = std::move(dataResult).value();
 
@@ -862,14 +855,14 @@ namespace darmok
 			auto xmlResult = doc.load_buffer_inplace(sheetData.ptr(), sheetData.size());
 			if (xmlResult.status != pugi::status_ok)
 			{
-				return unexpected{ xmlResult.description() };
+				co_return unexpected{ xmlResult.description() };
 			}
 			TextureAtlas::Definition atlasDef;
 			auto basePath = input.getRelativePath().parent_path();
 			auto texPackResult = TextureAtlasUtils::readTexturePacker(atlasDef, doc, basePath);
 			if (!texPackResult)
 			{
-				return unexpected{ "failed to read texture packer xml: " + texPackResult.error() };
+				co_return unexpected{ "failed to read texture packer xml: " + texPackResult.error() };
 			}
 			atlasDef.set_texture_path(std::filesystem::relative(_texturePath, basePath).string());
 			sheetData.clear();
@@ -879,7 +872,7 @@ namespace darmok
 			auto rmlResult = TextureAtlasUtils::writeRmlui(atlasDef, out, rmluiConfig);
 			if (!rmlResult)
 			{
-				return unexpected{ "failed to write rmlui: " + rmlResult.error() };
+				co_return unexpected{ "failed to write rmlui: " + rmlResult.error() };
 			}
 			sheetData.resize(out.tellp());
 		}
@@ -892,7 +885,7 @@ namespace darmok
 		{
 			*out << textureData;
 		}
-		return {};
+		co_return expected<void, std::string>{};
 	}
 
 	TextureAtlasRmluiConfig TexturePackerAtlasFileImporter::readRmluiConfig(const nlohmann::json& json) noexcept

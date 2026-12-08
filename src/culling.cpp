@@ -13,6 +13,7 @@
 #endif
 
 #include <glm/gtc/type_ptr.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
 
 namespace darmok
@@ -37,7 +38,8 @@ namespace darmok
         static bool canSee(Scene& scene, Entity entity, const BoundingBox& bounds, const Frustum& camFrust) noexcept
         {
             Frustum frust = camFrust;
-            if (auto trans = scene.getComponent<const Transform>(entity))
+            // same transform that is used when rendering the entity
+            if (auto trans = scene.getComponentInParent<const Transform>(entity))
             {
                 frust *= trans->getWorldInverse();
             }
@@ -84,6 +86,12 @@ namespace darmok
             return unexpected{ std::move(progResult).error() };
         }
         _prog = progResult.value();
+        auto boxResult = MeshData{ Cube{} }.createMesh(_prog->getVertexLayout());
+        if (!boxResult)
+        {
+            return unexpected{ std::move(boxResult).error() };
+        }
+        _boxMesh = std::make_unique<Mesh>(std::move(boxResult).value());
         scene.onDestroyComponent<Renderable>().connect<&OcclusionCuller::onRenderableDestroyed>(*this);
         return {};
     }
@@ -141,6 +149,7 @@ namespace darmok
         _cam.reset();
         _viewId.reset();
         _prog.reset();
+        _boxMesh.reset();
         clearQueries();
         return {};
     }
@@ -251,15 +260,15 @@ namespace darmok
     expected<void, std::string> OcclusionCuller::submitBox(bgfx::Encoder& encoder, bgfx::ViewId viewId, Entity entity,
         const BoundingBox& bounds, uint64_t state, std::optional<bgfx::OcclusionQueryHandle> query) noexcept
     {
-        _cam->setEntityTransform(entity, encoder);
-        MeshData meshData{ Cube{ bounds } };
-        meshData.type = Mesh::Definition::Transient;
-        auto meshResult = meshData.createMesh(_prog->getVertexLayout());
-        if (!meshResult)
+        if (!_boxMesh)
         {
-            return unexpected{ std::move(meshResult).error() };
+            return unexpected<std::string>{ "box mesh not loaded" };
         }
-        auto renderResult = meshResult.value().render(encoder);
+        // the unit box is moved and scaled to the bounds instead of creating a mesh per entity
+        auto boxTrans = glm::translate(glm::mat4{ 1.F }, (bounds.min + bounds.max) * 0.5F)
+            * glm::scale(glm::mat4{ 1.F }, bounds.size());
+        _cam->setEntityTransform(entity, encoder, boxTrans);
+        auto renderResult = _boxMesh->render(encoder);
         if (!renderResult)
         {
             return renderResult;

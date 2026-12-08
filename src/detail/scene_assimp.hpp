@@ -75,9 +75,13 @@ namespace darmok
         AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, const ImportConfig& config,
             bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
-        expected<void, std::string> operator()() noexcept;
+        void addTexture(const std::string& path, const TextureSource& source) noexcept;
+        /// converts the scene, it yields in the middle (between meshes and nodes) so that
+        /// it can be stopped and other tasks can run: on the queue if there is one
+        Task<expected<void, std::string>> run(std::stop_token stop, OptionalRef<ICallQueue> queue = nullptr) noexcept;
     private:
         bx::AllocatorI& _allocator;
+        std::unordered_map<std::string, TextureSource> _loadedTextures;
         OptionalRef<ITextureSourceLoader> _texLoader;
         OptionalRef<IProgramSourceLoader> _progLoader;
         const aiScene& _assimpScene;
@@ -109,13 +113,14 @@ namespace darmok
         // color textures are stored gamma encoded, the rest (normals, metallic/roughness, occlusion...) are linear data
         static bool isSrgbTexture(protobuf::MaterialTexture::Type type) noexcept;
 
-        expected<EntityId, std::string> updateNode(const aiNode& assimpNode, EntityId parentEntity = 0) noexcept;
+        // creates the entity of a node, 0 if the node is skipped
+        EntityId addNode(const aiNode& assimpNode, EntityId parentEntity) noexcept;
+        void updateNodeComponents(EntityId entity, const aiNode& assimpNode) noexcept;
         void updateMaterial(MaterialDefinition& matDef, const aiMaterial& assimpMat) noexcept;
         expected<bool, std::string> updateMesh(MeshSource& meshSrc, const aiMesh& assimpMesh) noexcept;
         void updateArmature(ArmatureDefinition& armDef, const aiMesh& assimpMesh) noexcept;
         void updateCamera(EntityId entity, const aiCamera& assimpCam) noexcept;
         void updateLight(EntityId entity, const aiLight& assimpLight) noexcept;
-        expected<bool, std::string> updateMeshes(EntityId entity, const std::regex& regex) noexcept;
 
         bool updateBoneData(const std::vector<aiBone*>& bones, VertexDataWriter& writer) const noexcept;
         expected<void, std::string> addMeshComponents(EntityId entity, int index, bool addChild) noexcept;
@@ -127,14 +132,19 @@ namespace darmok
         using Config = protobuf::AssimpSceneImportConfig;
         using Model = protobuf::Scene;
         using Result = expected<std::shared_ptr<Model>, std::string>;
-        AssimpSceneDefinitionLoaderImpl(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader = nullptr) noexcept;
+        AssimpSceneDefinitionLoaderImpl(bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader = nullptr) noexcept;
         void setConfig(const Config& config) noexcept;
         bool supports(const std::filesystem::path& path) const noexcept;
-        Result operator()(const std::filesystem::path& path);
+        Result operator()(const std::filesystem::path& path, const Data& data);
+        /// loads the data and the textures with the async loaders, the assimp parsing
+        /// and the conversion run on workers
+        Task<Result> loadAsync(std::stop_token stop, IDataLoader& dataLoader, OptionalRef<ICallQueue> queue, std::filesystem::path path);
 
     private:
+        using Textures = std::unordered_map<std::string, protobuf::TextureSource>;
+        Task<Result> convert(std::stop_token stop, OptionalRef<ICallQueue> queue, const aiScene& scene, const Textures& textures);
+
         Config _config;
-        IDataLoader& _dataLoader;
         bx::AllocatorI& _allocator;
         OptionalRef<ITextureSourceLoader> _texLoader;
         AssimpLoader _assimpLoader;
@@ -156,7 +166,7 @@ namespace darmok
         const std::string& getName() const noexcept;
         void setLogOutput(OptionalRef<std::ostream> log) noexcept;
         expected<Effect, std::string> prepare(const Input& input) noexcept;
-        expected<void, std::string> operator()(const Input& input, ImportConfig& config) noexcept;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, ImportConfig& config) noexcept;
 
         void setBgfxShadercPath(const std::filesystem::path& path) noexcept;
         void addBgfxShaderIncludePath(const std::filesystem::path& path) noexcept;

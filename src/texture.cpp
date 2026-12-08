@@ -98,7 +98,7 @@ namespace darmok
 	}	
 
 	ImageTextureSourceLoader::ImageTextureSourceLoader(IDataLoader& dataLoader) noexcept
-		: _dataLoader{ dataLoader }
+		: DataDecodingLoader<ITextureSourceLoader>{ dataLoader }
 		, _loadFlags{ defaultTextureLoadFlags }
 	{
 	}
@@ -114,22 +114,17 @@ namespace darmok
 		return *this;
 	}
 
-	ImageTextureSourceLoader::Result ImageTextureSourceLoader::operator()(std::filesystem::path path) noexcept
+	ImageTextureSourceLoader::Result ImageTextureSourceLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
 	{
 		auto encoding = Image::getEncodingForPath(path);
 		if (encoding == ImageEncoding::Count)
 		{
 			return unexpected{ "format not supported" };
 		}
-		auto dataResult = _dataLoader(path);
-		if (!dataResult)
-		{
-			return unexpected{ dataResult.error() };
-		}
 
 		auto src = std::make_shared<Texture::Source>();
 		src->set_flags(_loadFlags);
-		auto loadResult = TextureSourceWrapper{ *src }.loadData(dataResult.value(), encoding);
+		auto loadResult = TextureSourceWrapper{ *src }.loadData(data, encoding);
 		if (!loadResult)
 		{
 			return unexpected{ loadResult.error() };
@@ -154,13 +149,22 @@ namespace darmok
 		return *this;
 	}
 
-	ImageTextureDefinitionLoader::Result ImageTextureDefinitionLoader::operator()(std::filesystem::path path) noexcept
+	Task<ImageTextureDefinitionLoader::Result> ImageTextureDefinitionLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
 	{
 		if (!supports(path))
 		{
-			return unexpected{ "format not supported" };
+			co_return unexpected{ "format not supported" };
 		}
-		auto imgResult = _imgLoader(path);
+		// the image is loaded by the image loader's own async load, the texture definition is built on a worker
+		auto imgResult = co_await _imgLoader.loadAsync(stop, path);
+		co_return co_await runOnQueue(_queue, [this, &imgResult]()
+		{
+			return create(imgResult);
+		});
+	}
+
+	ImageTextureDefinitionLoader::Result ImageTextureDefinitionLoader::create(const IImageLoader::Result& imgResult) const noexcept
+	{
 		if (!imgResult)
 		{
 			return unexpected{ imgResult.error() };
@@ -649,18 +653,18 @@ namespace darmok
         return name;
     }
 
-    expected<TextureFileImporter::Effect, std::string> TextureFileImporter::prepare(const Input& input) noexcept
+    Task<expected<TextureFileImporter::Effect, std::string>> TextureFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
         Effect effect;
         if(input.config.is_null())
         {
-            return effect;
+            co_return effect;
         }
 
         auto imgResult = _imgImporter.prepare(input);
         if(!imgResult)
         {
-            return unexpected{std::move(imgResult).error()};
+            co_return unexpected{std::move(imgResult).error()};
         }
         effect.dependencies = _imgImporter.getDependencies();
 
@@ -680,15 +684,15 @@ namespace darmok
         }
         auto binary = _outputFormat == protobuf::Format::Binary;
         effect.outputs.emplace_back(outputPath, binary);
-        return effect;
+        co_return effect;
     }
 
-    expected<void, std::string> TextureFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> TextureFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
         auto imgResult = _imgImporter(input);
         if(!imgResult)
         {
-            return unexpected{std::move(imgResult).error()};
+            co_return unexpected{std::move(imgResult).error()};
         }
         auto img = std::move(imgResult).value();
 
@@ -696,7 +700,7 @@ namespace darmok
         auto loadResult = TextureDefinitionWrapper{def}.loadImage(img);
         if(!loadResult)
         {
-            return unexpected{loadResult.error()};
+            co_return unexpected{loadResult.error()};
         }
 
         for(auto& out : config.outputStreams)
@@ -708,10 +712,10 @@ namespace darmok
             auto result = protobuf::write(def, *out, _outputFormat);
             if(!result)
             {
-                return unexpected{result.error()};
+                co_return unexpected{result.error()};
             }
         }
-        return {};
+        co_return expected<void, std::string>{};
     }
 }
 

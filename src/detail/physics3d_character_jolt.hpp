@@ -58,6 +58,7 @@ namespace darmok::physics3d
         Definition _def;
         OptionalRef<PhysicsSystem> _system;
         OptionalRef<CharacterController> _ctrl;
+        Entity _entity = entt::null;
         JPH::Ref<JPH::CharacterVirtual> _jolt;
         OptionalRef<Delegate> _delegate;
         std::unique_ptr<Delegate> _delegatePointer;

@@ -78,7 +78,7 @@ namespace darmok
 
 		std::optional<int> getIntSuffix(std::string_view name, std::string_view prefix) noexcept
 		{
-			if (!StringUtils::startsWith(name, prefix))
+			if (!name.starts_with(prefix))
 			{
 				return std::nullopt;
 			}

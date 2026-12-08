@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef JPH_DEBUG_RENDERER
+#if defined(_DEBUG) && defined(JPH_DEBUG_RENDERER)
 
 #include <darmok/mesh.hpp>
 #include <darmok/material.hpp>

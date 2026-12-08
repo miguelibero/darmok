@@ -51,14 +51,15 @@ namespace darmok
             bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         ~AssimpSceneDefinitionConverter() noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
-        expected<void, std::string> operator()() noexcept;
+        AssimpSceneDefinitionConverter& addTexture(const std::string& path, const protobuf::TextureSource& source) noexcept;
+        Task<expected<void, std::string>> run(std::stop_token stop, OptionalRef<ICallQueue> queue = nullptr) noexcept;
     private:
         std::unique_ptr<AssimpSceneDefinitionConverterImpl> _impl;
     };
 
     class AssimpSceneDefinitionLoaderImpl;
 
-    class DARMOK_EXPORT AssimpSceneDefinitionLoader final : public ISceneDefinitionLoader
+    class DARMOK_EXPORT AssimpSceneDefinitionLoader final : public DataDecodingLoader<ISceneDefinitionLoader>
     {
     public:
         using Config = protobuf::AssimpSceneImportConfig;
@@ -68,7 +69,8 @@ namespace darmok
         ~AssimpSceneDefinitionLoader() noexcept;
         AssimpSceneDefinitionLoader& setConfig(const Config& config) noexcept;
         bool supports(const std::filesystem::path& path) const noexcept;
-		Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
+        [[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
     private:
         std::unique_ptr<AssimpSceneDefinitionLoaderImpl> _impl;
     };
@@ -83,8 +85,8 @@ namespace darmok
         ~AssimpSceneFileImporter() noexcept;
         
         const std::string& getName() const noexcept override;
-        expected<Effect, std::string> prepare(const Input& input) noexcept override;
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 
         AssimpSceneFileImporter& setBgfxShadercPath(const std::filesystem::path& path) noexcept;
         AssimpSceneFileImporter& addBgfxShaderIncludePath(const std::filesystem::path& path) noexcept;
