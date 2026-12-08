@@ -15,6 +15,7 @@
 
 #include <taskflow/taskflow.hpp>
 #include <darmok/task.hpp>
+#include <darmok/task_taskflow.hpp>
 #include <mutex>
 #include <functional>
 
