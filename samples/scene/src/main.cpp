@@ -34,7 +34,7 @@ namespace
 		bool v; // entt does not accept empty structs
 	};
 
-	Task<expected<void, std::string>> screenBounce(CoroutineUpdater& updater, Window& win, Transform& trans, glm::vec2 size, float speed)
+	Task<expected<void, std::string>> screenBounce(std::stop_token, CoroutineUpdater& updater, Window& win, Transform& trans, glm::vec2 size, float speed)
 	{
 		glm::vec2 dir{ speed };
 		while (true)
@@ -68,7 +68,7 @@ namespace
 		}
 	}
 
-	Task<expected<void, std::string>> rotate(CoroutineUpdater& updater, Transform& trans, float speed)
+	Task<expected<void, std::string>> rotate(std::stop_token, CoroutineUpdater& updater, Transform& trans, float speed)
 	{
 		while (true)
 		{
@@ -111,22 +111,22 @@ namespace
 			_debugMaterial = std::make_shared<Material>(Colors::red(), Material::Definition::Unlit);
 			_debugMaterial->primitiveType = Material::Definition::Line;
 
-			_app.startCoroutine([this, &scene](std::stop_token token, CoroutineUpdater&)
+			_app.startCoroutine([this, &scene](std::stop_token stop, CoroutineUpdater&)
 			{
-				return loadAssets(token, scene);
+				return loadAssets(stop, scene);
 			});
 			return {};
 		}
 
 		// the textures are loaded in the background, the scene fills up when they are ready
-		Task<expected<void, std::string>> loadAssets(std::stop_token token, Scene& scene)
+		Task<expected<void, std::string>> loadAssets(std::stop_token stop, Scene& scene)
 		{
-			auto bounceResult = co_await createBouncingSprite(scene, token);
+			auto bounceResult = co_await createBouncingSprite(stop, scene);
 			if (!bounceResult)
 			{
 				co_return bounceResult;
 			}
-			auto cubeResult = co_await createRotatingCube(scene, token);
+			auto cubeResult = co_await createRotatingCube(stop, scene);
 			if (!cubeResult)
 			{
 				co_return cubeResult;
@@ -135,9 +135,9 @@ namespace
 			co_return expected<void, std::string>{};
 		}
 
-		Task<expected<void, std::string>> createBouncingSprite(Scene& scene, std::stop_token token) noexcept
+		Task<expected<void, std::string>> createBouncingSprite(std::stop_token stop, Scene& scene) noexcept
 		{
-			auto texResult = co_await _app.getAssets().getTextureLoader().loadAsync(token, "engine.png");
+			auto texResult = co_await _app.getAssets().getTextureLoader().loadAsync(stop, "engine.png");
 			if (!texResult)
 			{
 				co_return unexpected<std::string>{ std::move(texResult).error() };
@@ -170,9 +170,9 @@ namespace
 			scene.addComponent<Culling2D>(spriteBorder);
 
 			scene.addComponent<Culling2D>(sprite);
-			_app.startCoroutine([&win, &trans, size](std::stop_token, CoroutineUpdater& updater)
+			_app.startCoroutine([&win, &trans, size](std::stop_token stop, CoroutineUpdater& updater)
 			{
-				return screenBounce(updater, win, trans, size, 100.f);
+				return screenBounce(stop, updater, win, trans, size, 100.f);
 			});
 			co_return expected<void, std::string>{};
 		}
@@ -203,9 +203,9 @@ namespace
 			scene.addComponent<Transform>(anim, glm::vec3{ winSize, 0.f } / 2.f);
 		}
 
-		Task<expected<void, std::string>> createRotatingCube(Scene& scene, std::stop_token token) noexcept
+		Task<expected<void, std::string>> createRotatingCube(std::stop_token stop, Scene& scene) noexcept
 		{
-			auto texResult = co_await _app.getAssets().getTextureLoader().loadAsync(token, "brick.png");
+			auto texResult = co_await _app.getAssets().getTextureLoader().loadAsync(stop, "brick.png");
 			if (!texResult)
 			{
 				co_return unexpected<std::string>{ std::move(texResult).error() };
@@ -222,9 +222,9 @@ namespace
 			scene.addComponent<Culling3D>(cube);
 			scene.addComponent<Renderable>(cube, std::move(cubeMesh), material);
 			auto& trans = scene.addComponent<Transform>(cube);
-			_app.startCoroutine([&trans](std::stop_token, CoroutineUpdater& updater)
+			_app.startCoroutine([&trans](std::stop_token stop, CoroutineUpdater& updater)
 			{
-				return rotate(updater, trans, 100.f);
+				return rotate(stop, updater, trans, 100.f);
 			});
 			co_return expected<void, std::string>{};
 		}

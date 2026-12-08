@@ -29,8 +29,9 @@ namespace darmok
 		class FrameAwaiter final
 		{
 		public:
-			FrameAwaiter(CoroutineUpdater& updater) noexcept
+			FrameAwaiter(CoroutineUpdater& updater, float seconds = 0.f) noexcept
 				: _updater{ updater }
+				, _seconds{ seconds }
 			{
 			}
 			bool await_ready() const noexcept
@@ -40,6 +41,7 @@ namespace darmok
 			void await_suspend(std::coroutine_handle<> handle) noexcept
 			{
 				_updater._waiting = handle;
+				_updater._remaining = _seconds;
 			}
 			float await_resume() const noexcept
 			{
@@ -47,6 +49,7 @@ namespace darmok
 			}
 		private:
 			CoroutineUpdater& _updater;
+			float _seconds;
 		};
 
 		// cancels the coroutine: on the next update it is destroyed without being resumed
@@ -69,13 +72,10 @@ namespace darmok
 
 		// waits until the given time has passed, measured by the update delta times
 		template<typename Rep, typename Period>
-		[[nodiscard]] Task<> waitFor(std::chrono::duration<Rep, Period> duration)
+		[[nodiscard]] FrameAwaiter waitFor(std::chrono::duration<Rep, Period> duration) noexcept
 		{
-			auto remaining = std::chrono::duration_cast<std::chrono::duration<float>>(duration).count();
-			while (remaining > 0.f)
-			{
-				remaining -= co_await nextFrame();
-			}
+			auto seconds = std::chrono::duration_cast<std::chrono::duration<float>>(duration).count();
+			return FrameAwaiter{ *this, seconds };
 		}
 
 		expected<void, std::string> update(float dt) noexcept override
@@ -93,12 +93,20 @@ namespace darmok
 				{
 					_started = true;
 					auto token = _stop.getToken();
-					_task = _func(token, *this).withStopToken(token);
+					_task = _func(token, *this);
 					_waiting = _task.getHandle();
 				}
 				if (!_task.valid() || _task.done())
 				{
 					return {}; // empty or finished
+				}
+				if (_waiting && _remaining > 0.f)
+				{
+					_remaining -= dt;
+					if (_remaining > 0.f)
+					{
+						return {}; // still waiting
+					}
 				}
 				// the coroutine may be suspended on something else than nextFrame
 				// (e.g. a loader), then it resumes itself and we just check if it is done
@@ -136,5 +144,6 @@ namespace darmok
 		std::coroutine_handle<> _waiting;
 		ScopedStopTokenSource _stop; // stops the coroutine when the updater is destroyed
 		float _dt = 0.f;
+		float _remaining = 0.f; // time left for waitFor
 	};
 }
