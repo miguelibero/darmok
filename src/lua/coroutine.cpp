@@ -8,20 +8,19 @@
 
 namespace darmok
 {
-	LuaCoroutine::LuaCoroutine(const LuaCoroutineRunner& runner, const void* coroutinePtr) noexcept
-		: _runner{ runner }
-		, _coroutinePtr{ coroutinePtr }
+	LuaCoroutine::LuaCoroutine(std::shared_ptr<LuaCoroutineState> state) noexcept
+		: _state{ std::move(state) }
 	{
 	}
 
 	bool LuaCoroutine::finished() const noexcept
 	{
-		return _runner.get().hasFinished(_coroutinePtr);
+		return !_state || _state->finished;
 	}
 
-	const void* LuaCoroutine::getPointer() const noexcept
+	const std::shared_ptr<LuaCoroutineState>& LuaCoroutine::getState() const noexcept
 	{
-		return _coroutinePtr;
+		return _state;
 	}
 
 	LuaCombinedYieldInstruction::LuaCombinedYieldInstruction(const std::vector<std::shared_ptr<ILuaYieldInstruction>>& instructions) noexcept
@@ -352,18 +351,6 @@ namespace darmok
 		);
 	}
 
-	LuaCoroutineRunner::Coroutines::const_iterator LuaCoroutineRunner::findCoroutine(const void* coroutinePtr) const noexcept
-	{
-		return std::ranges::find_if(_coroutines, [coroutinePtr](auto& bundle) {
-			return bundle->coroutine.pointer() == coroutinePtr;
-		});
-	}
-
-	bool LuaCoroutineRunner::hasFinished(const void* coroutinePtr) const noexcept
-	{
-		return findCoroutine(coroutinePtr) == _coroutines.end();
-	}
-
 	// https://github.com/ThePhD/sol2/issues/296
 	LuaBundledCoroutine::LuaBundledCoroutine(const sol::main_function& func) noexcept
 		: thread{ sol::thread::create(func.lua_state()) }
@@ -373,91 +360,120 @@ namespace darmok
 		coroutine = sol::coroutine(thread.state(), func);
 	}
 
-    LuaCoroutine LuaCoroutineRunner::startCoroutine(const sol::function& func) noexcept
+	expected<void, std::string> LuaCoroutineRunner::init(App& app) noexcept
 	{
-		auto bundle = std::make_shared<LuaBundledCoroutine>(func);
-		auto coroutinePtr = bundle->coroutine.pointer();
-		_coroutines.push_back(std::move(bundle));
-		return LuaCoroutine(*this, coroutinePtr);
+		_app = app;
+		return {};
+	}
+
+	expected<void, std::string> LuaCoroutineRunner::shutdown() noexcept
+	{
+		for (auto& state : _running)
+		{
+			removeUpdater(*state);
+		}
+		_running.clear();
+		_app.reset();
+		return {};
+	}
+
+	void LuaCoroutineRunner::removeUpdater(LuaCoroutineState& state) noexcept
+	{
+		if (_app && state.updater)
+		{
+			_app->removeUpdater(*state.updater);
+		}
+		state.updater = nullptr;
+		state.finished = true;
+	}
+
+	Task<LuaCoroutineRunner::Result> LuaCoroutineRunner::run(std::stop_token stop, CoroutineUpdater& updater, std::shared_ptr<LuaCoroutineState> state) noexcept
+	{
+		// runs when the task ends, finishes or is destroyed while suspended
+		struct FinishGuard final
+		{
+			LuaCoroutineState& state;
+			~FinishGuard() { state.finished = true; }
+		} guard{ *state };
+
+		auto& coroutine = state->bundle->coroutine;
+		while (coroutine.runnable())
+		{
+			co_await stopPoint();
+			auto result = LuaUtils::wrapResult(coroutine(), "running coroutine");
+			if (!result)
+			{
+				co_return unexpected{ std::move(result).error() };
+			}
+			if (!coroutine.runnable())
+			{
+				break;
+			}
+			auto instr = readYieldInstruction(result.value());
+			if (!instr)
+			{
+				// plain yield, continue next frame
+				co_await updater.nextFrame();
+			}
+			else
+			{
+				// same order as before: update first, then check if finished
+				do
+				{
+					auto dt = co_await updater.nextFrame();
+					instr->update(dt);
+				}
+				while (!instr->finished());
+			}
+		}
+		co_return Result{};
+	}
+
+	LuaCoroutine LuaCoroutineRunner::startCoroutine(const sol::function& func) noexcept
+	{
+		auto state = std::make_shared<LuaCoroutineState>();
+		state->bundle = std::make_shared<LuaBundledCoroutine>(func);
+		if (!_app)
+		{
+			state->finished = true;
+			return LuaCoroutine{ state };
+		}
+		auto& updater = _app->startCoroutine([state](std::stop_token stop, CoroutineUpdater& updater) {
+			return run(stop, updater, state);
+		});
+		state->updater = &updater;
+		_running.push_back(state);
+		return LuaCoroutine{ state };
 	}
 
 	bool LuaCoroutineRunner::stopCoroutine(const LuaCoroutine& coroutine) noexcept
 	{
-		return doStopCoroutine(coroutine.getPointer());
-	}
-
-	bool LuaCoroutineRunner::doStopCoroutine(const void* coroutinePtr) noexcept
-	{
-		auto itr = findCoroutine(coroutinePtr);
-		auto found = itr != _coroutines.end();
-		if (found)
+		auto& state = coroutine.getState();
+		if (!state || state->finished)
 		{
-			_coroutines.erase(itr);
+			return false;
 		}
-		auto itr2 = _awaits.find(coroutinePtr);
-		if (itr2 != _awaits.end())
+		// the coroutine can stop itself, so don't destroy the task from here,
+		// ask the updater to drop it, the runner removes it in the next update
+		state->finished = true;
+		if (state->updater)
 		{
-			_awaits.erase(itr2);
+			state->updater->stop();
 		}
-		return found;
+		return true;
 	}
 
 	expected<void, std::string> LuaCoroutineRunner::update(float deltaTime) noexcept
 	{
-		std::vector<const void*> finishedCoroutines;
-		for (auto& bundle : Coroutines{ _coroutines })
-		{
-			auto& coroutine = bundle->coroutine;
-			auto coroutinePtr = coroutine.pointer();
-			auto itr = _awaits.find(coroutinePtr);
-			if (itr != _awaits.end())
+		std::erase_if(_running, [this](auto& state) {
+			if (!state->finished)
 			{
-				auto& instr = *itr->second;
-				instr.update(deltaTime);
-				if (instr.finished())
-				{
-					_awaits.erase(itr);
-				}
-				else
-				{
-					continue;
-				}
+				return false;
 			}
-			auto resumeResult = resumeCoroutine(coroutine);
-			if (!resumeResult)
-			{
-				return unexpected{ std::move(resumeResult).error() };
-			}
-			if (!resumeResult.value())
-			{
-				finishedCoroutines.push_back(coroutinePtr);
-			}
-		}
-		for (auto coroutinePtr : finishedCoroutines)
-		{
-			doStopCoroutine(coroutinePtr);
-		}
-
+			removeUpdater(*state);
+			return true;
+		});
 		return {};
-	}
-
-	expected<bool, std::string> LuaCoroutineRunner::resumeCoroutine(sol::coroutine& coroutine) noexcept
-	{
-		if (!coroutine.runnable())
-		{
-			return false;
-		}
-		auto result = LuaUtils::wrapResult(coroutine(), "running coroutine");
-		if(!result)
-		{
-			return unexpected{ std::move(result).error() };
-		}
-		auto robj = result.value();
-		if (auto instr = readYieldInstruction(robj))
-		{
-			_awaits.emplace(coroutine.pointer(), std::move(instr));
-		}
-		return true;
 	}
 
 	std::shared_ptr<ILuaYieldInstruction> LuaCoroutineRunner::readYieldInstruction(const sol::object& obj) noexcept
