@@ -3,6 +3,7 @@
 #include <darmok/app.hpp>
 #include <darmok/task.hpp>
 
+#include <chrono>
 #include <coroutine>
 #include <functional>
 #include <stop_token>
@@ -17,7 +18,8 @@ namespace darmok
 	class CoroutineUpdater final : public IAppUpdater
 	{
 	public:
-		using Function = std::function<Task<>(CoroutineUpdater&)>;
+		using Result = expected<void, std::string>;
+		using Function = std::function<Task<Result>(std::stop_token, CoroutineUpdater&)>;
 
 		CoroutineUpdater(Function func) noexcept
 			: _func{ std::move(func) }
@@ -47,8 +49,9 @@ namespace darmok
 			CoroutineUpdater& _updater;
 		};
 
-		// cancels the coroutine, it stops at its next co_await
-		void requestStop() noexcept
+		// cancels the coroutine: it ends (without error) the next time it is
+		// resumed, e.g. on the next update if it is waiting for nextFrame
+		void stop() noexcept
 		{
 			_stop.requestStop();
 		}
@@ -64,29 +67,48 @@ namespace darmok
 			return FrameAwaiter{ *this };
 		}
 
+		// waits until the given time has passed, measured by the update delta times
+		template<typename Rep, typename Period>
+		[[nodiscard]] Task<> waitFor(std::chrono::duration<Rep, Period> duration)
+		{
+			auto remaining = std::chrono::duration_cast<std::chrono::duration<float>>(duration).count();
+			while (remaining > 0.f)
+			{
+				remaining -= co_await nextFrame();
+			}
+		}
+
 		expected<void, std::string> update(float dt) noexcept override
 		{
 			_dt = dt;
 			try
 			{
-				if (!_task)
+				if (!_started)
 				{
-					_task = _func(*this).withStopToken(_stop.getToken());
+					_started = true;
+					auto token = _stop.getToken();
+					_task = _func(token, *this).withStopToken(token);
 					_waiting = _task.getHandle();
 				}
-				if (_task.done())
+				if (!_task.valid() || _task.done())
 				{
-					return {};
+					return {}; // empty or finished
 				}
-				std::exchange(_waiting, {}).resume();
+				// the coroutine may be suspended on something else than nextFrame
+				// (e.g. a loader), then it resumes itself and we just check if it is done
+				if (auto waiting = std::exchange(_waiting, {}))
+				{
+					waiting.resume();
+				}
 				if (_task.done())
 				{
-					_task.getHandle().promise().takeValue(); // rethrows coroutine errors
+					// error result or rethrows coroutine exceptions
+					return _task.getHandle().promise().takeValue();
 				}
 			}
 			catch (const TaskCancelled&)
 			{
-				return {};
+				return {}; // stopped, not an error
 			}
 			catch (const std::exception& ex)
 			{
@@ -102,7 +124,8 @@ namespace darmok
 
 	private:
 		Function _func;
-		Task<> _task;
+		Task<Result> _task;
+		bool _started = false;
 		std::coroutine_handle<> _waiting;
 		ScopedStopTokenSource _stop; // stops the coroutine when the updater is destroyed
 		float _dt = 0.f;

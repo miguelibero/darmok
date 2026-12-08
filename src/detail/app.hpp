@@ -156,7 +156,6 @@ namespace darmok
 		[[nodiscard]] Platform& getPlatform() noexcept;
 		[[nodiscard]] const Platform& getPlatform() const noexcept;
 		[[nodiscard]] const AsyncContext& getAsyncContext() const noexcept;
-		[[nodiscard]] std::stop_token getStopToken() const noexcept;
 		[[nodiscard]] tf::Executor& getTaskExecutor();
 		[[nodiscard]] const tf::Executor& getTaskExecutor() const;
 
@@ -231,12 +230,10 @@ namespace darmok
 #ifdef DARMOK_MINIAUDIO
 		AudioSystem _audio;
 #endif
-		expected<void, std::string> runDelegateTask(Task<expected<void, std::string>>&& task) noexcept;
 		void postMain(std::function<void()> func) noexcept;
 		void drainMainQueue() noexcept;
 
 		AsyncContext _asyncContext;
-		ScopedStopTokenSource _stop; // stopped on shutdown, cancels pending async work
 		std::mutex _mainMutex;
 		std::vector<std::function<void()>> _mainQueue;
 		mutable std::optional<tf::Executor> _taskExecutor;

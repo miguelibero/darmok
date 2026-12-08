@@ -30,15 +30,15 @@ namespace darmok
         virtual ~IBasicLoader() = default;
         [[nodiscard]] virtual Result operator()(Argument arg) noexcept = 0;
 
-        /// Asynchronous load, loading is cancelled when either `token` or the
-        /// stop token of the awaiting Task is stopped (the result is then an error).
+        /// Asynchronous load, loading is cancelled when `token` is stopped:
+        /// awaiting the task then throws TaskCancelled (it is not an error result).
         /// The default just runs the synchronous load on the awaiting thread.
         /// `arg` is taken by value because the coroutine outlives the call.
         [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token token, Argument arg) noexcept
         {
             if (token.stop_requested())
             {
-                co_return unexpected<Error>{ "cancelled" };
+                throw TaskCancelled{};
             }
             co_return (*this)(std::move(arg));
         }
@@ -525,38 +525,32 @@ namespace darmok
     private:
         Task<Result> loadAsyncImpl(Argument arg) noexcept
         {
-            try
+            while (true)
             {
-                while (true)
-                {
-                    co_await scheduleOnMain(_async);
-                    if (auto itr = _defCache.find(arg); itr != _defCache.end())
-                    {
-                        co_return loadResource(itr->second);
-                    }
-                    if (!_pending.isPending(arg))
-                    {
-                        break;
-                    }
-                    co_await _pending.wait(arg);
-                }
-                auto pending = _pending.start(arg, _async);
-
-                co_await scheduleOnWorker(_async);
-                auto defResult = _defLoader(arg);
-
                 co_await scheduleOnMain(_async);
-                if (!defResult)
+                if (auto itr = _defCache.find(arg); itr != _defCache.end())
                 {
-                    co_return unexpected<Error>{ std::move(defResult).error() };
+                    co_return loadResource(itr->second);
                 }
-                _defCache[arg] = defResult.value();
-                co_return loadResource(defResult.value());
+                if (!_pending.isPending(arg))
+                {
+                    break;
+                }
+                co_await _pending.wait(arg);
             }
-            catch (const TaskCancelled&)
+            // cancellation throws TaskCancelled from the co_awaits, the scope wakes up the waiters
+            auto pending = _pending.start(arg, _async);
+
+            co_await scheduleOnWorker(_async);
+            auto defResult = _defLoader(arg);
+
+            co_await scheduleOnMain(_async);
+            if (!defResult)
             {
-                co_return unexpected<Error>{ "cancelled" };
+                co_return unexpected<Error>{ std::move(defResult).error() };
             }
+            _defCache[arg] = defResult.value();
+            co_return loadResource(defResult.value());
         }
 
     public:

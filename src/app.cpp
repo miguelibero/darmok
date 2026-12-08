@@ -311,11 +311,6 @@ namespace darmok
 		return _asyncContext;
 	}
 
-	std::stop_token AppImpl::getStopToken() const noexcept
-	{
-		return _stop.getToken();
-	}
-
 	void AppImpl::postMain(std::function<void()> func) noexcept
 	{
 		std::lock_guard lock{ _mainMutex };
@@ -472,38 +467,6 @@ namespace darmok
 		bgfx::setPaletteColor(2, UINT32_C(0xFFFFFFFF));
 	}
 
-	Task<expected<void, std::string>> IAppDelegate::initAsync() noexcept
-	{
-		return {};
-	}
-
-	Task<expected<void, std::string>> IAppDelegate::updateAsync(float deltaTime) noexcept
-	{
-		return {};
-	}
-
-	// runs a delegate coroutine to completion on the calling thread (empty tasks are skipped)
-	expected<void, std::string> AppImpl::runDelegateTask(Task<expected<void, std::string>>&& task) noexcept
-	{
-		if (!task.valid())
-		{
-			return {};
-		}
-		try
-		{
-			// keep draining the main thread queue, async work may need to resume here
-			return syncWait(std::move(task), _stop.getToken(), [this]() { drainMainQueue(); });
-		}
-		catch (const std::exception& ex)
-		{
-			return unexpected<std::string>{ ex.what() };
-		}
-		catch (...)
-		{
-			return unexpected<std::string>{ "unknown error in async app delegate" };
-		}
-	}
-
 	expected<void, std::string> AppImpl::init() noexcept
 	{
 		_lastUpdate = bx::getHPCounter();
@@ -514,7 +477,6 @@ namespace darmok
 		auto maxEncoders = bgfx::getCaps()->limits.maxEncoders;
 		_taskExecutor.emplace(maxEncoders - 1);
 
-		_stop.reset();
 		_asyncContext.executor = &_taskExecutor.value();
 		_asyncContext.mainThread = std::this_thread::get_id();
 		_asyncContext.postMain = [this](std::function<void()> func) { postMain(std::move(func)); };
@@ -554,14 +516,6 @@ namespace darmok
 			{
 				errors.push_back(std::move(result).error());
 			}
-			else
-			{
-				result = runDelegateTask(_delegate->initAsync());
-				if (!result)
-				{
-					errors.push_back(std::move(result).error());
-				}
-			}
 		}
 
 		return StringUtils::joinExpectedErrors(errors);
@@ -570,8 +524,6 @@ namespace darmok
 	expected<void, std::string> AppImpl::shutdown() noexcept
 	{
 		std::vector<std::string> errors;
-
-		_stop.requestStop();
 
 		if (_delegate)
 		{
@@ -674,10 +626,6 @@ namespace darmok
 			if (_delegate)
 			{
 				auto result = _delegate->update(deltaTime);
-				if (result)
-				{
-					result = runDelegateTask(_delegate->updateAsync(deltaTime));
-				}
 				if (!result)
 				{
 					errors.push_back(std::move(result).error());
@@ -1204,11 +1152,6 @@ namespace darmok
 		return _impl->getAsyncContext();
 	}
 
-	std::stop_token App::getStopToken() const noexcept
-	{
-		return _impl->getStopToken();
-	}
-
 	const tf::Executor& App::getTaskExecutor() const noexcept
 	{
 		return _impl->getTaskExecutor();
@@ -1316,7 +1259,7 @@ namespace darmok
 		_impl->addUpdater(std::move(updater));
 	}
 
-	CoroutineUpdater& App::startCoroutine(std::function<Task<void>(CoroutineUpdater&)> func) noexcept
+	CoroutineUpdater& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, CoroutineUpdater&)> func) noexcept
 	{
 		return addUpdater<CoroutineUpdater>(std::move(func));
 	}
