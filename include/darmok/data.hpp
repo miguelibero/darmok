@@ -4,6 +4,7 @@
 #include <darmok/optional_ref.hpp>
 #include <darmok/glm.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/task.hpp>
 
 #include <vector>
 #include <memory>
@@ -154,6 +155,15 @@ namespace darmok
         using Resource = Data;
         virtual ~IDataLoader() = default;
         [[nodiscard]] virtual expected<Data, std::string> operator()(const std::filesystem::path& path) = 0;
+
+        /// Asynchronous load, the task is stopped if `token` is stopped. The default loads
+        /// synchronously on the awaiting thread. `path` is taken by value because the coroutine
+        /// outlives the call.
+        [[nodiscard]] virtual Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path)
+        {
+            co_await stopPoint();
+            co_return (*this)(path);
+        }
     };
 
     class DARMOK_EXPORT FileDataLoader final : public IDataLoader
@@ -169,12 +179,31 @@ namespace darmok
         void setAbsolutePathsAllowed(bool allowed) noexcept;
 
         [[nodiscard]] expected<Data, std::string> operator()(const std::filesystem::path& path) noexcept override;
+
+        /// enables real asynchronous loading in loadAsync
+        void setAsyncContext(const AsyncContext& context) noexcept;
+
+        /// Size in bytes of the blocks that loadAsync reads before yielding, 0 reads the whole
+        /// file at once.
+        void setBlockSize(size_t size) noexcept;
+        [[nodiscard]] size_t getBlockSize() const noexcept;
+
+        /// Reads the file on an executor worker (inline without an async context) one block at a
+        /// time, going back to the executor queue in between so other jobs get their turn
+        /// and a stop request ends the load early. Then continues on the main thread if the load
+        /// was started from it, otherwise on the worker.
+        /// Don't change the paths while loads are in flight.
+        [[nodiscard]] Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) override;
 	private:
+        AsyncContext _async;
         std::filesystem::path _basePath;
         std::unordered_set<std::filesystem::path> _rootPaths;
 		OptionalRef<bx::AllocatorI> _alloc;
         bool _absolutePathsAllowed;
+        size_t _blockSize;
+        static constexpr size_t DefaultBlockSize = 1024 * 1024;
 
+        [[nodiscard]] expected<std::filesystem::path, std::string> resolvePath(const std::filesystem::path& path) const noexcept;
         static bool isSubpath(const std::filesystem::path& base, const std::filesystem::path& path) noexcept;
 	};
 }

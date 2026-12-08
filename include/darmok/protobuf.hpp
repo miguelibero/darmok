@@ -4,6 +4,7 @@
 #include <darmok/expected.hpp>
 #include <darmok/data.hpp>
 #include <darmok/data_stream.hpp>
+#include <darmok/loader.hpp>
 #include <darmok/asset_core.hpp>
 #include <darmok/scene_fwd.hpp>
 #include <filesystem>
@@ -613,7 +614,7 @@ namespace darmok
     }
 
     template<typename Interface>
-    class DARMOK_EXPORT DataProtobufLoader final : public Interface
+    class DARMOK_EXPORT DataProtobufLoader final : public ThreadSafeLoader<Interface>
     {
     public:
         using Resource = Interface::Resource;

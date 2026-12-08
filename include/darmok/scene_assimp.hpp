@@ -58,7 +58,7 @@ namespace darmok
 
     class AssimpSceneDefinitionLoaderImpl;
 
-    class DARMOK_EXPORT AssimpSceneDefinitionLoader final : public ISceneDefinitionLoader
+    class DARMOK_EXPORT AssimpSceneDefinitionLoader final : public ThreadSafeLoader<ISceneDefinitionLoader>
     {
     public:
         using Config = protobuf::AssimpSceneImportConfig;

@@ -661,4 +661,14 @@ namespace darmok
 		return std::make_shared<TextureAtlasFont>(atlasResult.value());
 	}
 
+	Task<TextureAtlasFontLoader::Result> TextureAtlasFontLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
+	{
+		auto atlasResult = co_await _atlasLoader.loadAsync(stop, path);
+		if (!atlasResult)
+		{
+			co_return unexpected{ std::move(atlasResult).error() };
+		}
+		co_return std::make_shared<TextureAtlasFont>(atlasResult.value());
+	}
+
 }

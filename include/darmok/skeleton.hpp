@@ -85,7 +85,7 @@ namespace darmok
 
     class IDataLoader;
 
-    class DataSkeletalAnimatorDefinitionLoader final : public ISkeletalAnimatorDefinitionLoader
+    class DataSkeletalAnimatorDefinitionLoader final : public ThreadSafeLoader<ISkeletalAnimatorDefinitionLoader>
     {
     public:
         DataSkeletalAnimatorDefinitionLoader(IDataLoader& dataLoader) noexcept;
