@@ -89,7 +89,7 @@ namespace darmok
         struct Input final
         {
             const T* ptr;
-            size_t size;
+            size_t size; // number of elements
         };
 
     private:
@@ -154,7 +154,7 @@ namespace darmok
         template<glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
         static Input<T> getVecInput(const glm::vec<L, T, Q>& input) noexcept
         {
-            return { glm::value_ptr(input), sizeof(T) * L };
+            return { glm::value_ptr(input), static_cast<size_t>(L) };
         }
 
         template<glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
