@@ -11,11 +11,8 @@
 #include <vector>
 #include <filesystem>
 #include <unordered_map>
-#include <fstream>
 #include <memory>
 #include <coroutine>
-
-#include <bx/bx.h>
 
 namespace darmok
 {
@@ -28,9 +25,7 @@ namespace darmok
         using Result = expected<std::shared_ptr<Resource>, Error>;
         using Argument = Arg;
         virtual ~IBasicLoader() = default;
-        /// Blocking load: runs loadAsync and waits for it on the calling thread, where
-        /// everything that does not hop to a worker queue runs.
-        /// Without call queues set on the loaders everything runs inline.
+
         [[nodiscard]] Result load(Argument arg) noexcept
         {
             try
@@ -48,17 +43,12 @@ namespace darmok
             }
         }
 
-        /// Asynchronous load, loading is cancelled when `token` is stopped:
-        /// the task is then stopped (see task.hpp), it does not produce a result.
-        /// `arg` is taken by value because the coroutine outlives the call.
         [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token, Argument arg) noexcept = 0;
     };
 
     template<typename Type>
     using ILoader = IBasicLoader<Type, std::filesystem::path>;
 
-    /// Base for loaders that read data and decode or parse it from the work call queue (without
-    /// touching caches, the gpu or other shared state). Without a call queue it all runs inline.
     template<typename Interface>
     class DARMOK_EXPORT ThreadSafeLoader : public Interface
     {
@@ -75,9 +65,6 @@ namespace darmok
         OptionalRef<ICallQueue> _queue;
     };
 
-    /// Base for loaders that read a file through a data loader and then decode it.
-    /// The decode step must be thread-safe: loadAsync awaits the data loader's own loadAsync
-    /// (so the file is read asynchronously) and then decodes from the call queue, continuing there.
     template<typename Interface>
     class DARMOK_EXPORT DataDecodingLoader : public ThreadSafeLoader<Interface>
     {
@@ -208,7 +195,6 @@ namespace darmok
             _loaders.emplace_back(loader, splitExtensions(exts));
         }
 
-        // tries the loaders one after the other, each loading asynchronously
         Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override
         {
             std::vector<std::string> errors;
@@ -305,7 +291,6 @@ namespace darmok
 
         void pruneCache() noexcept override
         {
-            // remove cache items that don't have any references
             for (auto itr = _cache.begin(); itr != _cache.end();)
             {
                 if (itr->second.lock() == nullptr)
@@ -482,70 +467,6 @@ namespace darmok
         { c.load(def) } -> std::same_as<expected<void, std::string>>;
     };
 
-    /// Loads in flight, only to be used from the main thread. A coroutine that
-    /// asks for something already loading waits for it and then checks the cache again.
-    template<typename Arg>
-    class PendingLoads final
-    {
-    public:
-        [[nodiscard]] bool isPending(const Arg& arg) const noexcept
-        {
-            return _waiters.contains(arg);
-        }
-
-        // awaitable that completes when the pending load of `arg` has finished
-        [[nodiscard]] auto wait(const Arg& arg)
-        {
-            struct Awaiter final
-            {
-                Waiters& waiters;
-                bool await_ready() const noexcept { return false; }
-                void await_suspend(std::coroutine_handle<> handle) { waiters.push_back(handle); }
-                void await_resume() const noexcept {}
-            };
-            return Awaiter{ _waiters.at(arg) };
-        }
-
-        // marks `arg` as loading until the returned object is destroyed,
-        // then wakes the waiters up
-        class Scope final
-        {
-        public:
-            Scope(PendingLoads& loads, const Arg& arg)
-                : _loads{ loads }
-                , _arg{ arg }
-            {
-                _loads._waiters.emplace(_arg, Waiters{});
-            }
-
-            Scope(const Scope&) = delete;
-            Scope& operator=(const Scope&) = delete;
-
-            ~Scope()
-            {
-                auto itr = _loads._waiters.find(_arg);
-                auto waiters = std::move(itr->second);
-                _loads._waiters.erase(itr);
-                for (auto handle : waiters)
-                {
-                    handle.resume();
-                }
-            }
-
-        private:
-            PendingLoads& _loads;
-            Arg _arg;
-        };
-
-        [[nodiscard]] Scope start(const Arg& arg)
-        {
-            return Scope{ *this, arg };
-        }
-
-    private:
-        using Waiters = std::vector<std::coroutine_handle<>>;
-        std::unordered_map<Arg, Waiters> _waiters;
-    };
 
     template<typename Interface, typename DefinitionLoader>
     class DARMOK_EXPORT FromDefinitionLoader : public Interface
@@ -565,11 +486,6 @@ namespace darmok
 
         using Interface::load;
 
-        /// The definition is read and parsed by the definition loader, while the caches
-        /// and the creation of the resource run on the thread of the loading task (its home:
-        /// the main thread for the tasks of the app, the calling thread for `load`).
-        /// Concurrent loads of the same argument are deduplicated: later callers
-        /// wait for the first one and then reuse the cached definition.
         Task<Result> loadAsync(std::stop_token stop, Argument arg) noexcept override
         {
             while (true)
@@ -584,10 +500,8 @@ namespace darmok
                 }
                 co_await _pending.wait(arg);
             }
-            // a stop request ends the task at the next co_await, the scope wakes up the waiters
             auto pending = _pending.start(arg);
 
-            // the definition loader decides where it runs (a worker if it is thread safe)
             auto defResult = co_await _defLoader.loadAsync(stop, arg);
 
             if (!defResult)
@@ -797,7 +711,6 @@ namespace darmok
 
         void pruneCache() noexcept override
         {
-            // remove cache items that don't have any references
             for (auto itr = _resCache.begin(); itr != _resCache.end();)
             {
                 if (itr->second.lock() == nullptr)
@@ -934,7 +847,6 @@ namespace darmok
         }
 
     private:
-        // the cache helpers are shared by the synchronous and the asynchronous flows
         std::shared_ptr<Definition> getCachedDefinition(const Argument& arg) const noexcept
         {
             auto itr = _defCache.find(arg);
@@ -947,7 +859,7 @@ namespace darmok
         }
 
         DefinitionLoader& _defLoader;
-        PendingLoads<Argument> _pending;
+        AsyncObserver<Argument> _pending;
         std::unordered_map<Argument, std::shared_ptr<Definition>> _defCache;
         std::unordered_map<std::shared_ptr<Definition>, std::weak_ptr<Resource>> _resCache;
     };

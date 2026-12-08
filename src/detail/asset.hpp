@@ -61,7 +61,6 @@ namespace darmok
 		ISoundLoader& getSoundLoader() noexcept;
 		IMusicLoader& getMusicLoader() noexcept;
 
-		/// where the thread safe loaders read and decode, without one loadAsync runs inline
 		void setWorkCallQueue(OptionalRef<ICallQueue> worker) noexcept;
 
 		expected<void, std::string> init(App& app) noexcept;
