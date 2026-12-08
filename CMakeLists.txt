@@ -206,6 +206,7 @@ set(SOURCES
   asset.cpp
 
   app.cpp
+  coroutine.cpp
   window.cpp
   input.cpp
   scene.cpp

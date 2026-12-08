@@ -203,17 +203,17 @@ TEST_CASE("scoped stop token source", "[task]")
 {
     std::stop_token token;
     {
-        ScopedStopTokenSource source;
+        ScopedStopSource source;
         token = source.getToken();
         REQUIRE(!token.stop_requested());
 
-        ScopedStopTokenSource moved = std::move(source);
+        ScopedStopSource moved = std::move(source);
         REQUIRE(!token.stop_requested()); // moving does not stop
         REQUIRE(run(tokenParent(moved)) == false);
     }
     REQUIRE(token.stop_requested()); // destruction does
 
-    ScopedStopTokenSource source;
+    ScopedStopSource source;
     auto first = source.getToken();
     source.reset();
     REQUIRE(first.stop_requested());
