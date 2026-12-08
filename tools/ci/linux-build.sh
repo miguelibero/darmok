@@ -32,7 +32,11 @@ exec docker run --rm \
     # the source is mounted read-only, build from a copy
     rm -rf /work && mkdir /work && cp -a /src/. /work && rm -rf /work/build
     cd /work
-    cmake --preset release -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX -B /build
-    cmake --build /build --config Release
+    # the preset forces -m64, which is not a valid flag on aarch64 hosts
+    [ "$(uname -m)" = x86_64 ] || NOM64="-DCMAKE_C_FLAGS= -DCMAKE_CXX_FLAGS="
+    cmake --preset release -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX ${NOM64:-} -B /build
+    # cap parallel jobs by memory (~4GB per compiler) so cc1plus is not OOM-killed
+    JOBS=$(awk "/MemTotal/ {j=int(\$2/4000000); print (j<1?1:j)}" /proc/meminfo)
+    cmake --build /build --config Release -j $JOBS
     ctest --test-dir /build --build-config Release --output-on-failure
   '

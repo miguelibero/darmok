@@ -2,7 +2,7 @@
 #include <darmok/physics3d_debug.hpp>
 #include "detail/physics3d_debug_jolt.hpp"
 
-#ifdef JPH_DEBUG_RENDERER
+#if defined(_DEBUG) && defined(JPH_DEBUG_RENDERER)
 
 #include <darmok/camera.hpp>
 #include <darmok/program.hpp>
@@ -508,7 +508,7 @@ namespace darmok::physics3d
     }
 }
 
-#else
+#elif defined(_DEBUG)
 
 namespace darmok::physics3d
 {
