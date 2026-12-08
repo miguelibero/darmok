@@ -37,7 +37,8 @@ namespace darmok
 
         // SceneLoader
         void reload() noexcept;
-        EntityResult load(const Scene::Definition& sceneDef, Scene& scene) noexcept;
+        void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
+        Task<EntityResult> load(std::stop_token stop, const Scene::Definition& sceneDef, Scene& scene) noexcept;
         void operator()(std::underlying_type_t<Entity>& count) noexcept;
         void operator()(Entity& entity) noexcept;
 
@@ -74,6 +75,7 @@ namespace darmok
         std::vector<std::string> _errors;
         std::vector<LoadFunction> _postLoadFuncs;
         std::vector<LoadFunction> _loadFuncs;
+        OptionalRef<ICallQueue> _queue;
 
         void createAssetPack() const noexcept;
     };

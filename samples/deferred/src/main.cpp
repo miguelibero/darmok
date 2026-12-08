@@ -108,10 +108,25 @@ namespace
 			assets.envSkybox = std::move(skybox).value();
 			assets.sceneDef = std::move(sceneDef).value();
 
-			co_return setup(assets);
+			auto sceneResult = setup(assets);
+			if (!sceneResult)
+			{
+				co_return unexpected<std::string>{ std::move(sceneResult).error() };
+			}
+			auto scene = std::move(sceneResult).value();
+
+			// the scene is loaded in several frames, so the app stays responsive
+			SceneLoader loader;
+			loader.setWorkCallQueue(_app.getMainCallQueue());
+			auto loadResult = co_await loader.loadAsync(stop, *assets.sceneDef, *scene);
+			if (!loadResult)
+			{
+				co_return unexpected<std::string>{ "loading sponza into scene: " + loadResult.error() };
+			}
+			co_return expected<void, std::string>{};
 		}
 
-		expected<void, std::string> setup(const Assets& assets) noexcept
+		expected<std::shared_ptr<Scene>, std::string> setup(const Assets& assets) noexcept
 		{
             OptionalRef<SceneAppComponent> sceneComp;
             DARMOK_TRY_VALUE_PREFIX(sceneComp, _app.addComponent<SceneAppComponent>(), "adding scene component");
@@ -187,9 +202,7 @@ namespace
                 scene->addComponent<Renderable>(entity, sphereMesh, debugMat);
 			}
 
-            DARMOK_TRY_PREFIX(SceneLoader{}(*assets.sceneDef, *scene), "loading sponza into scene");
-
-			return {};
+			return scene;
 		}
 
 	protected:
