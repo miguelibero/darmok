@@ -11,8 +11,7 @@
  *    chains of synchronous awaits.
  *  - Exceptions are captured in the promise and rethrown from await_resume.
  *
- * Running tasks (the Taskflow backend, <darmok/task_taskflow.hpp>, adds scheduleOn/asyncOn/runOn
- * for a tf::Executor and spawn):
+ * Running tasks:
  *  - syncWait(task) -> TaskOutcome<T>         start a task and block until done
  *  - blockOn(task) -> TaskOutcome<T>          same, going back to the calling thread after each co_await
  *  - co_await whenAll(stop, tasks...)         run tasks concurrently, get a tuple of the results
@@ -29,7 +28,7 @@
  * Home queue: a root task can be given a queue with `task.setHomeQueue(queue)`, from the
  * thread that queue runs on (CoroutineUpdater gives its tasks the main queue). The tasks it awaits
  * (whenAll and whenAny children included) inherit it, and after a co_await that finishes on another
- * thread (a child task, whenAll/whenAny, runOnQueue, asyncOn, runOn(executor, taskflow)) the
+ * thread (a child task, whenAll/whenAny, runOnQueue, asyncOn) the
  * task is resumed from its home queue, so its code keeps running on the home thread. Only
  * scheduleOn(queue) and scheduleOn(executor) leave it on the thread they schedule to.
  * Tasks without a home (syncWait, spawn) continue on whichever thread finishes the wait.
@@ -43,7 +42,7 @@
  *    The tasks at the root see it: syncWait / spawn return TaskOutcome<T>, which is
  *    an error of type TaskStopped when the task was stopped.
  *  - the stop request is also checked when a task is resumed after a queue hop, a child
- *    task, whenAll/whenAny, asyncOn or runOn(executor, taskflow): a stopped task does not
+ *    task, whenAll/whenAny or asyncOn: a stopped task does not
  *    continue past those. Awaiters from elsewhere (like CoroutineUpdater::nextFrame) resume
  *    it as they please, use `co_await stopPoint()` to check for a stop request there
  *  - exceptions are still propagated as exceptions
@@ -83,7 +82,6 @@ namespace darmok
     {
     public:
         virtual ~ICallQueue() = default;
-        /// may be called from any thread
         virtual void enqueueCall(std::function<void()> call) = 0;
     };
 

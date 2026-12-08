@@ -34,7 +34,6 @@ namespace darmok
         DataView(const Data& data) noexcept;
         DataView(const bgfx::Memory& mem) noexcept;
 
-        /// views created from mutable memory are writable
         DataView(void* ptr, size_t size) noexcept;
         DataView(Data& data) noexcept;
         DataView(bgfx::Memory& mem) noexcept;
@@ -60,7 +59,6 @@ namespace darmok
         [[nodiscard]] const void* ptr() const noexcept;
         [[nodiscard]] const void* end() const noexcept;
         [[nodiscard]] bool writable() const noexcept;
-        /// the memory to write to, nullptr if the view is read-only
         [[nodiscard]] void* writePtr() const noexcept;
         [[nodiscard]] size_t size() const noexcept;
         [[nodiscard]] bool empty() const noexcept;
@@ -75,8 +73,6 @@ namespace darmok
         [[nodiscard]] std::string toHeader(std::string_view varName, size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
         expected<void, std::string> write(const std::filesystem::path& path) const noexcept;
-        /// reads from the stream into the view, returns the number of bytes read
-        /// (less than size() if the stream ended), fails for read-only views
         expected<size_t, std::string> write(std::istream& in) const noexcept;
         void fill(const DataView& data) noexcept;
 
@@ -169,7 +165,6 @@ namespace darmok
         using Resource = Data;
         virtual ~IDataLoader() = default;
 
-        /// Blocking load: runs loadAsync and waits for it on the calling thread.
         [[nodiscard]] expected<Data, std::string> load(const std::filesystem::path& path) noexcept
         {
             try
@@ -187,8 +182,6 @@ namespace darmok
             }
         }
 
-        /// Asynchronous load, the task is stopped if `token` is stopped.
-        /// `path` is taken by value because the coroutine outlives the call.
         [[nodiscard]] virtual Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) = 0;
     };
 
@@ -204,18 +197,11 @@ namespace darmok
         bool getAbsolutePathsAllowed() const noexcept;
         void setAbsolutePathsAllowed(bool allowed) noexcept;
 
-        /// enables real asynchronous loading in loadAsync
         void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
 
-        /// Size in bytes of the blocks that loadAsync reads before yielding, 0 reads the whole
-        /// file at once.
         void setBlockSize(size_t size) noexcept;
         [[nodiscard]] size_t getBlockSize() const noexcept;
 
-        /// Reads the file from the call queue (inline without one) one block at a
-        /// time, going back to the end of the queue in between so other jobs get their turn
-        /// and a stop request ends the load early. Continues from the queue.
-        /// Don't change the paths while loads are in flight.
         [[nodiscard]] Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) override;
 	private:
         OptionalRef<ICallQueue> _queue;

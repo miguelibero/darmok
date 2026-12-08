@@ -177,8 +177,6 @@ namespace darmok
 		[[nodiscard]] AssetContext& getAssets() noexcept;
 		[[nodiscard]] const AssetContext& getAssets() const noexcept;
 
-		/// where coroutines can schedule work (see <darmok/task.hpp>): the main queue is drained
-		/// by the update loop, the worker queue runs on the task executor (only available after init)
 		[[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
 		[[nodiscard]] ICallQueue& getWorkerCallQueue();
 		[[nodiscard]] tf::Executor& getTaskExecutor() noexcept;
@@ -224,9 +222,6 @@ namespace darmok
 			return ref;
 		}
 
-		/// Start a coroutine that is resumed by the app update loop,
-		/// use `co_await updater.nextFrame()` to wait for the next update.
-		/// Include <darmok/coroutine.hpp> to use it.
 		CoroutineUpdater& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, CoroutineUpdater&)> func) noexcept;
 
 		expected<void, std::string> addComponent(std::unique_ptr<IAppComponent> component) noexcept;

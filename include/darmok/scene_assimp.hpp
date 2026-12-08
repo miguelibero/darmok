@@ -51,8 +51,6 @@ namespace darmok
             bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         ~AssimpSceneDefinitionConverter() noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
-        /// textures that were already loaded (see getDependencies) are used instead of
-        /// loading them again synchronously through the texture loader
         AssimpSceneDefinitionConverter& addTexture(const std::string& path, const protobuf::TextureSource& source) noexcept;
         expected<void, std::string> operator()() noexcept;
     private:
