@@ -67,10 +67,15 @@ namespace darmok
 		{
 			return unexpected{ sceneResult.error() };
 		}
-        return convert(**sceneResult, {});
+        auto outcome = blockOn(convert(std::stop_token{}, nullptr, **sceneResult, {}));
+        if (!outcome)
+        {
+            return unexpected<std::string>{ "task stopped" };
+        }
+        return std::move(outcome).value();
     }
 
-    AssimpSceneDefinitionLoaderImpl::Result AssimpSceneDefinitionLoaderImpl::convert(const aiScene& scene, const Textures& textures)
+    Task<AssimpSceneDefinitionLoaderImpl::Result> AssimpSceneDefinitionLoaderImpl::convert(std::stop_token stop, OptionalRef<ICallQueue> queue, const aiScene& scene, const Textures& textures)
     {
         auto model = std::make_shared<Model>();
         AssimpSceneDefinitionConverter converter{ scene, *model, _config, _allocator, _texLoader };
@@ -78,12 +83,12 @@ namespace darmok
         {
             converter.addTexture(path, source);
         }
-        auto result = converter();
+        auto result = co_await converter.run(stop, queue);
         if (!result)
         {
-            return unexpected{ result.error() };
+            co_return unexpected{ std::move(result).error() };
         }
-        return model;
+        co_return model;
     }
 
     Task<AssimpSceneDefinitionLoaderImpl::Result> AssimpSceneDefinitionLoaderImpl::loadAsync(std::stop_token stop, IDataLoader& dataLoader, OptionalRef<ICallQueue> queue, std::filesystem::path path)
@@ -130,10 +135,9 @@ namespace darmok
                 }
             }
         }
-        co_return co_await runOnQueue(queue, [this, &scene, &textures]()
-        {
-            return convert(*scene, textures);
-        });
+        // the conversion runs on the queue and yields in the middle
+        co_await scheduleOn(queue);
+        co_return co_await convert(stop, queue, *scene, textures);
     }
 
     AssimpSceneDefinitionConverterImpl::AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, const ImportConfig& config,
@@ -176,27 +180,6 @@ namespace darmok
         return paths;
     }
 
-    expected<bool, std::string> AssimpSceneDefinitionConverterImpl::updateMeshes(EntityId entity, const std::regex& regex) noexcept
-    {
-        auto found = false;
-        auto addChild = _assimpScene.mNumMeshes > 1;
-        for (int i = 0; i < _assimpScene.mNumMeshes; ++i)
-        {
-            auto assimpMesh = _assimpScene.mMeshes[i];
-            auto name = assimpMesh->mName.C_Str();
-            if (!std::regex_match(name, regex))
-            {
-                continue;
-            }
-            auto result = addMeshComponents(entity, i, addChild);
-            if (!result)
-            {
-				return unexpected{ result.error() };
-            }
-            found = true;
-        }
-        return found;
-    }
     expected<void, std::string> AssimpSceneDefinitionConverterImpl::addMeshComponents(EntityId entity, int index, bool addChild) noexcept
     {
         if (index < 0 || index >= _assimpScene.mNumMeshes)
@@ -248,28 +231,74 @@ namespace darmok
         return {};
     }
     
-    expected<void, std::string> AssimpSceneDefinitionConverterImpl::operator()() noexcept
+    Task<expected<void, std::string>> AssimpSceneDefinitionConverterImpl::run(std::stop_token stop, OptionalRef<ICallQueue> queue) noexcept
     {
         _scene.setName(convert<std::string>(_assimpScene.mName));
         if (!_config.root_mesh_regex().empty())
         {
+            std::regex regex{ _config.root_mesh_regex() };
             auto entity = _scene.createEntity();
-            auto result = updateMeshes(entity, std::regex{ _config.root_mesh_regex() });
-            if (!result)
+            auto addChild = _assimpScene.mNumMeshes > 1;
+            for (unsigned int i = 0; i < _assimpScene.mNumMeshes; ++i)
             {
-                return unexpected{ result.error() };
-			}
-            return {};
+                if (!std::regex_match(_assimpScene.mMeshes[i]->mName.C_Str(), regex))
+                {
+                    continue;
+                }
+                auto result = addMeshComponents(entity, i, addChild);
+                if (!result)
+                {
+                    co_return unexpected{ std::move(result).error() };
+                }
+                co_await stopPoint();
+                if (queue)
+                {
+                    co_await scheduleOn(queue);
+                }
+            }
+            co_return expected<void, std::string>{};
         }
-        auto result = updateNode(*_assimpScene.mRootNode);
-        if (!result)
+
+        // depth first, the same order the entities would be created recursively
+        struct Pending final
         {
-            return unexpected{ result.error() };
+            const aiNode* node;
+            EntityId parent;
+        };
+        std::vector<Pending> pending{ { _assimpScene.mRootNode, 0 } };
+        while (!pending.empty())
+        {
+            auto [node, parent] = pending.back();
+            pending.pop_back();
+            auto entity = addNode(*node, parent);
+            if (entity == 0)
+            {
+                continue;
+            }
+            for (size_t i = 0; i < node->mNumMeshes; ++i)
+            {
+                auto result = addMeshComponents(entity, node->mMeshes[i], true);
+                if (!result)
+                {
+                    co_return unexpected{ std::move(result).error() };
+                }
+                co_await stopPoint();
+                if (queue)
+                {
+                    co_await scheduleOn(queue);
+                }
+            }
+            updateNodeComponents(entity, *node);
+            for (auto i = node->mNumChildren; i > 0; --i)
+            {
+                pending.push_back({ node->mChildren[i - 1], entity });
+            }
+            co_await stopPoint();
         }
-        return {};
+        co_return expected<void, std::string>{};
     }
 
-    expected<EntityId, std::string> AssimpSceneDefinitionConverterImpl::updateNode(const aiNode& assimpNode, EntityId parentEntity) noexcept
+    EntityId AssimpSceneDefinitionConverterImpl::addNode(const aiNode& assimpNode, EntityId parentEntity) noexcept
     {
         auto name = convert<std::string>(assimpNode.mName);
         if(AssimpUtils::match(name, _config.skip_nodes_regex()))
@@ -284,17 +313,11 @@ namespace darmok
             .setLocalMatrix(convert<glm::mat4>(assimpNode.mTransformation));
 
         _scene.setComponent(entity, trans);
+        return entity;
+    }
 
-        for(size_t i = 0; i < assimpNode.mNumMeshes; ++i)
-        {
-            auto index = assimpNode.mMeshes[i];
-            auto meshResult = addMeshComponents(entity, index, true);
-            if(!meshResult)
-            {
-                return unexpected{ meshResult.error() };
-			}
-        }
-
+    void AssimpSceneDefinitionConverterImpl::updateNodeComponents(EntityId entity, const aiNode& assimpNode) noexcept
+    {
         for (size_t i = 0; i < _assimpScene.mNumCameras; ++i)
         {
             auto assimpCam = _assimpScene.mCameras[i];
@@ -313,17 +336,6 @@ namespace darmok
                 break;
             }
         }
-
-        for (size_t i = 0; i < assimpNode.mNumChildren; ++i)
-        {
-            auto result = updateNode(*assimpNode.mChildren[i], entity);
-            if(!result)
-            {
-                return unexpected{ result.error() };
-			}
-        }
-
-        return entity;
     }
 
     void AssimpSceneDefinitionConverterImpl::updateCamera(EntityId entity, const aiCamera& assimpCam) noexcept
@@ -845,9 +857,9 @@ namespace darmok
         return *this;
     }
 
-    expected<void, std::string> AssimpSceneDefinitionConverter::operator()() noexcept
+    Task<expected<void, std::string>> AssimpSceneDefinitionConverter::run(std::stop_token stop, OptionalRef<ICallQueue> queue) noexcept
     {
-        return (*_impl)();
+        return _impl->run(stop, queue);
     }
 
     AssimpSceneDefinitionLoader::AssimpSceneDefinitionLoader(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader) noexcept
@@ -1117,11 +1129,11 @@ namespace darmok
         return effect;
     }
 
-    expected<void, std::string> AssimpSceneFileImporterImpl::operator()(const Input& input, ImportConfig& config) noexcept
+    Task<expected<void, std::string>> AssimpSceneFileImporterImpl::run(std::stop_token stop, const Input& input, ImportConfig& config) noexcept
     {
         if (!_currentConfig)
         {
-            return unexpected{ "missing config" };
+            co_return unexpected{ "missing config" };
         }
         Definition def;
         auto basePath = input.getRelativePath().parent_path();
@@ -1153,29 +1165,31 @@ namespace darmok
         _dataLoader.setBasePath(basePath);
 
         AssimpSceneDefinitionConverter converter{ *_currentScene, def, *_currentConfig, _alloc, texLoader };
-        auto convertResult = converter();
+        auto convertResult = co_await converter.run(stop);
         if (!convertResult)
         {
             fixDataLoaderPaths();
-            return unexpected{ "failed to convert scene: " + convertResult.error() };
+            co_return unexpected{ "failed to convert scene: " + convertResult.error() };
         }
         if (_currentConfig->compile())
         {
             if (!_compilerConfig)
             {
                 fixDataLoaderPaths();
-                return unexpected{ "compiler config missing" };
+                co_return unexpected{ "compiler config missing" };
             }
+            co_await stopPoint();
             SceneDefinitionCompiler compiler{ *_compilerConfig, _progLoader };
             auto compileResult = compiler(def);
             if (!compileResult)
             {
                 fixDataLoaderPaths();
-                return unexpected{ "failed to compile scene: " + compileResult.error() };
+                co_return unexpected{ "failed to compile scene: " + compileResult.error() };
             }
         }
         fixDataLoaderPaths();
 
+        co_await stopPoint();
         for (auto& out : config.outputStreams)
         {
             if (!out)
@@ -1185,11 +1199,11 @@ namespace darmok
             auto writeResult = protobuf::write(def, *out, _outputFormat);
             if (!writeResult)
             {
-                return unexpected{ "failed to write output: " + writeResult.error() };
+                co_return unexpected{ "failed to write output: " + writeResult.error() };
             }
         }
 
-        return {};
+        co_return {};
     }
 
     const std::string& AssimpSceneFileImporterImpl::getName() const noexcept
@@ -1215,9 +1229,9 @@ namespace darmok
         co_return _impl->prepare(input);
     }
 
-    Task<expected<void, std::string>> AssimpSceneFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> AssimpSceneFileImporter::run(std::stop_token stop, const Input& input, Config& config) noexcept
     {
-        co_return (*_impl)(input, config);
+        co_return co_await _impl->run(stop, input, config);
     }
 
     AssimpSceneFileImporter& AssimpSceneFileImporter::setBgfxShadercPath(const std::filesystem::path& path) noexcept
