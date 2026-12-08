@@ -44,6 +44,39 @@ namespace darmok
     template<typename Type>
     using ILoader = IBasicLoader<Type, std::filesystem::path>;
 
+    /// Base for loaders whose synchronous load is safe to call from any thread (they only read
+    /// data and decode or parse it, without touching caches, the gpu or other shared state).
+    /// loadAsync then runs it on an executor worker, and continues on the main thread if
+    /// it was started from there. Without an async context it just runs inline.
+    template<typename Interface>
+    class DARMOK_EXPORT ThreadSafeLoader : public Interface
+    {
+    public:
+        using Result = Interface::Result;
+        using Argument = Interface::Argument;
+
+        void setAsyncContext(const AsyncContext& context) noexcept
+        {
+            _async = context;
+        }
+
+        Task<Result> loadAsync(std::stop_token, Argument arg) noexcept override
+        {
+            co_await stopPoint();
+            auto returnToMain = _async.postMain && _async.isMainThread();
+            co_await scheduleOnWorker(_async);
+            auto result = (*this)(std::move(arg));
+            if (returnToMain)
+            {
+                co_await scheduleOnMain(_async);
+            }
+            co_return result;
+        }
+
+    private:
+        AsyncContext _async;
+    };
+
     template<typename Interface>
     class DARMOK_EXPORT EmptyLoader final : public Interface
     {
@@ -156,6 +189,23 @@ namespace darmok
             }
 
             return unexpected{ StringUtils::joinErrors(errors) };
+        }
+
+        // tries the loaders one after the other like operator(), each loading asynchronously
+        Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override
+        {
+            std::vector<std::string> errors;
+            for (auto loader : getLoaders(path))
+            {
+                auto result = co_await loader.get().loadAsync(stop, path);
+                if (result)
+                {
+                    co_return result;
+                }
+                errors.push_back(std::move(result).error());
+            }
+
+            co_return unexpected{ StringUtils::joinErrors(errors) };
         }
     };
 
@@ -513,7 +563,7 @@ namespace darmok
         /// and the creation of the resource (bgfx objects) stay on the main thread.
         /// Concurrent loads of the same argument are deduplicated: later callers
         /// wait for the first one and then reuse the cached definition.
-        Task<Result> loadAsync(std::stop_token, Argument arg) noexcept override
+        Task<Result> loadAsync(std::stop_token stop, Argument arg) noexcept override
         {
             while (true)
             {
@@ -531,8 +581,8 @@ namespace darmok
             // a stop request ends the task at the next co_await, the scope wakes up the waiters
             auto pending = _pending.start(arg, _async);
 
-            co_await scheduleOnWorker(_async);
-            auto defResult = _defLoader(arg);
+            // the definition loader decides where it runs (a worker if it is thread safe)
+            auto defResult = co_await _defLoader.loadAsync(stop, arg);
 
             co_await scheduleOnMain(_async);
             co_await stopPoint(); // don't create the resource if cancelled meanwhile

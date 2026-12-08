@@ -481,6 +481,7 @@ namespace darmok
 		_asyncContext.mainThread = std::this_thread::get_id();
 		_asyncContext.postMain = [this](std::function<void()> func) { postMain(std::move(func)); };
 		_assets.getImpl().setAsyncContext(_asyncContext);
+		_dataLoader.setAsyncContext(_asyncContext);
 
 		_input.getKeyboard().addListener(*this);
 		auto assetsResult = _assets.getImpl().init(_app);
@@ -539,6 +540,7 @@ namespace darmok
 			_taskExecutor->wait_for_all();
 			drainMainQueue(); // let cancelled coroutines finish
 			_assets.getImpl().setAsyncContext({});
+			_dataLoader.setAsyncContext({});
 			_asyncContext = {};
 			_taskExecutor.reset();
 		}

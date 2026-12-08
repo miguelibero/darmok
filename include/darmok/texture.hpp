@@ -82,7 +82,7 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITextureSourceLoader : public ILoader<protobuf::TextureSource>{};
 	using DataTextureSourceLoader = DataProtobufLoader<ITextureSourceLoader>;
 
-	class DARMOK_EXPORT ImageTextureSourceLoader final : public ITextureSourceLoader
+	class DARMOK_EXPORT ImageTextureSourceLoader final : public ThreadSafeLoader<ITextureSourceLoader>
 	{
 	public:
 		ImageTextureSourceLoader(IDataLoader& dataLoader) noexcept;
@@ -97,7 +97,7 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITextureDefinitionLoader : public ILoader<protobuf::Texture>{};
 	using DataTextureDefinitionLoader = DataProtobufLoader<ITextureDefinitionLoader>;
 
-	class DARMOK_EXPORT ImageTextureDefinitionLoader final : public ITextureDefinitionLoader
+	class DARMOK_EXPORT ImageTextureDefinitionLoader final : public ThreadSafeLoader<ITextureDefinitionLoader>
 	{
 	public:
 		ImageTextureDefinitionLoader(IImageLoader& imgLoader) noexcept;

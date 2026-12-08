@@ -109,7 +109,7 @@ namespace darmok
 
 	using DataTextureAtlasDefinitionLoader = DataProtobufLoader<ITextureAtlasDefinitionLoader>;
 
-	class DARMOK_EXPORT TexturePackerDefinitionLoader final : public ITextureAtlasDefinitionLoader
+	class DARMOK_EXPORT TexturePackerDefinitionLoader final : public ThreadSafeLoader<ITextureAtlasDefinitionLoader>
 	{
 	public:
 		using Definition = protobuf::TextureAtlas;

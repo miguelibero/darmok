@@ -15,7 +15,7 @@ namespace darmok
 {
     class IDataLoader;
 
-    class DARMOK_EXPORT OzzSkeletonLoader final : public ISkeletonLoader
+    class DARMOK_EXPORT OzzSkeletonLoader final : public ThreadSafeLoader<ISkeletonLoader>
 	{
 	public:
 		OzzSkeletonLoader(IDataLoader& dataLoader) noexcept;
@@ -24,7 +24,7 @@ namespace darmok
 		IDataLoader& _dataLoader;
 	};
 
-	class DARMOK_EXPORT OzzSkeletalAnimationLoader final : public ISkeletalAnimationLoader
+	class DARMOK_EXPORT OzzSkeletalAnimationLoader final : public ThreadSafeLoader<ISkeletalAnimationLoader>
 	{
 	public:
 		OzzSkeletalAnimationLoader(IDataLoader& dataLoader) noexcept;

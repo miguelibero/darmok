@@ -10,7 +10,7 @@ namespace darmok
 {
     class AssimpSkeletonLoaderImpl;
 
-    class DARMOK_EXPORT AssimpSkeletonLoader final : public ISkeletonLoader
+    class DARMOK_EXPORT AssimpSkeletonLoader final : public ThreadSafeLoader<ISkeletonLoader>
     {
     public:
         AssimpSkeletonLoader(IDataLoader& dataLoader) noexcept;

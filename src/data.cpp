@@ -8,6 +8,7 @@
 #include <sstream>
 #include <iomanip>
 #include <algorithm>
+#include <fstream>
 #include <cstdio>
 #include <cstdlib>
 
@@ -511,7 +512,18 @@ namespace darmok
     FileDataLoader::FileDataLoader(const OptionalRef<bx::AllocatorI>& alloc)
         : _alloc{ alloc }
         , _absolutePathsAllowed{ true }
+        , _blockSize{ DefaultBlockSize }
     {
+    }
+
+    void FileDataLoader::setBlockSize(size_t size) noexcept
+    {
+        _blockSize = size;
+    }
+
+    size_t FileDataLoader::getBlockSize() const noexcept
+    {
+        return _blockSize;
     }
 
     bool FileDataLoader::setBasePath(const std::filesystem::path& path) noexcept
@@ -561,23 +573,85 @@ namespace darmok
         return itr == rel.end() || *itr != "..";
     }
 
-    expected<Data, std::string> FileDataLoader::operator()(const std::filesystem::path& path) noexcept
+    void FileDataLoader::setAsyncContext(const AsyncContext& context) noexcept
+    {
+        _async = context;
+    }
+
+    Task<expected<Data, std::string>> FileDataLoader::loadAsync(std::stop_token, std::filesystem::path path)
+    {
+        co_await stopPoint();
+        auto returnToMain = _async.postMain && _async.isMainThread();
+        co_await scheduleOnWorker(_async);
+
+        expected<Data, std::string> result = unexpected<std::string>{ "" };
+        auto pathResult = resolvePath(path);
+        if (!pathResult)
+        {
+            result = unexpected<std::string>{ std::move(pathResult).error() };
+        }
+        else if (std::ifstream in{ pathResult.value(), std::ios::binary | std::ios::ate })
+        {
+            auto size = static_cast<size_t>(in.tellg());
+            in.seekg(0);
+            Data data{ size, _alloc };
+            auto block = _blockSize == 0 ? size : _blockSize;
+            size_t offset = 0;
+            auto failed = false;
+            while (offset < size)
+            {
+                auto count = std::min(block, size - offset);
+                in.read(static_cast<char*>(data.ptr()) + offset, static_cast<std::streamsize>(count));
+                if (static_cast<size_t>(in.gcount()) != count)
+                {
+                    failed = true;
+                    break;
+                }
+                offset += count;
+                if (offset < size)
+                {
+                    // back to the end of the queue, a stop request ends the task here
+                    co_await scheduleOnWorker(_async);
+                }
+            }
+            if (failed)
+            {
+                result = unexpected<std::string>{ "failed to read " + pathResult.value().string() };
+            }
+            else
+            {
+                result = std::move(data);
+            }
+        }
+        else
+        {
+            result = unexpected<std::string>{ "could not open " + pathResult.value().string() };
+        }
+
+        if (returnToMain)
+        {
+            co_await scheduleOnMain(_async);
+        }
+        co_return result;
+    }
+
+    expected<std::filesystem::path, std::string> FileDataLoader::resolvePath(const std::filesystem::path& path) const noexcept
     {
         if (path.is_absolute())
         {
             if (_absolutePathsAllowed)
             {
-                return Data::fromFile(path, _alloc);
+                return path;
             }
-            for(auto& rootPath : _rootPaths)
+            for (auto& rootPath : _rootPaths)
             {
                 auto basePath = rootPath / _basePath;
-                if(isSubpath(basePath, path))
+                if (isSubpath(basePath, path))
                 {
-                    return Data::fromFile(path, _alloc);
+                    return path;
                 }
             }
-            return unexpected{"paths outside of root"};
+            return unexpected<std::string>{ "paths outside of root" };
         }
         auto fpath = (_basePath / path).relative_path();
         for (auto& rootPath : _rootPaths)
@@ -585,11 +659,20 @@ namespace darmok
             auto combPath = rootPath / fpath;
             if (std::filesystem::exists(combPath))
             {
-                return Data::fromFile(combPath, _alloc);
+                return combPath;
             }
         }
-        auto err = std::string{ "path " } + path.string() + " does not exist";
-        return unexpected{ std::move(err) };
+        return unexpected<std::string>{ std::string{ "path " } + path.string() + " does not exist" };
+    }
+
+    expected<Data, std::string> FileDataLoader::operator()(const std::filesystem::path& path) noexcept
+    {
+        auto pathResult = resolvePath(path);
+        if (!pathResult)
+        {
+            return unexpected<std::string>{ std::move(pathResult).error() };
+        }
+        return Data::fromFile(pathResult.value(), _alloc);
     }
 }
 

@@ -112,7 +112,7 @@ namespace darmok
 	using DataProgramSourceLoader = DataProtobufLoader<IProgramSourceLoader>;
 	using DataProgramDefinitionLoader = DataProtobufLoader<IProgramDefinitionLoader>;
 
-	class DARMOK_EXPORT ProgramSourceLoader final : public IProgramSourceLoader
+	class DARMOK_EXPORT ProgramSourceLoader final : public ThreadSafeLoader<IProgramSourceLoader>
 	{
 	public:
 		ProgramSourceLoader(IDataLoader& dataLoader) noexcept;

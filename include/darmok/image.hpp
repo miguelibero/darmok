@@ -109,7 +109,7 @@ namespace darmok
 
 	class IDataLoader;
 
-	class DARMOK_EXPORT ImageLoader final : public IImageLoader
+	class DARMOK_EXPORT ImageLoader final : public ThreadSafeLoader<IImageLoader>
 	{
 	public:
         ImageLoader(IDataLoader& dataLoader, OptionalRef<bx::AllocatorI> alloc = {}) noexcept;

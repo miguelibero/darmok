@@ -143,6 +143,32 @@ namespace darmok
 
 	void AssetContextImpl::setAsyncContext(const AsyncContext& context) noexcept
 	{
+		// loaders that are thread safe load on workers, the rest hops between threads itself
+		_imageLoader.setAsyncContext(context);
+		_dataProgDefLoader.setAsyncContext(context);
+		_dataTexDefLoader.setAsyncContext(context);
+		_imgTexDefLoader.setAsyncContext(context);
+		_dataMeshDefLoader.setAsyncContext(context);
+		_dataMatDefLoader.setAsyncContext(context);
+		_dataArmDefLoader.setAsyncContext(context);
+		_dataTexAtlasDefLoader.setAsyncContext(context);
+		_texPackerDefLoader.setAsyncContext(context);
+		_dataSkelAnimDefLoader.setAsyncContext(context);
+		_dataSceneDefLoader.setAsyncContext(context);
+#ifdef DARMOK_ASSIMP
+		_assimpSceneDefLoader.setAsyncContext(context);
+#endif
+#ifdef DARMOK_OZZ
+		_ozzSkeletonLoader.setAsyncContext(context);
+		_ozzSkeletalAnimationLoader.setAsyncContext(context);
+#endif
+#ifdef DARMOK_FREETYPE
+		_freetypeFontDefLoader.setAsyncContext(context);
+#endif
+#ifdef DARMOK_MINIAUDIO
+		_miniaudioSoundLoader.setAsyncContext(context);
+		_miniaudioMusicLoader.setAsyncContext(context);
+#endif
 		_progLoader.setAsyncContext(context);
 		_texLoader.setAsyncContext(context);
 		_materialLoader.setAsyncContext(context);

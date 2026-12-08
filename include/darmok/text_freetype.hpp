@@ -22,7 +22,7 @@ namespace darmok
     {
     };
 
-    class DARMOK_EXPORT FreetypeFontDefinitionLoader : public IFreetypeFontDefinitionLoader
+    class DARMOK_EXPORT FreetypeFontDefinitionLoader : public ThreadSafeLoader<IFreetypeFontDefinitionLoader>
     {
     public:
         FreetypeFontDefinitionLoader(IDataLoader& dataLoader) noexcept;
