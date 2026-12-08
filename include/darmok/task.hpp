@@ -58,7 +58,7 @@
 #include <utility>
 
 #include <darmok/expected.hpp>
-
+#include <darmok/optional_ref.hpp>
 #include <taskflow/taskflow.hpp>
 
 namespace darmok
@@ -263,19 +263,21 @@ namespace darmok
             // is waiting for the outcome, or nothing.
             std::coroutine_handle<> unhandledStopped() noexcept
             {
-                auto* promise = this;
+                auto promise = std::ref(*this);
                 while (true)
                 {
-                    promise->_stopped = true;
-                    if (!promise->_continuation)
+                    promise.get()._stopped = true;
+                    auto continuation = promise.get().getContinuation();
+                    if (!continuation)
                     {
                         return std::noop_coroutine();
                     }
-                    if (!promise->_parent)
+                    auto parent = promise.get()._parent;
+                    if (!parent)
                     {
-                        return promise->_continuation;
+                        return continuation;
                     }
-                    promise = promise->_parent;
+                    promise = *parent;
                 }
             }
 
@@ -314,7 +316,7 @@ namespace darmok
 
         private:
             std::coroutine_handle<> _continuation;
-            TaskPromiseBase* _parent = nullptr;
+            OptionalRef<TaskPromiseBase> _parent;
             std::atomic<bool> _stopped = false;
             std::exception_ptr _exception;
             std::stop_token _stopToken;
@@ -718,12 +720,12 @@ namespace darmok
             std::coroutine_handle<> resumeTarget() noexcept
             {
                 // stopped: the awaiting task is stopped instead of resumed
-                return static_cast<Derived*>(this)->parentStopped() ? _promise->unhandledStopped() : _parent;
+                return static_cast<Derived*>(this)->parentStopped() && _promise ? _promise->unhandledStopped() : _parent;
             }
 
             std::atomic<size_t> _pending;
             std::coroutine_handle<> _parent;
-            TaskPromiseBase* _promise = nullptr;
+            OptionalRef<TaskPromiseBase> _promise;
         };
 
         template<typename State>
@@ -1325,7 +1327,7 @@ namespace darmok
     /// An empty context makes the awaiters below continue inline.
     struct AsyncContext final
     {
-        tf::Executor* executor = nullptr;
+        OptionalRef<tf::Executor> executor = nullptr;
         std::thread::id mainThread;
         std::function<void(std::function<void()>)> postMain;
 
@@ -1372,7 +1374,7 @@ namespace darmok
     {
         struct Awaiter final
         {
-            tf::Executor* executor;
+            OptionalRef<tf::Executor> executor;
             bool await_ready() const noexcept { return executor == nullptr; }
             void await_suspend(std::coroutine_handle<> handle) const
             {
