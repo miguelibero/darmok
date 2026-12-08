@@ -483,8 +483,12 @@ namespace darmok
         long size = ftell(fh);
         fseek(fh, 0, SEEK_SET);
         Data data(size, alloc);
-        fread(data.ptr(), size, 1, fh);
+        auto read = size > 0 ? fread(data.ptr(), size, 1, fh) : 1;
         fclose(fh);
+        if (read != 1)
+        {
+            return unexpected{ "failed to read " + path.string() };
+        }
         return data;
     }
 
