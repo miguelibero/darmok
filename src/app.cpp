@@ -1252,7 +1252,7 @@ namespace darmok
 
 	CoroutineUpdater& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, CoroutineUpdater&)> func) noexcept
 	{
-		return addUpdater<CoroutineUpdater>(std::move(func));
+		return addUpdater<CoroutineUpdater>(std::move(func), getMainCallQueue());
 	}
 
 	void App::addUpdater(IAppUpdater& updater) noexcept
