@@ -1210,14 +1210,14 @@ namespace darmok
         return _impl->getName();
     }
 
-    expected<AssimpSceneFileImporter::Effect, std::string> AssimpSceneFileImporter::prepare(const Input& input) noexcept
+    Task<expected<AssimpSceneFileImporter::Effect, std::string>> AssimpSceneFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
-        return _impl->prepare(input);
+        co_return _impl->prepare(input);
     }
 
-    expected<void, std::string> AssimpSceneFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> AssimpSceneFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
-        return (*_impl)(input, config);
+        co_return (*_impl)(input, config);
     }
 
     AssimpSceneFileImporter& AssimpSceneFileImporter::setBgfxShadercPath(const std::filesystem::path& path) noexcept

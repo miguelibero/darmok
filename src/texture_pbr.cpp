@@ -774,17 +774,17 @@ namespace darmok
         }
     }
 
-    expected<GeneratedTexturesFileImporter::Effect, std::string> GeneratedTexturesFileImporter::prepare(const Input& input) noexcept
+    Task<expected<GeneratedTexturesFileImporter::Effect, std::string>> GeneratedTexturesFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
         auto& json = input.config;
         Effect effect;
         if(!std::filesystem::is_directory(input.path))
         {
-            return effect;
+            co_return effect;
         }
         if(json.is_null())
         {
-            return effect;
+            co_return effect;
         }
         auto itr = json.find("albedoLut");
         if(itr != json.end())
@@ -813,10 +813,10 @@ namespace darmok
         {
             _outputFormat = protobuf::getPathFormat(_textures.begin()->second.outputPath);
         }
-        return effect;
+        co_return effect;
     }
 
-    expected<void, std::string> GeneratedTexturesFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> GeneratedTexturesFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
         size_t i = 0;
         for (auto& [texType, texConfig] : _textures)
@@ -844,10 +844,10 @@ namespace darmok
             auto result = protobuf::write(def, out, _outputFormat);
             if(!result)
             {
-                return result;
+                co_return result;
             }
         }
-        return {};
+        co_return expected<void, std::string>{};
     }
 
     const std::string& GeneratedTexturesFileImporter::getName() const noexcept
@@ -861,13 +861,13 @@ namespace darmok
     {
     }
 
-    expected<EnvironmentTextureFileImporter::Effect, std::string> EnvironmentTextureFileImporter::prepare(const Input& input) noexcept
+    Task<expected<EnvironmentTextureFileImporter::Effect, std::string>> EnvironmentTextureFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
         Effect effect;
         auto& json = input.config;
         if(json.is_null())
         {
-            return effect;
+            co_return effect;
         }
 
         auto addOutput = [&](std::filesystem::path path)
@@ -904,10 +904,10 @@ namespace darmok
         {
             _outputFormat = protobuf::getPathFormat(_textures.begin()->second.outputPath);
         }
-        return effect;
+        co_return effect;
     }
 
-    expected<void, std::string> EnvironmentTextureFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> EnvironmentTextureFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
         using namespace PbrTextureUtils;
 
@@ -915,17 +915,17 @@ namespace darmok
         auto dataResult = Data::fromFile(input.path, alloc);
         if(!dataResult)
         {
-            return unexpected{std::format("Failed to read file: {}", dataResult.error())};
+            co_return unexpected{std::format("Failed to read file: {}", dataResult.error())};
         }
         auto imgResult = Image::load(dataResult.value(), alloc);
         if (!imgResult)
         {
-            return unexpected{std::format("Failed to load image: {}", imgResult.error())};
+            co_return unexpected{std::format("Failed to load image: {}", imgResult.error())};
         }
         auto arrayResult = imgResult->getPixels();
         if(!arrayResult)
         {
-            return unexpected{std::format("Failed to convert image mip to array: {}", arrayResult.error())};
+            co_return unexpected{std::format("Failed to convert image mip to array: {}", arrayResult.error())};
         }
 
         auto pixels = std::move(arrayResult).value();
@@ -956,10 +956,10 @@ namespace darmok
             auto result = protobuf::write(def, out, _outputFormat);
             if(!result)
             {
-                return result;
+                co_return result;
             }
         }
-        return {};
+        co_return expected<void, std::string>{};
     }
 
     const std::string& EnvironmentTextureFileImporter::getName() const noexcept

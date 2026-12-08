@@ -697,14 +697,14 @@ namespace darmok
         return _impl->getName();
     }
 
-    expected<AssimpSkeletonFileImporter::Effect, std::string> AssimpSkeletonFileImporter::prepare(const Input& input) noexcept
+    Task<expected<AssimpSkeletonFileImporter::Effect, std::string>> AssimpSkeletonFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
-        return _impl->prepare(input);
+        co_return _impl->prepare(input);
     }
 
-    expected<void, std::string> AssimpSkeletonFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> AssimpSkeletonFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
-        return (*_impl)(input, config);
+        co_return (*_impl)(input, config);
     }
 
     AssimpSkeletalAnimationFileImporterImpl::AssimpSkeletalAnimationFileImporterImpl(size_t bufferSize) noexcept
@@ -982,14 +982,14 @@ namespace darmok
         return _impl->getName();
     }
 
-    expected<AssimpSkeletalAnimationFileImporter::Effect, std::string> AssimpSkeletalAnimationFileImporter::prepare(const Input& input) noexcept
+    Task<expected<AssimpSkeletalAnimationFileImporter::Effect, std::string>> AssimpSkeletalAnimationFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
-        return _impl->prepare(input);
+        co_return _impl->prepare(input);
     }
 
-    expected<void, std::string> AssimpSkeletalAnimationFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> AssimpSkeletalAnimationFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
-        return (*_impl)(input, config);
+        co_return (*_impl)(input, config);
     }
 
     bool AssimpOzzImporter::Load(const char* filename)

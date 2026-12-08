@@ -62,8 +62,8 @@ namespace darmok
 
 		const std::string& getName() const noexcept override;
 		expected<void, std::string> init(OptionalRef<std::ostream> log = nullptr) noexcept override;
-		expected<Effect, std::string> prepare(const Input& input) noexcept override;
-		expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+		Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+		Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 	private:
 		std::unique_ptr<SlangProgramFileImporterImpl> _impl;
 	};

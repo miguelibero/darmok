@@ -985,14 +985,14 @@ namespace darmok
         return _impl->init();
     }
 
-    expected<ProgramFileImporter::Effect, std::string> ProgramFileImporter::prepare(const Input& input) noexcept
+    Task<expected<ProgramFileImporter::Effect, std::string>> ProgramFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
-        return _impl->prepare(input);
+        co_return _impl->prepare(input);
     }
 
-    expected<void, std::string> ProgramFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> ProgramFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
-        return (*_impl)(input, config);
+        co_return (*_impl)(input, config);
     }
 
     const std::string& ProgramFileImporter::getName() const noexcept

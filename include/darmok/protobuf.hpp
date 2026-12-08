@@ -650,12 +650,12 @@ namespace darmok
         {
         }
 
-        expected<Effect, std::string> prepare(const Input& input) noexcept override
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override
         {
             Effect effect;
             if (input.config.is_null())
             {
-                return effect;
+                co_return effect;
             }
 
             auto outputPath = input.getOutputPath(".pb");
@@ -674,20 +674,20 @@ namespace darmok
             }
             auto binary = _outputFormat == protobuf::Format::Binary;
             effect.outputs.emplace_back(outputPath, binary);
-            return effect;
+            co_return effect;
         }
 
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override
         {
             auto loadResult = _loader.load(input.path);
             if (!loadResult)
             {
-                return unexpected{ std::move(loadResult).error() };
+                co_return unexpected{ std::move(loadResult).error() };
             }
             auto& msg = loadResult.value();
             if (!msg)
             {
-                return unexpected{ "empty protobuf message" };
+                co_return unexpected{ "empty protobuf message" };
             }
             for (auto& out : config.outputStreams)
             {
@@ -698,10 +698,10 @@ namespace darmok
                 auto result = protobuf::write(*msg, *out, _outputFormat);
                 if (!result)
                 {
-                    return unexpected{ std::move(result).error() };
+                    co_return unexpected{ std::move(result).error() };
                 }
             }
-            return {};
+            co_return expected<void, std::string>{};
         }
 
         const std::string& getName() const noexcept override

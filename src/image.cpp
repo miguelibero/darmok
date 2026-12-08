@@ -1013,18 +1013,18 @@ namespace darmok
 	{
 	}
 
-	expected<ImageFileImporter::Effect, std::string> ImageFileImporter::prepare(const Input& input) noexcept
+	Task<expected<ImageFileImporter::Effect, std::string>> ImageFileImporter::prepare(std::stop_token, const Input& input) noexcept
 	{
         Effect effect;
         if(input.config.is_null())
         {
-            return effect;
+            co_return effect;
         }
 
         auto baseResult = _base.prepare(input);
         if(!baseResult)
         {
-            return unexpected{std::move(baseResult).error()};
+            co_return unexpected{std::move(baseResult).error()};
         }
         effect.dependencies = _base.getDependencies();
 
@@ -1032,20 +1032,20 @@ namespace darmok
         _outputEncoding = Image::getEncodingForPath(outputPath);
         if(_outputEncoding == ImageEncoding::Count)
         {
-            return unexpected{"unknown output encoding"};
+            co_return unexpected{"unknown output encoding"};
         }
 
         effect.outputs.emplace_back(outputPath, true);
 
-        return effect;
+        co_return effect;
 	}
 
-	expected<void, std::string> ImageFileImporter::operator()(const Input& input, Config& config) noexcept
+	Task<expected<void, std::string>> ImageFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
 	{
         auto loadResult = _base(input);
         if(!loadResult)
         {
-            return unexpected{"failed to load image: " + loadResult.error()};
+            co_return unexpected{"failed to load image: " + loadResult.error()};
         }
         auto img = std::move(loadResult).value();
         for(auto& optOut : config.outputStreams)
@@ -1057,11 +1057,11 @@ namespace darmok
             auto writeResult = img.write(_outputEncoding, *optOut);
 			if (!writeResult)
 			{
-				return unexpected{ "failed to write image: " + writeResult.error() };
+				co_return unexpected{ "failed to write image: " + writeResult.error() };
 			}
 		}
 
-		return {};
+		co_return expected<void, std::string>{};
 	}
 
 	const std::string& ImageFileImporter::getName() const noexcept

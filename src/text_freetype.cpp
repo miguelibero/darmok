@@ -769,14 +769,14 @@ namespace darmok
 
 	FreetypeFontFileImporter::~FreetypeFontFileImporter() noexcept = default;
 
-	expected<FreetypeFontFileImporter::Effect, std::string> FreetypeFontFileImporter::prepare(const Input& input) noexcept
+	Task<expected<FreetypeFontFileImporter::Effect, std::string>> FreetypeFontFileImporter::prepare(std::stop_token, const Input& input) noexcept
 	{
-		return _impl->prepare(input);
+		co_return _impl->prepare(input);
 	}
 
-	expected<void, std::string> FreetypeFontFileImporter::operator()(const Input& input, Config& config) noexcept
+	Task<expected<void, std::string>> FreetypeFontFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
 	{
-		return (*_impl)(input, config);
+		co_return (*_impl)(input, config);
 	}
 
 	const std::string& FreetypeFontFileImporter::getName() const noexcept
