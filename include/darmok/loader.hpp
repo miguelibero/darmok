@@ -46,8 +46,7 @@ namespace darmok
 
     /// Base for loaders whose synchronous load is safe to call from any thread (they only read
     /// data and decode or parse it, without touching caches, the gpu or other shared state).
-    /// loadAsync then runs it on an executor worker, and continues on the main thread if
-    /// it was started from there. Without an async context it just runs inline.
+    /// loadAsync then runs it on an executor worker and resumes on the thread it started on. Without an async context it just runs inline.
     template<typename Interface>
     class DARMOK_EXPORT ThreadSafeLoader : public Interface
     {
@@ -63,14 +62,10 @@ namespace darmok
         Task<Result> loadAsync(std::stop_token, Argument arg) noexcept override
         {
             co_await stopPoint();
-            auto returnToMain = _async.postMain && _async.isMainThread();
-            co_await scheduleOnWorker(_async);
-            auto result = (*this)(std::move(arg));
-            if (returnToMain)
+            co_return co_await runOnWorker(_async, [this, arg = std::move(arg)]() mutable
             {
-                co_await scheduleOnMain(_async);
-            }
-            co_return result;
+                return (*this)(std::move(arg));
+            });
         }
 
     private:

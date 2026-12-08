@@ -34,6 +34,11 @@ namespace darmok
         DataView(const Data& data) noexcept;
         DataView(const bgfx::Memory& mem) noexcept;
 
+        /// views created from mutable memory are writable
+        DataView(void* ptr, size_t size) noexcept;
+        DataView(Data& data) noexcept;
+        DataView(bgfx::Memory& mem) noexcept;
+
         template<typename T>
         DataView(const std::vector<T>& v) noexcept
             : DataView(v.empty() ? nullptr : &v.front(), sizeof(T)* v.size())
@@ -54,6 +59,9 @@ namespace darmok
 
         [[nodiscard]] const void* ptr() const noexcept;
         [[nodiscard]] const void* end() const noexcept;
+        [[nodiscard]] bool writable() const noexcept;
+        /// the memory to write to, nullptr if the view is read-only
+        [[nodiscard]] void* writePtr() const noexcept;
         [[nodiscard]] size_t size() const noexcept;
         [[nodiscard]] bool empty() const noexcept;
         [[nodiscard]] bool operator==(const DataView& other) const noexcept;
@@ -67,6 +75,9 @@ namespace darmok
         [[nodiscard]] std::string toHeader(std::string_view varName, size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
         expected<void, std::string> write(const std::filesystem::path& path) const noexcept;
+        /// reads from the stream into the view, returns the number of bytes read
+        /// (less than size() if the stream ended), fails for read-only views
+        expected<size_t, std::string> write(std::istream& in) const noexcept;
         void fill(const DataView& data) noexcept;
 
         template<typename T>
@@ -78,7 +89,9 @@ namespace darmok
     private:
         const void* _ptr;
         size_t _size;
+        bool _writable;
 
+        DataView(const void* ptr, size_t size, bool writable) noexcept;
         size_t fixOffset(size_t offset, void*& ptr) const noexcept;
         size_t fixSize(size_t size, size_t offset = 0) const noexcept;
     };
@@ -129,6 +142,7 @@ namespace darmok
 
         [[nodiscard]] std::string_view stringView(size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] DataView view(size_t offset = 0, size_t size = -1) const noexcept;
+        [[nodiscard]] DataView view(size_t offset = 0, size_t size = -1) noexcept;
         [[nodiscard]] const bgfx::Memory* makeRef(size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] const bgfx::Memory* copyMem(size_t offset = 0, size_t size = -1) const noexcept;
 
