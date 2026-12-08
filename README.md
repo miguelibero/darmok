@@ -85,6 +85,7 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * sprites and spritesheets
     * loading models using assimp (FBX, gltf, etc...)
     * serializing assets into protocol buffers
+    * asyncronous asset loading    
 * entity component scene using entt
     * transform, camera
     * type filtering
@@ -112,6 +113,8 @@ I'm still learning CMake, so if you see something that should be fixed please le
 * play sounds and music (wav & mp3)
 * editor using imgui
 * C++ coroutines similar to Unity3d
+    * support for cancelling tasks using std::stop_token
+    * support for whenAny and whenAll
 
 #### Upcoming
 

@@ -18,6 +18,8 @@
  *  - spawn(executor, task) -> std::future<TaskOutcome<T>>  start a task on an executor
  *  - syncWait(task) -> TaskOutcome<T>         start a task and block until done
  *  - co_await scheduleOnMain(context)         resume on the app's main thread
+ *  - co_await whenAll(stop, tasks...)         run tasks concurrently, get a tuple of the results
+ *  - co_await whenAny(stop, source, tasks...) run tasks concurrently, get the first result
  *
  * Cancellation is cooperative and uses std::stop_token. Every Task coroutine takes a
  * std::stop_token as its first parameter (member functions and lambdas included),
@@ -44,6 +46,8 @@
 #include <memory>
 #include <optional>
 #include <thread>
+#include <tuple>
+#include <variant>
 #include <stdexcept>
 #include <stop_token>
 #include <type_traits>
@@ -626,6 +630,318 @@ namespace darmok
         }
     }
 
+    namespace TaskDetail
+    {
+        // void results are stored as std::monostate
+        template<typename T>
+        using Slot = std::conditional_t<std::is_void_v<T>, std::monostate, T>;
+
+        template<typename T>
+        Slot<T> takeSlot(TaskOutcome<T>&& outcome)
+        {
+            if constexpr (std::is_void_v<T>)
+            {
+                return std::monostate{};
+            }
+            else
+            {
+                return std::move(outcome).value();
+            }
+        }
+
+        // Shared by whenAll and whenAny: starts the child tasks one after the other on the
+        // awaiting thread (they run concurrently as soon as they suspend on something) and
+        // resumes the awaiting task, on whichever thread finishes last, once ALL of them
+        // are done, so none of them can outlive the state or the frames they refer to.
+        template<typename Derived>
+        class WhenState
+        {
+        public:
+            explicit WhenState(size_t count) noexcept
+                : _pending{ count + 1 } // + 1 for the starter, it may not resume before everything is started
+            {
+            }
+
+            template<typename P>
+            std::coroutine_handle<> suspend(std::coroutine_handle<P> parent)
+            {
+                static_assert(std::is_base_of_v<TaskPromiseBase, P>, "whenAll and whenAny can only be awaited from a Task");
+                _parent = parent;
+                _promise = &parent.promise();
+                static_cast<Derived*>(this)->start();
+                if (_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
+                {
+                    return resumeTarget(); // everything completed while starting
+                }
+                return std::noop_coroutine();
+            }
+
+            void childDone() noexcept
+            {
+                if (_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
+                {
+                    resumeTarget().resume(); // this state may be gone afterwards
+                }
+            }
+
+            void setException(std::exception_ptr exception) noexcept
+            {
+                if (!_hasException.exchange(true))
+                {
+                    _exception = std::move(exception);
+                }
+            }
+
+            void rethrowIfFailed() const
+            {
+                if (_exception)
+                {
+                    std::rethrow_exception(_exception);
+                }
+            }
+
+            void markStopped() noexcept
+            {
+                _anyStopped = true;
+            }
+
+        protected:
+            std::atomic<bool> _anyStopped = false;
+            std::atomic<bool> _hasException = false;
+            std::exception_ptr _exception;
+
+        private:
+            std::coroutine_handle<> resumeTarget() noexcept
+            {
+                // stopped: the awaiting task is stopped instead of resumed
+                return static_cast<Derived*>(this)->parentStopped() ? _promise->unhandledStopped() : _parent;
+            }
+
+            std::atomic<size_t> _pending;
+            std::coroutine_handle<> _parent;
+            TaskPromiseBase* _promise = nullptr;
+        };
+
+        template<typename State>
+        class WhenAwaiter final
+        {
+        public:
+            explicit WhenAwaiter(std::unique_ptr<State> state) noexcept
+                : _state{ std::move(state) }
+            {
+            }
+
+            bool await_ready() const noexcept
+            {
+                return false;
+            }
+
+            template<typename P>
+            std::coroutine_handle<> await_suspend(std::coroutine_handle<P> parent)
+            {
+                return _state->suspend(parent);
+            }
+
+            decltype(auto) await_resume()
+            {
+                return _state->result();
+            }
+
+        private:
+            std::unique_ptr<State> _state;
+        };
+
+        template<size_t I, typename State, typename T>
+        TaskRoot runWhenChild(State& state, Task<T> task)
+        {
+            try
+            {
+                auto outcome = co_await RootAwaiter<T>{ std::move(task) };
+                if (outcome)
+                {
+                    state.template complete<I>(takeSlot<T>(std::move(outcome)));
+                }
+                else
+                {
+                    state.markStopped();
+                }
+            }
+            catch (...)
+            {
+                state.setException(std::current_exception());
+            }
+            state.childDone();
+        }
+
+        template<typename... Ts>
+        class WhenAllState final : public WhenState<WhenAllState<Ts...>>
+        {
+        public:
+            using Results = std::tuple<Slot<Ts>...>;
+
+            explicit WhenAllState(Task<Ts>&&... tasks)
+                : WhenState<WhenAllState>{ sizeof...(Ts) }
+                , _tasks{ std::move(tasks)... }
+            {
+            }
+
+            void start()
+            {
+                startAll(std::index_sequence_for<Ts...>{});
+            }
+
+            template<size_t I, typename V>
+            void complete(V&& value)
+            {
+                std::get<I>(_results).emplace(std::forward<V>(value));
+            }
+
+            bool parentStopped() const noexcept
+            {
+                return this->_anyStopped;
+            }
+
+            Results result()
+            {
+                this->rethrowIfFailed();
+                return takeResults(std::index_sequence_for<Ts...>{});
+            }
+
+        private:
+            template<size_t... Is>
+            void startAll(std::index_sequence<Is...>)
+            {
+                (runWhenChild<Is>(*this, std::move(std::get<Is>(_tasks))), ...);
+            }
+
+            template<size_t... Is>
+            Results takeResults(std::index_sequence<Is...>)
+            {
+                return Results{ std::move(*std::get<Is>(_results))... };
+            }
+
+            std::tuple<Task<Ts>...> _tasks;
+            std::tuple<std::optional<Slot<Ts>>...> _results;
+        };
+
+        // the result of whenAny: the type itself if all tasks have the same, otherwise a variant
+        template<typename... Ts>
+        struct AnyResult
+        {
+            using type = std::variant<Slot<Ts>...>;
+        };
+
+        template<typename T, typename... Ts>
+            requires (std::is_same_v<Slot<T>, Slot<Ts>> && ...)
+        struct AnyResult<T, Ts...>
+        {
+            using type = Slot<T>;
+        };
+
+        template<typename... Ts>
+        class WhenAnyState final : public WhenState<WhenAnyState<Ts...>>
+        {
+        public:
+            using Result = AnyResult<Ts...>::type;
+
+            WhenAnyState(std::stop_source& source, Task<Ts>&&... tasks)
+                : WhenState<WhenAnyState>{ sizeof...(Ts) }
+                , _source{ source }
+                , _tasks{ std::move(tasks)... }
+            {
+            }
+
+            void start()
+            {
+                startAll(std::index_sequence_for<Ts...>{});
+            }
+
+            template<size_t I, typename V>
+            void complete(V&& value)
+            {
+                if (win())
+                {
+                    if constexpr (std::is_same_v<Result, std::variant<Slot<Ts>...>>)
+                    {
+                        _result.emplace(std::in_place_index<I>, std::forward<V>(value));
+                    }
+                    else
+                    {
+                        _result.emplace(std::forward<V>(value));
+                    }
+                }
+            }
+
+            void setException(std::exception_ptr exception) noexcept
+            {
+                if (win())
+                {
+                    WhenState<WhenAnyState>::setException(std::move(exception));
+                }
+            }
+
+            // nobody won (all stopped): the awaiting task is stopped
+            bool parentStopped() const noexcept
+            {
+                return !_won;
+            }
+
+            Result result()
+            {
+                this->rethrowIfFailed();
+                return std::move(*_result);
+            }
+
+        private:
+            // the first task to complete wins and stops the others
+            bool win() noexcept
+            {
+                if (_won.exchange(true))
+                {
+                    return false;
+                }
+                _source.request_stop();
+                return true;
+            }
+
+            template<size_t... Is>
+            void startAll(std::index_sequence<Is...>)
+            {
+                (runWhenChild<Is>(*this, std::move(std::get<Is>(_tasks))), ...);
+            }
+
+            std::stop_source& _source;
+            std::atomic<bool> _won = false;
+            std::tuple<Task<Ts>...> _tasks;
+            std::optional<Result> _result;
+        };
+    }
+
+    /// Runs the tasks concurrently and gives the tuple of their results (std::monostate
+    /// for tasks without a result) once ALL of them are done. If one of them threw, the
+    /// first exception is rethrown, and if one was stopped the awaiting task is stopped.
+    /// The tasks need their own stop token (pass them the same `stop`).
+    template<typename... Ts>
+    Task<std::tuple<TaskDetail::Slot<Ts>...>> whenAll(std::stop_token, Task<Ts>... tasks)
+    {
+        using State = TaskDetail::WhenAllState<Ts...>;
+        co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)...) };
+    }
+
+    /// Runs the tasks concurrently and gives the result of the first one to complete,
+    /// the type itself if they all have the same result type, otherwise a std::variant
+    /// (tasks without a result give std::monostate). If it threw, its exception is rethrown.
+    /// When it completes `source` is stopped, create the tasks with its token to cancel the
+    /// other tasks, whenAny still waits for them to finish so they never outlive the caller.
+    /// If every task is stopped the awaiting task is stopped.
+    template<typename... Ts>
+        requires (sizeof...(Ts) > 0)
+    Task<typename TaskDetail::AnyResult<Ts...>::type> whenAny(std::stop_token, std::stop_source& source, Task<Ts>... tasks)
+    {
+        using State = TaskDetail::WhenAnyState<Ts...>;
+        co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)...) };
+    }
+
     /// Start the task on the calling thread and block until it finishes.
     /// Returns its value (TaskStopped if it was stopped) or rethrows its exception.
     template<typename T>
@@ -791,11 +1107,17 @@ namespace darmok
         void await_suspend(std::coroutine_handle<> handle)
         {
             auto& executor = _executor;
-            // resume through a fresh async job so the coroutine does not run
-            // inside taskflow's topology teardown (it may re-run the taskflow)
-            executor.run(_taskflow, [&executor, handle]()
+            // The taskflow may be destroyed as soon as the coroutine resumes, but taskflow only
+            // lets go of it once the run's future is ready (that is after the on-finish callback).
+            // So a job cooperatively waits for the future, then resumes the coroutine.
+            auto future = std::make_shared<tf::Future<void>>(executor.run(_taskflow));
+            executor.silent_async([&executor, future, handle]()
             {
-                executor.silent_async([handle]() { handle.resume(); });
+                executor.corun_until([&future]()
+                {
+                    return future->wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+                });
+                handle.resume();
             });
         }
 
