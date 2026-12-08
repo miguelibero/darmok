@@ -11,7 +11,7 @@ namespace darmok::StringUtils
 	{
 		std::string s{ sv };
 		std::ranges::transform(s, s.begin(),
-			[](auto c) { return std::tolower(c); }
+			[](unsigned char c) { return static_cast<char>(std::tolower(c)); }
 		);
 		return s;
 	}
@@ -20,19 +20,9 @@ namespace darmok::StringUtils
 	{
 		std::string s{ sv };
 		std::ranges::transform(s, s.begin(),
-			[](auto c) { return std::toupper(c); }
+			[](unsigned char c) { return static_cast<char>(std::toupper(c)); }
 		);
 		return s;
-	}
-
-	bool startsWith(std::string_view sv, std::string_view start) noexcept
-	{
-		return sv.find(start) == 0;
-	}
-
-	bool endsWith(std::string_view sv, std::string_view end) noexcept
-	{
-		return sv.rfind(end) == sv.size() - end.size();
 	}
 
 	bool contains(std::string_view sv, std::string_view part) noexcept
@@ -67,7 +57,7 @@ namespace darmok::StringUtils
 			parts.emplace_back(sv.substr(start, end - start));
 			start = end + 1;
 		}
-		if (start < sv.size() - 1)
+		if (start < sv.size())
 		{
 			parts.emplace_back(sv.substr(start));
 		}
@@ -77,13 +67,21 @@ namespace darmok::StringUtils
 	std::vector<std::string> split(std::string_view sep, std::string_view sv) noexcept
 	{
 		std::vector<std::string> parts;
+		if (sep.empty())
+		{
+			if (!sv.empty())
+			{
+				parts.emplace_back(sv);
+			}
+			return parts;
+		}
 		size_t start = 0, end = 0;
 		while ((end = sv.find(sep, start)) != std::string::npos)
 		{
 			parts.emplace_back(sv.substr(start, end - start));
 			start = end + sep.length();
 		}
-		if (start < sv.size() - sep.length())
+		if (start < sv.size())
 		{
 			parts.emplace_back(sv.substr(start));
 		}
@@ -92,7 +90,7 @@ namespace darmok::StringUtils
 
 	std::string_view trimLeft(std::string_view str) noexcept
 	{
-		auto itr = std::ranges::find_if(str, [](auto ch) {
+		auto itr = std::ranges::find_if(str, [](unsigned char ch) {
 			return !std::isspace(ch);
 			});
 		return { itr, str.end() };
@@ -100,7 +98,7 @@ namespace darmok::StringUtils
 
 	std::string_view trimRight(std::string_view str) noexcept
 	{
-		auto itr = std::find_if(str.rbegin(), str.rend(), [](auto ch) {
+		auto itr = std::find_if(str.rbegin(), str.rend(), [](unsigned char ch) {
 			return !std::isspace(ch);
 			});
 		return { str.begin(), itr.base() };
@@ -118,12 +116,18 @@ namespace darmok::StringUtils
 
 	std::string globToRegex(std::string_view glob) noexcept
 	{
-		std::ostringstream regex("^");
+		// the stream is not initialized with the anchor since
+		// that would be overwritten by the first character
+		std::ostringstream regex;
+		regex << '^';
 		for (char c : glob) {
 			switch (c) {
 			case '*': regex << ".*"; break;
 			case '?': regex << '.'; break;
-			case '.': regex << "\\."; break;
+			case '.': case '+': case '(': case ')': case '[': case ']':
+			case '{': case '}': case '^': case '$': case '|': case '\\':
+				regex << '\\' << c;
+				break;
 			default: regex << c; break;
 			}
 		}

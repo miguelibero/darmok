@@ -378,8 +378,11 @@ namespace darmok
 			return unexpected{ "size does not fit" };
 		}
 		auto bpp = getTextureInfo().bitsPerPixel / 8;
-		elmOffset = elmOffset < 0 ? 0 : elmOffset;
-		elmSize = elmSize <= 0 || elmSize > bpp ? bpp : elmSize;
+		elmSize = elmSize == 0 || elmSize > bpp ? bpp : elmSize;
+		if (elmOffset + elmSize > bpp)
+		{
+			return unexpected{ "element offset does not fit in the pixel" };
+		}
 		size_t updateSize = elmSize * size.x * size.y;
 		if (data.size() < updateSize)
 		{
@@ -819,7 +822,7 @@ namespace darmok
 	}
 
 	ImageLoader::ImageLoader(IDataLoader& dataLoader, OptionalRef<bx::AllocatorI> alloc) noexcept
-		: _dataLoader{ dataLoader }
+		: DataDecodingLoader<IImageLoader>{ dataLoader }
 		, _alloc{ alloc }
 	{
 	}
@@ -842,15 +845,10 @@ namespace darmok
         return false;
     }
 
-	ImageLoader::Result ImageLoader::operator()(std::filesystem::path path) noexcept
+	ImageLoader::Result ImageLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
 	{
-		auto dataResult = _dataLoader(path);
-		if (!dataResult)
-		{
-			return unexpected{ std::move(dataResult).error() };
-		}
         auto& alloc = _alloc ? *_alloc : _defaultAlloc;
-		auto loadResult = Image::load(dataResult.value(), alloc);
+		auto loadResult = Image::load(data, alloc);
 		if (!loadResult)
 		{
 			return unexpected{ std::move(loadResult).error() };
@@ -1015,18 +1013,18 @@ namespace darmok
 	{
 	}
 
-	expected<ImageFileImporter::Effect, std::string> ImageFileImporter::prepare(const Input& input) noexcept
+	Task<expected<ImageFileImporter::Effect, std::string>> ImageFileImporter::prepare(std::stop_token, const Input& input) noexcept
 	{
         Effect effect;
         if(input.config.is_null())
         {
-            return effect;
+            co_return effect;
         }
 
         auto baseResult = _base.prepare(input);
         if(!baseResult)
         {
-            return unexpected{std::move(baseResult).error()};
+            co_return unexpected{std::move(baseResult).error()};
         }
         effect.dependencies = _base.getDependencies();
 
@@ -1034,20 +1032,20 @@ namespace darmok
         _outputEncoding = Image::getEncodingForPath(outputPath);
         if(_outputEncoding == ImageEncoding::Count)
         {
-            return unexpected{"unknown output encoding"};
+            co_return unexpected{"unknown output encoding"};
         }
 
         effect.outputs.emplace_back(outputPath, true);
 
-        return effect;
+        co_return effect;
 	}
 
-	expected<void, std::string> ImageFileImporter::operator()(const Input& input, Config& config) noexcept
+	Task<expected<void, std::string>> ImageFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
 	{
         auto loadResult = _base(input);
         if(!loadResult)
         {
-            return unexpected{"failed to load image: " + loadResult.error()};
+            co_return unexpected{"failed to load image: " + loadResult.error()};
         }
         auto img = std::move(loadResult).value();
         for(auto& optOut : config.outputStreams)
@@ -1059,11 +1057,11 @@ namespace darmok
             auto writeResult = img.write(_outputEncoding, *optOut);
 			if (!writeResult)
 			{
-				return unexpected{ "failed to write image: " + writeResult.error() };
+				co_return unexpected{ "failed to write image: " + writeResult.error() };
 			}
 		}
 
-		return {};
+		co_return expected<void, std::string>{};
 	}
 
 	const std::string& ImageFileImporter::getName() const noexcept

@@ -798,7 +798,12 @@ namespace darmok
         createAssetPack();
     }
 
-    SceneLoaderImpl::EntityResult SceneLoaderImpl::load(const Scene::Definition& sceneDef, Scene& scene) noexcept
+    void SceneLoaderImpl::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
+    {
+        _queue = queue;
+    }
+
+    Task<SceneLoaderImpl::EntityResult> SceneLoaderImpl::load(std::stop_token stop, const Scene::Definition& sceneDef, Scene& scene) noexcept
     {
         if (_scene.ptr() != &scene || _sceneDefRef.ptr() != &sceneDef)
         {
@@ -818,7 +823,12 @@ namespace darmok
             auto result = func();
             if (!result)
             {
-                return unexpected{ result.error() };
+                co_return unexpected{ result.error() };
+            }
+            co_await stopPoint();
+            if (_queue)
+            {
+                co_await scheduleOn(_queue);
             }
         }
 
@@ -834,20 +844,25 @@ namespace darmok
             {
                 errors.push_back(std::move(result).error());
             }
+            co_await stopPoint();
+            if (_queue)
+            {
+                co_await scheduleOn(_queue);
+            }
         }
         _postLoadFuncs.clear();
         if (!errors.empty())
         {
-            return unexpected{ StringUtils::joinErrors(errors) };
+            co_return unexpected{ StringUtils::joinErrors(errors) };
         }
 
         auto roots = sceneWrap.getRootEntities();
         if (roots.empty())
         {
-            return Entity{ entt::null };
+            co_return Entity{ entt::null };
         }
 
-        return getEntity(roots.back());
+        co_return getEntity(roots.back());
     }
 
     void SceneLoaderImpl::operator()(std::underlying_type_t<Entity>& count) noexcept
@@ -1046,9 +1061,32 @@ namespace darmok
         _impl->reload();
     }
 
-    SceneLoader::EntityResult SceneLoader::operator()(const Definition& sceneDef, Scene& scene) noexcept
+    SceneLoader& SceneLoader::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
     {
-		return _impl->load(sceneDef, scene);
+        _impl->setWorkCallQueue(queue);
+        return *this;
+    }
+
+    Task<SceneLoader::EntityResult> SceneLoader::loadAsync(std::stop_token stop, const Definition& sceneDef, Scene& scene) noexcept
+    {
+		return _impl->load(stop, sceneDef, scene);
+    }
+
+    SceneLoader::EntityResult SceneLoader::load(const Definition& sceneDef, Scene& scene) noexcept
+    {
+        try
+        {
+            auto outcome = blockOn(loadAsync(std::stop_token{}, sceneDef, scene));
+            if (!outcome)
+            {
+                return unexpected<std::string>{ "task stopped" };
+            }
+            return std::move(outcome).value();
+        }
+        catch (const std::exception& ex)
+        {
+            return unexpected<std::string>{ ex.what() };
+        }
     }
 
     SceneArchive& SceneLoader::getArchive() noexcept

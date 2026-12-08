@@ -100,12 +100,12 @@ namespace
 			scene.addComponent<PointLight>(lightEntity, 5).setRange(5);
 			scene.addComponent<AmbientLight>(lightEntity, 1);
 
-			auto skel = _app.getAssets().getSkeletonLoader()("skeleton.ozz").value();
+			auto skel = _app.getAssets().getSkeletonLoader().load("skeleton.ozz").value();
 
 			auto animEntity = scene.createEntity();
 			auto& animTrans = scene.addComponent<Transform>(animEntity);
 
-			auto animDef = _app.getAssets().getSkeletalAnimatorDefinitionLoader()("animator.json").value();
+			auto animDef = _app.getAssets().getSkeletalAnimatorDefinitionLoader().load("animator.json").value();
 			auto anims = ConstSkeletalAnimatorDefinitionWrapper{ *animDef }.loadAnimations(_app.getAssets().getSkeletalAnimationLoader());
 			_animator = scene.addComponent<SkeletalAnimator>(animEntity, skel, anims, *animDef);
 
@@ -126,15 +126,15 @@ namespace
 			auto boneMesh = std::make_shared<Mesh>(std::move(boneMeshResult).value());
 			auto& renderSkel = scene.addComponent<RenderableSkeleton>(skelEntity, boneMesh, boneMat);
 #ifdef DARMOK_FREETYPE
-			renderSkel.setFont(_app.getAssets().getFontLoader()("../../assets/noto.ttf").value());
+			renderSkel.setFont(_app.getAssets().getFontLoader().load("../../assets/noto.ttf").value());
 			cam.tryAddComponent<TextRenderer>();
 #endif
 
 			auto& texLoader = _app.getAssets().getTextureLoader();
-			auto baseTex = texLoader("BasicMotions_DummyType01-BaseColor.png").value();
-			auto metalTex = texLoader("BasicMotions_DummyType01-Metallic.png").value();
-			auto normalTex = texLoader("BasicMotions_DummyType01-Normal.png").value();
-			auto ambientTex = texLoader("BasicMotions_DummyType01-AmbientOcclusion.png").value();
+			auto baseTex = texLoader.load("BasicMotions_DummyType01-BaseColor.png").value();
+			auto metalTex = texLoader.load("BasicMotions_DummyType01-Metallic.png").value();
+			auto normalTex = texLoader.load("BasicMotions_DummyType01-Normal.png").value();
+			auto ambientTex = texLoader.load("BasicMotions_DummyType01-AmbientOcclusion.png").value();
 
 			auto mat = std::make_shared<Material>(Colors::fromNumber(0xFAB137FF), Material::Definition::Lit);
 			mat->textures[Material::TextureDefinition::BaseColor] = baseTex;
@@ -144,12 +144,12 @@ namespace
 			mat->occlusionStrength = 0.75f;
 			mat->metallicFactor = 1.f;
 
-			auto sceneDefResult = _app.getAssets().getSceneDefinitionLoader()("scene.dsc");
+			auto sceneDefResult = _app.getAssets().getSceneDefinitionLoader().load("scene.dsc");
 			if(!sceneDefResult)
 			{
 				return unexpected{ std::move(sceneDefResult).error() };
 			}
-			auto loadResult = SceneLoader{}(*sceneDefResult.value(), scene);
+			auto loadResult = SceneLoader{}.load(*sceneDefResult.value(), scene);
 			if(!loadResult)
 			{
 				return unexpected{ std::move(loadResult).error() };

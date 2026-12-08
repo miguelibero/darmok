@@ -502,13 +502,19 @@ namespace darmok
 
 	bool LuaAppDelegateImpl::importAssets(const CommandLineFileImporterConfig& cfg) noexcept
 	{
-		if (cfg.dry || cfg.inputPath.empty())
+		if (cfg.dry)
 		{
 			return false;
 		}
+		if (cfg.inputPath.empty())
+		{
+			// nothing to import
+			return true;
+		}
 
 		DarmokAssetFileImporter importer{ cfg };
-		if (!importer(std::cout))
+		auto outcome = blockOn(importer.run(std::stop_token{}, std::cout));
+		if (!outcome || !outcome.value())
 		{
 			return false;
 		}

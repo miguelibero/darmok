@@ -112,13 +112,12 @@ namespace darmok
 	using DataProgramSourceLoader = DataProtobufLoader<IProgramSourceLoader>;
 	using DataProgramDefinitionLoader = DataProtobufLoader<IProgramDefinitionLoader>;
 
-	class DARMOK_EXPORT ProgramSourceLoader final : public IProgramSourceLoader
+	class DARMOK_EXPORT ProgramSourceLoader final : public DataDecodingLoader<IProgramSourceLoader>
 	{
 	public:
 		ProgramSourceLoader(IDataLoader& dataLoader) noexcept;
-		Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
 	private:
-		OptionalRef<IDataLoader> _dataLoader;
 	};
 
 	class DARMOK_EXPORT ProgramDefinitionFromSourceLoader final : public FromDefinitionLoader<IProgramDefinitionFromSourceLoader, IProgramSourceLoader>
@@ -143,8 +142,8 @@ namespace darmok
         ProgramFileImporter& setOptimizationLevel(int level) noexcept;
 
 		expected<void, std::string> init(OptionalRef<std::ostream> log = nullptr) noexcept override;
-		expected<Effect, std::string> prepare(const Input& input) noexcept override;
-		expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+		Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+		Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 
 		const std::string& getName() const noexcept override;
 	private:

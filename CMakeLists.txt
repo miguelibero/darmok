@@ -119,6 +119,7 @@ darmok_process_assets(
     forward_basic.slang
     tonemap.slang
     gui.slang
+    sdf.slang
     deferred_geo.slang
     deferred_light.slang
 )
@@ -136,6 +137,8 @@ set(CORE_SOURCES
   string.cpp
   stream.cpp
   data.cpp
+  task.cpp
+  task_taskflow.cpp
   data_stream.cpp
   utils.cpp
   uniform.cpp
@@ -168,6 +171,8 @@ set(CORE_HEADERS
   string.hpp
   stream.hpp
   optional_ref.hpp
+  task.hpp
+  task_taskflow.hpp
   collection.hpp
   data.hpp
   data_stream.hpp
@@ -201,6 +206,7 @@ set(SOURCES
   asset.cpp
 
   app.cpp
+  coroutine.cpp
   window.cpp
   input.cpp
   scene.cpp

@@ -109,15 +109,14 @@ namespace darmok
 
 	class IDataLoader;
 
-	class DARMOK_EXPORT ImageLoader final : public IImageLoader
+	class DARMOK_EXPORT ImageLoader final : public DataDecodingLoader<IImageLoader>
 	{
 	public:
         ImageLoader(IDataLoader& dataLoader, OptionalRef<bx::AllocatorI> alloc = {}) noexcept;
-		[[nodiscard]] Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
         ImageLoader& addConverter(IImageConverter& converter) noexcept;
         bool removeConverter(IImageConverter& converter) noexcept;
 	private:
-		IDataLoader& _dataLoader;
 		bx::DefaultAllocator _defaultAlloc;
         OptionalRef<bx::AllocatorI> _alloc;
         std::vector<OptionalRef<IImageConverter>> _converters;
@@ -155,8 +154,8 @@ namespace darmok
         ImageFileImporter(OptionalRef<bx::AllocatorI> alloc = {}) noexcept;
 		const std::string& getName() const noexcept override;
 
-		expected<Effect, std::string> prepare(const Input& input) noexcept override;
-		expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+		Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+		Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 
 	private:
         BaseImageFileImporter _base;

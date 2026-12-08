@@ -24,8 +24,8 @@ namespace darmok
     class DARMOK_EXPORT GeneratedTexturesFileImporter final : public IFileTypeImporter
     {
       public:
-        expected<Effect, std::string> prepare(const Input& input) noexcept override;
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 
         const std::string& getName() const noexcept override;
 
@@ -48,8 +48,8 @@ namespace darmok
     {
       public:
         EnvironmentTextureFileImporter(OptionalRef<bx::AllocatorI> alloc = {}) noexcept;
-        expected<Effect, std::string> prepare(const Input& input) noexcept override;
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 
         const std::string& getName() const noexcept override;
 

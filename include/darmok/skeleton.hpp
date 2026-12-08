@@ -85,14 +85,13 @@ namespace darmok
 
     class IDataLoader;
 
-    class DataSkeletalAnimatorDefinitionLoader final : public ISkeletalAnimatorDefinitionLoader
+    class DataSkeletalAnimatorDefinitionLoader final : public DataDecodingLoader<ISkeletalAnimatorDefinitionLoader>
     {
     public:
         DataSkeletalAnimatorDefinitionLoader(IDataLoader& dataLoader) noexcept;
 
-        Result operator()(std::filesystem::path path) noexcept override;
+        Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
     private:
-		IDataLoader& _dataLoader;
     };
 
     class SkeletalAnimator;

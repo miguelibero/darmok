@@ -462,7 +462,7 @@ namespace darmok
             if (isAny(msg))
             {
                 auto fullName = static_cast<const google::protobuf::Any&>(msg).type_url();
-                if (StringUtils::startsWith(fullName, typeUrlPrefix))
+                if (fullName.starts_with(typeUrlPrefix))
                 {
                     fullName = fullName.substr(typeUrlPrefix.size());
                 }
@@ -498,7 +498,7 @@ namespace darmok
             for (int i = 0; i < enumDesc.value_count(); ++i)
             {
                 auto value = std::string{ enumDesc.value(i)->name() };
-                if (StringUtils::startsWith(value, prefix))
+                if (value.starts_with(prefix))
                 {
                     value = value.substr(prefix.size());
                 }

@@ -22,6 +22,7 @@ namespace darmok
 		def.set_line_direction(Definition::DirectionNegative);
 		def.set_orientation(Definition::OrientationLeft);
 		*def.mutable_color() = convert<protobuf::Color>(Colors::black());
+		*def.mutable_border_color() = convert<protobuf::Color>(Colors::black());
 
 		return def;
 	}
@@ -30,6 +31,7 @@ namespace darmok
 		: _font{ font }
 		, _def{ createDefinition() }
 		, _changed{ false }
+		, _fontRevision{ 0 }
 		, _vertexNum{ 0 }
 		, _indexNum{ 0 }
 	{
@@ -48,6 +50,32 @@ namespace darmok
 			*_def.mutable_color() = convert<protobuf::Color>(color);
 			_changed = true;
 		}
+		return *this;
+	}
+
+	Color Text::getBorderColor() const noexcept
+	{
+		return convert<Color>(_def.border_color());
+	}
+
+	Text& Text::setBorderColor(const Color& color) noexcept
+	{
+		if (convert<Color>(_def.border_color()) != color)
+		{
+			*_def.mutable_border_color() = convert<protobuf::Color>(color);
+			_changed = true;
+		}
+		return *this;
+	}
+
+	float Text::getBorderWidth() const noexcept
+	{
+		return _def.border_width();
+	}
+
+	Text& Text::setBorderWidth(float width) noexcept
+	{
+		_def.set_border_width(width);
 		return *this;
 	}
 
@@ -90,7 +118,11 @@ namespace darmok
 
 	Text& Text::setOrientation(Definition::Orientation ori) noexcept
 	{
-		_def.set_orientation(ori);
+		if (_def.orientation() != ori)
+		{
+			_def.set_orientation(ori);
+			_changed = true;
+		}
 		return *this;
 	}
 
@@ -141,6 +173,11 @@ namespace darmok
 		return {};
 	}
 
+	bool Text::hasMesh() const noexcept
+	{
+		return _font && _mesh && _vertexNum > 0 && _indexNum > 0;
+	}
+
 	expected<void, std::string> Text::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) const noexcept
 	{
 		if (!_font || !_mesh)
@@ -159,7 +196,12 @@ namespace darmok
 
 	expected<void, std::string> Text::update(const bgfx::VertexLayout& layout) noexcept
 	{
-		if (!_font || !_changed)
+		if (!_font)
+		{
+			return {};
+		}
+		auto fontRevision = _font->getRevision();
+		if (!_changed && fontRevision == _fontRevision)
 		{
 			return {};
 		}
@@ -174,6 +216,8 @@ namespace darmok
 		{
 			_vertexNum = 0;
 			_indexNum = 0;
+			_fontRevision = fontRevision;
+			_changed = false;
 			return {};
 		}
 
@@ -207,6 +251,7 @@ namespace darmok
 		}
 		_vertexNum = static_cast<uint32_t>(data.vertices.size());
 		_indexNum = static_cast<uint32_t>(data.indices.size());
+		_fontRevision = fontRevision;
 		_changed = false;
 		return {};
 	}
@@ -221,48 +266,9 @@ namespace darmok
 		return { factor, 0 };
 	}
 
-	bool Text::fixEndOfLine(glm::vec2& pos, float lineStep, const Definition& def) noexcept
-	{
-		glm::uint lineSize = 0;
-		float linePos = 0;
-		switch (def.axis())
-		{
-		case Definition::AxisHorizontal:
-			lineSize = def.content_size().x();
-			linePos = pos.x;
-			break;
-		case Definition::AxisVertical:
-			lineSize = def.content_size().y();
-			linePos = pos.y;
-			break;
-		default:
-			break;
-		}
-		if (lineSize == 0 || lineSize > linePos)
-		{
-			return false;
-		}
-
-		auto f = def.line_direction() == Definition::DirectionNegative ? -lineStep : lineStep;
-		switch (def.axis())
-		{
-		case Definition::AxisHorizontal:
-			pos.x = 0;
-			pos.y += f;
-			break;
-		case Definition::AxisVertical:
-			pos.y = 0;
-			pos.y += f;
-			break;
-		default:
-			break;
-		}
-		return true;
-	}
-
 	expected<void, std::string> Text::load(const Definition& def, IComponentLoadContext& context) noexcept
 	{
-		auto fontResult = context.getAssets().getFontLoader()(def.font_path());
+		auto fontResult = context.getAssets().getFontLoader().load(def.font_path());
 		if (!fontResult)
 		{
 			return unexpected{ "error loading font: " + fontResult.error() };
@@ -275,34 +281,116 @@ namespace darmok
 
 	MeshData Text::createMeshData(const std::u32string& content, const IFont& font, const Definition& def) noexcept
 	{
-		glm::vec2 pos{ 0 };
-		MeshData meshData;
-		auto lineSize = font.getLineSize();
-		auto glyphAdv = getGlyphAdvanceFactor(def);
+		struct Line
+		{
+			MeshData mesh;
+			float length = 0.F;
+		};
+
+		const bool horizontal = def.axis() != Definition::AxisVertical;
+		const float step = font.getLineSize();
+		const auto glyphAdv = getGlyphAdvanceFactor(def);
+		const float dirSign = def.direction() == Definition::DirectionNegative ? -1.F : 1.F;
+		const float lineSign = def.line_direction() == Definition::DirectionNegative ? -1.F : 1.F;
+		const auto contentSize = glm::vec2{ convert<glm::uvec2>(def.content_size()) };
+		const float alongLimit = horizontal ? contentSize.x : contentSize.y;
+		const float crossLimit = horizontal ? contentSize.y : contentSize.x;
+
+		std::vector<Line> lines(1);
 		for (auto& chr : content)
 		{
+			if (chr == U'\n')
+			{
+				lines.emplace_back();
+				continue;
+			}
 			auto glyph = font.getGlyph(chr);
 			if (!glyph)
 			{
 				continue;
 			}
 
-			fixEndOfLine(pos, lineSize, def);
-
 			auto glyphSize = convert<glm::uvec2>(glyph->size());
 			auto glyphTexPos = convert<glm::uvec2>(glyph->texture_position());
 			auto glyphOffset = convert<glm::vec2>(glyph->offset());
-			auto glyphOriginalSize = convert<glm::uvec2>(glyph->original_size());
-			glyphOffset += pos;
+			auto glyphOriginalSize = glm::vec2{ convert<glm::uvec2>(glyph->original_size()) };
+			auto advance = horizontal ? glyphOriginalSize.x : glyphOriginalSize.y;
+
+			if (alongLimit > 0.F && lines.back().length > 0.F && lines.back().length + advance > alongLimit)
+			{
+				lines.emplace_back();
+			}
+			auto& line = lines.back();
+			glyphOffset += glyphAdv * line.length;
 
 			MeshData glyphMesh{ Rectangle{glyphSize, glm::vec2{glyphSize} * 0.5F} };
-
 			glyphMesh.scaleTexCoords(glyphSize);
 			glyphMesh.translateTexCoords(glyphTexPos);
 			glyphMesh.translatePositions({ glyphOffset, 0 });
 
-			meshData += glyphMesh;
-			pos += glyphAdv * glm::vec2{ glyphOriginalSize };
+			line.mesh += glyphMesh;
+			line.length += advance;
+		}
+
+		float maxLength = 0.F;
+		for (auto& line : lines)
+		{
+			maxLength = std::max(maxLength, line.length);
+		}
+		const auto lineNum = static_cast<float>(lines.size());
+
+		// container and block extents along the line axis and across it
+		const float alongSize = alongLimit > 0.F ? alongLimit : maxLength;
+		const float crossSize = crossLimit > 0.F ? crossLimit : lineNum * step;
+		const float alongMin = dirSign > 0.F ? 0.F : -alongSize;
+		const float alongMax = dirSign > 0.F ? alongSize : 0.F;
+		const float crossMin = lineSign > 0.F ? 0.F : step - crossSize;
+		const float crossMax = lineSign > 0.F ? crossSize : step;
+		const float blockCrossMin = lineSign > 0.F ? 0.F : -(lineNum - 1.F) * step;
+		const float blockCrossMax = lineSign > 0.F ? (lineNum - 1.F) * step + step : step;
+
+		const auto ori = def.orientation();
+		auto align = [ori](Definition::Orientation minEdge, Definition::Orientation maxEdge,
+			float cMin, float cMax, float bMin, float bMax) -> float
+		{
+			if (ori == Definition::OrientationCenter)
+			{
+				return ((cMin - bMin) + (cMax - bMax)) * 0.5F;
+			}
+			if (ori == minEdge)
+			{
+				return cMin - bMin;
+			}
+			if (ori == maxEdge)
+			{
+				return cMax - bMax;
+			}
+			return 0.F;
+		};
+
+		// the y axis points up, so the minimum edge is the bottom one
+		const auto alongMinEdge = horizontal ? Definition::OrientationLeft : Definition::OrientationBottom;
+		const auto alongMaxEdge = horizontal ? Definition::OrientationRight : Definition::OrientationTop;
+		const auto crossMinEdge = horizontal ? Definition::OrientationBottom : Definition::OrientationLeft;
+		const auto crossMaxEdge = horizontal ? Definition::OrientationTop : Definition::OrientationRight;
+
+		const float crossShift = align(crossMinEdge, crossMaxEdge, crossMin, crossMax, blockCrossMin, blockCrossMax);
+
+		MeshData meshData;
+		for (size_t i = 0; i < lines.size(); ++i)
+		{
+			auto& line = lines[i];
+			if (line.mesh.empty())
+			{
+				continue;
+			}
+			const float lineMin = dirSign > 0.F ? 0.F : -line.length;
+			const float lineMax = lineMin + line.length;
+			const float alongShift = align(alongMinEdge, alongMaxEdge, alongMin, alongMax, lineMin, lineMax);
+			const float cross = lineSign * static_cast<float>(i) * step + crossShift;
+			glm::vec2 offset = horizontal ? glm::vec2{ alongShift, cross } : glm::vec2{ cross, alongShift };
+			line.mesh.translatePositions({ offset, 0 });
+			meshData += line.mesh;
 		}
 
 		// TODO: maybe add getter of the size to the font interface
@@ -343,16 +431,27 @@ namespace darmok
 
 	expected<void, std::string> TextRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
 	{
-		auto progResult = StandardProgramLoader::load(Program::Standard::Gui);
-		if (!progResult)
+		if (!_prog)
 		{
-			return unexpected{ std::move(progResult).error() };
+			auto progResult = StandardProgramLoader::load(Program::Standard::Gui);
+			if (!progResult)
+			{
+				return unexpected{ std::move(progResult).error() };
+			}
+			_prog = progResult.value();
 		}
-		_prog = progResult.value();
+		auto sdfProgResult = StandardProgramLoader::load(Program::Standard::Sdf);
+		if (!sdfProgResult)
+		{
+			return unexpected{ std::move(sdfProgResult).error() };
+		}
+		_sdfProg = sdfProgResult.value();
 		_scene = scene;
 		_cam = cam;
 		_colorUniform = { "u_color", bgfx::UniformType::Vec4 };
 		_textureUniform = { "s_texColor", bgfx::UniformType::Sampler };
+		_sdfParamsUniform = { "u_sdfParams", bgfx::UniformType::Vec4 };
+		_sdfBorderColorUniform = { "u_sdfBorderColor", bgfx::UniformType::Vec4 };
 		return {};
 	}
 
@@ -367,6 +466,10 @@ namespace darmok
 		_cam.reset();
 		_colorUniform.reset();
 		_textureUniform.reset();
+		_sdfParamsUniform.reset();
+		_sdfBorderColorUniform.reset();
+		_prog.reset();
+		_sdfProg.reset();
 		return {};
 	}
 
@@ -392,11 +495,15 @@ namespace darmok
 				fontChars[font].insert(content.begin(), content.end());
 			}
 		}
+		std::vector<std::string> errors;
 		for (auto& [font, chars] : fontChars)
 		{
 			auto updateResult = font->update(chars);
+			if (!updateResult)
+			{
+				errors.push_back(std::move(updateResult).error());
+			}
 		}
-		std::vector<std::string> errors;
 		for (auto entity : entities)
 		{
 			auto& text = _scene->getComponent<Text>(entity).value();
@@ -440,17 +547,38 @@ namespace darmok
                 errors.push_back(std::move(result).error());
                 continue;
             }
-			if (!text->render(ctx.viewId, ctx.encoder))
+			if (!text->hasMesh())
 			{
+				continue;
+			}
+			auto renderResult = text->render(ctx.viewId, ctx.encoder);
+			if (!renderResult)
+			{
+				errors.push_back(std::move(renderResult).error());
 				continue;
 			}
 			auto v = Colors::normalize(text->getColor());
 			ctx.encoder.setUniform(_colorUniform, glm::value_ptr(v));
-			ctx.encoder.setTexture(0, _textureUniform, text->getFont()->getTexture()->getHandle());
+			auto font = text->getFont();
+			ctx.encoder.setTexture(0, _textureUniform, font->getTexture()->getHandle());
+
+			auto prog = _prog;
+			auto distRange = font->getDistanceFieldRange();
+			if (distRange > 0.F)
+			{
+				prog = _sdfProg;
+				// the distance field is normalized so that the glyph edge is at 0.5
+				// and the distance range maps to the [0, 0.5] interval
+				auto width = std::clamp(text->getBorderWidth() / distRange * 0.5F, 0.F, 0.5F);
+				glm::vec4 params{ width, 0.F, 0.F, 0.F };
+				ctx.encoder.setUniform(_sdfParamsUniform, glm::value_ptr(params));
+				auto borderColor = Colors::normalize(text->getBorderColor());
+				ctx.encoder.setUniform(_sdfBorderColorUniform, glm::value_ptr(borderColor));
+			}
 
 			ctx.encoder.setState(state);
             _cam->beforeRenderSubmit(ctx);
-			ctx.encoder.submit(ctx.viewId, _prog->getHandle());
+			ctx.encoder.submit(ctx.viewId, prog->getHandle());
 		}
 
 		return StringUtils::joinExpectedErrors(errors);
@@ -523,14 +651,14 @@ namespace darmok
 	{
 	}
 
-	TextureAtlasFontLoader::Result TextureAtlasFontLoader::operator()(std::filesystem::path path) noexcept
+	Task<TextureAtlasFontLoader::Result> TextureAtlasFontLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
 	{
-		auto atlasResult = _atlasLoader(path);
+		auto atlasResult = co_await _atlasLoader.loadAsync(stop, path);
 		if (!atlasResult)
 		{
-			return unexpected{ atlasResult.error() };
+			co_return unexpected{ std::move(atlasResult).error() };
 		}
-		return std::make_shared<TextureAtlasFont>(atlasResult.value());
+		co_return std::make_shared<TextureAtlasFont>(atlasResult.value());
 	}
 
 }

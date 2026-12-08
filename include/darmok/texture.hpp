@@ -82,29 +82,30 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITextureSourceLoader : public ILoader<protobuf::TextureSource>{};
 	using DataTextureSourceLoader = DataProtobufLoader<ITextureSourceLoader>;
 
-	class DARMOK_EXPORT ImageTextureSourceLoader final : public ITextureSourceLoader
+	class DARMOK_EXPORT ImageTextureSourceLoader final : public DataDecodingLoader<ITextureSourceLoader>
 	{
 	public:
 		ImageTextureSourceLoader(IDataLoader& dataLoader) noexcept;
 		bool supports(const std::filesystem::path& path) const noexcept;
 		ImageTextureSourceLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
-		[[nodiscard]] Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
 	private:
-		IDataLoader& _dataLoader;
 		uint64_t _loadFlags;
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE ITextureDefinitionLoader : public ILoader<protobuf::Texture>{};
 	using DataTextureDefinitionLoader = DataProtobufLoader<ITextureDefinitionLoader>;
 
-	class DARMOK_EXPORT ImageTextureDefinitionLoader final : public ITextureDefinitionLoader
+	class DARMOK_EXPORT ImageTextureDefinitionLoader final : public ThreadSafeLoader<ITextureDefinitionLoader>
 	{
 	public:
 		ImageTextureDefinitionLoader(IImageLoader& imgLoader) noexcept;
 		bool supports(const std::filesystem::path& path) const noexcept;
 		ImageTextureDefinitionLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
-		[[nodiscard]] Result operator()(std::filesystem::path path) noexcept override;
+		[[nodiscard]] 		[[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
 	private:
+		Result create(const IImageLoader::Result& imgResult) const noexcept;
+
 		IImageLoader& _imgLoader;
 		uint64_t _loadFlags;
 	};
@@ -202,8 +203,8 @@ namespace darmok
 	public:
         TextureFileImporter(OptionalRef<bx::AllocatorI> alloc = {});
         const std::string& getName() const noexcept override;
-        expected<Effect, std::string> prepare(const Input& input) noexcept override;
-        expected<void, std::string> operator()(const Input& input, Config& config) noexcept override;
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+        Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 	private:
         BaseImageFileImporter _imgImporter;
         protobuf::Format _outputFormat;

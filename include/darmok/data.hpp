@@ -4,6 +4,7 @@
 #include <darmok/optional_ref.hpp>
 #include <darmok/glm.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/task.hpp>
 
 #include <vector>
 #include <memory>
@@ -33,6 +34,10 @@ namespace darmok
         DataView(const Data& data) noexcept;
         DataView(const bgfx::Memory& mem) noexcept;
 
+        DataView(void* ptr, size_t size) noexcept;
+        DataView(Data& data) noexcept;
+        DataView(bgfx::Memory& mem) noexcept;
+
         template<typename T>
         DataView(const std::vector<T>& v) noexcept
             : DataView(v.empty() ? nullptr : &v.front(), sizeof(T)* v.size())
@@ -53,6 +58,8 @@ namespace darmok
 
         [[nodiscard]] const void* ptr() const noexcept;
         [[nodiscard]] const void* end() const noexcept;
+        [[nodiscard]] bool writable() const noexcept;
+        [[nodiscard]] void* writePtr() const noexcept;
         [[nodiscard]] size_t size() const noexcept;
         [[nodiscard]] bool empty() const noexcept;
         [[nodiscard]] bool operator==(const DataView& other) const noexcept;
@@ -66,6 +73,7 @@ namespace darmok
         [[nodiscard]] std::string toHeader(std::string_view varName, size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
         expected<void, std::string> write(const std::filesystem::path& path) const noexcept;
+        expected<size_t, std::string> write(std::istream& in) const noexcept;
         void fill(const DataView& data) noexcept;
 
         template<typename T>
@@ -77,7 +85,9 @@ namespace darmok
     private:
         const void* _ptr;
         size_t _size;
+        bool _writable;
 
+        DataView(const void* ptr, size_t size, bool writable) noexcept;
         size_t fixOffset(size_t offset, void*& ptr) const noexcept;
         size_t fixSize(size_t size, size_t offset = 0) const noexcept;
     };
@@ -128,6 +138,7 @@ namespace darmok
 
         [[nodiscard]] std::string_view stringView(size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] DataView view(size_t offset = 0, size_t size = -1) const noexcept;
+        [[nodiscard]] DataView view(size_t offset = 0, size_t size = -1) noexcept;
         [[nodiscard]] const bgfx::Memory* makeRef(size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] const bgfx::Memory* copyMem(size_t offset = 0, size_t size = -1) const noexcept;
 
@@ -153,7 +164,25 @@ namespace darmok
     public:
         using Resource = Data;
         virtual ~IDataLoader() = default;
-        [[nodiscard]] virtual expected<Data, std::string> operator()(const std::filesystem::path& path) = 0;
+
+        [[nodiscard]] expected<Data, std::string> load(const std::filesystem::path& path) noexcept
+        {
+            try
+            {
+                auto outcome = blockOn(loadAsync(std::stop_token{}, path));
+                if (!outcome)
+                {
+                    return unexpected<std::string>{ "stopped" };
+                }
+                return std::move(outcome).value();
+            }
+            catch (const std::exception& ex)
+            {
+                return unexpected<std::string>{ ex.what() };
+            }
+        }
+
+        [[nodiscard]] virtual Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) = 0;
     };
 
     class DARMOK_EXPORT FileDataLoader final : public IDataLoader
@@ -168,13 +197,22 @@ namespace darmok
         bool getAbsolutePathsAllowed() const noexcept;
         void setAbsolutePathsAllowed(bool allowed) noexcept;
 
-        [[nodiscard]] expected<Data, std::string> operator()(const std::filesystem::path& path) noexcept override;
+        void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
+
+        void setBlockSize(size_t size) noexcept;
+        [[nodiscard]] size_t getBlockSize() const noexcept;
+
+        [[nodiscard]] Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) override;
 	private:
+        OptionalRef<ICallQueue> _queue;
         std::filesystem::path _basePath;
         std::unordered_set<std::filesystem::path> _rootPaths;
 		OptionalRef<bx::AllocatorI> _alloc;
         bool _absolutePathsAllowed;
+        size_t _blockSize;
+        static constexpr size_t DefaultBlockSize = 1024 * 1024;
 
+        [[nodiscard]] expected<std::filesystem::path, std::string> resolvePath(const std::filesystem::path& path) const noexcept;
         static bool isSubpath(const std::filesystem::path& base, const std::filesystem::path& path) noexcept;
 	};
 }

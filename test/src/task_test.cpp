@@ -1,0 +1,625 @@
+#include <catch2/catch_test_macros.hpp>
+#include <darmok/task.hpp>
+#include <darmok/task_taskflow.hpp>
+#include <darmok/coroutine.hpp>
+#include <darmok/loader.hpp>
+
+#include <atomic>
+#include <deque>
+#include <list>
+#include <mutex>
+#include <stdexcept>
+#include <thread>
+
+using namespace darmok;
+
+namespace
+{
+    // runs a task that must complete, throws if it was stopped
+    template<typename T>
+    T run(Task<T>&& task)
+    {
+        return syncWait(std::move(task)).value();
+    }
+
+    using Stop = std::stop_token;
+    const Stop noStop;
+
+    Task<int> countRuns(Stop, int& runs)
+    {
+        ++runs;
+        co_return 42;
+    }
+
+    Task<int> answer(Stop, int v)
+    {
+        co_return v + 1;
+    }
+
+    Task<int> threeDeep(Stop stop, int v)
+    {
+        auto a = co_await answer(stop, v);
+        auto b = co_await answer(stop, a);
+        co_return co_await answer(stop, b);
+    }
+
+    Task<int> throwing(Stop)
+    {
+        throw std::runtime_error{ "boom" };
+        co_return 0;
+    }
+
+    Task<> voidTask(Stop, int& value)
+    {
+        value = 7;
+        co_return;
+    }
+
+    Task<std::thread::id> onWorker(Stop, tf::Executor& executor)
+    {
+        co_await scheduleOn(executor);
+        co_return std::this_thread::get_id();
+    }
+
+    Task<int> asyncSum(Stop, tf::Executor& executor)
+    {
+        auto a = co_await asyncOn(executor, [] { return 20; });
+        auto b = co_await asyncOn(executor, [] { return 22; });
+        co_return a + b;
+    }
+
+    Task<int> asyncThrow(Stop, tf::Executor& executor)
+    {
+        co_return co_await asyncOn(executor, []() -> int { throw std::runtime_error{ "async" }; });
+    }
+
+    Task<int> runFlow(Stop, tf::Executor& executor, std::atomic<int>& counter)
+    {
+        tf::Taskflow flow;
+        flow.emplace([&] { ++counter; }, [&] { ++counter; });
+        co_await runOn(executor, flow);
+        co_return counter.load();
+    }
+
+    Task<int> deepChain(Stop stop, int depth)
+    {
+        if (depth == 0)
+        {
+            co_return 0;
+        }
+        co_return 1 + co_await deepChain(stop, depth - 1);
+    }
+
+    // coroutines that are members of a class and lambdas get the object first
+    struct Member final
+    {
+        int base = 40;
+
+        Task<int> add(Stop, int v)
+        {
+            co_return base + v;
+        }
+    };
+}
+
+TEST_CASE("task is lazy", "[task]")
+{
+    int runs = 0;
+    auto task = countRuns(noStop, runs);
+    REQUIRE(runs == 0);
+    REQUIRE(run(std::move(task)) == 42);
+    REQUIRE(runs == 1);
+}
+
+TEST_CASE("task is move only", "[task]")
+{
+    int runs = 0;
+    auto a = countRuns(noStop, runs);
+    auto b = std::move(a);
+    REQUIRE(!a);
+    REQUIRE(b);
+}
+
+TEST_CASE("task nesting, void, members, lambdas and exceptions", "[task]")
+{
+    REQUIRE(run(threeDeep(noStop, 10)) == 13);
+    REQUIRE(run(deepChain(noStop, 100000)) == 100000); // symmetric transfer: no stack overflow
+    int value = 0;
+    run(voidTask(noStop, value));
+    REQUIRE(value == 7);
+    REQUIRE_THROWS_AS(run(throwing(noStop)), std::runtime_error);
+
+    Member member;
+    REQUIRE(run(member.add(noStop, 2)) == 42);
+    auto lambda = [](Stop, int v) -> Task<int> { co_return v * 2; };
+    REQUIRE(run(lambda(noStop, 21)) == 42);
+}
+
+TEST_CASE("task with taskflow executor", "[task]")
+{
+    tf::Executor executor{ 2 };
+
+    REQUIRE(run(onWorker(noStop, executor)) != std::this_thread::get_id());
+    REQUIRE(run(asyncSum(noStop, executor)) == 42);
+    REQUIRE_THROWS_AS(run(asyncThrow(noStop, executor)), std::runtime_error);
+
+    std::atomic<int> counter = 0;
+    REQUIRE(run(runFlow(noStop, executor, counter)) == 2);
+
+    auto future = spawn(executor, threeDeep(noStop, 1));
+    REQUIRE(future.get().value() == 4);
+    auto failing = spawn(executor, throwing(noStop));
+    REQUIRE_THROWS_AS(failing.get(), std::runtime_error);
+}
+
+namespace
+{
+    Task<int> cancellable(Stop, tf::Executor& executor, std::stop_source& source, int& iterations)
+    {
+        while (true)
+        {
+            co_await scheduleOn(executor);
+            if (++iterations == 5)
+            {
+                source.request_stop();
+            }
+        }
+        co_return iterations;
+    }
+
+    Task<bool> tokenChild(Stop stop)
+    {
+        co_return stop.stop_requested();
+    }
+
+    Task<bool> tokenParent(Stop stop)
+    {
+        co_return co_await tokenChild(stop);
+    }
+}
+
+TEST_CASE("task cancellation", "[task]")
+{
+    tf::Executor executor{ 2 };
+
+    std::stop_source source;
+    int iterations = 0;
+    REQUIRE(!syncWait(cancellable(source.get_token(), executor, source, iterations)));
+    REQUIRE(iterations == 5);
+
+    // already stopped: the task never runs
+    int runs = 0;
+    REQUIRE(!syncWait(countRuns(source.get_token(), runs)));
+    REQUIRE(runs == 0);
+    auto future = spawn(executor, countRuns(source.get_token(), runs));
+    REQUIRE(!future.get());
+    REQUIRE(runs == 0);
+
+    std::stop_source other;
+    REQUIRE(!run(tokenParent(other.get_token())));
+}
+
+TEST_CASE("scoped stop token source", "[task]")
+{
+    std::stop_token token;
+    {
+        ScopedStopSource source;
+        token = source.getToken();
+        REQUIRE(!token.stop_requested());
+
+        ScopedStopSource moved = std::move(source);
+        REQUIRE(!token.stop_requested()); // moving does not stop
+        REQUIRE(run(tokenParent(moved)) == false);
+    }
+    REQUIRE(token.stop_requested()); // destruction does
+
+    ScopedStopSource source;
+    auto first = source.getToken();
+    source.reset();
+    REQUIRE(first.stop_requested());
+    REQUIRE(!source.stopRequested());
+}
+
+namespace
+{
+    class IntLoader final : public ILoader<int>
+    {
+    public:
+        Task<Result> loadAsync(Stop, std::filesystem::path path) noexcept override
+        {
+            co_return std::make_shared<int>(static_cast<int>(path.string().size()));
+        }
+    };
+
+    Task<int> hopToMain(Stop, ICallQueue& worker, ICallQueue& main, std::thread::id& workerId, std::thread::id& afterId)
+    {
+        co_await scheduleOn(worker);
+        workerId = std::this_thread::get_id();
+        co_await scheduleOn(main);
+        afterId = std::this_thread::get_id();
+        co_return 1;
+    }
+}
+
+TEST_CASE("loader async", "[task]")
+{
+    IntLoader loader;
+    auto result = run(loader.loadAsync(noStop, "abc"));
+    REQUIRE(result.has_value());
+    REQUIRE(*result.value() == 3);
+
+    std::stop_source source;
+    source.request_stop();
+    REQUIRE(!syncWait(loader.loadAsync(source.get_token(), "abc")));
+}
+
+TEST_CASE("schedule on main thread", "[task]")
+{
+    tf::Executor executor{ 2 };
+    ExecutorCallQueue worker{ executor };
+    ManualCallQueue main;
+
+    std::thread::id workerId, afterId;
+    auto pump = [&]() { main.drain(); };
+    REQUIRE(syncWait(hopToMain(noStop, worker, main, workerId, afterId), pump) == 1);
+    REQUIRE(workerId != std::this_thread::get_id());
+    REQUIRE(afterId == std::this_thread::get_id());
+}
+
+namespace
+{
+    Task<int> yielding(Stop, tf::Executor& executor)
+    {
+        co_await scheduleOn(executor);
+        co_return 1;
+    }
+
+    Task<int> parentOfOwnToken(Stop, tf::Executor& executor, std::stop_token own)
+    {
+        // the child gets a stopped token that is not ours
+        co_return co_await yielding(own, executor);
+    }
+}
+
+TEST_CASE("child with its own stop token", "[task]")
+{
+    tf::Executor executor{ 1 };
+    std::stop_source stopped;
+    stopped.request_stop();
+    // the child uses the token of the parent awaiting it, its own is ignored
+    REQUIRE(syncWait(parentOfOwnToken(noStop, executor, stopped.get_token())).value() == 1);
+}
+
+namespace
+{
+    Task<expected<void, std::string>> waitThenFlag(Stop, CoroutineUpdater& updater, bool& done)
+    {
+        co_await updater.waitFor(std::chrono::milliseconds(250));
+        done = true;
+        co_return expected<void, std::string>{};
+    }
+
+    Task<expected<void, std::string>> failAfterFrame(Stop, CoroutineUpdater& updater)
+    {
+        co_await updater.nextFrame();
+        co_return unexpected<std::string>{ "failed" };
+    }
+
+    Task<expected<void, std::string>> countFrames(Stop, CoroutineUpdater& updater, int& frames)
+    {
+        while (true)
+        {
+            co_await updater.nextFrame();
+            ++frames;
+        }
+    }
+}
+
+TEST_CASE("coroutine updater waitFor", "[task]")
+{
+    bool done = false;
+    CoroutineUpdater updater{ [&done](std::stop_token stop, CoroutineUpdater& u) { return waitThenFlag(stop, u, done); } };
+    REQUIRE(updater.update(0.f)); // starts the coroutine
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(!done);
+    REQUIRE(updater.update(0.1f)); // 0.3s >= 0.25s
+    REQUIRE(done);
+}
+
+TEST_CASE("coroutine updater reports error results", "[task]")
+{
+    CoroutineUpdater updater{ [](std::stop_token stop, CoroutineUpdater& u) { return failAfterFrame(stop, u); } };
+    REQUIRE(updater.update(0.f));
+    auto result = updater.update(0.1f);
+    REQUIRE(!result);
+    REQUIRE(result.error() == "failed");
+    REQUIRE(updater.update(0.1f)); // finished, reported once
+}
+
+TEST_CASE("coroutine updater stop", "[task]")
+{
+    int frames = 0;
+    CoroutineUpdater updater{ [&frames](std::stop_token stop, CoroutineUpdater& u) { return countFrames(stop, u, frames); } };
+    REQUIRE(updater.update(0.1f)); // starts
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(frames == 2);
+    updater.stop();
+    REQUIRE(updater.update(0.1f)); // cancelled, not an error
+    REQUIRE(frames == 2);
+    REQUIRE(updater.update(0.1f));
+    REQUIRE(frames == 2);
+}
+
+namespace
+{
+    struct DestroyFlag final
+    {
+        bool& flag;
+        ~DestroyFlag() { flag = true; }
+    };
+
+    Task<int> stopsInside(Stop, tf::Executor& executor, std::stop_source& source, bool& destroyed, bool& resumed)
+    {
+        DestroyFlag guard{ destroyed };
+        source.request_stop();
+        co_await scheduleOn(executor); // stop requested: never resumed
+        resumed = true;
+        co_return 1;
+    }
+
+    Task<int> awaitsStopping(Stop stop, tf::Executor& executor, std::stop_source& source, bool& destroyed, bool& resumed, bool& parentResumed)
+    {
+        auto value = co_await stopsInside(stop, executor, source, destroyed, resumed);
+        parentResumed = true; // the parent is stopped with the child
+        co_return value;
+    }
+}
+
+TEST_CASE("stopped tasks are not resumed and unwind normally", "[task]")
+{
+    tf::Executor executor{ 1 };
+    std::stop_source source;
+    bool destroyed = false, resumed = false, parentResumed = false;
+    auto outcome = syncWait(awaitsStopping(source.get_token(), executor, source, destroyed, resumed, parentResumed));
+    REQUIRE(!outcome);
+    REQUIRE(destroyed);
+    REQUIRE(!resumed);
+    REQUIRE(!parentResumed);
+}
+
+namespace
+{
+    Task<int> delayedInt(Stop stop, tf::Executor& executor, int value)
+    {
+        co_await scheduleOn(executor);
+        co_return value;
+    }
+
+    Task<std::string> delayedString(Stop, tf::Executor& executor, std::string value)
+    {
+        co_await scheduleOn(executor);
+        co_return value;
+    }
+
+    Task<> delayedVoid(Stop, tf::Executor& executor, std::atomic<int>& counter)
+    {
+        co_await scheduleOn(executor);
+        ++counter;
+    }
+
+    Task<std::tuple<int, std::monostate, std::string>> allThree(Stop stop, tf::Executor& executor, std::atomic<int>& counter)
+    {
+        co_return co_await whenAll(stop, delayedInt(stop, executor, 1), delayedVoid(stop, executor, counter), delayedString(stop, executor, "two"));
+    }
+
+    Task<std::vector<int>> allVector(Stop stop, tf::Executor& executor, int count)
+    {
+        std::vector<Task<int>> tasks;
+        for (int i = 0; i < count; ++i)
+        {
+            tasks.push_back(delayedInt(stop, executor, i * 10));
+        }
+        co_return co_await whenAll(stop, std::move(tasks));
+    }
+
+    Task<int> throwingInt(Stop)
+    {
+        throw std::runtime_error{ "boom" };
+        co_return 0;
+    }
+
+    Task<std::tuple<int, int>> allWithFailure(Stop stop, tf::Executor& executor)
+    {
+        co_return co_await whenAll(stop, delayedInt(stop, executor, 1), throwingInt(stop));
+    }
+
+    // never completes by itself, only stops
+    Task<int> forever(Stop, tf::Executor& executor)
+    {
+        while (true)
+        {
+            co_await scheduleOn(executor);
+        }
+        co_return 0;
+    }
+
+    Task<int> anyOfTwo(Stop stop, tf::Executor& executor, std::stop_source& source)
+    {
+        co_return co_await whenAny(stop, source, forever(source.get_token(), executor), delayedInt(source.get_token(), executor, 7));
+    }
+
+    // any container with iterators works, not only a vector
+    Task<int> anyOfList(Stop stop, tf::Executor& executor, std::stop_source& source)
+    {
+        std::list<Task<int>> tasks;
+        tasks.push_back(forever(source.get_token(), executor));
+        tasks.push_back(delayedInt(source.get_token(), executor, 9));
+        co_return co_await whenAny(stop, source, std::move(tasks));
+    }
+
+    Task<std::vector<int>> allOfDeque(Stop stop, tf::Executor& executor)
+    {
+        std::deque<Task<int>> tasks;
+        for (int i = 1; i <= 3; ++i)
+        {
+            tasks.push_back(delayedInt(stop, executor, i));
+        }
+        co_return co_await whenAll(stop, std::move(tasks));
+    }
+
+    Task<int> anyOfNone(Stop stop, std::stop_source& source)
+    {
+        co_return co_await whenAny(stop, source, std::vector<Task<int>>{});
+    }
+
+    Task<std::variant<int, std::string>> anyMixed(Stop stop, tf::Executor& executor, std::stop_source& source)
+    {
+        co_return co_await whenAny(stop, source, forever(source.get_token(), executor), delayedString(source.get_token(), executor, "fast"));
+    }
+}
+
+TEST_CASE("whenAll", "[task]")
+{
+    tf::Executor executor{ 3 };
+    std::atomic<int> counter = 0;
+    auto [number, nothing, text] = run(allThree(noStop, executor, counter));
+    REQUIRE(number == 1);
+    REQUIRE(text == "two");
+    REQUIRE(counter == 1);
+
+    REQUIRE_THROWS_AS(run(allWithFailure(noStop, executor)), std::runtime_error);
+
+    // a list of tasks only known at runtime keeps the order of the results
+    REQUIRE(run(allVector(noStop, executor, 5)) == std::vector<int>{ 0, 10, 20, 30, 40 });
+    REQUIRE(run(allVector(noStop, executor, 0)).empty());
+    REQUIRE(run(allOfDeque(noStop, executor)) == std::vector<int>{ 1, 2, 3 });
+
+    // stopped before: nothing starts and the awaiting task is stopped
+    std::stop_source source;
+    source.request_stop();
+    REQUIRE(!syncWait(allThree(source.get_token(), executor, counter)));
+    REQUIRE(counter == 1);
+}
+
+TEST_CASE("whenAny", "[task]")
+{
+    tf::Executor executor{ 2 };
+
+    std::stop_source source;
+    REQUIRE(run(anyOfTwo(noStop, executor, source)) == 7);
+    REQUIRE(source.stop_requested()); // the loser was stopped, and it finished before we got here
+
+    std::stop_source listSource;
+    REQUIRE(run(anyOfList(noStop, executor, listSource)) == 9);
+
+    // no tasks: nobody wins and the awaiting task is stopped
+    std::stop_source noneSource;
+    REQUIRE(!syncWait(anyOfNone(noStop, noneSource)));
+
+    std::stop_source mixedSource;
+    auto mixed = run(anyMixed(noStop, executor, mixedSource));
+    REQUIRE(std::get<std::string>(mixed) == "fast");
+}
+
+namespace
+{
+    Task<int> onWorker(Stop, ICallQueue& worker, std::thread::id& workerId)
+    {
+        co_await scheduleOn(worker);
+        workerId = std::this_thread::get_id();
+        co_return 2;
+    }
+
+    Task<int> backHome(Stop stop, ICallQueue& worker, std::thread::id& childId, std::thread::id& afterChild, std::thread::id& afterRun)
+    {
+        auto value = co_await onWorker(stop, worker, childId);
+        afterChild = std::this_thread::get_id();
+        co_await runOnQueue(worker, []() {});
+        afterRun = std::this_thread::get_id();
+        co_return value;
+    }
+
+    Task<int> stopAfterRun(std::stop_token token, std::stop_source& source, ICallQueue& worker, bool& reached)
+    {
+        co_await runOnQueue(worker, [&source]() { source.request_stop(); });
+        reached = true; // never: a stopped task does not continue after a co_await
+        co_return 1;
+    }
+}
+
+TEST_CASE("tasks go back to their home queue after each co_await", "[task]")
+{
+    tf::Executor executor{ 2 };
+    ExecutorCallQueue worker{ executor };
+    ManualCallQueue main;
+    auto pump = [&]() { main.drain(); };
+
+    std::thread::id childId, afterChild, afterRun;
+    auto task = backHome(noStop, worker, childId, afterChild, afterRun);
+    task.setHomeQueue(main);
+    REQUIRE(syncWait(std::move(task), pump) == 2);
+    REQUIRE(childId != std::this_thread::get_id());
+    REQUIRE(afterChild == std::this_thread::get_id());
+    REQUIRE(afterRun == std::this_thread::get_id());
+}
+
+TEST_CASE("a stopped task does not continue after a co_await", "[task]")
+{
+    tf::Executor executor{ 2 };
+    ExecutorCallQueue worker{ executor };
+    std::stop_source source;
+    bool reached = false;
+    REQUIRE(!syncWait(stopAfterRun(source.get_token(), source, worker, reached)));
+    REQUIRE(!reached);
+}
+
+namespace
+{
+    // the children have a token that is never stopped
+    Task<int> allOfForever(Stop stop, tf::Executor& executor)
+    {
+        auto [a, b] = co_await whenAll(stop, forever(std::stop_token{}, executor), forever(std::stop_token{}, executor));
+        co_return a + b;
+    }
+
+    Task<int> anyOfForever(Stop stop, tf::Executor& executor, std::stop_source& source)
+    {
+        // the source is only stopped by a winner, there is none
+        co_return co_await whenAny(stop, source, forever(source.get_token(), executor), forever(source.get_token(), executor));
+    }
+
+    Task<int> awaitsForever(Stop, tf::Executor& executor)
+    {
+        co_return co_await forever(std::stop_token{}, executor);
+    }
+
+    template<typename F>
+    bool stoppedFromOutside(std::stop_source& source, F&& makeTask)
+    {
+        std::jthread stopper{ [&source]()
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            source.request_stop();
+        } };
+        return !syncWait(makeTask());
+    }
+}
+
+TEST_CASE("stopping a task stops the children it waits for", "[task]")
+{
+    tf::Executor executor{ 3 };
+    {
+        std::stop_source source;
+        REQUIRE(stoppedFromOutside(source, [&]() { return allOfForever(source.get_token(), executor); }));
+    }
+    {
+        std::stop_source source, anySource;
+        REQUIRE(stoppedFromOutside(source, [&]() { return anyOfForever(source.get_token(), executor, anySource); }));
+    }
+    {
+        std::stop_source source;
+        REQUIRE(stoppedFromOutside(source, [&]() { return awaitsForever(source.get_token(), executor); }));
+    }
+}

@@ -10,6 +10,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/matrix_decompose.hpp>
 #include <glm/gtx/rotate_vector.hpp>
+#include <glm/gtx/norm.hpp>
 #include <glm/gtx/string_cast.hpp>
 
 using namespace entt::literals;
@@ -216,11 +217,21 @@ namespace darmok
 
     Transform& Transform::setForward(const glm::vec3& v) noexcept
     {
-        return *this;
+        auto up = glm::vec3{ 0, 1, 0 };
+        if (glm::length2(v) > 0.F && std::abs(glm::dot(glm::normalize(v), up)) > 0.999F)
+        {
+            // looking straight up or down, the up vector can not be used
+            up = { 0, 0, 1 };
+        }
+        return lookDir(v, up);
     }
 
     Transform& Transform::lookDir(const glm::vec3& v, const glm::vec3& up) noexcept
     {
+        if (glm::length2(v) <= 0.F)
+        {
+            return *this;
+        }
         return setRotation(glm::quatLookAt(glm::normalize(v), up));
     }
 
@@ -359,12 +370,12 @@ namespace darmok
 
     glm::vec3 Transform::worldToLocalPoint(const glm::vec3& point) const noexcept
     {
-        return _worldMatrix * glm::vec4{ point, 1.f };
+        return _worldInverse * glm::vec4{ point, 1.f };
     }
 
     glm::vec3 Transform::localToWorldPoint(const glm::vec3& point) const noexcept
     {
-        return _worldInverse * glm::vec4{ point, 1.f };
+        return _worldMatrix * glm::vec4{ point, 1.f };
     }
 
     const glm::mat4& Transform::getLocalMatrix() const noexcept

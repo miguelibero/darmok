@@ -614,7 +614,9 @@ namespace darmok
 
 		void reload() noexcept;
 
-        EntityResult operator()(const Definition& sceneDef, Scene& scene) noexcept;
+        [[nodiscard]] Task<EntityResult> loadAsync(std::stop_token stop, const Definition& sceneDef, Scene& scene) noexcept;
+
+        EntityResult load(const Definition& sceneDef, Scene& scene) noexcept;
 
         IComponentLoadContext& getComponentLoadContext() noexcept;
         const IComponentLoadContext& getComponentLoadContext() const noexcept;
@@ -623,6 +625,7 @@ namespace darmok
 
         SceneLoader& setParent(Entity entity) noexcept;
         SceneLoader& setAssetPackConfig(AssetPackConfig assetConfig) noexcept;
+        SceneLoader& setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
 
         template<typename T>
         SceneLoader& addComponentListener(std::function<void(const typename T::Definition&, Entity)>&& func) noexcept

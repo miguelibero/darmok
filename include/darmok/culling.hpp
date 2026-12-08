@@ -17,6 +17,7 @@
 namespace darmok
 {
     class Program;
+    class Mesh;
     struct MeshData;
     class FrameBuffer;
     struct BoundingBox;
@@ -49,6 +50,8 @@ namespace darmok
         std::optional<bgfx::ViewId> _viewId;
         Definition _def;
         std::shared_ptr<Program> _prog;
+        // unit box shared by all the queries and occluders, scaled with the transform
+        std::unique_ptr<Mesh> _boxMesh;
         std::unique_ptr<FrameBuffer> _frameBuffer;
         std::unordered_map<Entity, QueryData> _queries;
         std::vector<bgfx::OcclusionQueryHandle> _freeQueries;

@@ -36,30 +36,6 @@ function(darmok_sample_setup)
   endif()
 endfunction()
 
-function(darmok_lua_sample_setup)
-  cmake_parse_arguments(ARGS "" "TARGET" "ASSETS" "${ARGN}")
-  add_custom_target(${ARGS_TARGET}
-    COMMAND $<TARGET_FILE:darmok-lua>
-    DEPENDS darmok-lua
-    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-    COMMENT "running darmok lua executable"
-  )
-  set_target_properties(${ARGS_TARGET} PROPERTIES FOLDER "darmok/samples")
-  add_dependencies(${ARGS_TARGET} ${SHARED_ASSETS_TARGET})
-  
-  if(ARGS_ASSETS)
-    set(ASSETS_TARGET ${ARGS_TARGET}-assets)
-    darmok_process_assets(
-      TARGET ${ASSETS_TARGET}
-      INPUT ${ARGS_ASSETS_INPUT}
-      OUTPUT ${ARGS_ASSETS_OUTPUT}
-      ASSETS ${ARGS_ASSETS}
-    )
-    add_dependencies(${ARGS_TARGET} ${ASSETS_TARGET})
-    set_target_properties(${ASSETS_TARGET} PROPERTIES FOLDER "darmok/samples")
-  endif()
-endfunction()
-
 add_subdirectory(imgui)
 add_subdirectory(rmlui)
 add_subdirectory(scene)

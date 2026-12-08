@@ -1,4 +1,5 @@
 
+#include <charconv>
 #include "detail/input.hpp"
 #include <ranges>
 #include <bx/bx.h>
@@ -67,6 +68,11 @@ namespace darmok
 	{
 		_chars.at(_charsWrite) = data;
 		_charsWrite = (_charsWrite + 1) % _chars.size();
+		if (_charsWrite == _charsRead)
+		{
+			// full buffer, drop the oldest character instead of making the buffer look empty
+			_charsRead = (_charsRead + 1) % _chars.size();
+		}
 		std::vector<std::string> errors;
 		for (auto& listener : _listeners)
 		{
@@ -228,6 +234,10 @@ namespace darmok
 	expected<KeyboardInputEvent, std::string> KeyboardImpl::readEvent(std::string_view name) noexcept
 	{
 		auto parts = StringUtils::split('+', name);
+		if (parts.empty())
+		{
+			return unexpected<std::string>{ "missing keyboard key name" };
+		}
 		auto key = Keyboard::readKey(parts[0]);
 		if (!key)
 		{
@@ -733,6 +743,7 @@ namespace darmok
 		{
 			return {};
 		}
+		_connected = value;
 		clear();
 		std::vector<std::string> errors;
 		for (auto& listener : _listeners)
@@ -749,6 +760,7 @@ namespace darmok
 	void GamepadImpl::clear() noexcept
 	{
 		_sticks.clear();
+		_stickDirs.clear();
 		_buttons.clear();
 	}
 
@@ -855,7 +867,7 @@ namespace darmok
 
 	bool GamepadImpl::isConnected() const noexcept
 	{
-		return _num >= 0;
+		return _connected;
 	}
 
 	void GamepadImpl::addListener(std::unique_ptr<IGamepadListener> listener) noexcept
@@ -904,12 +916,14 @@ namespace darmok
 
 	std::optional<uint32_t> GamepadImpl::readNum(std::string_view name) noexcept
 	{
-		auto val = std::stoul(std::string(name));
-		if (val > std::numeric_limits<uint32_t>::max())
+		// stoul would throw in a noexcept function for invalid names
+		uint32_t val = 0;
+		auto result = std::from_chars(name.data(), name.data() + name.size(), val);
+		if (result.ec != std::errc{} || result.ptr != name.data() + name.size())
 		{
-			return -1;
+			return std::nullopt;
 		}
-		return static_cast<uint32_t>(val);
+		return val;
 	}
 
 	expected<GamepadInputEvent, std::string> GamepadImpl::readEvent(std::string_view name) noexcept
@@ -976,7 +990,11 @@ namespace darmok
 		{
 			return unexpected<std::string>{"could not read dir type"};
 		}
-		auto gamepad = readNum(parts[1]).value_or(-1);
+		uint32_t gamepad = Gamepad::Any;
+		if (size > 2)
+		{
+			gamepad = readNum(parts[2]).value_or(Gamepad::Any);
+		}
 		GamepadInputDir dir;
 		dir.set_stick(stick.value());
 		dir.set_type(type.value());
@@ -1549,11 +1567,8 @@ namespace darmok
 			{
 				return *gp;
 			}
-			if (_gamepads.empty())
-			{
-				_gamepads.emplace(0, 0);
-			}
-			return _gamepads.begin()->second;
+			// no connected gamepad, use the first known one or the first slot
+			num = _gamepads.empty() ? 0 : _gamepads.begin()->first;
 		}
 		auto itr = _gamepads.find(num);
 		if (itr != _gamepads.end())

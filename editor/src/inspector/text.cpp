@@ -13,7 +13,15 @@ namespace darmok::editor
     FreetypeFontInspectorEditor::RenderResult FreetypeFontInspectorEditor::renderType(protobuf::FreetypeFont& font) noexcept
     {
         auto changed = false;
-        return false;
+        if (ImguiUtils::drawProtobufInput("Font Size", "font_size", font))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Distance Field", "distance_field", font))
+        {
+            changed = true;
+        }
+        return changed;
     }
 
     std::string TextInspectorEditor::getTitle() const noexcept
@@ -57,6 +65,15 @@ namespace darmok::editor
             changed = true;
         }
         if (ImguiUtils::drawProtobufInput("Content Size", "content_size", text))
+        {
+            changed = true;
+        }
+        // only used by distance field fonts
+        if (ImguiUtils::drawProtobufInput("Border Color", "border_color", text))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Border Width", "border_width", text))
         {
             changed = true;
         }

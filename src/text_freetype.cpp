@@ -12,6 +12,7 @@
 
 #include <stdexcept>
 #include <pugixml.hpp>
+#include FT_MODULE_H
 
 namespace darmok
 {
@@ -46,11 +47,13 @@ namespace darmok
 			err = FT_Set_Pixel_Sizes(face, fontSize.x(), fontSize.y());
 			if (auto msg = getErrorMessage(err))
 			{
+				FT_Done_Face(face);
 				return unexpected{ *msg };
 			}
 			err = FT_Select_Charmap(face, FT_ENCODING_UNICODE);
 			if (auto msg = getErrorMessage(err))
 			{
+				FT_Done_Face(face);
 				return unexpected{ *msg };
 			}
 			return face;
@@ -66,7 +69,14 @@ namespace darmok
 				if (sizeConfig.is_array())
 				{
 					std::vector<glm::uint> s = sizeConfig;
-					size.x = s[0]; size.y = s[1];
+					if (s.size() == 1)
+					{
+						size.x = size.y = s[0];
+					}
+					else if (s.size() >= 2)
+					{
+						size.x = s[0]; size.y = s[1];
+					}
 				}
 				else
 				{
@@ -74,6 +84,11 @@ namespace darmok
 				}
 			}
 			*def.mutable_font_size() = convert<protobuf::Uvec2>(size);
+			itr = json.find("distanceField");
+			if (itr != json.end())
+			{
+				def.set_distance_field(itr->get<bool>());
+			}
 		}
 
 	};
@@ -92,9 +107,9 @@ namespace darmok
 			return unexpected{ *msg };
 		}
 
-		FT_Face face;
-		FT_Open_Args args;
-		FT_StreamRec stream;
+		FT_Face face = nullptr;
+		FT_Open_Args args{};
+		FT_StreamRec stream{};
 
 		stream.base = (unsigned char*)data.ptr();
 		stream.size = data.size();
@@ -118,14 +133,31 @@ namespace darmok
 		return {};
 	}
 
-	FreetypeFontDefinitionLoader::Result FreetypeFontDefinitionLoader::operator()(std::filesystem::path path) noexcept
+	static OptionalRef<const Data> getConfig(const expected<Data, std::string>& result) noexcept
 	{
-		auto dataResult = _dataLoader(path);
+		if (!result)
+		{
+			return nullptr;
+		}
+		return result.value();
+	}
+
+	Task<FreetypeFontDefinitionLoader::Result> FreetypeFontDefinitionLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
+	{
+		auto dataResult = co_await _dataLoader.loadAsync(stop, path);
 		if (!dataResult)
 		{
-			return unexpected{ dataResult.error() };
+			co_return unexpected{ std::move(dataResult).error() };
 		}
-		auto& data = dataResult.value();
+		auto configResult = co_await _dataLoader.loadAsync(stop, std::filesystem::path{ path }.replace_extension(".json"));
+		co_return co_await runOnQueue(_queue, [&]()
+		{
+			return create(dataResult.value(), getConfig(configResult));
+		});
+	}
+
+	FreetypeFontDefinitionLoader::Result FreetypeFontDefinitionLoader::create(const Data& data, OptionalRef<const Data> config) noexcept
+	{
 		auto checkResult = checkFontData(data);
 		if (!checkResult)
 		{
@@ -135,10 +167,9 @@ namespace darmok
 		def->set_data(data.toString());
 		def->mutable_font_size()->set_y(48);
 
-		auto configResult = _dataLoader(path.replace_extension(".json"));
-		if (configResult)
+		if (config)
 		{
-			DataInputStream input{ configResult.value() };
+			DataInputStream input{ *config };
 			auto jsonResult = StreamUtils::parseJson(std::move(input));
 			if (!jsonResult)
 			{
@@ -171,22 +202,19 @@ namespace darmok
 		auto err = FT_Init_FreeType(&_library);
 		if (auto msg = FreetypeUtils::getErrorMessage(err))
 		{
+			_library = nullptr;
 			return unexpected{ std::move(*msg) };
 		}
+		// fonts share ownership of the library so that it is only released
+		// after the last face has been destroyed
+		_libraryOwner = std::shared_ptr<FT_LibraryRec_>(_library, [](FT_Library lib) { FT_Done_FreeType(lib); });
 		return {};
 	}
 
 	expected<void, std::string> FreetypeFontLoaderImpl::shutdown() noexcept
 	{
-		if (_library)
-		{
-			auto err = FT_Done_FreeType(_library);
-			_library = nullptr;
-			if (auto msg = FreetypeUtils::getErrorMessage(err))
-			{
-				return unexpected{ std::move(*msg) };
-			}
-		}
+		_library = nullptr;
+		_libraryOwner.reset();
 		return {};
 	}
 
@@ -197,12 +225,16 @@ namespace darmok
 			return unexpected<std::string>{ "empty definition" };
 		}
 
+		if (!_library)
+		{
+			return unexpected<std::string>{ "freetype library not initialized" };
+		}
 		auto faceResult = FreetypeUtils::createFace(_library, *def);
 		if (!faceResult)
 		{
 			return unexpected{ faceResult.error() };
 		}
-		return std::make_shared<FreetypeFont>(def, faceResult.value(), _library, _alloc);
+		return std::make_shared<FreetypeFont>(def, faceResult.value(), _libraryOwner, _alloc);
 	}
 
 	FreetypeFontLoader::FreetypeFontLoader(IFreetypeFontDefinitionLoader& defLoader, bx::AllocatorI& alloc) noexcept
@@ -240,10 +272,11 @@ namespace darmok
 		return def;
 	}
 
-	FreetypeFont::FreetypeFont(const std::shared_ptr<Definition>& def, FT_Face face, FT_Library library, bx::AllocatorI& alloc) noexcept
+	FreetypeFont::FreetypeFont(const std::shared_ptr<Definition>& def, FT_Face face, const std::shared_ptr<FT_LibraryRec_>& library, bx::AllocatorI& alloc) noexcept
 		: _def{ def }
 		, _face{ face }
 		, _library{ library }
+		, _revision{ 0 }
 		, _alloc{ alloc }
 	{
 	}
@@ -263,9 +296,19 @@ namespace darmok
 		return itr->second;
 	}
 
+	uint32_t FreetypeFont::getRevision() const noexcept
+	{
+		return _revision;
+	}
+
 	float FreetypeFont::getLineSize() const noexcept
 	{
 		return _face->size->metrics.height >> 6;
+	}
+
+	float FreetypeFont::getDistanceFieldRange() const noexcept
+	{
+		return _def && _def->distance_field() ? static_cast<float>(DistanceFieldSpread) : 0.F;
 	}
 
 	FT_Face FreetypeFont::getFace() const  noexcept
@@ -280,13 +323,29 @@ namespace darmok
 
 	expected<void, std::string> FreetypeFont::update(const std::unordered_set<char32_t>& chars) noexcept
 	{
-		if (_renderedChars == chars || chars.empty())
+		// glyphs are never removed so that the atlas is only rebuilt when new characters appear
+		bool hasNew = false;
+		for (auto chr : chars)
+		{
+			if (!_renderedChars.contains(chr))
+			{
+				hasNew = true;
+				break;
+			}
+		}
+		if (!hasNew)
 		{
 			return {};
 		}
-		FreetypeFontAtlasGenerator generator{ _face, _library, _alloc };
+		auto allChars = _renderedChars;
+		allChars.insert(chars.begin(), chars.end());
+		FreetypeFontAtlasGenerator generator{ _face, _library.get(), _alloc };
 		generator.setImageFormat(bimg::TextureFormat::RGBA8);
-		auto result = generator(std::ranges::to<std::u32string>(chars));
+		if (_def && _def->distance_field())
+		{
+			generator.setRenderMode(FT_RENDER_MODE_SDF);
+		}
+		auto result = generator(std::ranges::to<std::u32string>(allChars));
 		if (!result)
 		{
 			return unexpected{ std::move(result).error() };
@@ -307,7 +366,7 @@ namespace darmok
 			return unexpected{ std::move(updateResult).error() };
 		}
 
-		_glyphs.clear();
+		std::map<char32_t, Glyph> glyphs;
 		for (auto& glyph : result->atlas.elements())
 		{
 			auto chrResult = StringUtils::toUtf32Char(glyph.name());
@@ -315,9 +374,11 @@ namespace darmok
 			{
 				return unexpected{ std::move(chrResult).error() };
 			}
-			_glyphs.emplace(chrResult.value(), glyph);
+			glyphs.emplace(chrResult.value(), glyph);
 		}
-		_renderedChars = chars;
+		_glyphs = std::move(glyphs);
+		_renderedChars = std::move(allChars);
+		++_revision;
 		return {};
 	}
 
@@ -418,8 +479,15 @@ namespace darmok
 
 	FreetypeFontAtlasGenerator::Result FreetypeFontAtlasGenerator::operator()(std::u32string_view chars) noexcept
 	{
+		if (_renderMode == FT_RENDER_MODE_SDF)
+		{
+			FT_UInt spread = FreetypeFont::DistanceFieldSpread;
+			FT_Property_Set(_library, "sdf", "spread", &spread);
+		}
 		glm::uvec2 pos{ 0 };
 		FT_UInt fontHeight = _face->size->metrics.y_ppem;
+		FT_UInt rowHeight = 0;
+		static const FT_UInt padding = 1;
 		ResultData data
 		{
 			.image = { _size, _alloc, _imageFormat }
@@ -440,25 +508,45 @@ namespace darmok
 				return unexpected{ std::move(bitmapResult).error() };
 			}
 			auto& bitmap = bitmapResult.value().get();
-			if (pos.x + bitmap.width >= _size.x)
+			if (bitmap.width > 0 && bitmap.rows > 0 && bitmap.pixel_mode != FT_PIXEL_MODE_GRAY)
+			{
+				// only 8 bit gray bitmaps can be copied into the atlas
+				continue;
+			}
+			if (pos.x + bitmap.width + padding >= _size.x)
 			{
 				pos.x = 0;
-				pos.y += fontHeight;
-				if (pos.y >= _size.y)
-				{
-					return unexpected<std::string>{"Texture overflow"};
-				}
+				pos.y += rowHeight + padding;
+				rowHeight = 0;
 			}
+			if (pos.y + bitmap.rows >= _size.y)
+			{
+				return unexpected<std::string>{"Texture overflow"};
+			}
+			rowHeight = std::max(rowHeight, bitmap.rows);
 
 			auto& metrics = _face->glyph->metrics;
 			// https://freetype.org/freetype2/docs/glyphs/glyphs-3.html
-			glm::uvec2 glyphSize{ metrics.width >> 6, metrics.height >> 6 };
-			glm::vec2 glpyhOffset{ metrics.horiBearingX >> 6, metrics.horiBearingY >> 6 };
+			// use the bitmap size and bearings since distance field bitmaps are padded
+			glm::uvec2 glyphSize{ bitmap.width, bitmap.rows };
+			glm::vec2 glpyhOffset{ _face->glyph->bitmap_left, static_cast<int>(_face->glyph->bitmap_top) - static_cast<int>(bitmap.rows) };
 			glm::uvec2 glyphOriginalSize{ metrics.horiAdvance >> 6, fontHeight };
-			glpyhOffset.y -= glyphSize.y;
 
 			glm::uvec2 bsize{ bitmap.width, bitmap.rows };
-			DataView bitmapData{ bitmap.buffer, bsize.y * bitmap.pitch };
+			// the rows of the freetype bitmap can be padded or stored bottom-up,
+			// the image update expects tightly packed rows
+			std::vector<uint8_t> packed;
+			DataView bitmapData;
+			if (bitmap.buffer && bsize.x > 0 && bsize.y > 0)
+			{
+				packed.resize(static_cast<size_t>(bsize.x) * bsize.y);
+				for (uint32_t y = 0; y < bsize.y; ++y)
+				{
+					auto row = bitmap.buffer + static_cast<ptrdiff_t>(y) * bitmap.pitch;
+					std::copy_n(row, bsize.x, packed.begin() + static_cast<size_t>(y) * bsize.x);
+				}
+				bitmapData = DataView{ packed.data(), packed.size() };
+			}
 			for (size_t pixelOffset = 0; pixelOffset < bytesPerPixel; pixelOffset++)
 			{
 				auto updateResult = data.image.update(pos, bsize, bitmapData, pixelOffset, 1);
@@ -475,7 +563,7 @@ namespace darmok
 			*glyph.mutable_offset() = convert<protobuf::Vec2>(glpyhOffset);
 			*glyph.mutable_original_size() = convert<protobuf::Uvec2>(glyphOriginalSize);
 
-			pos.x += glyphSize.x;
+			pos.x += glyphSize.x + padding;
 		}
 		return data;
 	}
@@ -510,12 +598,14 @@ namespace darmok
 	{
 		if (_library)
 		{
+			// releases any face that is still alive
+			_face = nullptr;
 			auto err = FT_Done_FreeType(_library);
+			_library = nullptr;
 			if (auto msg = FreetypeUtils::getErrorMessage(err))
 			{
 				return unexpected{ std::move(*msg) };
 			}
-			_library = nullptr;
 		}
 		return {};
 	}
@@ -552,10 +642,16 @@ namespace darmok
 			}
 		}
 
-		protobuf::FreetypeFont def;
-		def.set_data(fileResult.value().toString());
-		FreetypeUtils::updateDefinition(def, input.config);
-		auto faceResult = FreetypeUtils::createFace(_library, def);
+		if (_face)
+		{
+			FT_Done_Face(_face);
+			_face = nullptr;
+		}
+		// the definition owns the font data used by the face, keep it alive with the face
+		_def.emplace();
+		_def->set_data(fileResult.value().toString());
+		FreetypeUtils::updateDefinition(*_def, input.config);
+		auto faceResult = FreetypeUtils::createFace(_library, *_def);
 		if (!faceResult)
 		{
 			return unexpected{ std::move(faceResult).error() };
@@ -644,6 +740,7 @@ namespace darmok
 
 		FT_Done_Face(_face);
 		_face = nullptr;
+		_def.reset();
 		_atlas.reset();
 
 		return {};
@@ -672,14 +769,14 @@ namespace darmok
 
 	FreetypeFontFileImporter::~FreetypeFontFileImporter() noexcept = default;
 
-	expected<FreetypeFontFileImporter::Effect, std::string> FreetypeFontFileImporter::prepare(const Input& input) noexcept
+	Task<expected<FreetypeFontFileImporter::Effect, std::string>> FreetypeFontFileImporter::prepare(std::stop_token, const Input& input) noexcept
 	{
-		return _impl->prepare(input);
+		co_return _impl->prepare(input);
 	}
 
-	expected<void, std::string> FreetypeFontFileImporter::operator()(const Input& input, Config& config) noexcept
+	Task<expected<void, std::string>> FreetypeFontFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
 	{
-		return (*_impl)(input, config);
+		co_return (*_impl)(input, config);
 	}
 
 	const std::string& FreetypeFontFileImporter::getName() const noexcept

@@ -387,6 +387,8 @@ namespace darmok
             _enabled = _updateEnabled.value();
             _updateEnabled.reset();
         }
+        // refresh the projection first so that the components use an up to date one
+        updateProjection();
         std::vector<std::string> errors;
         for (auto& comp : copyComponents())
         {
@@ -401,7 +403,6 @@ namespace darmok
         {
             errors.push_back(std::move(result).error());
         }
-        updateProjection();
 
         auto view = getViewMatrix();
         if (_view != view)

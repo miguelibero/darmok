@@ -16,6 +16,9 @@ add_executable(${TESTS_NAME}
   src/entity_filter_test.cpp
   src/shape_test.cpp
   src/scene_serialize_test.cpp
+  src/string_test.cpp
+  src/task_test.cpp
+  src/asset_test.cpp
 )
 target_link_libraries(${TESTS_NAME}
   PRIVATE Catch2::Catch2WithMain

@@ -478,7 +478,7 @@ namespace darmok
     {
         auto suffix = StringUtils::join("-", op.defines.begin(), op.defines.end(), [](std::string define) {
             define = StringUtils::toLower(define);
-            if (StringUtils::endsWith(define, _enableDefineSuffix))
+            if (define.ends_with(_enableDefineSuffix))
             {
                 define = define.substr(0, define.size() - _enableDefineSuffix.size());
             }
@@ -910,18 +910,13 @@ namespace darmok
     }
 
     ProgramSourceLoader::ProgramSourceLoader(IDataLoader& dataLoader) noexcept
-        : _dataLoader{ dataLoader }
+        : DataDecodingLoader<IProgramSourceLoader>{ dataLoader }
     {
     }
 
-    ProgramSourceLoader::Result ProgramSourceLoader::operator()(std::filesystem::path path) noexcept
+    ProgramSourceLoader::Result ProgramSourceLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        auto result = (*_dataLoader)(path);
-        if (!result)
-        {
-            return unexpected{ result.error() };
-        }
-        auto jsonResult = StringUtils::parseOrderedJson(result.value().toString());
+        auto jsonResult = StringUtils::parseOrderedJson(data.toString());
         if(!jsonResult)
         {
             return unexpected{jsonResult.error()};
@@ -990,14 +985,14 @@ namespace darmok
         return _impl->init();
     }
 
-    expected<ProgramFileImporter::Effect, std::string> ProgramFileImporter::prepare(const Input& input) noexcept
+    Task<expected<ProgramFileImporter::Effect, std::string>> ProgramFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
-        return _impl->prepare(input);
+        co_return _impl->prepare(input);
     }
 
-    expected<void, std::string> ProgramFileImporter::operator()(const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> ProgramFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
     {
-        return (*_impl)(input, config);
+        co_return (*_impl)(input, config);
     }
 
     const std::string& ProgramFileImporter::getName() const noexcept

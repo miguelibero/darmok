@@ -26,7 +26,7 @@ namespace darmok
 
 	glm::vec3 LuaTransform::localToWorldPoint(const Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
 	{
-		return trans.worldToLocalPoint(LuaGlm::tableGet(v));
+		return trans.localToWorldPoint(LuaGlm::tableGet(v));
 	}
 
 	void LuaTransform::setPosition(Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept

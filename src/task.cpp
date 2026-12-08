@@ -1,0 +1,194 @@
+#include <darmok/task.hpp>
+
+#include <algorithm>
+
+namespace darmok
+{
+    ScopedStopSource::ScopedStopSource(ScopedStopSource&& other) noexcept
+        : _source{ std::exchange(other._source, std::stop_source{ std::nostopstate }) }
+    {
+    }
+
+    ScopedStopSource& ScopedStopSource::operator=(ScopedStopSource&& other) noexcept
+    {
+        if (this != &other)
+        {
+            requestStop();
+            _source = std::exchange(other._source, std::stop_source{ std::nostopstate });
+        }
+        return *this;
+    }
+
+    ScopedStopSource::~ScopedStopSource()
+    {
+        requestStop();
+    }
+
+    std::stop_token ScopedStopSource::getToken() const noexcept
+    {
+        return _source.get_token();
+    }
+
+    ScopedStopSource::operator std::stop_token() const noexcept
+    {
+        return getToken();
+    }
+
+    bool ScopedStopSource::requestStop() noexcept
+    {
+        return _source.request_stop();
+    }
+
+    bool ScopedStopSource::stopRequested() const noexcept
+    {
+        return _source.stop_requested();
+    }
+
+    void ScopedStopSource::reset() noexcept
+    {
+        requestStop();
+        _source = std::stop_source{};
+    }
+
+    void ManualCallQueue::enqueueCall(std::function<void()> call)
+    {
+        std::lock_guard lock{ _mutex };
+        _calls.push_back(std::move(call));
+    }
+
+    size_t ManualCallQueue::drain() noexcept
+    {
+        std::vector<std::function<void()>> calls;
+        {
+            std::lock_guard lock{ _mutex };
+            calls.swap(_calls);
+        }
+        for (auto& call : calls)
+        {
+            call();
+        }
+        return calls.size();
+    }
+
+    namespace TaskDetail
+    {
+        TaskPromiseBase::TaskPromiseBase(std::stop_token token) noexcept
+            : _stopToken{ std::move(token) }
+        {
+        }
+
+        void TaskPromiseBase::unhandled_exception() noexcept
+        {
+            _exception = std::current_exception();
+        }
+
+        const std::stop_token& TaskPromiseBase::getStopToken() const noexcept
+        {
+            return _stopToken;
+        }
+
+        void TaskPromiseBase::setStopToken(std::stop_token token) noexcept
+        {
+            _stopToken = std::move(token);
+        }
+
+        bool TaskPromiseBase::stopRequested() const noexcept
+        {
+            return _stopToken.stop_requested();
+        }
+
+        bool TaskPromiseBase::stopped() const noexcept
+        {
+            return _stopped;
+        }
+
+        std::coroutine_handle<> TaskPromiseBase::unhandledStopped() noexcept
+        {
+            auto promise = std::ref(*this);
+            while (true)
+            {
+                promise.get()._stopped = true;
+                auto continuation = promise.get().getContinuation();
+                if (!continuation)
+                {
+                    return std::noop_coroutine();
+                }
+                auto parent = promise.get()._parent;
+                if (!parent)
+                {
+                    return continuation;
+                }
+                promise = *parent;
+            }
+        }
+
+        void TaskPromiseBase::setHome(ICallQueue& queue) noexcept
+        {
+            _home = queue;
+            _homeThread = std::this_thread::get_id();
+        }
+
+        void TaskPromiseBase::inheritHome(const TaskPromiseBase& other) noexcept
+        {
+            _home = other._home;
+            _homeThread = other._homeThread;
+        }
+
+        OptionalRef<TaskPromiseBase> TaskPromiseBase::getParent() const noexcept
+        {
+            return _parent;
+        }
+
+        std::coroutine_handle<> TaskPromiseBase::continueWith(std::coroutine_handle<> handle, bool goHome) noexcept
+        {
+            if (stopRequested())
+            {
+                return unhandledStopped();
+            }
+            if (goHome && _home && std::this_thread::get_id() != _homeThread)
+            {
+                _home->enqueueCall([this, handle]()
+                {
+                    continueWith(handle, false).resume();
+                });
+                return std::noop_coroutine();
+            }
+            return handle;
+        }
+
+        void TaskPromiseBase::setContinuation(std::coroutine_handle<> continuation, OptionalRef<TaskPromiseBase> parent) noexcept
+        {
+            _continuation = continuation;
+            _parent = parent;
+            if (parent)
+            {
+                inheritHome(*parent);
+            }
+        }
+
+        std::coroutine_handle<> TaskPromiseBase::getContinuation() const noexcept
+        {
+            return _continuation;
+        }
+
+        void TaskPromiseBase::rethrowIfFailed() const
+        {
+            if (_exception)
+            {
+                std::rethrow_exception(_exception);
+            }
+        }
+
+        void resumeOnHome(std::coroutine_handle<> handle, OptionalRef<TaskPromiseBase> promise, bool goHome) noexcept
+        {
+            if (promise)
+            {
+                promise->continueWith(handle, goHome).resume();
+            }
+            else
+            {
+                handle.resume();
+            }
+        }
+    }
+}

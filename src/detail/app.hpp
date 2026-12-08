@@ -14,6 +14,10 @@
 #include <darmok/utils.hpp>
 
 #include <taskflow/taskflow.hpp>
+#include <darmok/task.hpp>
+#include <darmok/task_taskflow.hpp>
+#include <mutex>
+#include <functional>
 
 #include <string>
 #include <cstdint>
@@ -152,6 +156,9 @@ namespace darmok
 		[[nodiscard]] const AssetContext& getAssets() const noexcept;
 		[[nodiscard]] Platform& getPlatform() noexcept;
 		[[nodiscard]] const Platform& getPlatform() const noexcept;
+		[[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
+		[[nodiscard]] std::stop_token getCoroutineStopToken() const noexcept;
+		[[nodiscard]] ICallQueue& getWorkerCallQueue();
 		[[nodiscard]] tf::Executor& getTaskExecutor();
 		[[nodiscard]] const tf::Executor& getTaskExecutor() const;
 
@@ -226,7 +233,10 @@ namespace darmok
 #ifdef DARMOK_MINIAUDIO
 		AudioSystem _audio;
 #endif
+		ManualCallQueue _mainQueue;
+		std::stop_source _coroutineStop; // requested on shutdown, stops all the coroutines
 		mutable std::optional<tf::Executor> _taskExecutor;
+		std::optional<ExecutorCallQueue> _workerQueue;
 		std::shared_ptr<tf::TFProfObserver> _taskObserver;
 
 		OwnRefCollection<IAppUpdater> _updaters;

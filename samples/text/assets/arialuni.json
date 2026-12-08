@@ -1,3 +1,4 @@
 {
-    "fontSize": 48
+    "fontSize": 48,
+    "distanceField": true
 }

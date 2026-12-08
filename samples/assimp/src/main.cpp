@@ -47,14 +47,14 @@ namespace
 		{
 			auto scene = _app.tryAddComponent<SceneAppComponent>()->getScene();
 
-			auto defResult = _app.getAssets().getSceneDefinitionLoader()("human.dsc");
+			auto defResult = _app.getAssets().getSceneDefinitionLoader().load("human.dsc");
 			if(!defResult)
 			{
 				return unexpected{ std::string{ "error loading scene definition: "} + defResult.error() };
 			}
 
 			auto sceneDef = defResult.value();
-			auto result = SceneLoader{}(*sceneDef, *scene);
+			auto result = SceneLoader{}.load(*sceneDef, *scene);
 			if (!result)
 			{
 				return unexpected{ std::string{ "error loading scene: "} + result.error() };
