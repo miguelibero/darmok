@@ -18,33 +18,23 @@
 #include <darmok/shape.hpp>
 #include <darmok/scene_serialize.hpp>
 #include <darmok/environment.hpp>
+#include <darmok/coroutine.hpp>
+#include <darmok/task.hpp>
 
 namespace
 {
 	using namespace darmok;
 
-	class RotateUpdater final : public ISceneComponent
+	Task<expected<void, std::string>> rotate(std::stop_token, CoroutineUpdater& updater, Transform& trans, float speed)
 	{
-	public:
-		RotateUpdater(Transform& trans, float speed = 20.f) noexcept
-			: _trans{ trans }
-			, _speed{ speed }
+		while (true)
 		{
+			auto dt = co_await updater.nextFrame();
+			auto r = trans.getRotation();
+			r = glm::quat{ glm::radians(glm::vec3{ dt * speed, 0, 0 }) } *r;
+			trans.setRotation(r);
 		}
-
-		expected<void, std::string> update(float dt) noexcept override
-		{
-			auto r = _trans.getRotation();
-			r = glm::quat{ glm::radians(glm::vec3{ dt * _speed, 0, 0 }) } *r;
-			_trans.setRotation(r);
-			return {};
-		}
-
-	private:
-		Transform& _trans;
-		float _speed;
-	};
-
+	}
 
 	class DeferredSampleAppDelegate final : public IAppDelegate
 	{
@@ -59,20 +49,78 @@ namespace
 		{
 			_app.setResetFlag(BGFX_RESET_MAXANISOTROPY);
 			_app.setDebugFlag(BGFX_DEBUG_TEXT);
+			_mouseVel = glm::vec2{ 0 };
 
+			// the assets are loaded in the background, the scene is set up when they are ready
+			_app.startCoroutine([this](std::stop_token stop, CoroutineUpdater&)
+			{
+				return load(stop);
+			});
+			return {};
+		}
+
+		struct Assets final
+		{
+			std::shared_ptr<Texture> envIrradiance;
+			std::shared_ptr<Texture> envPrefiltered;
+			std::shared_ptr<Texture> envSkybox;
+			std::shared_ptr<Scene::Definition> sceneDef;
+		};
+
+		Task<expected<std::shared_ptr<Texture>, std::string>> loadTexture(std::stop_token stop, std::string path) noexcept
+		{
+			auto result = co_await _app.getAssets().getTextureLoader().loadAsync(stop, path);
+			if (!result)
+			{
+				co_return unexpected<std::string>{ "loading texture " + path + ": " + result.error() };
+			}
+			co_return std::move(result).value();
+		}
+
+		Task<expected<void, std::string>> load(std::stop_token stop) noexcept
+		{
+			// everything is loaded at the same time
+			auto& assetCtx = _app.getAssets();
+			auto [irradiance, prefiltered, skybox, sceneDef] = co_await whenAll(stop,
+				loadTexture(stop, "env_irradiance.bin"),
+				loadTexture(stop, "env_prefiltered.bin"),
+				loadTexture(stop, "skybox.bin"),
+				assetCtx.getSceneDefinitionLoader().loadAsync(stop, "Sponza.dpj"));
+			if (!irradiance)
+			{
+				co_return unexpected<std::string>{ std::move(irradiance).error() };
+			}
+			if (!prefiltered)
+			{
+				co_return unexpected<std::string>{ std::move(prefiltered).error() };
+			}
+			if (!skybox)
+			{
+				co_return unexpected<std::string>{ std::move(skybox).error() };
+			}
+			if (!sceneDef)
+			{
+				co_return unexpected<std::string>{ "loading sponza definition: " + sceneDef.error() };
+			}
+			Assets assets;
+			assets.envIrradiance = std::move(irradiance).value();
+			assets.envPrefiltered = std::move(prefiltered).value();
+			assets.envSkybox = std::move(skybox).value();
+			assets.sceneDef = std::move(sceneDef).value();
+
+			co_return setup(assets);
+		}
+
+		expected<void, std::string> setup(const Assets& assets) noexcept
+		{
             OptionalRef<SceneAppComponent> sceneComp;
             DARMOK_TRY_VALUE_PREFIX(sceneComp, _app.addComponent<SceneAppComponent>(), "adding scene component");
             auto scene = sceneComp->getScene();
 
             auto matConfig = MaterialRenderConfig::createDefault(true);
 
-            std::shared_ptr<Texture> envIrradiance;
-            DARMOK_TRY_VALUE_PREFIX(envIrradiance, _app.getAssets().getTextureLoader()("env_irradiance.bin"), "loading env irradiance texture");
-            matConfig.defaultTextures[Material::TextureDefinition::EnvironmentIrradiance] = envIrradiance;
-
-            std::shared_ptr<Texture> envPrefiltered;
-            DARMOK_TRY_VALUE_PREFIX(envPrefiltered, _app.getAssets().getTextureLoader()("env_prefiltered.bin"), "loading env prefiltered texture");
-            matConfig.defaultTextures[Material::TextureDefinition::EnvironmentPrefiltered] = envPrefiltered;
+            matConfig.defaultTextures[Material::TextureDefinition::EnvironmentIrradiance] = assets.envIrradiance;
+            matConfig.defaultTextures[Material::TextureDefinition::EnvironmentPrefiltered] = assets.envPrefiltered;
 
             DARMOK_TRY_PREFIX(_app.addComponent<MaterialAppComponent>(std::move(matConfig)), "adding material component");
 
@@ -105,9 +153,7 @@ namespace
             DARMOK_TRY_VALUE_PREFIX(freelookRef, scene->addSceneComponent<FreelookController>(cam), "adding debug freelook component");
             DARMOK_TRY_PREFIX(freelookRef->setEnabled(true), "enable freelook");
 
-            std::shared_ptr<Texture> envSkybox;
-            DARMOK_TRY_VALUE_PREFIX(envSkybox, _app.getAssets().getTextureLoader()("skybox.bin"), "loading skybox texture");
-            DARMOK_TRY_PREFIX(cam.addComponent<SkyboxRenderer>(envSkybox), "adding skybox component");
+            DARMOK_TRY_PREFIX(cam.addComponent<SkyboxRenderer>(assets.envSkybox), "adding skybox component");
 
             std::shared_ptr<Program> prog;
             DARMOK_TRY_VALUE_PREFIX(prog, StandardProgramLoader::load(Program::Standard::Tonemap), "loading tonemap program");
@@ -121,7 +167,10 @@ namespace
             dirLightTrans.lookAt(glm::vec3{-7.5, 0, 0.2});
             auto& dirLight = scene->addComponent<DirectionalLight>(dirLightEntity, 0.5);
             dirLight.setShadowType(LightDefinition::SoftShadow);
-            scene->tryAddSceneComponent<RotateUpdater>(dirLightTrans);
+            _app.startCoroutine([&dirLightTrans](std::stop_token stop, CoroutineUpdater& updater)
+            {
+                return rotate(stop, updater, dirLightTrans, 20.f);
+            });
 
             auto arrowMesh = std::make_shared<Mesh>(MeshData{Line{glm::vec3{0}, glm::vec3{0, 0, 1}}, Mesh::Definition::Arrow}.createMesh(vertexLayout).value());
             auto debugMat = std::make_shared<Material>(Colors::magenta(), Material::Definition::Unlit);
@@ -138,11 +187,7 @@ namespace
                 scene->addComponent<Renderable>(entity, sphereMesh, debugMat);
 			}
 
-            std::shared_ptr<Scene::Definition> sceneDef;
-            DARMOK_TRY_VALUE_PREFIX(sceneDef, _app.getAssets().getSceneDefinitionLoader()("Sponza.dpj"), "loading sponza definition");
-            DARMOK_TRY_PREFIX(SceneLoader{}(*sceneDef, *scene), "loading sponza into scene");
-
-			_mouseVel = glm::vec2{ 0 };
+            DARMOK_TRY_PREFIX(SceneLoader{}(*assets.sceneDef, *scene), "loading sponza into scene");
 
 			return {};
 		}

@@ -75,9 +75,11 @@ namespace darmok
         AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, const ImportConfig& config,
             bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
+        void addTexture(const std::string& path, const TextureSource& source) noexcept;
         expected<void, std::string> operator()() noexcept;
     private:
         bx::AllocatorI& _allocator;
+        std::unordered_map<std::string, TextureSource> _loadedTextures;
         OptionalRef<ITextureSourceLoader> _texLoader;
         OptionalRef<IProgramSourceLoader> _progLoader;
         const aiScene& _assimpScene;
@@ -131,8 +133,14 @@ namespace darmok
         void setConfig(const Config& config) noexcept;
         bool supports(const std::filesystem::path& path) const noexcept;
         Result operator()(const std::filesystem::path& path, const Data& data);
+        /// loads the data and the textures with the async loaders, the assimp parsing
+        /// and the conversion run on workers
+        Task<Result> loadAsync(std::stop_token stop, IDataLoader& dataLoader, const AsyncContext& async, std::filesystem::path path);
 
     private:
+        using Textures = std::unordered_map<std::string, protobuf::TextureSource>;
+        Result convert(const aiScene& scene, const Textures& textures);
+
         Config _config;
         bx::AllocatorI& _allocator;
         OptionalRef<ITextureSourceLoader> _texLoader;

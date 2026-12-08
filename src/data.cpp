@@ -636,8 +636,12 @@ namespace darmok
             co_return unexpected<std::string>{ std::move(pathResult).error() };
         }
         auto& file = pathResult.value();
-        // the file is read block by block on workers, between blocks the coroutine is back
-        // on its own thread so the main thread is never blocked for long
+        // The file is read block by block on a worker: between blocks the task goes back to the end
+        // of the executor queue (and checks for a stop request) without going through the main
+        // thread, that would cost a frame per block. It returns to the main thread once, at the end.
+        auto returnToMain = _async.postMain && _async.isMainThread();
+        co_await scheduleOnWorker(_async);
+
         std::ifstream in{ file, std::ios::binary | std::ios::ate };
         if (!in)
         {
@@ -651,14 +655,20 @@ namespace darmok
         while (offset < size)
         {
             auto count = std::min(block, size - offset);
-            auto dst = data.view(offset, count);
-            // the coroutine is suspended while this runs, so the stream is not shared
-            auto read = co_await runOnWorker(_async, [&]() { return dst.write(in); });
+            auto read = data.view(offset, count).write(in);
             if (!read || read.value() != count)
             {
                 co_return unexpected<std::string>{ "failed to read " + file.string() };
             }
             offset += count;
+            if (offset < size)
+            {
+                co_await scheduleOnWorker(_async);
+            }
+        }
+        if (returnToMain)
+        {
+            co_await scheduleOnMain(_async);
         }
         co_return std::move(data);
     }
