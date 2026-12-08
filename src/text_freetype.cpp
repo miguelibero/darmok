@@ -162,7 +162,7 @@ namespace darmok
 			co_return unexpected{ std::move(dataResult).error() };
 		}
 		auto configResult = co_await _dataLoader.loadAsync(stop, std::filesystem::path{ path }.replace_extension(".json"));
-		co_return co_await runOnWorker(_async, [&]()
+		co_return co_await runOnQueue(_queue, [&]()
 		{
 			return create(dataResult.value(), getConfig(configResult));
 		});

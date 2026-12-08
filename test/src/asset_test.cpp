@@ -38,39 +38,20 @@ TEST_CASE("file data loader async", "[asset]")
     }
 
     tf::Executor executor{ 2 };
-    std::mutex mutex;
-    std::vector<std::function<void()>> queue;
-    AsyncContext context;
-    context.executor = &executor;
-    context.mainThread = std::this_thread::get_id();
-    context.postMain = [&](std::function<void()> func)
-    {
-        std::lock_guard lock{ mutex };
-        queue.push_back(std::move(func));
-    };
-    auto pump = [&]()
-    {
-        std::vector<std::function<void()>> pending;
-        {
-            std::lock_guard lock{ mutex };
-            pending.swap(queue);
-        }
-        for (auto& func : pending)
-        {
-            func();
-        }
-    };
+    ExecutorCallQueue queue{ executor };
+    ManualCallQueue main;
+    auto pump = [&]() { main.drain(); };
 
     FileDataLoader loader;
     loader.addRootPath(dir);
-    loader.setAsyncContext(context);
+    loader.setWorkCallQueue(queue);
 
     std::thread::id afterId;
     auto outcome = syncWait(readFile(noStop, loader, "data.txt", afterId), pump);
     REQUIRE(outcome.has_value());
     REQUIRE(outcome->has_value());
     REQUIRE(outcome->value().size() == 5);
-    REQUIRE(afterId == std::this_thread::get_id()); // back on the thread that started it
+    REQUIRE(afterId != std::this_thread::get_id()); // continues from the call queue
 
     auto missing = syncWait(readFile(noStop, loader, "missing.txt", afterId), pump);
     REQUIRE(missing.has_value());
@@ -88,7 +69,7 @@ TEST_CASE("file data loader async", "[asset]")
         REQUIRE(blocks.has_value());
         REQUIRE(blocks->has_value());
         REQUIRE(blocks->value().toString() == "hello");
-        REQUIRE(afterId == std::this_thread::get_id());
+        REQUIRE(afterId != std::this_thread::get_id());
     }
 
     // a stop request in the middle of the file ends the load: with one byte blocks reading
@@ -155,32 +136,13 @@ namespace
 TEST_CASE("decoding loader uses the async data loader", "[asset]")
 {
     tf::Executor executor{ 2 };
-    std::mutex mutex;
-    std::vector<std::function<void()>> queue;
-    AsyncContext context;
-    context.executor = &executor;
-    context.mainThread = std::this_thread::get_id();
-    context.postMain = [&](std::function<void()> func)
-    {
-        std::lock_guard lock{ mutex };
-        queue.push_back(std::move(func));
-    };
-    auto pump = [&]()
-    {
-        std::vector<std::function<void()>> pending;
-        {
-            std::lock_guard lock{ mutex };
-            pending.swap(queue);
-        }
-        for (auto& func : pending)
-        {
-            func();
-        }
-    };
+    ExecutorCallQueue queue{ executor };
+    ManualCallQueue main;
+    auto pump = [&]() { main.drain(); };
 
     CountingDataLoader dataLoader;
     SizeLoader loader{ dataLoader };
-    loader.setAsyncContext(context);
+    loader.setWorkCallQueue(queue);
 
     auto sync = loader("x");
     REQUIRE(*sync.value() == 3);

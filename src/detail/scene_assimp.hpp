@@ -135,7 +135,7 @@ namespace darmok
         Result operator()(const std::filesystem::path& path, const Data& data);
         /// loads the data and the textures with the async loaders, the assimp parsing
         /// and the conversion run on workers
-        Task<Result> loadAsync(std::stop_token stop, IDataLoader& dataLoader, const AsyncContext& async, std::filesystem::path path);
+        Task<Result> loadAsync(std::stop_token stop, IDataLoader& dataLoader, OptionalRef<ICallQueue> queue, std::filesystem::path path);
 
     private:
         using Textures = std::unordered_map<std::string, protobuf::TextureSource>;

@@ -195,21 +195,20 @@ namespace darmok
         [[nodiscard]] expected<Data, std::string> operator()(const std::filesystem::path& path) noexcept override;
 
         /// enables real asynchronous loading in loadAsync
-        void setAsyncContext(const AsyncContext& context) noexcept;
+        void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
 
         /// Size in bytes of the blocks that loadAsync reads before yielding, 0 reads the whole
         /// file at once.
         void setBlockSize(size_t size) noexcept;
         [[nodiscard]] size_t getBlockSize() const noexcept;
 
-        /// Reads the file on an executor worker (inline without an async context) one block at a
-        /// time, going back to the executor queue in between so other jobs get their turn
-        /// and a stop request ends the load early. Then continues on the main thread if the load
-        /// was started from it, otherwise on the worker.
+        /// Reads the file from the call queue (inline without one) one block at a
+        /// time, going back to the end of the queue in between so other jobs get their turn
+        /// and a stop request ends the load early. Continues from the queue.
         /// Don't change the paths while loads are in flight.
         [[nodiscard]] Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) override;
 	private:
-        AsyncContext _async;
+        OptionalRef<ICallQueue> _queue;
         std::filesystem::path _basePath;
         std::unordered_set<std::filesystem::path> _rootPaths;
 		OptionalRef<bx::AllocatorI> _alloc;

@@ -46,7 +46,7 @@ namespace darmok
 
     /// Base for loaders whose synchronous load is safe to call from any thread (they only read
     /// data and decode or parse it, without touching caches, the gpu or other shared state).
-    /// loadAsync then runs it on an executor worker and resumes on the thread it started on. Without an async context it just runs inline.
+    /// loadAsync then runs it from the call queue and continues there. Without a call queue it just runs inline.
     template<typename Interface>
     class DARMOK_EXPORT ThreadSafeLoader : public Interface
     {
@@ -54,28 +54,27 @@ namespace darmok
         using Result = Interface::Result;
         using Argument = Interface::Argument;
 
-        void setAsyncContext(const AsyncContext& context) noexcept
+        void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
         {
-            _async = context;
+            _queue = queue;
         }
 
         Task<Result> loadAsync(std::stop_token, Argument arg) noexcept override
         {
             co_await stopPoint();
-            co_return co_await runOnWorker(_async, [this, arg = std::move(arg)]() mutable
+            co_return co_await runOnQueue(_queue, [this, arg = std::move(arg)]() mutable
             {
                 return (*this)(std::move(arg));
             });
         }
 
     protected:
-        AsyncContext _async;
+        OptionalRef<ICallQueue> _queue;
     };
 
     /// Base for loaders that read a file through a data loader and then decode it.
     /// The decode step must be thread-safe: loadAsync awaits the data loader's own loadAsync
-    /// (so the file is read asynchronously) and then decodes on an executor worker,
-    /// resuming on the thread it started on.
+    /// (so the file is read asynchronously) and then decodes from the call queue, continuing there.
     template<typename Interface>
     class DARMOK_EXPORT DataDecodingLoader : public ThreadSafeLoader<Interface>
     {
@@ -101,7 +100,7 @@ namespace darmok
                 co_return unexpected<std::string>{ std::move(dataResult).error() };
             }
             auto data = std::move(dataResult).value();
-            co_return co_await runOnWorker(this->_async, [this, &path, &data]()
+            co_return co_await runOnQueue(this->_queue, [this, &path, &data]()
             {
                 return decode(path, std::move(data));
             });
@@ -529,14 +528,14 @@ namespace darmok
         }
 
         // marks `arg` as loading until the returned object is destroyed,
-        // then wakes the waiters up on the main thread
+        // then wakes the waiters up from the call queue
         class Scope final
         {
         public:
-            Scope(PendingLoads& loads, const Arg& arg, const AsyncContext& context)
+            Scope(PendingLoads& loads, const Arg& arg, OptionalRef<ICallQueue> queue)
                 : _loads{ loads }
                 , _arg{ arg }
-                , _context{ context }
+                , _queue{ queue }
             {
                 _loads._waiters.emplace(_arg, Waiters{});
             }
@@ -551,9 +550,9 @@ namespace darmok
                 _loads._waiters.erase(itr);
                 for (auto handle : waiters)
                 {
-                    if (_context.postMain)
+                    if (_queue)
                     {
-                        _context.postMain([handle]() { handle.resume(); });
+                        _queue->enqueueCall([handle]() { handle.resume(); });
                     }
                     else
                     {
@@ -565,12 +564,12 @@ namespace darmok
         private:
             PendingLoads& _loads;
             Arg _arg;
-            AsyncContext _context;
+            OptionalRef<ICallQueue> _queue;
         };
 
-        [[nodiscard]] Scope start(const Arg& arg, const AsyncContext& context)
+        [[nodiscard]] Scope start(const Arg& arg, OptionalRef<ICallQueue> queue)
         {
-            return Scope{ *this, arg, context };
+            return Scope{ *this, arg, queue };
         }
 
     private:
@@ -594,21 +593,22 @@ namespace darmok
         {
         }
 
+        /// the queue the caches and the creation of the resource (bgfx objects) run from,
         /// enables real asynchronous loading in loadAsync
-        void setAsyncContext(const AsyncContext& context) noexcept
+        void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
         {
-            _async = context;
+            _queue = queue;
         }
 
-        /// The definition is read and parsed on an executor worker, while the caches
-        /// and the creation of the resource (bgfx objects) stay on the main thread.
+        /// The definition is read and parsed by the definition loader, while the caches
+        /// and the creation of the resource run from the call queue.
         /// Concurrent loads of the same argument are deduplicated: later callers
         /// wait for the first one and then reuse the cached definition.
         Task<Result> loadAsync(std::stop_token stop, Argument arg) noexcept override
         {
             while (true)
             {
-                co_await scheduleOnMain(_async);
+                co_await scheduleOn(_queue);
                 if (auto itr = _defCache.find(arg); itr != _defCache.end())
                 {
                     co_return loadResource(itr->second);
@@ -620,12 +620,12 @@ namespace darmok
                 co_await _pending.wait(arg);
             }
             // a stop request ends the task at the next co_await, the scope wakes up the waiters
-            auto pending = _pending.start(arg, _async);
+            auto pending = _pending.start(arg, _queue);
 
             // the definition loader decides where it runs (a worker if it is thread safe)
             auto defResult = co_await _defLoader.loadAsync(stop, arg);
 
-            co_await scheduleOnMain(_async);
+            co_await scheduleOn(_queue);
             co_await stopPoint(); // don't create the resource if cancelled meanwhile
             if (!defResult)
             {
@@ -983,7 +983,7 @@ namespace darmok
 
     private:
         DefinitionLoader& _defLoader;
-        AsyncContext _async;
+        OptionalRef<ICallQueue> _queue;
         PendingLoads<Argument> _pending;
         std::unordered_map<Argument, std::shared_ptr<Definition>> _defCache;
         std::unordered_map<std::shared_ptr<Definition>, std::weak_ptr<Resource>> _resCache;
