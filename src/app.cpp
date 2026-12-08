@@ -464,7 +464,7 @@ namespace darmok
 		_taskExecutor.emplace(maxEncoders - 1);
 
 		_workerQueue.emplace(_taskExecutor.value());
-		_assets.getImpl().setCallQueues(_mainQueue, _workerQueue.value());
+		_assets.getImpl().setWorkCallQueue(_workerQueue.value());
 		_dataLoader.setWorkCallQueue(_workerQueue.value());
 
 		_input.getKeyboard().addListener(*this);
@@ -523,7 +523,7 @@ namespace darmok
 		{
 			_taskExecutor->wait_for_all();
 			_mainQueue.drain(); // let cancelled coroutines finish
-			_assets.getImpl().setCallQueues(nullptr, nullptr);
+			_assets.getImpl().setWorkCallQueue(nullptr);
 			_dataLoader.setWorkCallQueue(nullptr);
 			_workerQueue.reset();
 			_taskExecutor.reset();

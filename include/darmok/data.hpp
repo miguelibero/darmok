@@ -168,16 +168,28 @@ namespace darmok
     public:
         using Resource = Data;
         virtual ~IDataLoader() = default;
-        [[nodiscard]] virtual expected<Data, std::string> load(const std::filesystem::path& path) = 0;
 
-        /// Asynchronous load, the task is stopped if `token` is stopped. The default loads
-        /// synchronously on the awaiting thread. `path` is taken by value because the coroutine
-        /// outlives the call.
-        [[nodiscard]] virtual Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path)
+        /// Blocking load: runs loadAsync and waits for it on the calling thread.
+        [[nodiscard]] expected<Data, std::string> load(const std::filesystem::path& path) noexcept
         {
-            co_await stopPoint();
-            co_return load(path);
+            try
+            {
+                auto outcome = blockOn(loadAsync(std::stop_token{}, path));
+                if (!outcome)
+                {
+                    return unexpected<std::string>{ "stopped" };
+                }
+                return std::move(outcome).value();
+            }
+            catch (const std::exception& ex)
+            {
+                return unexpected<std::string>{ ex.what() };
+            }
         }
+
+        /// Asynchronous load, the task is stopped if `token` is stopped.
+        /// `path` is taken by value because the coroutine outlives the call.
+        [[nodiscard]] virtual Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) = 0;
     };
 
     class DARMOK_EXPORT FileDataLoader final : public IDataLoader
@@ -191,8 +203,6 @@ namespace darmok
         bool removeRootPath(const std::filesystem::path& path) noexcept;
         bool getAbsolutePathsAllowed() const noexcept;
         void setAbsolutePathsAllowed(bool allowed) noexcept;
-
-        [[nodiscard]] expected<Data, std::string> load(const std::filesystem::path& path) noexcept override;
 
         /// enables real asynchronous loading in loadAsync
         void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;

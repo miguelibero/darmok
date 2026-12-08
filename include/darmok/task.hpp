@@ -1603,4 +1603,15 @@ namespace darmok
     {
         return QueueCallAwaiter<std::decay_t<F>>{ queue, std::decay_t<F>(std::forward<F>(func)) };
     }
+
+    /// Starts the task on the calling thread and blocks until it finishes. The task goes
+    /// back to the calling thread after each co_await (its home is a queue that is drained here),
+    /// so what it runs on this thread, before and after waiting for others, stays on it.
+    template<typename T>
+    TaskOutcome<T> blockOn(Task<T>&& task)
+    {
+        ManualCallQueue home;
+        task.setHomeQueue(home);
+        return syncWait(std::move(task), [&home]() { home.drain(); });
+    }
 }

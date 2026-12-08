@@ -32,20 +32,21 @@ namespace darmok
 		{
 		}
 
-		[[nodiscard]] Result load(std::filesystem::path path) noexcept override
+		[[nodiscard]] Task<Result> loadAsync(std::stop_token, std::filesystem::path path) noexcept override
 		{
+			co_await stopPoint();
 			auto& assets = _assets->assets();
 			auto itr = assets.find(path.string());
 			if (itr == assets.end())
 			{
-				return unexpected{ std::format("asset pack path \"{}\" not found", path.string()) };
+				co_return unexpected{ std::format("asset pack path \"{}\" not found", path.string()) };
 			}
 			auto def = std::make_shared<Resource>();
 			if (!itr->second.UnpackTo(def.get()))
 			{
-				return unexpected{ std::format("failed to unpack asset in path \"{}\"", path.string()) };
+				co_return unexpected{ std::format("failed to unpack asset in path \"{}\"", path.string()) };
 			}
-			return def;
+			co_return def;
 		}
 	};
 

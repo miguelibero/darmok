@@ -61,9 +61,8 @@ namespace darmok
 		ISoundLoader& getSoundLoader() noexcept;
 		IMusicLoader& getMusicLoader() noexcept;
 
-		/// `main` is where the caches and the resources are created, `worker` where the
-		/// thread safe loaders read and decode. Empty queues make loadAsync run inline.
-		void setCallQueues(OptionalRef<ICallQueue> main, OptionalRef<ICallQueue> worker) noexcept;
+		/// where the thread safe loaders read and decode, without one loadAsync runs inline
+		void setWorkCallQueue(OptionalRef<ICallQueue> worker) noexcept;
 
 		expected<void, std::string> init(App& app) noexcept;
 		expected<void, std::string> update() noexcept;

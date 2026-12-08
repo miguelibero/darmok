@@ -99,14 +99,7 @@ namespace
     class CountingDataLoader final : public IDataLoader
     {
     public:
-        std::atomic<int> syncCalls = 0;
         std::atomic<int> asyncCalls = 0;
-
-        expected<Data, std::string> load(const std::filesystem::path& path) override
-        {
-            ++syncCalls;
-            return Data{ "abc", 3 };
-        }
 
         Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) override
         {
@@ -144,17 +137,17 @@ TEST_CASE("decoding loader uses the async data loader", "[asset]")
     SizeLoader loader{ dataLoader };
     loader.setWorkCallQueue(queue);
 
+    // the blocking load runs the asynchronous one and waits for it on this thread
     auto sync = loader.load("x");
-    REQUIRE(*sync.value() == 3);
-    REQUIRE(dataLoader.syncCalls == 1);
+    REQUIRE(sync.has_value());
+    REQUIRE(*sync.value() == 5);
+    REQUIRE(dataLoader.asyncCalls == 1);
 
     auto outcome = syncWait(loader.loadAsync(noStop, "x"), pump);
     REQUIRE(outcome.has_value());
     REQUIRE(outcome->has_value());
     REQUIRE(***outcome == 5);
-    // the data came from loadAsync, not from the synchronous call
-    REQUIRE(dataLoader.asyncCalls == 1);
-    REQUIRE(dataLoader.syncCalls == 1);
+    REQUIRE(dataLoader.asyncCalls == 2);
     // the decoding ran on a worker
     REQUIRE(loader.decodeThread != std::this_thread::get_id());
 }
