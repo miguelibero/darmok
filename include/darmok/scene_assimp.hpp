@@ -58,7 +58,7 @@ namespace darmok
 
     class AssimpSceneDefinitionLoaderImpl;
 
-    class DARMOK_EXPORT AssimpSceneDefinitionLoader final : public ThreadSafeLoader<ISceneDefinitionLoader>
+    class DARMOK_EXPORT AssimpSceneDefinitionLoader final : public DataDecodingLoader<ISceneDefinitionLoader>
     {
     public:
         using Config = protobuf::AssimpSceneImportConfig;
@@ -68,7 +68,7 @@ namespace darmok
         ~AssimpSceneDefinitionLoader() noexcept;
         AssimpSceneDefinitionLoader& setConfig(const Config& config) noexcept;
         bool supports(const std::filesystem::path& path) const noexcept;
-		Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
     private:
         std::unique_ptr<AssimpSceneDefinitionLoaderImpl> _impl;
     };

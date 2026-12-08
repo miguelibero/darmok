@@ -68,8 +68,54 @@ namespace darmok
             });
         }
 
-    private:
+    protected:
         AsyncContext _async;
+    };
+
+    /// Base for loaders that read a file through a data loader and then decode it.
+    /// The decode step must be thread-safe: loadAsync awaits the data loader's own loadAsync
+    /// (so the file is read asynchronously) and then decodes on an executor worker,
+    /// resuming on the thread it started on.
+    template<typename Interface>
+    class DARMOK_EXPORT DataDecodingLoader : public ThreadSafeLoader<Interface>
+    {
+    public:
+        using Result = Interface::Result;
+        using Argument = Interface::Argument;
+
+        Result operator()(Argument path) noexcept override
+        {
+            auto dataResult = _dataLoader(path);
+            if (!dataResult)
+            {
+                return unexpected<std::string>{ std::move(dataResult).error() };
+            }
+            return decode(path, std::move(dataResult).value());
+        }
+
+        Task<Result> loadAsync(std::stop_token stop, Argument path) noexcept override
+        {
+            auto dataResult = co_await _dataLoader.loadAsync(stop, path);
+            if (!dataResult)
+            {
+                co_return unexpected<std::string>{ std::move(dataResult).error() };
+            }
+            auto data = std::move(dataResult).value();
+            co_return co_await runOnWorker(this->_async, [this, &path, &data]()
+            {
+                return decode(path, std::move(data));
+            });
+        }
+
+    protected:
+        DataDecodingLoader(IDataLoader& dataLoader) noexcept
+            : _dataLoader{ dataLoader }
+        {
+        }
+
+        [[nodiscard]] virtual Result decode(const std::filesystem::path& path, Data&& data) noexcept = 0;
+
+        IDataLoader& _dataLoader;
     };
 
     template<typename Interface>

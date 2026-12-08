@@ -109,15 +109,14 @@ namespace darmok
 
 	class IDataLoader;
 
-	class DARMOK_EXPORT ImageLoader final : public ThreadSafeLoader<IImageLoader>
+	class DARMOK_EXPORT ImageLoader final : public DataDecodingLoader<IImageLoader>
 	{
 	public:
         ImageLoader(IDataLoader& dataLoader, OptionalRef<bx::AllocatorI> alloc = {}) noexcept;
-		[[nodiscard]] Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
         ImageLoader& addConverter(IImageConverter& converter) noexcept;
         bool removeConverter(IImageConverter& converter) noexcept;
 	private:
-		IDataLoader& _dataLoader;
 		bx::DefaultAllocator _defaultAlloc;
         OptionalRef<bx::AllocatorI> _alloc;
         std::vector<OptionalRef<IImageConverter>> _converters;

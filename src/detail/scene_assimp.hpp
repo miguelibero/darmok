@@ -127,14 +127,13 @@ namespace darmok
         using Config = protobuf::AssimpSceneImportConfig;
         using Model = protobuf::Scene;
         using Result = expected<std::shared_ptr<Model>, std::string>;
-        AssimpSceneDefinitionLoaderImpl(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader = nullptr) noexcept;
+        AssimpSceneDefinitionLoaderImpl(bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader = nullptr) noexcept;
         void setConfig(const Config& config) noexcept;
         bool supports(const std::filesystem::path& path) const noexcept;
-        Result operator()(const std::filesystem::path& path);
+        Result operator()(const std::filesystem::path& path, const Data& data);
 
     private:
         Config _config;
-        IDataLoader& _dataLoader;
         bx::AllocatorI& _allocator;
         OptionalRef<ITextureSourceLoader> _texLoader;
         AssimpLoader _assimpLoader;

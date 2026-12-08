@@ -109,14 +109,13 @@ namespace darmok
 
 	using DataTextureAtlasDefinitionLoader = DataProtobufLoader<ITextureAtlasDefinitionLoader>;
 
-	class DARMOK_EXPORT TexturePackerDefinitionLoader final : public ThreadSafeLoader<ITextureAtlasDefinitionLoader>
+	class DARMOK_EXPORT TexturePackerDefinitionLoader final : public DataDecodingLoader<ITextureAtlasDefinitionLoader>
 	{
 	public:
 		using Definition = protobuf::TextureAtlas;
 		TexturePackerDefinitionLoader(IDataLoader& dataLoader, ITextureDefinitionLoader& texLoader) noexcept;
-		Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
 	private:
-		IDataLoader& _dataLoader;
 		ITextureDefinitionLoader& _texLoader;
 	};
 

@@ -41,9 +41,8 @@ namespace darmok
 		}
     };
     
-    AssimpSceneDefinitionLoaderImpl::AssimpSceneDefinitionLoaderImpl(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader) noexcept
-        : _dataLoader{dataLoader}
-        , _allocator{ allocator }
+    AssimpSceneDefinitionLoaderImpl::AssimpSceneDefinitionLoaderImpl(bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader) noexcept
+        : _allocator{ allocator }
         , _texLoader{ texLoader }
     {
     }
@@ -58,16 +57,11 @@ namespace darmok
         return _assimpLoader.supports(path);
     }
 
-    AssimpSceneDefinitionLoaderImpl::Result AssimpSceneDefinitionLoaderImpl::operator()(const std::filesystem::path& path)
+    AssimpSceneDefinitionLoaderImpl::Result AssimpSceneDefinitionLoaderImpl::operator()(const std::filesystem::path& path, const Data& data)
     {
-        auto dataResult = _dataLoader(path);
-        if (!dataResult)
-        {
-            return unexpected{ dataResult.error() };
-        }
         AssimpLoader::Config config;
         config.setPath(path);
-        auto sceneResult = _assimpLoader.loadFromMemory(dataResult.value(), config);
+        auto sceneResult = _assimpLoader.loadFromMemory(data, config);
 		if (!sceneResult)
 		{
 			return unexpected{ sceneResult.error() };
@@ -783,7 +777,8 @@ namespace darmok
     }
 
     AssimpSceneDefinitionLoader::AssimpSceneDefinitionLoader(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader) noexcept
-        : _impl{ std::make_unique<AssimpSceneDefinitionLoaderImpl>(dataLoader, allocator, texLoader) }
+        : DataDecodingLoader<ISceneDefinitionLoader>{ dataLoader }
+        , _impl{ std::make_unique<AssimpSceneDefinitionLoaderImpl>(allocator, texLoader) }
     {
     }
 
@@ -800,9 +795,9 @@ namespace darmok
         return _impl->supports(path);
     }
 
-    AssimpSceneDefinitionLoader::Result AssimpSceneDefinitionLoader::operator()(std::filesystem::path path)noexcept
+    AssimpSceneDefinitionLoader::Result AssimpSceneDefinitionLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        return (*_impl)(path);
+        return (*_impl)(path, data);
     }
 
     AssimpSceneFileImporterImpl::AssimpSceneFileImporterImpl(bx::AllocatorI& alloc)

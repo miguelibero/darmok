@@ -82,15 +82,14 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITextureSourceLoader : public ILoader<protobuf::TextureSource>{};
 	using DataTextureSourceLoader = DataProtobufLoader<ITextureSourceLoader>;
 
-	class DARMOK_EXPORT ImageTextureSourceLoader final : public ThreadSafeLoader<ITextureSourceLoader>
+	class DARMOK_EXPORT ImageTextureSourceLoader final : public DataDecodingLoader<ITextureSourceLoader>
 	{
 	public:
 		ImageTextureSourceLoader(IDataLoader& dataLoader) noexcept;
 		bool supports(const std::filesystem::path& path) const noexcept;
 		ImageTextureSourceLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
-		[[nodiscard]] Result operator()(std::filesystem::path path) noexcept override;
+		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
 	private:
-		IDataLoader& _dataLoader;
 		uint64_t _loadFlags;
 	};
 
@@ -104,7 +103,10 @@ namespace darmok
 		bool supports(const std::filesystem::path& path) const noexcept;
 		ImageTextureDefinitionLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
 		[[nodiscard]] Result operator()(std::filesystem::path path) noexcept override;
+		[[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
 	private:
+		Result create(const IImageLoader::Result& imgResult) const noexcept;
+
 		IImageLoader& _imgLoader;
 		uint64_t _loadFlags;
 	};

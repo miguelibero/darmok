@@ -597,20 +597,13 @@ namespace darmok
 	}
 
 	TexturePackerDefinitionLoader::TexturePackerDefinitionLoader(IDataLoader& dataLoader, ITextureDefinitionLoader& texLoader) noexcept
-		: _dataLoader{ dataLoader }
+		: DataDecodingLoader<ITextureAtlasDefinitionLoader>{ dataLoader }
 		, _texLoader{ texLoader }
 	{
 	}
 
-	TexturePackerDefinitionLoader::Result TexturePackerDefinitionLoader::operator()(std::filesystem::path path) noexcept
+	TexturePackerDefinitionLoader::Result TexturePackerDefinitionLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
 	{
-		auto dataResult = _dataLoader(path);
-		if (!dataResult)
-		{
-			return unexpected{ dataResult.error() };
-		}
-
-		auto data = std::move(dataResult.value());
 
 		pugi::xml_document doc;
 		auto xmlResult = doc.load_buffer_inplace(data.ptr(), data.size());

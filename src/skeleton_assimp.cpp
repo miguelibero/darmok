@@ -566,11 +566,6 @@ namespace darmok
         return names;
     }
 
-    AssimpSkeletonLoaderImpl::AssimpSkeletonLoaderImpl(IDataLoader& dataLoader) noexcept
-        : _dataLoader(dataLoader)
-    {
-    }
-
     static AssimpLoader::Config createAssimpSkeletonLoadConfig() noexcept
     {
         return {
@@ -578,17 +573,12 @@ namespace darmok
         };
     }
 
-    AssimpSkeletonLoaderImpl::Result AssimpSkeletonLoaderImpl::operator()(const std::filesystem::path& path)
+    AssimpSkeletonLoaderImpl::Result AssimpSkeletonLoaderImpl::operator()(const std::filesystem::path& path, const Data& data)
     {
-        auto dataResult = _dataLoader(path);
-        if (!dataResult)
-        {
-			return unexpected<std::string>{dataResult.error()};
-        }
         auto assimpConfig = createAssimpSkeletonLoadConfig();
         assimpConfig.populateArmature = true;
         assimpConfig.setPath(path);
-        auto assimpResult = _assimpLoader.loadFromMemory(dataResult.value(), assimpConfig);
+        auto assimpResult = _assimpLoader.loadFromMemory(data, assimpConfig);
         if (!assimpResult)
         {
             return unexpected<std::string>{"could not load assimp scene"};
@@ -602,22 +592,12 @@ namespace darmok
         return std::make_shared<Skeleton>(std::move(impl));
     }
 
-    AssimpSkeletalAnimationLoaderImpl::AssimpSkeletalAnimationLoaderImpl(IDataLoader& dataLoader) noexcept
-        : _dataLoader(dataLoader)
-    {
-    }
-
-    AssimpSkeletalAnimationLoaderImpl::Result AssimpSkeletalAnimationLoaderImpl::operator()(const std::filesystem::path& path)
+    AssimpSkeletalAnimationLoaderImpl::Result AssimpSkeletalAnimationLoaderImpl::operator()(const std::filesystem::path& path, const Data& data)
     {
         auto assimpConfig = createAssimpSkeletonLoadConfig();
         assimpConfig.setPath(path);
 
-        auto dataResult = _dataLoader(path);
-        if (!dataResult)
-        {
-			return unexpected<std::string>{dataResult.error()};
-        }
-        auto sceneResult = _assimpLoader.loadFromMemory(dataResult.value(), assimpConfig);
+        auto sceneResult = _assimpLoader.loadFromMemory(data, assimpConfig);
         if (!sceneResult)
         {
             return unexpected<std::string>{"could not load assimp scene"};
@@ -633,15 +613,16 @@ namespace darmok
     }
 
     AssimpSkeletonLoader::AssimpSkeletonLoader(IDataLoader& dataLoader) noexcept
-        : _impl(std::make_unique<AssimpSkeletonLoaderImpl>(dataLoader))
+        : DataDecodingLoader<ISkeletonLoader>{ dataLoader }
+        , _impl(std::make_unique<AssimpSkeletonLoaderImpl>())
     {
     }
 
     AssimpSkeletonLoader::~AssimpSkeletonLoader() noexcept = default;
 
-    AssimpSkeletonLoader::Result AssimpSkeletonLoader::operator()(std::filesystem::path path) noexcept
+    AssimpSkeletonLoader::Result AssimpSkeletonLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        return (*_impl)(path);
+        return (*_impl)(path, data);
     }
 
     AssimpSkeletonFileImporterImpl::AssimpSkeletonFileImporterImpl(size_t bufferSize) noexcept

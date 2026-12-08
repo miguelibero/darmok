@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <darmok/data.hpp>
 #include <darmok/task.hpp>
+#include <darmok/loader.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -109,4 +110,89 @@ TEST_CASE("file data loader async", "[asset]")
     }
 
     std::filesystem::remove_all(dir);
+}
+
+namespace
+{
+    // counts how it is called, a real file would be read on a worker by FileDataLoader::loadAsync
+    class CountingDataLoader final : public IDataLoader
+    {
+    public:
+        std::atomic<int> syncCalls = 0;
+        std::atomic<int> asyncCalls = 0;
+
+        expected<Data, std::string> operator()(const std::filesystem::path& path) override
+        {
+            ++syncCalls;
+            return Data{ "abc", 3 };
+        }
+
+        Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) override
+        {
+            ++asyncCalls;
+            co_return Data{ "abcde", 5 };
+        }
+    };
+
+    class SizeLoader final : public DataDecodingLoader<ILoader<size_t>>
+    {
+    public:
+        std::thread::id decodeThread;
+
+        SizeLoader(IDataLoader& dataLoader) noexcept
+            : DataDecodingLoader<ILoader<size_t>>{ dataLoader }
+        {
+        }
+
+        Result decode(const std::filesystem::path&, Data&& data) noexcept override
+        {
+            decodeThread = std::this_thread::get_id();
+            return std::make_shared<size_t>(data.size());
+        }
+    };
+}
+
+TEST_CASE("decoding loader uses the async data loader", "[asset]")
+{
+    tf::Executor executor{ 2 };
+    std::mutex mutex;
+    std::vector<std::function<void()>> queue;
+    AsyncContext context;
+    context.executor = &executor;
+    context.mainThread = std::this_thread::get_id();
+    context.postMain = [&](std::function<void()> func)
+    {
+        std::lock_guard lock{ mutex };
+        queue.push_back(std::move(func));
+    };
+    auto pump = [&]()
+    {
+        std::vector<std::function<void()>> pending;
+        {
+            std::lock_guard lock{ mutex };
+            pending.swap(queue);
+        }
+        for (auto& func : pending)
+        {
+            func();
+        }
+    };
+
+    CountingDataLoader dataLoader;
+    SizeLoader loader{ dataLoader };
+    loader.setAsyncContext(context);
+
+    auto sync = loader("x");
+    REQUIRE(*sync.value() == 3);
+    REQUIRE(dataLoader.syncCalls == 1);
+
+    auto outcome = syncWait(loader.loadAsync(noStop, "x"), pump);
+    REQUIRE(outcome.has_value());
+    REQUIRE(outcome->has_value());
+    REQUIRE(***outcome == 5);
+    // the data came from loadAsync, not from the synchronous call
+    REQUIRE(dataLoader.asyncCalls == 1);
+    REQUIRE(dataLoader.syncCalls == 1);
+    // the decoding ran on a worker
+    REQUIRE(loader.decodeThread != std::this_thread::get_id());
 }
