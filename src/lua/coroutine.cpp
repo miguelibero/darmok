@@ -145,8 +145,8 @@ namespace darmok
 
 	void LuaEasePosition::update(float deltaTime) noexcept
 	{
-		_normalizedTime += deltaTime / _duration;
-		if (_normalizedTime > 1.F)
+		_normalizedTime += _duration > 0.F ? deltaTime / _duration : 1.F;
+		if (_normalizedTime >= 1.F)
 		{
 			_trans.get().setPosition(_endPosition);
 			_normalizedTime = 1.F;
@@ -159,7 +159,7 @@ namespace darmok
 
 	bool LuaEasePosition::finished() const noexcept
 	{
-		return _trans.get().getPosition() == _endPosition;
+		return _normalizedTime >= 1.F;
 	}
 
 	void LuaEasePosition::bind(sol::state_view& lua) noexcept
@@ -202,8 +202,8 @@ namespace darmok
 
 	void LuaEaseRotation::update(float deltaTime) noexcept
 	{
-		_normalizedTime += deltaTime / _duration;
-		if (_normalizedTime > 1.F)
+		_normalizedTime += _duration > 0.F ? deltaTime / _duration : 1.F;
+		if (_normalizedTime >= 1.F)
 		{
 			_trans.get().setRotation(_endRotation);
 			_normalizedTime = 1.F;
@@ -211,10 +211,10 @@ namespace darmok
 		}
 		auto f = Easing::apply(_easing, _normalizedTime, 0.F, 1.F);
 
-		glm::quat rot(1.F, 0.F, 0.F, 0.F);
+		glm::quat rot;
 		if (_angle != 0.F)
 		{
-			rot = _startRotation * glm::angleAxis(_angle * _normalizedTime, _axis);
+			rot = _startRotation * glm::angleAxis(_angle * f, _axis);
 		}
 		else
 		{
@@ -226,7 +226,7 @@ namespace darmok
 
 	bool LuaEaseRotation::finished() const noexcept
 	{
-		return _trans.get().getRotation() == _endRotation;
+		return _normalizedTime >= 1.F;
 	}
 
 	void LuaEaseRotation::bind(sol::state_view& lua) noexcept
@@ -261,8 +261,8 @@ namespace darmok
 
 	void LuaEaseScale::update(float deltaTime) noexcept
 	{
-		_normalizedTime += deltaTime / _duration;
-		if (_normalizedTime > 1.F)
+		_normalizedTime += _duration > 0.F ? deltaTime / _duration : 1.F;
+		if (_normalizedTime >= 1.F)
 		{
 			_trans.get().setScale(_endScale);
 			_normalizedTime = 1.F;
@@ -275,7 +275,7 @@ namespace darmok
 
 	bool LuaEaseScale::finished() const noexcept
 	{
-		return _trans.get().getScale() == _endScale;
+		return _normalizedTime >= 1.F;
 	}
 
 	void LuaEaseScale::bind(sol::state_view& lua) noexcept

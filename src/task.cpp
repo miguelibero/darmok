@@ -77,6 +77,23 @@ namespace darmok
         {
         }
 
+        TaskPromiseBase::~TaskPromiseBase() noexcept
+        {
+            if (_alive)
+            {
+                _alive->store(false);
+            }
+        }
+
+        std::shared_ptr<std::atomic<bool>> TaskPromiseBase::getAlive() const
+        {
+            if (!_alive)
+            {
+                _alive = std::make_shared<std::atomic<bool>>(true);
+            }
+            return _alive;
+        }
+
         void TaskPromiseBase::unhandled_exception() noexcept
         {
             _exception = std::current_exception();
@@ -147,8 +164,13 @@ namespace darmok
             }
             if (goHome && _home && std::this_thread::get_id() != _homeThread)
             {
-                _home->enqueueCall([this, handle]()
+                _home->enqueueCall([this, handle, alive = getAlive()]()
                 {
+                    // the task can be destroyed while waiting for its home queue
+                    if (!alive->load())
+                    {
+                        return;
+                    }
                     continueWith(handle, false).resume();
                 });
                 return std::noop_coroutine();
