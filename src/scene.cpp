@@ -869,9 +869,10 @@ namespace darmok
         {
             return unexpected<std::string>{"empty scene"};
         }
-        if(i >= _scenes.size())
+        // the rest of the methods expect every slot to have a scene
+        while(i >= _scenes.size())
         {
-            _scenes.resize(i + 1);
+            _scenes.push_back(std::make_shared<Scene>());
         }
         auto& oldScene = _scenes[i];
         if(_app && oldScene)

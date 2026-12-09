@@ -38,7 +38,18 @@ namespace darmok
 
 		void convertIndicesToCounterClockWise(std::vector<int>& indices, const std::vector<glm::uvec2>& positions)
 		{
-			assert(indices.size() % 3 == 0);
+			// drop incomplete triangles and the ones that reference missing vertices
+			std::vector<int> valid;
+			valid.reserve(indices.size());
+			for (std::size_t i = 0; i + 2 < indices.size(); i += 3)
+			{
+				auto inRange = [&positions](int idx) { return idx >= 0 && static_cast<std::size_t>(idx) < positions.size(); };
+				if (inRange(indices[i]) && inRange(indices[i + 1]) && inRange(indices[i + 2]))
+				{
+					valid.insert(valid.end(), indices.begin() + i, indices.begin() + i + 3);
+				}
+			}
+			indices = std::move(valid);
 
 			for (std::size_t i = 0; i < indices.size(); i += 3)
 			{
@@ -391,18 +402,18 @@ namespace darmok
 				{
 					std::vector<glm::uvec2> positions(elm.positions_size());
 					std::ranges::transform(elm.positions(), positions.begin(), convertUvec2);
-					xml.append_child("vertices").set_value(TextureAtlasDetail::writeUvec2List(positions));
+					xml.append_child("vertices").text().set(TextureAtlasDetail::writeUvec2List(positions).c_str());
 				}
 				if (elm.texture_coords_size() > 0)
 				{
 					std::vector<glm::uvec2> texCoords(elm.texture_coords_size());
 					std::ranges::transform(elm.texture_coords(), texCoords.begin(), convertUvec2);
-					xml.append_child("verticesUV").set_value(TextureAtlasDetail::writeUvec2List(texCoords));
+					xml.append_child("verticesUV").text().set(TextureAtlasDetail::writeUvec2List(texCoords).c_str());
 				}
 				if (elm.indices_size() > 0)
 				{
 					auto indices = std::ranges::to<std::vector<int>>(elm.indices());
-					xml.append_child("triangles").set_value(TextureAtlasDetail::writeIndexList(indices));
+					xml.append_child("triangles").text().set(TextureAtlasDetail::writeIndexList(indices).c_str());
 				}
 			}
 		}

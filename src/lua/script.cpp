@@ -115,7 +115,7 @@ end
 			return unexpected{ std::move(appSceneResult).error() };
 		}
 		auto scenePtr = appSceneResult.value().get().getScene();
-		if (&*scenePtr == &scene)
+		if (scenePtr && &*scenePtr == &scene)
 		{
 			_scenePtr = scenePtr;
 		}
@@ -204,6 +204,8 @@ end
 				{
 					return result;
 				}
+				// scripts added after init are tracked too, so they are not initialized every frame
+				_entities.push_back(entity);
 			}
 			auto result = comp->update(deltaTime);
 			if (!result)

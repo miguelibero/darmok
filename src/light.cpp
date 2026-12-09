@@ -324,6 +324,9 @@ namespace darmok
     {
         _scene = scene;
         _cam = cam;
+        // shutdown destroys the handles, init can run again on the same component
+        destroyHandles();
+        createHandles();
         return {};
     }
 

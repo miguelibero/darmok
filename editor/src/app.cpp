@@ -454,11 +454,7 @@ namespace darmok::editor
             ImGui::SameLine();
         }
 
-        if (!result)
-        {
-            return result;
-        }
-
+        // an error is returned at the end, after the font and window are closed
         renderSeparator();
 
         {

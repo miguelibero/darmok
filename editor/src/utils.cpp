@@ -632,7 +632,7 @@ namespace darmok::editor
         ImGui::SetNextWindowSize(ImVec2{ 400, 0 }, ImGuiCond_Always);
         if (ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextColored(ImVec4{ 1, 0.25f, 0.25f, 1.0f }, title);
+            ImGui::TextColored(ImVec4{ 1, 0.25f, 0.25f, 1.0f }, "%s", title);
             ImGui::Separator();
             ImGui::TextWrapped("%s", text);
             ImGui::Spacing();
@@ -663,7 +663,7 @@ namespace darmok::editor
         if (ImGui::BeginPopupModal(title, nullptr,
             ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextColored(ImVec4{ 1, 0.25f, 0.25f, 1.0f }, title);
+            ImGui::TextColored(ImVec4{ 1, 0.25f, 0.25f, 1.0f }, "%s", title);
             ImGui::Separator();
             ImGui::TextWrapped("%s", text);
             ImGui::Spacing();
@@ -693,7 +693,7 @@ namespace darmok::editor
             4.0f
         );
 
-        ImGui::TextColored(ImVec4{ 1, 0.6f, 0.6f, 1.0f }, msg);
+        ImGui::TextColored(ImVec4{ 1, 0.6f, 0.6f, 1.0f }, "%s", msg);
     }
 
     void ImguiUtils::drawProtobufError(const google::protobuf::Any& def, const std::string& error) noexcept

@@ -48,6 +48,7 @@ namespace darmok::editor
             auto sizeResult = updateSize(ImguiUtils::getAvailableContentRegion());
             if (!sizeResult)
             {
+                ImGui::End();
                 return sizeResult;
             }
             if (_cam && _cam->getRenderOutput())

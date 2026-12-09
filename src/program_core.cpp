@@ -257,7 +257,9 @@ namespace darmok
                 }
             }
         }
-        for (auto& path : deps)
+        // the recursion adds to deps, so iterate over a snapshot
+        const std::vector<std::filesystem::path> snapshot{ deps.begin(), deps.end() };
+        for (auto& path : snapshot)
         {
             if (checkedPaths.contains(path))
             {
@@ -428,6 +430,7 @@ namespace darmok
                 for (auto& defines : defineCombs)
                 {
                     CompilerOperation op{
+                        .renderer = renderer,
                         .profile = profile,
                         .defines = defines,
                     };

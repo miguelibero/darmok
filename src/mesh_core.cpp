@@ -508,6 +508,8 @@ namespace darmok
 
 	MeshData::MeshData(const Circle& circle, FillType type, unsigned int lod) noexcept
 	{
+		// the center vertex comes first when filling, the ring starts after it
+		const unsigned int ringOffset = type == Mesh::Definition::FillTriangles ? 1 : 0;
 		if (type == Mesh::Definition::FillTriangles)
 		{
 			vertices.emplace_back(
@@ -536,8 +538,8 @@ namespace darmok
 			{
 				indices.push_back(0);
 			}
-			indices.push_back(i);
-			indices.push_back((i + 1) % lod);
+			indices.push_back(ringOffset + i);
+			indices.push_back(ringOffset + (i + 1) % lod);
 		}
 
 		translatePositions(glm::vec3{ circle.origin / circle.radius, 0 });
@@ -630,7 +632,7 @@ namespace darmok
 			auto size = indices.size() / 3;
 			for (auto j = 0; j < size; ++j)
 			{
-				doSubdivide(j);
+				doSubdivide(j, 0.F);
 			}
 		}
 		return *this;

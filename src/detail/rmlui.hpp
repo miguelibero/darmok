@@ -219,6 +219,9 @@ namespace darmok
 		OptionalRef<bgfx::Encoder> _encoder;
 		std::unordered_map<Rml::CompiledFilterHandle, FilterData> _filters;
         std::unordered_map<Rml::CompiledShaderHandle, ShaderData> _shaders;
+        // handles are never reused, the maps shrink when handles are released
+        Rml::CompiledFilterHandle _nextFilterHandle = 1;
+        Rml::CompiledShaderHandle _nextShaderHandle = 1;
         std::vector<Layer> _layers;
         size_t _maxLayerDepth = 1;
         bgfx::ViewId _baseViewId = 0;

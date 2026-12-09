@@ -64,7 +64,7 @@ namespace darmok
         env["element"] = std::ref(element);
         env["document"] = element.GetOwnerDocument();
 
-        auto result = _lua.safe_script(value, env);
+        auto result = _lua.safe_script(value, env, sol::script_pass_on_error);
         auto logDesc = "running rmlui event " + ev.GetType() + " on element " + element.GetAddress();
         LuaUtils::checkResult(result, logDesc);
     }
@@ -84,7 +84,7 @@ namespace darmok
         }
 
         buffer += "\n" + std::string(content);
-        auto result = _lua.safe_script(buffer, _env);
+        auto result = _lua.safe_script(buffer, _env, sol::script_pass_on_error);
         LuaUtils::checkResult(result, logDesc);
 
         return true;

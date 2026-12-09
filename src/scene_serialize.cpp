@@ -259,8 +259,17 @@ namespace darmok
             return std::nullopt;
         }
         pos += parentPathStr.size();
+        // the parent must end at a path separator, "a" is not the parent of "ab/c"
+        if (pos < pathStr.size() && !parentPathStr.empty() && parentPathStr.back() != sep && pathStr[pos] != sep)
+        {
+            return std::nullopt;
+        }
+        while (pos < pathStr.size() && pathStr[pos] == sep)
+        {
+            ++pos;
+        }
         auto endPos = pathStr.find(sep, pos);
-        return pathStr.substr(pos, endPos);
+        return pathStr.substr(pos, endPos == std::string::npos ? endPos : endPos - pos);
     }
 
     std::unordered_map<std::filesystem::path, OptionalRef<const ConstSceneDefinitionWrapper::Any>> ConstSceneDefinitionWrapper::getAssets(IdType typeId) const noexcept

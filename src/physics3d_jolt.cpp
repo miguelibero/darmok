@@ -1875,7 +1875,11 @@ namespace darmok::physics3d
         if (lock.Succeeded())
         {
             auto& body = lock.GetBody();
-            return body.GetMotionProperties()->GetInverseMass();
+            // static bodies have no motion properties
+            if (auto props = body.GetMotionProperties())
+            {
+                return props->GetInverseMass();
+            }
         }
         return 0.F;
     }
@@ -1891,7 +1895,10 @@ namespace darmok::physics3d
         if (lock.Succeeded())
         {
             auto& body = lock.GetBody();
-            body.GetMotionProperties()->SetInverseMass(v);
+            if (auto props = body.GetMotionProperties())
+            {
+                props->SetInverseMass(v);
+            }
         }
     }
 
