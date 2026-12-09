@@ -675,9 +675,26 @@ namespace darmok::editor
         {
             IM_ASSERT(payload->DataSize == sizeof(EntityId));
             auto droppedEntity = *static_cast<EntityId*>(payload->Data);
-            if (droppedEntity != entityId)
+            auto& scene = _proj.getSceneDefinition();
+            // an entity can not become a child of one of its own descendants
+            auto isDescendant = false;
+            auto ancestor = entityId;
+            for (size_t i = 0; ancestor != 0 && i < 1024; ++i)
             {
-                auto& scene = _proj.getSceneDefinition();
+                if (ancestor == droppedEntity)
+                {
+                    isDescendant = true;
+                    break;
+                }
+                auto ancestorTrans = scene.getComponent<Transform::Definition>(ancestor);
+                if (!ancestorTrans)
+                {
+                    break;
+                }
+                ancestor = ancestorTrans->parent();
+            }
+            if (!isDescendant)
+            {
                 if (auto trans = scene.getComponent<Transform::Definition>(droppedEntity))
                 {
                     if (trans->parent() != entityId)
@@ -825,13 +842,14 @@ namespace darmok::editor
         auto itr = _fileInputResults.find(ptr);
         if (itr != _fileInputResults.end())
         {
-            if (itr->second && !itr->second.value().empty())
+            const auto selected = itr->second && !itr->second.value().empty();
+            if (selected)
             {
                 path = itr->second.value()[0];
-                _fileInputResults.erase(itr);
-                return true;
             }
-            return false;
+            // a cancelled dialog is done too, the button must be able to open it again
+            _fileInputResults.erase(itr);
+            return selected;
         }
 
         if (!buttonPressed)

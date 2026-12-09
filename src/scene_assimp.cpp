@@ -410,6 +410,8 @@ namespace darmok
 
     void AssimpSceneDefinitionConverterImpl::updateLight(EntityId entity, const aiLight& assimpLight) noexcept
     {
+        // the light and its transform (position and direction) go together on a child of the node
+        auto lightEntity = _scene.createEntity();
         auto pos = convert<glm::vec3>(assimpLight.mPosition);
         auto mat = glm::translate(glm::mat4{ 1.f }, pos);
 
@@ -430,7 +432,7 @@ namespace darmok
             light.set_shadow_type(_config.shadow_type());
             *light.mutable_color() = pbColor;
             // we're not supporting different specular color in lights
-			_scene.setComponent(entity, light);
+			_scene.setComponent(lightEntity, light);
         }
         else if (assimpLight.mType == aiLightSource_DIRECTIONAL)
         {
@@ -438,7 +440,7 @@ namespace darmok
 			light.set_intensity(intensity);
             light.set_shadow_type(_config.shadow_type());
             *light.mutable_color() = pbColor;
-            _scene.setComponent(entity, light);
+            _scene.setComponent(lightEntity, light);
 
             auto dir = convert<glm::vec3>(assimpLight.mDirection);
             glm::mat4 view = glm::lookAt(pos, pos + dir, glm::vec3{0, 1, 0});
@@ -452,7 +454,7 @@ namespace darmok
 			light.set_cone_angle(assimpLight.mAngleOuterCone);
 			light.set_inner_cone_angle(assimpLight.mAngleInnerCone);
             light.set_shadow_type(_config.shadow_type());
-            _scene.setComponent(entity, light);
+            _scene.setComponent(lightEntity, light);
         }
         else if (assimpLight.mType == aiLightSource_AMBIENT)
         {
@@ -462,7 +464,7 @@ namespace darmok
             pbColor = convert<protobuf::Color3>(color);
             light.set_intensity(intensity);
             *light.mutable_color() = pbColor;
-            _scene.setComponent(entity, light);
+            _scene.setComponent(lightEntity, light);
         }
 
         TransformDefinition trans;
@@ -471,8 +473,7 @@ namespace darmok
             .setName(convert<std::string>(assimpLight.mName))
             .setLocalMatrix(mat);
 
-        entity = _scene.createEntity();
-        _scene.setComponent(entity, trans);
+        _scene.setComponent(lightEntity, trans);
     }
 
     bool AssimpSceneDefinitionConverterImpl::isSrgbTexture(protobuf::MaterialTexture::Type type) noexcept
@@ -489,7 +490,11 @@ namespace darmok
             return {};
         }
         std::string path{ aiPath.C_Str() };
-        loadTexture(path, srgb);
+        if (!loadTexture(path, srgb))
+        {
+            // the material does not reference a texture that was not added to the assets
+            return {};
+        }
         return path;
     }
 

@@ -832,6 +832,9 @@ namespace darmok
             auto result = func();
             if (!result)
             {
+                // the pending closures point to the definition of this load
+                _loadFuncs.clear();
+                _postLoadFuncs.clear();
                 co_return unexpected{ result.error() };
             }
             co_await stopPoint();
@@ -923,8 +926,10 @@ namespace darmok
         }
         auto& comps = itr->second.components();
         auto itr2 = comps.begin();
-        std::advance(itr2, _count);
-        auto& key = itr2->first;
+        for (size_t i = 0; i < _count && itr2 != comps.end(); ++i)
+        {
+            ++itr2;
+        }
         if (itr2 == comps.end())
         {
             addError("Could not find component");

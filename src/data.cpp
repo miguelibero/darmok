@@ -482,7 +482,17 @@ namespace darmok
         fseek(fh, 0, SEEK_END);
         long size = ftell(fh);
         fseek(fh, 0, SEEK_SET);
+        if (size < 0)
+        {
+            fclose(fh);
+            return unexpected{ "failed to get the size of " + path.string() };
+        }
         Data data(size, alloc);
+        if (size > 0 && data.ptr() == nullptr)
+        {
+            fclose(fh);
+            return unexpected{ "failed to allocate memory to read " + path.string() };
+        }
         auto read = size > 0 ? fread(data.ptr(), size, 1, fh) : 1;
         fclose(fh);
         if (read != 1)
@@ -499,8 +509,12 @@ namespace darmok
 
     Data& Data::operator=(const Data& other) noexcept
     {
-        _alloc = other._alloc;
-        return operator=(other.view());
+        if (this != &other)
+        {
+            // build the copy with the allocator of the other data, the old buffer is freed with its own
+            *this = Data{ other };
+        }
+        return *this;
     }
 
     Data::Data(const DataView& other, const OptionalRef<bx::AllocatorI>& alloc) noexcept
@@ -689,11 +703,17 @@ namespace darmok
             }
             return unexpected<std::string>{ "paths outside of root" };
         }
-        auto fpath = (_basePath / path).relative_path();
+        auto fpath = (_basePath / path).relative_path().lexically_normal();
+        if (!_absolutePathsAllowed && !fpath.empty() && *fpath.begin() == "..")
+        {
+            // a relative path must not escape the root paths either
+            return unexpected<std::string>{ "paths outside of root" };
+        }
         for (auto& rootPath : _rootPaths)
         {
             auto combPath = rootPath / fpath;
-            if (std::filesystem::exists(combPath))
+            std::error_code ec;
+            if (std::filesystem::exists(combPath, ec))
             {
                 return combPath;
             }

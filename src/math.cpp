@@ -110,8 +110,10 @@ namespace darmok
 
     bool Math::almostEqualAngle(float a, float b, float threshold) noexcept
     {
+        // the distance between the angles on the circle, a - b = 2pi is the same angle
         auto p = glm::two_pi<float>();
-        return almostEqual(fmod(a, p), fmod(b, p), threshold);
+        auto d = std::fmod(std::abs(a - b), p);
+        return std::min(d, p - d) <= threshold;
     }
 
     glm::quat Math::quatLookAt(const glm::vec3& direction, const glm::vec3& up, float threshold) noexcept
@@ -138,7 +140,8 @@ namespace darmok
         static const glm::vec3 yaxis(0, 1, 0);
         static const glm::vec3 zaxis(0, 0, 1);
         auto n = glm::normalize(normal);
-        auto candidate = (n != yaxis) ? yaxis : zaxis;
+        // any axis that is not (almost) parallel to the normal, so the cross product is not zero
+        auto candidate = std::abs(glm::dot(n, yaxis)) < 0.999F ? yaxis : zaxis;
         return glm::cross(n, candidate);
     }
 

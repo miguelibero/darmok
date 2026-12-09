@@ -1431,6 +1431,23 @@ namespace darmok::physics3d
         return doLoad(entity);
     }
 
+    void PhysicsBodyImpl::rebind(PhysicsBody& body) noexcept
+    {
+        if (!_body)
+        {
+            return;
+        }
+        _body = body;
+        if (_bodyId.IsInvalid())
+        {
+            return;
+        }
+        if (auto iface = getBodyInterface())
+        {
+            iface->SetUserData(_bodyId, reinterpret_cast<uint64_t>(&body));
+        }
+    }
+
     void PhysicsBodyImpl::doShutdown() noexcept
     {
         _hasPose = false;
@@ -2073,8 +2090,28 @@ namespace darmok::physics3d
     }
 
     PhysicsBody::~PhysicsBody() noexcept = default;
-    PhysicsBody::PhysicsBody(PhysicsBody&& other) noexcept = default;
-    PhysicsBody& PhysicsBody::operator=(PhysicsBody&& other) noexcept = default;
+    // the registry moves components around, the jolt body and the impl point to the component
+    PhysicsBody::PhysicsBody(PhysicsBody&& other) noexcept
+        : _impl{ std::move(other._impl) }
+    {
+        if (_impl)
+        {
+            _impl->rebind(*this);
+        }
+    }
+
+    PhysicsBody& PhysicsBody::operator=(PhysicsBody&& other) noexcept
+    {
+        if (this != &other)
+        {
+            _impl = std::move(other._impl);
+            if (_impl)
+            {
+                _impl->rebind(*this);
+            }
+        }
+        return *this;
+    }
 
     PhysicsBody::Definition PhysicsBody::createDefinition() noexcept
     {

@@ -199,7 +199,7 @@ namespace darmok
 		expected<void, std::string> handleDebugShortcuts(KeyboardKey key, const KeyboardModifiers& modifiers) noexcept;
 		void toggleTaskflowProfile() noexcept;
 
-		void bgfxInit() noexcept;
+		expected<void, std::string> bgfxInit() noexcept;
 		expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept override;
 		expected<void, std::string> setNextRenderer() noexcept;
 		void requestNextVideoMode() noexcept;

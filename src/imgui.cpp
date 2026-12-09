@@ -223,7 +223,7 @@ namespace darmok
 						{
 							program = _program->getHandle({ "LOD_ENABLED" });
 							const float lodEnabled[4] = { float(texData.mip), mipEnabled ? 1.0F : 0.0F, 0.0F, 0.0F };
-							bgfx::setUniform(_lodEnabledUniform, lodEnabled);
+							encoder.setUniform(_lodEnabledUniform, lodEnabled);
 						}
 					}
 					else

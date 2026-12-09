@@ -146,7 +146,22 @@ namespace darmok
             return {};
         }
 
+        static expected<void, std::string> readJsonField(Message& msg, const FieldDescriptor& field, const nlohmann::json& json);
+
         expected<void, std::string> readJson(Message& msg, const FieldDescriptor& field, const nlohmann::json& json) noexcept
+        {
+            // the json conversions throw on mismatched types, that must not terminate the app
+            try
+            {
+                return readJsonField(msg, field, json);
+            }
+            catch (const std::exception& ex)
+            {
+                return unexpected{ "reading json field " + std::string{ field.name() } + ": " + ex.what() };
+            }
+        }
+
+        static expected<void, std::string> readJsonField(Message& msg, const FieldDescriptor& field, const nlohmann::json& json)
         {
             const auto& name = field.name();
             auto itr = json.find(name);
@@ -164,7 +179,8 @@ namespace darmok
                 return {};
             }
 
-            if (field.is_repeated())
+            // maps are repeated fields too
+            if (field.is_repeated() && !field.is_map())
             {
                 for (auto& jsonElm : jsonVal)
                 {
@@ -208,15 +224,39 @@ namespace darmok
             }
             else if (field.is_map())
             {
-                for (auto& [jsonKey, jsonVal] : json.items())
+                for (auto& [jsonKey, jsonMapVal] : jsonVal.items())
                 {
                     auto* entry = refl->AddMessage(&msg, &field);
                     const auto* entryRefl = entry->GetReflection();
                     const auto* entryDesc = entry->GetDescriptor();
                     auto keyField = entryDesc->map_key();
                     auto valField = entryDesc->map_value();
-                    entryRefl->SetString(entry, keyField, jsonKey);
-                    auto result = readJson(*entry, *valField, jsonVal);
+                    switch (keyField->cpp_type())
+                    {
+                    case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
+                        entryRefl->SetString(entry, keyField, jsonKey);
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
+                        entryRefl->SetInt32(entry, keyField, std::stoi(jsonKey));
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_INT64:
+                        entryRefl->SetInt64(entry, keyField, std::stoll(jsonKey));
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_UINT32:
+                        entryRefl->SetUInt32(entry, keyField, static_cast<uint32_t>(std::stoul(jsonKey)));
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_UINT64:
+                        entryRefl->SetUInt64(entry, keyField, std::stoull(jsonKey));
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_BOOL:
+                        entryRefl->SetBool(entry, keyField, jsonKey == "true");
+                        break;
+                    default:
+                        return unexpected{ "unsupported map key type in " + std::string{ name } };
+                    }
+                    nlohmann::json valJson;
+                    valJson[std::string{ valField->name() }] = jsonMapVal;
+                    auto result = readJson(*entry, *valField, valJson);
                     if (!result)
                     {
                         return unexpected{result.error()};
@@ -331,13 +371,14 @@ namespace darmok
             const auto* desc = msg.GetDescriptor();
             const auto* refl = msg.GetReflection();
 
-            if (!refl->HasField(msg, &field))
+            // HasField is only valid for singular fields, repeated ones are empty arrays
+            if (!field.is_repeated() && !refl->HasField(msg, &field))
             {
                 json[name] = nullptr;
                 return {};
             }
 
-            if (field.is_repeated())
+            if (field.is_repeated() && !field.is_map())
             {
                 auto size = refl->FieldSize(msg, &field);
                 auto jsonArray = nlohmann::json::array();
@@ -394,12 +435,38 @@ namespace darmok
                     const auto* entryDesc = entry.GetDescriptor();
                     auto keyField = entryDesc->map_key();
                     auto valField = entryDesc->map_value();
-                    auto jsonKey = entryRefl->GetString(entry, keyField);
-                    auto result = writeJson(entry, *valField, json[jsonKey]);
+                    std::string jsonKey;
+                    switch (keyField->cpp_type())
+                    {
+                    case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
+                        jsonKey = entryRefl->GetString(entry, keyField);
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
+                        jsonKey = std::to_string(entryRefl->GetInt32(entry, keyField));
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_INT64:
+                        jsonKey = std::to_string(entryRefl->GetInt64(entry, keyField));
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_UINT32:
+                        jsonKey = std::to_string(entryRefl->GetUInt32(entry, keyField));
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_UINT64:
+                        jsonKey = std::to_string(entryRefl->GetUInt64(entry, keyField));
+                        break;
+                    case google::protobuf::FieldDescriptor::CPPTYPE_BOOL:
+                        jsonKey = entryRefl->GetBool(entry, keyField) ? "true" : "false";
+                        break;
+                    default:
+                        return unexpected{ "unsupported map key type in " + std::string{ name } };
+                    }
+                    // the value is written as a field of the entry, then moved to its key
+                    nlohmann::json valJson;
+                    auto result = writeJson(entry, *valField, valJson);
                     if (!result)
                     {
                         return unexpected{result.error()};
                     }
+                    jsonObj[jsonKey] = valJson[std::string{ valField->name() }];
                 }
                 json[name] = jsonObj;
             }

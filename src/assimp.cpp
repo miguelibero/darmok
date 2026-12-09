@@ -149,19 +149,23 @@ namespace darmok
         try
         {
             Assimp::Importer importer;
-            const aiScene* ptr = nullptr;
-            if (!config.format.empty())
+            if (!config.format.empty() && importer.GetImporter(config.format.c_str()) != nullptr)
             {
-                auto hintImporter = importer.GetImporter(config.format.c_str());
-                if (hintImporter != nullptr)
+                // a scene read directly with the hint importer is not owned by the importer, so it would
+                // not get the post processing, read it from memory with the format as a hint instead
+                auto dataResult = Data::fromFile(path);
+                if (!dataResult)
                 {
-                    ptr = hintImporter->ReadFile(&importer, path.string().c_str(), importer.GetIOHandler());
+                    return unexpected{ dataResult.error() };
                 }
+                auto memConfig = config;
+                if (memConfig.basePath.empty())
+                {
+                    memConfig.basePath = path.parent_path().string();
+                }
+                return loadFromMemory(dataResult.value(), memConfig);
             }
-            if (ptr == nullptr)
-            {
-                ptr = importer.ReadFile(path.string(), getImporterFlags(config));
-            }
+            const aiScene* ptr = importer.ReadFile(path.string(), getImporterFlags(config));
             if (ptr == nullptr)
             {
                 return unexpected{ importer.GetErrorString() };

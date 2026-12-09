@@ -1,5 +1,7 @@
 #pragma once
 
+#include <map>
+
 #include <darmok/texture.hpp>
 #include <darmok/asset_core.hpp>
 
@@ -39,7 +41,8 @@ namespace darmok
             BrdfLut
         };
 
-        std::unordered_map<TextureType, TextureConfig> _textures;
+        // ordered by type, the same order the outputs are prepared in
+        std::map<TextureType, TextureConfig> _textures;
         using OutputFormat = protobuf::Format;
         OutputFormat _outputFormat = OutputFormat::Binary;
     };
@@ -65,7 +68,8 @@ namespace darmok
         OptionalRef<bx::AllocatorI> _alloc;
         bx::DefaultAllocator _defaultAlloc;
 
-        std::unordered_map<TextureType, TextureConfig> _textures;
+        // ordered by type, the same order the outputs are prepared in
+        std::map<TextureType, TextureConfig> _textures;
         using OutputFormat = protobuf::Format;
         OutputFormat _outputFormat = OutputFormat::Binary;
     };
