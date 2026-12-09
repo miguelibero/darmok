@@ -14,26 +14,26 @@
 
 namespace darmok
 {
-	class DARMOK_EXPORT CoroutineUpdater final : public IAppUpdater
+	class DARMOK_EXPORT FrameCoroutine final : public IAppUpdater
 	{
 	public:
 		using Result = expected<void, std::string>;
-		using Function = std::function<Task<Result>(std::stop_token, CoroutineUpdater&)>;
+		using Function = std::function<Task<Result>(std::stop_token, FrameCoroutine&)>;
 
-		CoroutineUpdater(Function func, OptionalRef<ICallQueue> home = nullptr, std::stop_token parentStop = {}) noexcept;
-		~CoroutineUpdater() noexcept;
+		FrameCoroutine(Function func, OptionalRef<ICallQueue> home = nullptr, std::stop_token parentStop = {}) noexcept;
+		~FrameCoroutine() noexcept;
 
 		// awaits a number of seconds, resumes with the frame delta time
 		// only valid inside the task run by this updater
 		class FrameAwaiter final
 		{
 		public:
-			FrameAwaiter(CoroutineUpdater& updater, float seconds = 0.f) noexcept;
+			FrameAwaiter(FrameCoroutine& updater, float seconds = 0.f) noexcept;
 			bool await_ready() const noexcept;
 			void await_suspend(std::coroutine_handle<> handle) noexcept;
 			float await_resume() const noexcept;
 		private:
-			CoroutineUpdater& _updater;
+			FrameCoroutine& _updater;
 			float _seconds;
 		};
 

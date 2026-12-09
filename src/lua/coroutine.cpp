@@ -387,7 +387,7 @@ namespace darmok
 		state.finished = true;
 	}
 
-	Task<LuaCoroutineRunner::Result> LuaCoroutineRunner::run(std::stop_token stop, CoroutineUpdater& updater, std::shared_ptr<LuaCoroutineState> state) noexcept
+	Task<LuaCoroutineRunner::Result> LuaCoroutineRunner::run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state) noexcept
 	{
 		// runs when the task ends, finishes or is destroyed while suspended
 		struct FinishGuard final
@@ -442,7 +442,7 @@ namespace darmok
 			state->finished = true;
 			return LuaCoroutine{ state };
 		}
-		auto& updater = _app->startCoroutine([state](std::stop_token stop, CoroutineUpdater& updater) {
+		auto& updater = _app->startCoroutine([state](std::stop_token stop, FrameCoroutine& updater) {
 			return run(stop, updater, state);
 		});
 		state->updater = &updater;

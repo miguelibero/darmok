@@ -34,12 +34,12 @@ namespace
 		bool v; // entt does not accept empty structs
 	};
 
-	Task<expected<void, std::string>> screenBounce(std::stop_token, CoroutineUpdater& updater, Window& win, Transform& trans, glm::vec2 size, float speed)
+	Task<expected<void, std::string>> screenBounce(std::stop_token, FrameCoroutine& coro, Window& win, Transform& trans, glm::vec2 size, float speed)
 	{
 		glm::vec2 dir{ speed };
 		while (true)
 		{
-			auto dt = co_await updater.nextFrame();
+			auto dt = co_await coro .nextFrame();
 			auto margin = size * 0.5F * glm::vec2{ trans.getScale() };
 			auto max = glm::vec2{ win.getPixelSize() } - margin;
 			auto min = margin;
@@ -68,11 +68,11 @@ namespace
 		}
 	}
 
-	Task<expected<void, std::string>> rotate(std::stop_token, CoroutineUpdater& updater, Transform& trans, float speed)
+	Task<expected<void, std::string>> rotate(std::stop_token, FrameCoroutine& coro, Transform& trans, float speed)
 	{
 		while (true)
 		{
-			auto dt = co_await updater.nextFrame();
+			auto dt = co_await coro.nextFrame();
 			auto r = trans.getRotation() * glm::quat(glm::radians(glm::vec3(0, dt * speed, 0)));
 			trans.setRotation(r);
 		}
@@ -111,7 +111,7 @@ namespace
 			_debugMaterial = std::make_shared<Material>(Colors::red(), Material::Definition::Unlit);
 			_debugMaterial->primitiveType = Material::Definition::Line;
 
-			_app.startCoroutine([this, &scene](std::stop_token stop, CoroutineUpdater&)
+			_app.startCoroutine([this, &scene](std::stop_token stop, FrameCoroutine&)
 			{
 				return loadAssets(stop, scene);
 			});
@@ -170,9 +170,9 @@ namespace
 			scene.addComponent<Culling2D>(spriteBorder);
 
 			scene.addComponent<Culling2D>(sprite);
-			_app.startCoroutine([&win, &trans, size](std::stop_token stop, CoroutineUpdater& updater)
+			_app.startCoroutine([&win, &trans, size](std::stop_token stop, FrameCoroutine& coro)
 			{
-				return screenBounce(stop, updater, win, trans, size, 100.f);
+				return screenBounce(stop, coro, win, trans, size, 100.f);
 			});
 			co_return expected<void, std::string>{};
 		}
@@ -222,9 +222,9 @@ namespace
 			scene.addComponent<Culling3D>(cube);
 			scene.addComponent<Renderable>(cube, std::move(cubeMesh), material);
 			auto& trans = scene.addComponent<Transform>(cube);
-			_app.startCoroutine([&trans](std::stop_token stop, CoroutineUpdater& updater)
+			_app.startCoroutine([&trans](std::stop_token stop, FrameCoroutine& coro)
 			{
-				return rotate(stop, updater, trans, 100.f);
+				return rotate(stop, coro, trans, 100.f);
 			});
 			co_return expected<void, std::string>{};
 		}

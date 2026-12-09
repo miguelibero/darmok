@@ -2,7 +2,7 @@
 
 namespace darmok
 {
-	CoroutineUpdater::CoroutineUpdater(Function func, OptionalRef<ICallQueue> home, std::stop_token parentStop) noexcept
+	FrameCoroutine::FrameCoroutine(Function func, OptionalRef<ICallQueue> home, std::stop_token parentStop) noexcept
 		: _func{ std::move(func) }
 		, _home{ home }
 	{
@@ -12,59 +12,59 @@ namespace darmok
 		}
 	}
 
-	CoroutineUpdater::~CoroutineUpdater() noexcept
+	FrameCoroutine::~FrameCoroutine() noexcept
 	{
 		_waiters.clear();
 		_task = {};
 	}
 
-	void CoroutineUpdater::stop() noexcept
+	void FrameCoroutine::stop() noexcept
 	{
 		_stop.requestStop();
 	}
 
-	std::stop_token CoroutineUpdater::getStopToken() const noexcept
+	std::stop_token FrameCoroutine::getStopToken() const noexcept
 	{
 		return _stop.getToken();
 	}
 
-	CoroutineUpdater::FrameAwaiter::FrameAwaiter(CoroutineUpdater& updater, float seconds) noexcept
+	FrameCoroutine::FrameAwaiter::FrameAwaiter(FrameCoroutine& updater, float seconds) noexcept
 		: _updater{ updater }
 		, _seconds{ seconds }
 	{
 	}
 
-	bool CoroutineUpdater::FrameAwaiter::await_ready() const noexcept
+	bool FrameCoroutine::FrameAwaiter::await_ready() const noexcept
 	{
 		return false;
 	}
 
-	void CoroutineUpdater::FrameAwaiter::await_suspend(std::coroutine_handle<> handle) noexcept
+	void FrameCoroutine::FrameAwaiter::await_suspend(std::coroutine_handle<> handle) noexcept
 	{
 		_updater.scheduleFrame(handle, _seconds);
 	}
 
-	float CoroutineUpdater::FrameAwaiter::await_resume() const noexcept
+	float FrameCoroutine::FrameAwaiter::await_resume() const noexcept
 	{
 		return _updater._dt;
 	}
 
-	CoroutineUpdater::FrameAwaiter CoroutineUpdater::nextFrame() noexcept
+	FrameCoroutine::FrameAwaiter FrameCoroutine::nextFrame() noexcept
 	{
 		return FrameAwaiter{ *this };
 	}
 
-	CoroutineUpdater::FrameAwaiter CoroutineUpdater::waitForSeconds(float seconds) noexcept
+	FrameCoroutine::FrameAwaiter FrameCoroutine::waitForSeconds(float seconds) noexcept
 	{
 		return FrameAwaiter{ *this, seconds };
 	}
 
-	void CoroutineUpdater::scheduleFrame(std::coroutine_handle<> handle, float seconds) noexcept
+	void FrameCoroutine::scheduleFrame(std::coroutine_handle<> handle, float seconds) noexcept
 	{
 		_waiters.push_back(Waiter{ handle, seconds });
 	}
 
-	expected<void, std::string> CoroutineUpdater::update(float dt) noexcept
+	expected<void, std::string> FrameCoroutine::update(float dt) noexcept
 	{
 		_dt = dt;
 		try
