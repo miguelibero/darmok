@@ -675,3 +675,51 @@ TEST_CASE("stopping a task stops the children it waits for", "[task]")
         REQUIRE(stoppedFromOutside(source, [&]() { return awaitsForever(source.get_token(), executor); }));
     }
 }
+
+namespace
+{
+    Task<int> waitObserver(Stop, AsyncObserver<int>& observer, int& state)
+    {
+        co_await observer.wait(1);
+        state = 1;
+        co_return state;
+    }
+}
+
+TEST_CASE("async observer ignores duplicate scopes", "[task]")
+{
+    AsyncObserver<int> observer;
+    {
+        auto first = observer.start(1);
+        {
+            auto second = observer.start(1);
+        }
+        REQUIRE(observer.isPending(1));
+    }
+    REQUIRE_FALSE(observer.isPending(1));
+}
+
+TEST_CASE("async observer resumes the waiters", "[task]")
+{
+    AsyncObserver<int> observer;
+    int state = 0;
+    auto scope = std::make_unique<AsyncObserver<int>::Scope>(observer, 1);
+    auto future = spawn(waitObserver(noStop, observer, state));
+    REQUIRE(state == 0);
+    scope.reset();
+    REQUIRE(future.get().value() == 1);
+    REQUIRE(state == 1);
+}
+
+TEST_CASE("async observer skips destroyed waiters", "[task]")
+{
+    AsyncObserver<int> observer;
+    int state = 0;
+    auto scope = std::make_unique<AsyncObserver<int>::Scope>(observer, 1);
+    auto task = waitObserver(noStop, observer, state);
+    task.getHandle().resume();
+    REQUIRE_FALSE(task.done());
+    task = {};
+    scope.reset();
+    REQUIRE(state == 0);
+}

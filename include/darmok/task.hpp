@@ -210,6 +210,11 @@ namespace darmok
         {
         public:
             explicit TaskPromiseBase(std::stop_token token = {}) noexcept;
+            ~TaskPromiseBase() noexcept;
+
+            // becomes false when the coroutine frame is destroyed, deferred resumes
+            // (queues, executors) check it so they do not touch a destroyed frame
+            std::shared_ptr<std::atomic<bool>> getAlive() const;
 
             std::suspend_always initial_suspend() const noexcept
             {
@@ -263,6 +268,7 @@ namespace darmok
             std::atomic<bool> _stopped = false;
             std::exception_ptr _exception;
             std::stop_token _stopToken;
+            mutable std::shared_ptr<std::atomic<bool>> _alive;
         };
 
         template<typename T>
@@ -282,8 +288,6 @@ namespace darmok
                 : TaskPromiseBase{ std::move(stop) }
             {
             }
-
-            TaskPromise() noexcept = default;
 
             Task<T> get_return_object() noexcept;
 
@@ -526,6 +530,33 @@ namespace darmok
 
         DARMOK_EXPORT void resumeOnHome(std::coroutine_handle<> handle, OptionalRef<TaskPromiseBase> promise, bool goHome = true) noexcept;
 
+        struct ResumeTarget final
+        {
+            std::coroutine_handle<> handle;
+            OptionalRef<TaskPromiseBase> promise;
+            std::shared_ptr<std::atomic<bool>> alive;
+
+            template<typename P>
+            static ResumeTarget of(std::coroutine_handle<P> handle)
+            {
+                auto promise = promiseOf(handle);
+                return ResumeTarget{ handle, promise, promise ? promise->getAlive() : nullptr };
+            }
+
+            bool isAlive() const noexcept
+            {
+                return !alive || alive->load();
+            }
+
+            void resume(bool goHome = true) const noexcept
+            {
+                if (isAlive())
+                {
+                    resumeOnHome(handle, promise, goHome);
+                }
+            }
+        };
+
         template<typename T>
         class RootAwaiter final
         {
@@ -671,7 +702,6 @@ namespace darmok
                 return _promise->getStopToken();
             }
 
-            // stops the source when the task that waits is stopped
             void linkSource(std::stop_source& source)
             {
                 _sourceLink.emplace(_promise->getStopToken(), [&source]() { source.request_stop(); });
@@ -734,7 +764,6 @@ namespace darmok
             {
                 auto& childPromise = task.getHandle().promise();
                 childPromise.inheritHome(*promise);
-                // the children use the token of the task that waits for them
                 childPromise.setStopToken(state.childStopToken());
             }
             try
@@ -790,9 +819,9 @@ namespace darmok
                 size_t index = 0;
                 for (auto& task : _tasks)
                 {
-                    runWhenChild(*this, std::move(task), [this, index = index++](auto&& value)
+                    runWhenChild(*this, std::move(task), [this, i = index++](auto&& value)
                     {
-                        this->complete(index, std::move(value));
+                        this->complete(i, std::move(value));
                     });
                 }
             }
@@ -805,7 +834,7 @@ namespace darmok
 
             bool parentStopped() const noexcept
             {
-                return this->_anyStopped;
+                return this->_anyStopped && !this->_hasException;
             }
 
             std::vector<Slot<Value>> result()
@@ -850,7 +879,7 @@ namespace darmok
 
             bool parentStopped() const noexcept
             {
-                return this->_anyStopped;
+                return this->_anyStopped && !this->_hasException;
             }
 
             Results result()
@@ -903,9 +932,9 @@ namespace darmok
                 size_t index = 0;
                 for (auto& task : _tasks)
                 {
-                    runWhenChild(*this, std::move(task), [this, index = index++](auto&& value)
+                    runWhenChild(*this, std::move(task), [this, i = index++](auto&& value)
                     {
-                        this->complete(index, std::move(value));
+                        this->complete(i, std::move(value));
                     });
                 }
             }
@@ -935,6 +964,10 @@ namespace darmok
             Result result()
             {
                 this->rethrowIfFailed();
+                if (!_result)
+                {
+                    throw std::logic_error{ "whenAny without a result" };
+                }
                 return std::move(*_result);
             }
 
@@ -987,8 +1020,6 @@ namespace darmok
                 startAll(std::index_sequence_for<Ts...>{});
             }
 
-            // the children are stopped by the source, that is stopped by the winner
-            // or when the task that waits is stopped
             std::stop_token childStopToken() const noexcept
             {
                 return _source.get_token();
@@ -1026,6 +1057,10 @@ namespace darmok
             Result result()
             {
                 this->rethrowIfFailed();
+                if (!_result)
+                {
+                    throw std::logic_error{ "whenAny without a result" };
+                }
                 return std::move(*_result);
             }
 
@@ -1094,8 +1129,6 @@ namespace darmok
         return future.get();
     }
 
-    // start a task without blocking, the future is ready when it is done
-    // the task keeps running if the future is dropped, use its stop token to cancel it
     template<typename T>
     [[nodiscard]] std::future<TaskOutcome<T>> spawn(Task<T>&& task)
     {
@@ -1147,8 +1180,8 @@ namespace darmok
         template<typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
-            auto promise = TaskDetail::promiseOf(handle);
-            _queue->enqueueCall([handle, promise]() { TaskDetail::resumeOnHome(handle, promise, false); });
+            auto target = TaskDetail::ResumeTarget::of(handle);
+            _queue->enqueueCall([target]() { target.resume(false); });
         }
 
         void await_resume() const noexcept
@@ -1184,11 +1217,15 @@ namespace darmok
         template<typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
-            auto promise = TaskDetail::promiseOf(handle);
-            _queue->enqueueCall([this, handle, promise]()
+            auto target = TaskDetail::ResumeTarget::of(handle);
+            _queue->enqueueCall([this, target]()
             {
+                if (!target.isAlive())
+                {
+                    return;
+                }
                 run();
-                TaskDetail::resumeOnHome(handle, promise);
+                target.resume();
             });
         }
 
@@ -1266,21 +1303,51 @@ namespace darmok
     class AsyncObserver final
     {
     public:
-        [[nodiscard]] bool isPending(const Arg& arg) const noexcept
+        [[nodiscard]] bool isPending(const Arg& arg) const
         {
+            std::lock_guard lock{ _mutex };
             return _waiters.contains(arg);
         }
 
-        [[nodiscard]] auto wait(const Arg& arg)
+        class WaitAwaiter final
         {
-            struct Awaiter final
+        public:
+            WaitAwaiter(AsyncObserver& observer, const Arg& arg)
+                : _observer{ observer }
+                , _arg{ arg }
             {
-                Waiters& waiters;
-                bool await_ready() const noexcept { return false; }
-                void await_suspend(std::coroutine_handle<> handle) { waiters.push_back(handle); }
-                void await_resume() const noexcept {}
-            };
-            return Awaiter{ _waiters.at(arg) };
+            }
+
+            bool await_ready() const
+            {
+                return !_observer.isPending(_arg);
+            }
+
+            template<typename P>
+            bool await_suspend(std::coroutine_handle<P> handle)
+            {
+                std::lock_guard lock{ _observer._mutex };
+                auto itr = _observer._waiters.find(_arg);
+                if (itr == _observer._waiters.end())
+                {
+                    return false;
+                }
+                itr->second.push_back(TaskDetail::ResumeTarget::of(handle));
+                return true;
+            }
+
+            void await_resume() const noexcept
+            {
+            }
+
+        private:
+            AsyncObserver& _observer;
+            Arg _arg;
+        };
+
+        [[nodiscard]] WaitAwaiter wait(const Arg& arg)
+        {
+            return WaitAwaiter{ *this, arg };
         }
 
         class Scope final
@@ -1288,9 +1355,10 @@ namespace darmok
         public:
             Scope(AsyncObserver& loads, const Arg& arg)
                 : _loads{ loads }
-            , _arg{ arg }
+                , _arg{ arg }
             {
-                _loads._waiters.emplace(_arg, Waiters{});
+                std::lock_guard lock{ _loads._mutex };
+                _owner = _loads._waiters.emplace(_arg, Waiters{}).second;
             }
 
             Scope(const Scope&) = delete;
@@ -1298,18 +1366,31 @@ namespace darmok
 
             ~Scope()
             {
-                auto itr = _loads._waiters.find(_arg);
-                auto waiters = std::move(itr->second);
-                _loads._waiters.erase(itr);
-                for (auto handle : waiters)
+                if (!_owner)
                 {
-                    handle.resume();
+                    return;
+                }
+                Waiters waiters;
+                {
+                    std::lock_guard lock{ _loads._mutex };
+                    auto itr = _loads._waiters.find(_arg);
+                    if (itr == _loads._waiters.end())
+                    {
+                        return;
+                    }
+                    waiters = std::move(itr->second);
+                    _loads._waiters.erase(itr);
+                }
+                for (auto& target : waiters)
+                {
+                    target.resume();
                 }
             }
 
         private:
             AsyncObserver& _loads;
             Arg _arg;
+            bool _owner = false;
         };
 
         [[nodiscard]] Scope start(const Arg& arg)
@@ -1318,7 +1399,8 @@ namespace darmok
         }
 
     private:
-        using Waiters = std::vector<std::coroutine_handle<>>;
+        using Waiters = std::vector<TaskDetail::ResumeTarget>;
+        mutable std::mutex _mutex;
         std::unordered_map<Arg, Waiters> _waiters;
     };
 }

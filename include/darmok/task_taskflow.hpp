@@ -79,7 +79,7 @@ namespace darmok
 
         AsyncAwaiter(tf::Executor& executor, F&& func)
             : _executor{ executor }
-            , _func{ std::move(func) }
+            , _state{ std::make_shared<State>(std::move(func)) }
         {
         }
 
@@ -91,37 +91,41 @@ namespace darmok
         template<typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
-            auto promise = TaskDetail::promiseOf(handle);
-            _executor.silent_async([this, handle, promise]()
+            auto target = TaskDetail::ResumeTarget::of(handle);
+            _executor.silent_async([state = _state, target]()
             {
+                if (!target.isAlive())
+                {
+                    return;
+                }
                 try
                 {
                     if constexpr (std::is_void_v<Result>)
                     {
-                        _func();
+                        state->func();
                     }
                     else
                     {
-                        _result.emplace(_func());
+                        state->result.emplace(state->func());
                     }
                 }
                 catch (...)
                 {
-                    _exception = std::current_exception();
+                    state->exception = std::current_exception();
                 }
-                TaskDetail::resumeOnHome(handle, promise);
+                target.resume();
             });
         }
 
         Result await_resume()
         {
-            if (_exception)
+            if (_state->exception)
             {
-                std::rethrow_exception(_exception);
+                std::rethrow_exception(_state->exception);
             }
             if constexpr (!std::is_void_v<Result>)
             {
-                return std::move(*_result);
+                return std::move(*_state->result);
             }
         }
 
@@ -129,10 +133,16 @@ namespace darmok
         struct Empty {};
         using Storage = std::conditional_t<std::is_void_v<Result>, Empty, Result>;
 
+        struct State final
+        {
+            explicit State(F&& f) : func{ std::move(f) } {}
+            F func;
+            std::optional<Storage> result;
+            std::exception_ptr exception;
+        };
+
         tf::Executor& _executor;
-        F _func;
-        std::optional<Storage> _result;
-        std::exception_ptr _exception;
+        std::shared_ptr<State> _state;
     };
 
     template<typename F>

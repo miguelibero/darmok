@@ -130,6 +130,10 @@ namespace darmok
 		{
 			return unexpected{ std::string{ ex.what() } };
 		}
+		catch (...)
+		{
+			return unexpected{ std::string{ "unknown exception in coroutine" } };
+		}
 		return {};
 	}
 }
