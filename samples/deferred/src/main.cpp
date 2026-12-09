@@ -53,7 +53,7 @@ namespace
 			_mouseVel = glm::vec2{ 0 };
 
 			// the assets are loaded in the background, the scene is set up when they are ready
-			_app.startCoroutine([this](std::stop_token stop, FrameCoroutine&)
+			_app.startCoroutine([this](std::stop_token stop)
 			{
 				return load(stop);
 			});

@@ -111,7 +111,7 @@ namespace
 			_debugMaterial = std::make_shared<Material>(Colors::red(), Material::Definition::Unlit);
 			_debugMaterial->primitiveType = Material::Definition::Line;
 
-			_app.startCoroutine([this, &scene](std::stop_token stop, FrameCoroutine&)
+			_app.startCoroutine([this, &scene](std::stop_token stop)
 			{
 				return loadAssets(stop, scene);
 			});

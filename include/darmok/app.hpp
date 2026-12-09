@@ -222,7 +222,11 @@ namespace darmok
 			return ref;
 		}
 
+		// the coroutine starts in the next update, only the variant with the FrameCoroutine
+		// parameter can wait for frames (nextFrame, waitFor)
 		FrameCoroutine& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, FrameCoroutine&)> func) noexcept;
+		FrameCoroutine& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept;
+		FrameCoroutine& startCoroutine(std::function<Task<void>(std::stop_token)> func) noexcept;
 
 		expected<void, std::string> addComponent(std::unique_ptr<IAppComponent> component) noexcept;
 		bool removeComponent(entt::id_type type) noexcept;
