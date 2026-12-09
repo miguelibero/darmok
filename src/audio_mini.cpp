@@ -169,7 +169,7 @@ namespace darmok
     expected<MiniaudioDecoder, std::string> MiniaudioDecoder::create(DataView data) noexcept
     {
         auto decoder = std::make_unique<ma_decoder>();
-        auto maResult = ma_decoder_init_memory(data.ptr(), data.size(), nullptr, decoder.get());
+        auto const maResult = ma_decoder_init_memory(data.ptr(), data.size(), nullptr, decoder.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
         if (!initResult)
         {
@@ -214,7 +214,7 @@ namespace darmok
             return unexpected<std::string>{"uninitialized"};
         }
         float len = 0;
-        auto maResult = ma_data_source_get_length_in_seconds(_decoder.get(), &len);
+        auto const maResult = ma_data_source_get_length_in_seconds(_decoder.get(), &len);
         auto result = MiniaudioDetail::wrapExpected(maResult);
         if (!result)
         {
@@ -231,7 +231,7 @@ namespace darmok
     expected<MiniaudioSoundGroup, std::string> MiniaudioSoundGroup::create(ma_engine& engine, ma_uint32 flags) noexcept
     {
         auto group = std::make_unique<ma_sound_group>();
-        auto maResult = ma_sound_group_init(&engine, flags, nullptr, group.get());
+        auto const maResult = ma_sound_group_init(&engine, flags, nullptr, group.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
         if (!initResult)
         {
@@ -277,7 +277,7 @@ namespace darmok
     {
         if (!_group)
         {
-            return 0.0f;
+            return 0.0F;
         }
         return ma_sound_group_get_volume(_group.get());
     }
@@ -305,7 +305,7 @@ namespace darmok
             config.pInitialAttachment = group.value();
         }
         auto sound = std::make_unique<ma_sound>();
-        auto maResult = ma_sound_init_ex(&engine, &config, sound.get());
+        auto const maResult = ma_sound_init_ex(&engine, &config, sound.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
         if (!initResult)
         {
@@ -386,7 +386,7 @@ namespace darmok
         {
             return unexpected<std::string>{"uninitialized"};
         }
-        auto maResult = ma_sound_start(_sound.get());
+        auto const maResult = ma_sound_start(_sound.get());
         return MiniaudioDetail::wrapExpected(maResult);
     }
 
@@ -396,7 +396,7 @@ namespace darmok
         {
             return unexpected<std::string>{"uninitialized"};
         }
-        auto maResult = ma_sound_stop(_sound.get());
+        auto const maResult = ma_sound_stop(_sound.get());
         return MiniaudioDetail::wrapExpected(maResult);
     }
 
@@ -409,8 +409,8 @@ namespace darmok
     {
         shutdown();
         _engine = std::make_unique<ma_engine>();
-        ma_engine_config config = ma_engine_config_init();
-        auto maResult = ma_engine_init(&config, _engine.get());
+        ma_engine_config const config = ma_engine_config_init();
+        auto const maResult = ma_engine_init(&config, _engine.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
         if (!initResult)
         {
@@ -459,7 +459,7 @@ namespace darmok
         {
             return unexpected<std::string>{"engine unitialized"};
         }
-        auto soundGroupPtr = _soundGroup ? &*_soundGroup : nullptr;
+        auto* soundGroupPtr = _soundGroup ? &*_soundGroup : nullptr;
         auto result = MiniaudioSound::create(sound->getImpl().getData(), *_engine, soundGroupPtr);
         if (!result)
         {
@@ -498,7 +498,7 @@ namespace darmok
         {
             return unexpected<std::string>{"engine unitialized"};
         }
-        auto musicGroupPtr = _musicGroup ? &*_musicGroup : nullptr;
+        auto* musicGroupPtr = _musicGroup ? &*_musicGroup : nullptr;
         auto result = MiniaudioSound::create(music->getImpl().getData(), *_engine, musicGroupPtr);
         if (!result)
         {
@@ -586,7 +586,7 @@ namespace darmok
         {
             return MusicState::Stopped;
         }
-        auto& audio = _music->miniaudio;
+        const auto& audio = _music->miniaudio;
         return audio.isPlaying() ? MusicState::Playing : MusicState::Paused;
     }
 

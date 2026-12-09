@@ -16,7 +16,7 @@ namespace darmok
         static void renameEntryPoint(std::string& msl, std::string_view entryName)
         {
             // Match "entryName(" or "entryName (" (optional space before paren).
-            std::regex pat(std::string(entryName) + "(\\s*\\()");
+            std::regex const pat(std::string(entryName) + "(\\s*\\()");
             msl = std::regex_replace(msl, pat, "xlatMtlMain$1", std::regex_constants::format_first_only);
         }
 
@@ -32,9 +32,9 @@ namespace darmok
             std::smatch match;
             while (std::regex_search(msl, match, kStructPat))
             {
-                std::string storageType = match[1].str();
-                std::string metalType = match[2].str();
-                size_t start = static_cast<size_t>(match.position());
+                std::string const storageType = match[1].str();
+                std::string const metalType = match[2].str();
+                size_t const start = static_cast<size_t>(match.position());
                 msl.erase(start, static_cast<size_t>(match.length()));
                 msl = std::regex_replace(msl, std::regex("\\b" + storageType + "\\b"), metalType);
             }
@@ -60,7 +60,7 @@ namespace darmok
                 while (scan > 0)
                 {
                     --scan;
-                    char c = msl[scan];
+                    char const c = msl[scan];
                     if (c == ')') ++depth;
                     else if (c == '(')
                     {
@@ -90,13 +90,13 @@ namespace darmok
             std::smatch match;
             while (std::regex_search(msl, match, kStructPat))
             {
-                std::string structName = match[1].str();
-                std::string numStr     = match[2].str();
-                std::string fieldName  = match[3].str();
+                std::string const structName = match[1].str();
+                std::string const numStr = match[2].str();
+                std::string const fieldName = match[3].str();
 
                 // Remove the struct definition (including optional trailing newline)
-                size_t start = static_cast<size_t>(match.position());
-                size_t len   = static_cast<size_t>(match.length());
+                size_t const start = static_cast<size_t>(match.position());
+                size_t const len = static_cast<size_t>(match.length());
                 msl.erase(start, len);
                 if (start < msl.size() && msl[start] == '\n')
                     msl.erase(start, 1);
@@ -124,7 +124,7 @@ namespace darmok
             std::smatch match;
             if (std::regex_search(msl, match, kBufferPat))
             {
-                std::string origName = match[1].str();
+                std::string const origName = match[1].str();
                 if (origName != "_mtl_u")
                     msl = std::regex_replace(msl, std::regex("\\b" + origName + "\\b"), "_mtl_u");
             }
@@ -142,7 +142,7 @@ namespace darmok
                 "a_texcoord0", "a_texcoord1", "a_texcoord2", "a_texcoord3",
                 "a_texcoord4", "a_texcoord5", "a_texcoord6", "a_texcoord7",
             };
-            for (auto attrib : kAttribs)
+            for(auto const attrib : kAttribs)
             {
                 msl = std::regex_replace(msl,
                     std::regex(std::string(attrib) + "_0(?![a-zA-Z0-9_])"),
@@ -157,7 +157,7 @@ namespace darmok
         {
             static const std::regex kPat("\\[\\[buffer\\((\\d+)\\)\\]\\]");
             std::string result;
-            auto begin = std::sregex_iterator(msl.begin(), msl.end(), kPat);
+            auto const begin = std::sregex_iterator(msl.begin(), msl.end(), kPat);
             size_t last = 0;
             for (auto it = begin; it != std::sregex_iterator(); ++it)
             {

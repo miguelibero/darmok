@@ -28,15 +28,15 @@ namespace darmok
     class DARMOK_EXPORT DataStreamBuffer final : public std::streambuf
     {
     public:
-        DataStreamBuffer(Data& data, float overflowSizeFactor = 2.f) noexcept;
-        size_t size() const noexcept;
-        void writebin(const void* data, std::size_t size) noexcept;
+      DataStreamBuffer(Data& data, float overflowSizeFactor = 2.F) noexcept;
+      [[nodiscard]] size_t size() const noexcept;
+      void writebin(const void* data, std::size_t size) noexcept;
 
-        template <typename T>
-        void writebin(const T &value) noexcept
-        {
-            writebin(&value, sizeof(T));
-        }
+      template <typename T>
+      void writebin(const T& value) noexcept
+      {
+          writebin(&value, sizeof(T));
+      }
 
     protected:
         int_type overflow(int_type ch) override;

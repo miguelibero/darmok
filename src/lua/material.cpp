@@ -46,8 +46,8 @@ namespace darmok
 
 	std::shared_ptr<Texture> LuaMaterial::getTexture2(const Material& mat, MaterialTextureType type) noexcept
 	{
-		auto itr = mat.textures.find(type);
-		if (itr == mat.textures.end())
+        auto const itr = mat.textures.find(type);
+        if (itr == mat.textures.end())
 		{
 			return nullptr;
 		}
@@ -56,8 +56,8 @@ namespace darmok
 
 	std::shared_ptr<Texture> LuaMaterial::getTexture3(const Material& mat, const std::string& name, uint8_t stage) noexcept
 	{
-		auto itr = mat.uniformTextures.find(Texture::createUniformKey(name, stage));
-		if (itr == mat.uniformTextures.end())
+        auto const itr = mat.uniformTextures.find(Texture::createUniformKey(name, stage));
+        if (itr == mat.uniformTextures.end())
 		{
 			return nullptr;
 		}

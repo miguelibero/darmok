@@ -53,8 +53,8 @@ namespace darmok
 		OptionalRef<Scene> _scene;
 		std::vector<Entity> _entities;
 
-		bool updatingEntity(Entity entity) const noexcept;
-		expected<void, std::string> onScriptConstructed(EntityRegistry& registry, Entity entity) noexcept;
+        [[nodiscard]] bool updatingEntity(Entity entity) const noexcept;
+        expected<void, std::string> onScriptConstructed(EntityRegistry& registry, Entity entity) noexcept;
 		expected<void, std::string> onScriptDestroyed(EntityRegistry& registry, Entity entity) noexcept;
 	};
 }

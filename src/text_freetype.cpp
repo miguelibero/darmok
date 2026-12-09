@@ -37,14 +37,14 @@ namespace darmok
 		expected<FT_Face, std::string> createFace(FT_Library library, const Definition& def) noexcept
 		{
 			FT_Face face = nullptr;
-			auto& data = def.data();
-			auto err = FT_New_Memory_Face(library, (const FT_Byte*)data.data(), data.size(), 0, &face);
+            const auto& data = def.data();
+            auto err = FT_New_Memory_Face(library, (const FT_Byte*)data.data(), data.size(), 0, &face);
 			if (auto msg = getErrorMessage(err))
 			{
 				return unexpected{ *msg };
 			}
-			auto& fontSize = def.font_size();
-			err = FT_Set_Pixel_Sizes(face, fontSize.x(), fontSize.y());
+            const auto& fontSize = def.font_size();
+            err = FT_Set_Pixel_Sizes(face, fontSize.x(), fontSize.y());
 			if (auto msg = getErrorMessage(err))
 			{
 				FT_Done_Face(face);
@@ -65,8 +65,8 @@ namespace darmok
 			auto itr = json.find("fontSize");
 			if (itr != json.end())
 			{
-				auto& sizeConfig = *itr;
-				if (sizeConfig.is_array())
+                const auto& sizeConfig = *itr;
+                if (sizeConfig.is_array())
 				{
 					std::vector<glm::uint> s = sizeConfig;
 					if (s.size() == 1)
@@ -189,8 +189,8 @@ namespace darmok
 
 	FreetypeFontLoaderImpl::~FreetypeFontLoaderImpl() noexcept
 	{
-		auto result = shutdown();
-	}
+        auto const result = shutdown();
+    }
 
 	expected<void, std::string> FreetypeFontLoaderImpl::init(App& app) noexcept
 	{
@@ -199,8 +199,8 @@ namespace darmok
 		{
 			return result;
 		}
-		auto err = FT_Init_FreeType(&_library);
-		if (auto msg = FreetypeUtils::getErrorMessage(err))
+        auto const err = FT_Init_FreeType(&_library);
+        if (auto msg = FreetypeUtils::getErrorMessage(err))
 		{
 			_library = nullptr;
 			return unexpected{ std::move(*msg) };
@@ -288,8 +288,8 @@ namespace darmok
 
 	std::optional<IFont::Glyph> FreetypeFont::getGlyph(char32_t chr) const noexcept
 	{
-		auto itr = _glyphs.find(chr);
-		if (itr == _glyphs.end())
+        auto const itr = _glyphs.find(chr);
+        if (itr == _glyphs.end())
 		{
 			return std::nullopt;
 		}
@@ -325,8 +325,8 @@ namespace darmok
 	{
 		// glyphs are never removed so that the atlas is only rebuilt when new characters appear
 		bool hasNew = false;
-		for (auto chr : chars)
-		{
+        for(auto const chr : chars)
+        {
 			if (!_renderedChars.contains(chr))
 			{
 				hasNew = true;
@@ -367,8 +367,8 @@ namespace darmok
 		}
 
 		std::map<char32_t, Glyph> glyphs;
-		for (auto& glyph : result->atlas.elements())
-		{
+        for(const auto& glyph : result->atlas.elements())
+        {
 			auto chrResult = StringUtils::toUtf32Char(glyph.name());
 			if (!chrResult)
 			{
@@ -413,16 +413,16 @@ namespace darmok
 	glm::uvec2 FreetypeFontAtlasGenerator::calcSpace(std::u32string_view chars) noexcept
 	{
 		glm::uvec2 pos{ 0 };
-		FT_UInt fontHeight = _face->size->metrics.y_ppem;
-		for (auto& [chr, idx] : getIndices(chars))
+        FT_UInt const fontHeight = _face->size->metrics.y_ppem;
+        for (auto& [chr, idx] : getIndices(chars))
 		{
 			auto bitmapResult = renderBitmap(idx);
 			if (!bitmapResult)
 			{
 				continue;
 			}
-			auto& bitmap = bitmapResult.value().get();
-			if (pos.x + bitmap.width >= _size.x)
+            const auto& bitmap = bitmapResult.value().get();
+            if (pos.x + bitmap.width >= _size.x)
 			{
 				pos.x = 0;
 				pos.y += fontHeight;
@@ -450,10 +450,10 @@ namespace darmok
 		}
 		else
 		{
-			for (auto& chr : chars)
-			{
-				auto idx = FT_Get_Char_Index(_face, chr);
-				if (idx != 0)
+            for(const auto& chr : chars)
+            {
+                auto const idx = FT_Get_Char_Index(_face, chr);
+                if (idx != 0)
 				{
 					indices.emplace(chr, idx);
 				}
@@ -485,8 +485,8 @@ namespace darmok
 			FT_Property_Set(_library, "sdf", "spread", &spread);
 		}
 		glm::uvec2 pos{ 0 };
-		FT_UInt fontHeight = _face->size->metrics.y_ppem;
-		FT_UInt rowHeight = 0;
+        FT_UInt const fontHeight = _face->size->metrics.y_ppem;
+        FT_UInt rowHeight = 0;
 		static const FT_UInt padding = 1;
 		ResultData data
 		{
@@ -494,8 +494,8 @@ namespace darmok
 		};
 		auto indices = getIndices(chars);
 
-		auto bytesPerPixel = data.image.getTextureInfo().bitsPerPixel / 8;
-		for(auto& [chr, idx] : indices)
+        auto const bytesPerPixel = data.image.getTextureInfo().bitsPerPixel / 8;
+        for(auto& [chr, idx] : indices)
 		{
 			auto chrResult = StringUtils::toUtf8(chr);
 			if (!chrResult)
@@ -507,8 +507,8 @@ namespace darmok
 			{
 				return unexpected{ std::move(bitmapResult).error() };
 			}
-			auto& bitmap = bitmapResult.value().get();
-			if (bitmap.width > 0 && bitmap.rows > 0 && bitmap.pixel_mode != FT_PIXEL_MODE_GRAY)
+            const auto& bitmap = bitmapResult.value().get();
+            if (bitmap.width > 0 && bitmap.rows > 0 && bitmap.pixel_mode != FT_PIXEL_MODE_GRAY)
 			{
 				// only 8 bit gray bitmaps can be copied into the atlas
 				continue;
@@ -525,15 +525,15 @@ namespace darmok
 			}
 			rowHeight = std::max(rowHeight, bitmap.rows);
 
-			auto& metrics = _face->glyph->metrics;
-			// https://freetype.org/freetype2/docs/glyphs/glyphs-3.html
+            auto const& metrics = _face->glyph->metrics;
+            // https://freetype.org/freetype2/docs/glyphs/glyphs-3.html
 			// use the bitmap size and bearings since distance field bitmaps are padded
-			glm::uvec2 glyphSize{ bitmap.width, bitmap.rows };
-			glm::vec2 glpyhOffset{ _face->glyph->bitmap_left, static_cast<int>(_face->glyph->bitmap_top) - static_cast<int>(bitmap.rows) };
-			glm::uvec2 glyphOriginalSize{ metrics.horiAdvance >> 6, fontHeight };
+            glm::uvec2 const glyphSize{bitmap.width, bitmap.rows};
+            glm::vec2 const glpyhOffset{_face->glyph->bitmap_left, static_cast<int>(_face->glyph->bitmap_top) - static_cast<int>(bitmap.rows)};
+            glm::uvec2 const glyphOriginalSize{metrics.horiAdvance >> 6, fontHeight};
 
-			glm::uvec2 bsize{ bitmap.width, bitmap.rows };
-			// the rows of the freetype bitmap can be padded or stored bottom-up,
+            glm::uvec2 const bsize{bitmap.width, bitmap.rows};
+            // the rows of the freetype bitmap can be padded or stored bottom-up,
 			// the image update expects tightly packed rows
 			std::vector<uint8_t> packed;
 			DataView bitmapData;
@@ -542,8 +542,8 @@ namespace darmok
 				packed.resize(static_cast<size_t>(bsize.x) * bsize.y);
 				for (uint32_t y = 0; y < bsize.y; ++y)
 				{
-					auto row = bitmap.buffer + static_cast<ptrdiff_t>(y) * bitmap.pitch;
-					std::copy_n(row, bsize.x, packed.begin() + static_cast<size_t>(y) * bsize.x);
+                    auto* row = bitmap.buffer + static_cast<ptrdiff_t>(y) * bitmap.pitch;
+                    std::copy_n(row, bsize.x, packed.begin() + static_cast<size_t>(y) * bsize.x);
 				}
 				bitmapData = DataView{ packed.data(), packed.size() };
 			}
@@ -586,8 +586,8 @@ namespace darmok
 
 	expected<void, std::string> FreetypeFontFileImporterImpl::init(OptionalRef<std::ostream> lo) noexcept
 	{
-		auto err = FT_Init_FreeType(&_library);
-		if (auto msg = FreetypeUtils::getErrorMessage(err))
+        auto const err = FT_Init_FreeType(&_library);
+        if (auto msg = FreetypeUtils::getErrorMessage(err))
 		{
 			return unexpected{ std::move(*msg) };
 		}
@@ -600,8 +600,8 @@ namespace darmok
 		{
 			// releases any face that is still alive
 			_face = nullptr;
-			auto err = FT_Done_FreeType(_library);
-			_library = nullptr;
+            auto const err = FT_Done_FreeType(_library);
+            _library = nullptr;
 			if (auto msg = FreetypeUtils::getErrorMessage(err))
 			{
 				return unexpected{ std::move(*msg) };
@@ -676,10 +676,10 @@ namespace darmok
 		_atlas = std::move(result->atlas);
 		_image = std::move(result->image);
 
-		auto basePath = input.getRelativePath().parent_path();
-		auto stem = input.path.stem().string();
+        auto const basePath = input.getRelativePath().parent_path();
+        auto const stem = input.path.stem().string();
 
-		_imagePath = basePath;
+        _imagePath = basePath;
 		_atlasPath = basePath;
 
 		itr = input.config.find("imagePath");
@@ -715,8 +715,8 @@ namespace darmok
 		}
 		if (auto& out = config.outputStreams[0])
 		{
-			auto encoding = Image::getEncodingForPath(_imagePath);
-			auto imgWriteResult = _image->write(encoding, *out);
+            auto const encoding = Image::getEncodingForPath(_imagePath);
+            auto imgWriteResult = _image->write(encoding, *out);
 			if (!imgWriteResult)
 			{
 				return unexpected{ std::move(imgWriteResult).error() };
@@ -724,9 +724,9 @@ namespace darmok
 		}
 		if (auto& out = config.outputStreams[1])
 		{
-			auto baseAtlasPath = _atlasPath.parent_path();
-			auto imgPath = std::filesystem::relative(_imagePath, baseAtlasPath);
-			_atlas->set_texture_path(imgPath.string());
+            auto const baseAtlasPath = _atlasPath.parent_path();
+            auto const imgPath = std::filesystem::relative(_imagePath, baseAtlasPath);
+            _atlas->set_texture_path(imgPath.string());
 
 			pugi::xml_document doc;
 

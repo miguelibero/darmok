@@ -22,8 +22,8 @@ namespace darmok
 	expected<Image, std::string> Image::load(DataView data, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
 	{
 		bx::Error err;
-		auto container = bimg::imageParse(&alloc, data.ptr(), (uint32_t)data.size(), format, &err);
-		if (err.isOk())
+        auto* container = bimg::imageParse(&alloc, data.ptr(), (uint32_t)data.size(), format, &err);
+        if (err.isOk())
 		{
 			return Image{ container };
 		}
@@ -36,8 +36,8 @@ namespace darmok
         auto fformat = bimg::TextureFormat::Unknown;
 		glm::uvec2 size;
         std::optional<bool> hasMips;
-		for (auto& faceData : facesData)
-		{
+        for(const auto& faceData : facesData)
+        {
 			auto result = load(faceData, alloc, format);
 			if (!result)
 			{
@@ -72,8 +72,8 @@ namespace darmok
             }
 		}
 
-		auto container = bimg::imageAlloc(&alloc, fformat, size.x, size.y, 1, 1, true, *hasMips);
-		auto ptr = static_cast<uint8_t*>(container->m_data);
+        auto* container = bimg::imageAlloc(&alloc, fformat, size.x, size.y, 1, 1, true, *hasMips);
+        auto* ptr = static_cast<uint8_t*>(container->m_data);
         const auto faceSize = faces[0].getData().size();
         for(size_t i = 0; i < faces.size(); ++i)
         {
@@ -89,8 +89,8 @@ namespace darmok
 	Image::Image(const Color& color, bx::AllocatorI& alloc, const glm::uvec2& size) noexcept
 		: Image(size, alloc, bimg::TextureFormat::RGBA8)
 	{
-		auto c = Colors::toReverseNumber(color);
-		bimg::imageSolid(_container->m_data, size.x, size.y, c);
+        auto const c = Colors::toReverseNumber(color);
+        bimg::imageSolid(_container->m_data, size.x, size.y, c);
 	}
 
 	Image::Image(const glm::uvec2& size, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
@@ -159,12 +159,12 @@ namespace darmok
 		{
 			return;
 		}
-		auto size = other.getSize();
-		auto format = other.getFormat();
+        auto const size = other.getSize();
+        auto const format = other.getFormat();
 
-		auto info = other.getTextureInfo();
+        auto const info = other.getTextureInfo();
 
-		// the data of the whole container is copied, with all the mips, layers and cubemap faces
+        // the data of the whole container is copied, with all the mips, layers and cubemap faces
 		_container = bimg::imageAlloc(
 			other._container->m_allocator, format, size.x, size.y, info.depth, info.numLayers, info.cubeMap, info.numMips > 1,
 			other._container->m_data
@@ -218,10 +218,10 @@ namespace darmok
 
 	bool Image::isTextureValid(uint64_t flags) const noexcept
 	{
-		auto depth = getDepth();
-		auto layers = getLayerCount();
-		auto format = static_cast<bgfx::TextureFormat::Enum>(getFormat());
-		return bgfx::isTextureValid(depth, false, layers, format, flags);
+        auto const depth = getDepth();
+        auto const layers = getLayerCount();
+        auto const format = static_cast<bgfx::TextureFormat::Enum>(getFormat());
+        return bgfx::isTextureValid(depth, false, layers, format, flags);
 	}
 
 	Image::TextureType Image::getTextureType() const noexcept
@@ -230,8 +230,8 @@ namespace darmok
 		{
 			return Texture::Definition::CubeMap;
 		}
-		auto depth = getDepth();
-		if (1 < depth)
+        auto const depth = getDepth();
+        if (1 < depth)
 		{
 			return Texture::Definition::Texture3D;
 		}
@@ -250,16 +250,16 @@ namespace darmok
 		{
 			return unexpected{ "image is empty" };
 		}
-		auto size = getSize();
-		auto info = getTextureInfo();
-		auto bpp = info.bitsPerPixel / 8;
-		uint32_t pitch = bpp * size.x;
-		auto ptr = _container->m_data;
-		auto format = _container->m_format;
-		auto ori = _container->m_orientation;
-		auto yflip = ori == bimg::Orientation::HFlip || ori == bimg::Orientation::HFlipR90 || ori == bimg::Orientation::HFlipR270;
-		bool srgb = format == bimg::TextureFormat::RGB8S;
-		bx::Error err;
+        auto const size = getSize();
+        auto const info = getTextureInfo();
+        auto const bpp = info.bitsPerPixel / 8;
+        uint32_t const pitch = bpp * size.x;
+        auto* ptr = _container->m_data;
+        auto const format = _container->m_format;
+        auto const ori = _container->m_orientation;
+        auto const yflip = ori == bimg::Orientation::HFlip || ori == bimg::Orientation::HFlipR90 || ori == bimg::Orientation::HFlipR270;
+        bool const srgb = format == bimg::TextureFormat::RGB8S;
+        bx::Error err;
 		
 		switch (encoding)
 		{
@@ -320,8 +320,8 @@ namespace darmok
 
 	ImageEncoding Image::readEncoding(std::string_view name) noexcept
 	{
-		auto lname = StringUtils::toLower(name);
-		if (lname == "png")
+        auto const lname = StringUtils::toLower(name);
+        if (lname == "png")
 		{
 			return ImageEncoding::Png;
 		}
@@ -379,30 +379,30 @@ namespace darmok
         {
             return unexpected{"image is empty"};
         }
-		auto imgSize = getSize();
-		if (pos.x + size.x > imgSize.x || pos.y + size.y > imgSize.y)
+        auto const imgSize = getSize();
+        if (pos.x + size.x > imgSize.x || pos.y + size.y > imgSize.y)
 		{
 			return unexpected{ "size does not fit" };
 		}
-		auto bpp = getTextureInfo().bitsPerPixel / 8;
-		elmSize = elmSize == 0 || elmSize > bpp ? bpp : elmSize;
+        auto const bpp = getTextureInfo().bitsPerPixel / 8;
+        elmSize = elmSize == 0 || elmSize > bpp ? bpp : elmSize;
 		if (elmOffset + elmSize > bpp)
 		{
 			return unexpected{ "element offset does not fit in the pixel" };
 		}
-		size_t updateSize = elmSize * size.x * size.y;
-		if (data.size() < updateSize)
+        size_t const updateSize = elmSize * size.x * size.y;
+        if (data.size() < updateSize)
 		{
 			return unexpected{ "data is too small" };
 		}
-		auto imgStart = pos.x + (pos.y * imgSize.x);
-		auto rowSize = elmSize * size.x;
-		auto imgData = (uint8_t*)_container->m_data;
-		for (size_t y = 0; y < size.y; y++)
+        auto const imgStart = pos.x + (pos.y * imgSize.x);
+        auto const rowSize = elmSize * size.x;
+        auto* imgData = (uint8_t*)_container->m_data;
+        for (size_t y = 0; y < size.y; y++)
 		{
-			auto rowPtr = &imgData[elmOffset + ((imgStart + (y * imgSize.x)) * bpp)];
-			auto row = data.view(y * rowSize, rowSize);
-			if (elmSize == bpp)
+            auto* rowPtr = &imgData[elmOffset + ((imgStart + (y * imgSize.x)) * bpp)];
+            auto const row = data.view(y * rowSize, rowSize);
+            if (elmSize == bpp)
 			{
 				std::memcpy(rowPtr, row.ptr(), rowSize);
 			}
@@ -410,8 +410,8 @@ namespace darmok
 			{
 				for (size_t x = 0; x < size.x; x++)
 				{
-					auto pix = row.view(x * elmSize, elmSize);
-					std::memcpy(&rowPtr[x * bpp], pix.ptr(), elmSize);
+                    auto const pix = row.view(x * elmSize, elmSize);
+                    std::memcpy(&rowPtr[x * bpp], pix.ptr(), elmSize);
 				}
 			}
 		}
@@ -533,13 +533,13 @@ namespace darmok
     glm::vec4 Image::sampleBilinear(const PixelArray2d& pixels, glm::vec2 uv) noexcept
     {
         uv.x = glm::fract(uv.x);
-        uv.y = glm::clamp(uv.y, 0.0f, 1.0f);
+        uv.y = glm::clamp(uv.y, 0.0F, 1.0F);
 
         // extent(0) = width, extent(1) = height; raw data is row-major from bimg
         const auto width = static_cast<int>(pixels.extent(0));
         const auto height = static_cast<int>(pixels.extent(1));
 
-        const glm::vec2 pos = uv * glm::vec2(width, height) - 0.5f;
+        const glm::vec2 pos = uv * glm::vec2(width, height) - 0.5F;
         const glm::ivec2 p = glm::ivec2(glm::floor(pos));
         const glm::vec2 f = glm::fract(pos);
 
@@ -584,10 +584,10 @@ namespace darmok
                 for(glm::uint x = 0; x < faceSize; ++x)
                 {
                     const glm::vec2 uv =
-                        (glm::vec2(x, y) + 0.5f) /
+                        (glm::vec2(x, y) + 0.5F) /
                         static_cast<float>(faceSize);
 
-                    const glm::vec2 p = uv * 2.0f - 1.0f;
+                    const glm::vec2 p = uv * 2.0F - 1.0F;
 
                     const auto direction =
                         Math::cubeDirection(face, p);
@@ -631,7 +631,7 @@ namespace darmok
                 const auto c = src[sy1 * srcWidth + sx0];
                 const auto d = src[sy1 * srcWidth + sx1];
 
-                dst[y * dstWidth + x] = (a + b + c + d) * 0.25f;
+                dst[y * dstWidth + x] = (a + b + c + d) * 0.25F;
             }
         }
     }
@@ -661,8 +661,8 @@ namespace darmok
             return unexpected{"failed to convert to RGBA32F: " + convertResult.error()};
         }
 
-        auto srcImage = std::move(convertResult).value();
-        auto srcContainer = srcImage._container;
+        auto const srcImage = std::move(convertResult).value();
+        auto* srcContainer = srcImage._container;
         const auto numMips = getMaxMipCount();
 
         auto* container = bimg::imageAlloc(
@@ -727,7 +727,7 @@ namespace darmok
 
     uint8_t Image::getMipCountForSize(glm::uint size)
     {
-        return 1u + static_cast<uint8_t>(std::floor(std::log2(size)));
+        return 1U + static_cast<uint8_t>(std::floor(std::log2(size)));
     }
 
 	glm::uvec2 Image::getSize() const noexcept
@@ -842,8 +842,8 @@ namespace darmok
 
     bool ImageLoader::removeConverter(IImageConverter& converter) noexcept
     {
-        auto itr = std::ranges::find_if(_converters, [&converter](auto c)
-                                        { return c.ptr() == &converter; });
+        auto const itr = std::ranges::find_if(_converters, [&converter](auto c)
+                                              { return c.ptr() == &converter; });
         if(itr != _converters.end())
         {
             _converters.erase(itr);
@@ -861,7 +861,7 @@ namespace darmok
 			return unexpected{ std::move(loadResult).error() };
 		}
         auto img = std::move(loadResult).value();
-        for(auto& converter : _converters)
+        for(auto const& converter : _converters)
         {
             auto convertResult = (*converter)(img);
             if(!convertResult)
@@ -899,13 +899,13 @@ namespace darmok
         {
             auto& faces = _cubemapFaces.emplace();
             size_t i = 0;
-            for(auto& elm : *itr)
+            for(const auto& elm : *itr)
             {
                 if (i >= faces.size())
                 {
                     return unexpected<std::string>{ "a cubemap needs exactly " + std::to_string(faces.size()) + " faces" };
                 }
-                auto path = input.basePath / elm.get<std::filesystem::path>();
+                auto const path = input.basePath / elm.get<std::filesystem::path>();
                 faces[i] = path;
                 ++i;
             }
@@ -955,7 +955,7 @@ namespace darmok
             std::array<Data, 6> faceData;
             std::array<DataView, 6> faceDataView;
             size_t i = 0;
-            for(auto& facePath : _cubemapFaces.value())
+            for(auto const& facePath : _cubemapFaces.value())
             {
                 auto readResult = Data::fromFile(facePath);
                 if(!readResult)
@@ -1042,7 +1042,7 @@ namespace darmok
         }
         effect.dependencies = _base.getDependencies();
 
-        auto outputPath = input.getOutputPath(".ktx");
+        auto const outputPath = input.getOutputPath(".ktx");
         _outputEncoding = Image::getEncodingForPath(outputPath);
         if(_outputEncoding == ImageEncoding::Count)
         {
@@ -1061,7 +1061,7 @@ namespace darmok
         {
             co_return unexpected{"failed to load image: " + loadResult.error()};
         }
-        auto img = std::move(loadResult).value();
+        auto const img = std::move(loadResult).value();
         for(auto& optOut : config.outputStreams)
         {
             if(!optOut)

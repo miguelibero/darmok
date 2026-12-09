@@ -32,7 +32,7 @@ namespace darmok
             return get();
         }
 
-        const T& get() const noexcept
+        [[nodiscard]] const T& get() const noexcept
         {
             return _bgfx;
         }
@@ -47,12 +47,12 @@ namespace darmok
             return valid();
         }
 
-        bool valid() const noexcept
+        [[nodiscard]] bool valid() const noexcept
         {
             return isValid(_bgfx);
         }
 
-        uint16_t idx() const noexcept
+        [[nodiscard]] uint16_t idx() const noexcept
         {
             return _bgfx.idx;
         }

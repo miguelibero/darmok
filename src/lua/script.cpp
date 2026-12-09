@@ -42,11 +42,11 @@ end
 	{
 		sol::environment env{ lua, sol::create, lua.globals() };
 		env["entity"] = entity;
-		auto luaResult = lua.safe_script(_content, env, sol::script_pass_on_error);
-		if (!luaResult.valid())
+        auto const luaResult = lua.safe_script(_content, env, sol::script_pass_on_error);
+        if (!luaResult.valid())
 		{
-			sol::error err = luaResult;
-			return unexpected<std::string>{ err.what() };
+            sol::error const err = luaResult;
+            return unexpected<std::string>{ err.what() };
 		}
 		_obj = luaResult;
 		if (_obj.get_type() == sol::type::lua_nil)
@@ -114,8 +114,8 @@ end
 		{
 			return unexpected{ std::move(appSceneResult).error() };
 		}
-		auto scenePtr = appSceneResult.value().get().getScene();
-		if (scenePtr && &*scenePtr == &scene)
+        auto const scenePtr = appSceneResult.value().get().getScene();
+        if (scenePtr && &*scenePtr == &scene)
 		{
 			_scenePtr = scenePtr;
 		}
@@ -123,10 +123,10 @@ end
 		scene.onConstructComponent<LuaScript>().connect<&LuaScriptRunner::onScriptConstructed>(*this);
 		scene.onDestroyComponent<LuaScript>().connect<&LuaScriptRunner::onScriptDestroyed>(*this);
 		_entities.clear();
-		for (auto entity : _scene->getComponents<LuaScript>())
-		{
-			auto comp = _scene->getComponent<LuaScript>(entity);
-			auto result = comp->init(*_luaView, LuaEntity{ entity, _scenePtr });
+        for(auto const entity : _scene->getComponents<LuaScript>())
+        {
+            auto const comp = _scene->getComponent<LuaScript>(entity);
+            auto result = comp->init(*_luaView, LuaEntity{ entity, _scenePtr });
 			if (!result)
 			{
 				return result;
@@ -147,10 +147,10 @@ end
 		{
 			_scene->onConstructComponent<LuaScript>().disconnect<&LuaScriptRunner::onScriptConstructed>(*this);
 			_scene->onDestroyComponent<LuaScript>().disconnect<&LuaScriptRunner::onScriptDestroyed>(*this);
-			for (auto entity : _entities)
-			{
-				if (auto comp = _scene->getComponent<LuaScript>(entity))
-				{
+            for(auto const entity : _entities)
+            {
+                if(auto const comp = _scene->getComponent<LuaScript>(entity))
+                {
 					auto result = comp->shutdown();
 					if (!result)
 					{
@@ -194,10 +194,10 @@ end
 		{
 			return unexpected<std::string>{ "runner not initialized" };
 		}
-		for (auto entity : _scene->getComponents<LuaScript>())
-		{
-			auto comp = _scene->getComponent<LuaScript>(entity);
-			if (!updatingEntity(entity))
+        for(auto const entity : _scene->getComponents<LuaScript>())
+        {
+            auto const comp = _scene->getComponent<LuaScript>(entity);
+            if (!updatingEntity(entity))
 			{
 				auto result = comp->init(*_luaView, LuaEntity{ entity, _scenePtr });
 				if (!result)

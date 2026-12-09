@@ -200,8 +200,8 @@ namespace darmok
 		{
 			return {};
 		}
-		auto fontRevision = _font->getRevision();
-		if (!_changed && fontRevision == _fontRevision)
+        auto const fontRevision = _font->getRevision();
+        if (!_changed && fontRevision == _fontRevision)
 		{
 			return {};
 		}
@@ -228,8 +228,8 @@ namespace darmok
 		data.exportData(layout, vertexData, indexData);
 		if (!_mesh)
 		{
-			Mesh::Config config{ .type = Mesh::Definition::Dynamic };
-			auto meshResult = Mesh::load(layout, vertexData, indexData, config);
+            Mesh::Config const config{.type = Mesh::Definition::Dynamic};
+            auto meshResult = Mesh::load(layout, vertexData, indexData, config);
 			if (!meshResult)
 			{
 				return unexpected{ std::move(meshResult).error() };
@@ -258,8 +258,8 @@ namespace darmok
 
 	glm::vec2 Text::getGlyphAdvanceFactor(const Definition& def) noexcept
 	{
-		auto factor = def.direction() == Definition::DirectionNegative ? -1 : 1;
-		if (def.axis() == Definition::AxisVertical)
+        auto const factor = def.direction() == Definition::DirectionNegative ? -1 : 1;
+        if (def.axis() == Definition::AxisVertical)
 		{
 			return { 0, factor };
 		}
@@ -297,8 +297,8 @@ namespace darmok
 		const float crossLimit = horizontal ? contentSize.y : contentSize.x;
 
 		std::vector<Line> lines(1);
-		for (auto& chr : content)
-		{
+        for(const auto& chr : content)
+        {
 			if (chr == U'\n')
 			{
 				lines.emplace_back();
@@ -310,13 +310,13 @@ namespace darmok
 				continue;
 			}
 
-			auto glyphSize = convert<glm::uvec2>(glyph->size());
-			auto glyphTexPos = convert<glm::uvec2>(glyph->texture_position());
-			auto glyphOffset = convert<glm::vec2>(glyph->offset());
-			auto glyphOriginalSize = glm::vec2{ convert<glm::uvec2>(glyph->original_size()) };
-			auto advance = horizontal ? glyphOriginalSize.x : glyphOriginalSize.y;
+            auto const glyphSize = convert<glm::uvec2>(glyph->size());
+            auto const glyphTexPos = convert<glm::uvec2>(glyph->texture_position());
+            auto glyphOffset = convert<glm::vec2>(glyph->offset());
+            auto const glyphOriginalSize = glm::vec2{convert<glm::uvec2>(glyph->original_size())};
+            auto const advance = horizontal ? glyphOriginalSize.x : glyphOriginalSize.y;
 
-			if (alongLimit > 0.F && lines.back().length > 0.F && lines.back().length + advance > alongLimit)
+            if (alongLimit > 0.F && lines.back().length > 0.F && lines.back().length + advance > alongLimit)
 			{
 				lines.emplace_back();
 			}
@@ -333,8 +333,8 @@ namespace darmok
 		}
 
 		float maxLength = 0.F;
-		for (auto& line : lines)
-		{
+        for(auto const& line : lines)
+        {
 			maxLength = std::max(maxLength, line.length);
 		}
 		const auto lineNum = static_cast<float>(lines.size());
@@ -350,9 +350,9 @@ namespace darmok
 		const float blockCrossMax = lineSign > 0.F ? (lineNum - 1.F) * step + step : step;
 
 		const auto ori = def.orientation();
-		auto align = [ori](Definition::Orientation minEdge, Definition::Orientation maxEdge,
-			float cMin, float cMax, float bMin, float bMax) -> float
-		{
+        auto const align = [ori](Definition::Orientation minEdge, Definition::Orientation maxEdge,
+                                 float cMin, float cMax, float bMin, float bMax) -> float
+        {
 			if (ori == Definition::OrientationCenter)
 			{
 				return ((cMin - bMin) + (cMax - bMax)) * 0.5F;
@@ -366,9 +366,9 @@ namespace darmok
 				return cMax - bMax;
 			}
 			return 0.F;
-		};
+        };
 
-		// the y axis points up, so the minimum edge is the bottom one
+        // the y axis points up, so the minimum edge is the bottom one
 		const auto alongMinEdge = horizontal ? Definition::OrientationLeft : Definition::OrientationBottom;
 		const auto alongMaxEdge = horizontal ? Definition::OrientationRight : Definition::OrientationTop;
 		const auto crossMinEdge = horizontal ? Definition::OrientationBottom : Definition::OrientationLeft;
@@ -388,15 +388,15 @@ namespace darmok
 			const float lineMax = lineMin + line.length;
 			const float alongShift = align(alongMinEdge, alongMaxEdge, alongMin, alongMax, lineMin, lineMax);
 			const float cross = lineSign * static_cast<float>(i) * step + crossShift;
-			glm::vec2 offset = horizontal ? glm::vec2{ alongShift, cross } : glm::vec2{ cross, alongShift };
-			line.mesh.translatePositions({ offset, 0 });
+            glm::vec2 const offset = horizontal ? glm::vec2{alongShift, cross} : glm::vec2{cross, alongShift};
+            line.mesh.translatePositions({ offset, 0 });
 			meshData += line.mesh;
 		}
 
 		// TODO: maybe add getter of the size to the font interface
 		// to not assume that the size is the diffuse texture size
-		auto tex = font.getTexture();
-		auto texScale = glm::vec2{ 1 };
+        auto const tex = font.getTexture();
+        auto texScale = glm::vec2{ 1 };
 		if (tex)
 		{
 			texScale /= glm::vec2{ tex->getSize() };
@@ -479,13 +479,13 @@ namespace darmok
 		{
 			return unexpected<std::string>{"camera not loaded"};
 		}
-		auto entities = _cam->getEntities<Text>();
-		std::unordered_map<std::shared_ptr<IFont>, std::unordered_set<char32_t>> fontChars;
-		for (auto entity : entities)
-		{
+        auto const entities = _cam->getEntities<Text>();
+        std::unordered_map<std::shared_ptr<IFont>, std::unordered_set<char32_t>> fontChars;
+        for(auto const entity : entities)
+        {
 			auto& text = _scene->getComponent<Text>(entity).value();
-			if (auto font = text.getFont())
-			{
+            if(auto const font = text.getFont())
+            {
 				auto contentResult = text.getContent();
 				if (!contentResult)
 				{
@@ -504,8 +504,8 @@ namespace darmok
 				errors.push_back(std::move(updateResult).error());
 			}
 		}
-		for (auto entity : entities)
-		{
+        for(auto const entity : entities)
+        {
 			auto& text = _scene->getComponent<Text>(entity).value();
 			auto result = text.update(_prog->getVertexLayout());
 			if (!result)
@@ -522,9 +522,9 @@ namespace darmok
 		{
 			return unexpected<std::string>{"camera not loaded"};
 		}
-		auto entities = _cam->getEntities<Text>();
+        auto const entities = _cam->getEntities<Text>();
 
-		static const uint64_t state = BGFX_STATE_WRITE_RGB
+        static const uint64_t state = BGFX_STATE_WRITE_RGB
 			| BGFX_STATE_WRITE_A
 			| BGFX_STATE_DEPTH_TEST_LEQUAL
 			| BGFX_STATE_MSAA
@@ -533,10 +533,10 @@ namespace darmok
 
         std::vector<std::string> errors;
 
-		for (auto entity : entities)
-		{
-			auto text = _scene->getComponent<Text>(entity);
-			if (!text->getFont() || !text->getFont()->getTexture())
+        for(auto const entity : entities)
+        {
+            auto const text = _scene->getComponent<Text>(entity);
+            if (!text->getFont() || !text->getFont()->getTexture())
 			{
 				continue;
 			}
@@ -559,18 +559,18 @@ namespace darmok
 			}
 			auto v = Colors::normalize(text->getColor());
 			ctx.encoder.setUniform(_colorUniform, glm::value_ptr(v));
-			auto font = text->getFont();
-			ctx.encoder.setTexture(0, _textureUniform, font->getTexture()->getHandle());
+            auto const font = text->getFont();
+            ctx.encoder.setTexture(0, _textureUniform, font->getTexture()->getHandle());
 
 			auto prog = _prog;
-			auto distRange = font->getDistanceFieldRange();
-			if (distRange > 0.F)
+            auto const distRange = font->getDistanceFieldRange();
+            if (distRange > 0.F)
 			{
 				prog = _sdfProg;
 				// the distance field is normalized so that the glyph edge is at 0.5
 				// and the distance range maps to the [0, 0.5] interval
-				auto width = std::clamp(text->getBorderWidth() / distRange * 0.5F, 0.F, 0.5F);
-				glm::vec4 params{ width, 0.F, 0.F, 0.F };
+                auto const width = std::clamp(text->getBorderWidth() / distRange * 0.5F, 0.F, 0.5F);
+                glm::vec4 params{ width, 0.F, 0.F, 0.F };
 				ctx.encoder.setUniform(_sdfParamsUniform, glm::value_ptr(params));
 				auto borderColor = Colors::normalize(text->getBorderColor());
 				ctx.encoder.setUniform(_sdfBorderColorUniform, glm::value_ptr(borderColor));
@@ -605,8 +605,8 @@ namespace darmok
 		{
 			return std::nullopt;
 		}
-		auto elm = _atlas->getElement(keyResult.value());
-		if (!elm)
+        auto const elm = _atlas->getElement(keyResult.value());
+        if (!elm)
 		{
 			return std::nullopt;
 		}
@@ -622,19 +622,19 @@ namespace darmok
 	{
 		if (!_atlas)
 		{
-			return 0.0f;
-		}
-		auto elm = _atlas->getElement("line");
-		if (elm)
+            return 0.0F;
+        }
+        auto const elm = _atlas->getElement("line");
+        if (elm)
 		{
-			auto& size = elm->original_size();
-			return std::max(size.x(), size.y());
+            const auto& size = elm->original_size();
+            return std::max(size.x(), size.y());
 		}
 		float size = 0;
-		for (auto& elm : _atlas->elements)
-		{
-			auto& elmSize = elm.original_size();
-			if (elmSize.x() > size)
+        for(auto const& elm : _atlas->elements)
+        {
+            const auto& elmSize = elm.original_size();
+            if (elmSize.x() > size)
 			{
 				size = elmSize.x();
 			}

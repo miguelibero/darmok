@@ -79,7 +79,7 @@ namespace darmok
     PointLight::Definition PointLight::createDefinition() noexcept
     {
         Definition def;
-        def.set_intensity(1.f);
+        def.set_intensity(1.F);
         *def.mutable_color() = convert<protobuf::Color3>(Colors::white3());
         return def;
     }
@@ -135,7 +135,7 @@ namespace darmok
     DirectionalLight::Definition DirectionalLight::createDefinition() noexcept
     {
         Definition def;
-        def.set_intensity(1.f);
+        def.set_intensity(1.F);
         *def.mutable_color() = convert<protobuf::Color3>(Colors::white3());
         return def;
     }
@@ -178,18 +178,13 @@ namespace darmok
     AmbientLight::Definition AmbientLight::createDefinition() noexcept
     {
         Definition def;
-        def.set_intensity(1.f);
+        def.set_intensity(1.F);
         *def.mutable_color() = convert<protobuf::Color3>(Colors::white3());
         return def;
     }
 
     SpotLight::SpotLight(float intensity, const Color3& color, float range) noexcept
-        : _intensity{ intensity }
-        , _color{ color }
-        , _range{ range }
-        , _coneAngle{ glm::radians(30.f) }
-        , _innerConeAngle{ 0.f }
-        , _shadow{ LightDefinition::NoShadow }
+        : _intensity{intensity}, _color{color}, _range{range}, _coneAngle{glm::radians(30.F)}, _innerConeAngle{0.F}, _shadow{LightDefinition::NoShadow}
     {
     }
 
@@ -273,7 +268,7 @@ namespace darmok
     SpotLight::Definition SpotLight::createDefinition() noexcept
     {
         Definition def;
-        def.set_intensity(1.f);
+        def.set_intensity(1.F);
         *def.mutable_color() = convert<protobuf::Color3>(Colors::white3());
         return def;
     }
@@ -370,26 +365,26 @@ namespace darmok
 
     struct DirectionalLightBufferElement final
     {
-        glm::vec3 dir{ 0.f };
-        glm::vec3 color{ 1.f };
+        glm::vec3 dir{0.F};
+        glm::vec3 color{1.F};
         LightShadowBufferElement shadow;
     };
 
     size_t LightingRenderComponent::updateDirLights() noexcept
     {
         std::vector<DirectionalLightBufferElement> elms;
-        auto shadow = _cam->getComponent<ShadowRenderer>();
-        for (auto entity : _cam->getEntities<DirectionalLight>())
+        auto const shadow = _cam->getComponent<ShadowRenderer>();
+        for(auto const entity : _cam->getEntities<DirectionalLight>())
         {
             auto& elm = elms.emplace_back();
-            auto trans = _scene->getComponent<const Transform>(entity);
+            auto const trans = _scene->getComponent<const Transform>(entity);
             if (trans)
             {
                 // elm.dir = -glm::normalize(trans->getWorldPosition());
                 elm.dir = trans->getWorldDirection();
             }
-            auto& light = _scene->getComponent<const DirectionalLight>(entity).value();
-            auto intensity = light.getIntensity();
+            const auto& light = _scene->getComponent<const DirectionalLight>(entity).value();
+            auto const intensity = light.getIntensity();
             elm.color = Colors::normalize(light.getColor()) * intensity;
             elm.shadow.shadowType = light.getShadowType();
             if (shadow)
@@ -400,7 +395,7 @@ namespace darmok
 
         if(!elms.empty())
         {
-            auto data = bgfx::copy(&elms.front(), sizeof(DirectionalLightBufferElement) * elms.size());
+            const auto* data = bgfx::copy(&elms.front(), sizeof(DirectionalLightBufferElement) * elms.size());
             bgfx::update(_dirLightBuffer, 0, data);
         }
 
@@ -409,22 +404,22 @@ namespace darmok
 
     struct PointLightBufferElement final
     {
-        glm::vec3 pos{ 0.f };
-        glm::vec3 intensity{ 1.f };
-        float range = 0.f;
+        glm::vec3 pos{0.F};
+        glm::vec3 intensity{1.F};
+        float range = 0.F;
         LightShadowBufferElement shadow;
     };
 
     size_t LightingRenderComponent::updatePointLights() noexcept
     {
         std::vector<PointLightBufferElement> elms;
-        auto shadow = _cam->getComponent<ShadowRenderer>();
-        for (auto entity : _cam->getEntities<PointLight>())
+        auto const shadow = _cam->getComponent<ShadowRenderer>();
+        for(auto const entity : _cam->getEntities<PointLight>())
         {
             auto& elm = elms.emplace_back();
-            auto& light = _scene->getComponent<const PointLight>(entity).value();
-            auto trans = _scene->getComponent<const Transform>(entity);
-            float scale = 1.f;
+            const auto& light = _scene->getComponent<const PointLight>(entity).value();
+            auto const trans = _scene->getComponent<const Transform>(entity);
+            float scale = 1.F;
             if (trans)
             {
                 elm.pos = trans->getWorldPosition();
@@ -441,7 +436,7 @@ namespace darmok
 
         if (!elms.empty())
         {
-            auto data = bgfx::copy(&elms.front(), sizeof(PointLightBufferElement) * elms.size());
+            const auto* data = bgfx::copy(&elms.front(), sizeof(PointLightBufferElement) * elms.size());
             bgfx::update(_pointLightBuffer, 0, data);
         }
 
@@ -450,25 +445,25 @@ namespace darmok
 
     struct SpotLightBufferElement final
     {
-        glm::vec3 pos{ 0.f };
-        glm::vec3 direction{ 0.f, 0.f, 1.f };
+        glm::vec3 pos{0.F};
+        glm::vec3 direction{0.F, 0.F, 1.F};
         glm::vec3 intensity;
-        float range = 0.f;
-        float coneAngle = 0.f;
-        float innerConeAngle = 0.f;
+        float range = 0.F;
+        float coneAngle = 0.F;
+        float innerConeAngle = 0.F;
         LightShadowBufferElement shadow;
     };
 
     size_t LightingRenderComponent::updateSpotLights() noexcept
     {
         std::vector<SpotLightBufferElement> elms;
-        auto shadow = _cam->getComponent<ShadowRenderer>();
-        for (auto entity : _cam->getEntities<SpotLight>())
+        auto const shadow = _cam->getComponent<ShadowRenderer>();
+        for(auto const entity : _cam->getEntities<SpotLight>())
         {
             auto& elm = elms.emplace_back();
-            auto& light = _scene->getComponent<const SpotLight>(entity).value();
-            auto trans = _scene->getComponent<const Transform>(entity);
-            float scale = 1.f;
+            const auto& light = _scene->getComponent<const SpotLight>(entity).value();
+            auto const trans = _scene->getComponent<const Transform>(entity);
+            float scale = 1.F;
             if (trans)
             {
                 elm.pos = trans->getWorldPosition();
@@ -488,7 +483,7 @@ namespace darmok
 
         if(!elms.empty())
         {
-            auto data = bgfx::copy(&elms.front(), sizeof(SpotLightBufferElement) * elms.size());
+            const auto* data = bgfx::copy(&elms.front(), sizeof(SpotLightBufferElement) * elms.size());
             bgfx::update(_spotLightBuffer, 0, data);
         }
 
@@ -497,13 +492,13 @@ namespace darmok
 
     void LightingRenderComponent::updateAmbientLights() noexcept
     {
-        auto entities = _cam->getEntities<AmbientLight>();
-        _ambientLightData = glm::vec4{ 0.f };
-        for (auto entity : entities)
+        auto const entities = _cam->getEntities<AmbientLight>();
+        _ambientLightData = glm::vec4{0.F};
+        for(auto const entity : entities)
         {
             const auto& ambientLight = _scene->getComponent<const AmbientLight>(entity).value();
-            auto c = Colors::normalize(ambientLight.getColor()) * ambientLight.getIntensity();
-            _ambientLightData += glm::vec4{c, 0.f};
+            auto const c = Colors::normalize(ambientLight.getColor()) * ambientLight.getIntensity();
+            _ambientLightData += glm::vec4{c, 0.F};
         }
     }
 
@@ -523,8 +518,8 @@ namespace darmok
 
     expected<void, std::string> LightingRenderComponent::beforeRenderEntity(Entity entity, const RenderContext& ctx) noexcept
     {
-        glm::mat3 normalMatrix{ 1.f };
-        if (auto trans = _scene->getComponent<Transform>(entity))
+        glm::mat3 normalMatrix{1.F};
+        if(auto const trans = _scene->getComponent<Transform>(entity))
         {
             normalMatrix = glm::transpose(glm::adjugate(glm::mat3(trans->getWorldMatrix())));
         }

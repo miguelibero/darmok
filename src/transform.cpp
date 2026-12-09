@@ -62,30 +62,14 @@ namespace darmok
     }
 
     Transform::Transform(const glm::mat4& mat, const OptionalRef<Transform>& parent) noexcept
-        : _position{}
-        , _rotation{}
-        , _scale{ 1.f }
-        , _localMatrix{ 1.f }
-        , _localInverse{ 1.f }
-        , _worldMatrix{ 1.f }
-        , _worldInverse{ 1.f }
-        , _matrixChanged{ false }
-        , _parentChanged{ false }
+        : _position{}, _rotation{}, _scale{1.F}, _localMatrix{1.F}, _localInverse{1.F}, _worldMatrix{1.F}, _worldInverse{1.F}, _matrixChanged{false}, _parentChanged{false}
     {
         setParent(parent);
         setLocalMatrix(mat);
     }
 
     Transform::Transform(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale, const OptionalRef<Transform>& parent) noexcept
-        : _position{ position }
-        , _rotation{ rotation }
-        , _scale{ scale }
-        , _localMatrix{ 1.f }
-        , _localInverse{ 1.f }
-        , _worldMatrix{ 1.f }
-        , _worldInverse{ 1.f }
-        , _matrixChanged{ true }
-        , _parentChanged{ false }
+        : _position{position}, _rotation{rotation}, _scale{scale}, _localMatrix{1.F}, _localInverse{1.F}, _worldMatrix{1.F}, _worldInverse{1.F}, _matrixChanged{true}, _parentChanged{false}
     {
         setParent(parent);
     }
@@ -96,7 +80,7 @@ namespace darmok
         {
             _parent->_children.erase(*this);
         }
-        for (auto& child : Children{ _children })
+        for(const auto& child : Children{_children})
         {
             child.get().setParent(nullptr);
         }
@@ -106,9 +90,9 @@ namespace darmok
     {
         _position = glm::vec3{};
         _rotation = glm::quat{};
-        _scale = glm::vec3{1.f};
-        _localMatrix = glm::mat4{ 1.f };
-        _localInverse = glm::mat4{ 1.f };
+        _scale = glm::vec3{1.F};
+        _localMatrix = glm::mat4{1.F};
+        _localInverse = glm::mat4{1.F};
         _matrixChanged = true;
     }
 
@@ -199,7 +183,7 @@ namespace darmok
 
     void Transform::setChildrenParentChanged() noexcept
     {
-        for (auto& child : Children{ _children })
+        for(const auto& child : Children{_children})
         {
             child.get().setParentChanged();
         }
@@ -247,19 +231,19 @@ namespace darmok
 
     glm::vec3 Transform::getForward() const noexcept
     {
-        static const glm::vec3 dir{ 0.f, 0.f, 1.f };
+        static const glm::vec3 dir{0.F, 0.F, 1.F};
         return getRotation() * dir;
     }
 
     glm::vec3 Transform::getRight() const noexcept
     {
-        static const glm::vec3 dir{ 1.f, 0.f, 0.f };
+        static const glm::vec3 dir{1.F, 0.F, 0.F};
         return getRotation() * dir;
     }
 
     glm::vec3 Transform::getUp() const noexcept
     {
-        static const glm::vec3 dir{ 0.f, 1.f, 0.f };
+        static const glm::vec3 dir{0.F, 1.F, 0.F};
         return getRotation() * dir;
     }
 
@@ -277,8 +261,8 @@ namespace darmok
 
     Transform& Transform::rotateAround(const glm::vec3& point, const glm::vec3& axis, float angle) noexcept
     {
-        auto pos = _position - point;
-        auto quat = glm::angleAxis(angle, glm::normalize(axis));
+        auto const pos = _position - point;
+        auto const quat = glm::angleAxis(angle, glm::normalize(axis));
         setPosition((quat * pos) + point);
         setRotation(quat * _rotation);
         return *this;
@@ -364,18 +348,18 @@ namespace darmok
 
     glm::vec3 Transform::getWorldDirection() const noexcept
     {
-        static const glm::vec3 forward{ 0.f, 0.f, 1.f };
+        static const glm::vec3 forward{0.F, 0.F, 1.F};
         return getWorldRotation() * forward;
     }
 
     glm::vec3 Transform::worldToLocalPoint(const glm::vec3& point) const noexcept
     {
-        return _worldInverse * glm::vec4{ point, 1.f };
+        return _worldInverse * glm::vec4{point, 1.F};
     }
 
     glm::vec3 Transform::localToWorldPoint(const glm::vec3& point) const noexcept
     {
-        return _worldMatrix * glm::vec4{ point, 1.f };
+        return _worldMatrix * glm::vec4{point, 1.F};
     }
 
     const glm::mat4& Transform::getLocalMatrix() const noexcept
@@ -404,8 +388,8 @@ namespace darmok
         setPosition(convert<glm::vec3>(def.position()));
         setRotation(convert<glm::quat>(def.rotation()));
         setScale(convert<glm::vec3>(def.scale()));
-        auto parentEntity = ctxt.getEntity(def.parent());
-        auto parentTrans = ctxt.getScene().getComponent<Transform>(parentEntity);
+        auto const parentEntity = ctxt.getEntity(def.parent());
+        auto const parentTrans = ctxt.getScene().getComponent<Transform>(parentEntity);
         setParent(parentTrans);
         return {};
     }
@@ -413,7 +397,7 @@ namespace darmok
     Transform::Definition Transform::createDefinition() noexcept
     {
         Transform::Definition def;
-        *def.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{ 1.f });
+        *def.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{1.F});
         return def;
     }
 }

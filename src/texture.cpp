@@ -36,8 +36,8 @@ namespace darmok
 
 	expected<Image, std::string> ConstTextureDefinitionWrapper::createImage(bx::AllocatorI& alloc) noexcept
 	{
-		auto size = convert<glm::uvec2>(_def.config().size());
-		Image img{ size, alloc, static_cast<bimg::TextureFormat::Enum>(_def.config().format()) };
+        auto const size = convert<glm::uvec2>(_def.config().size());
+        Image img{ size, alloc, static_cast<bimg::TextureFormat::Enum>(_def.config().format()) };
 		auto result = img.setData(DataView{ _def.data() });
 		if (!result)
 		{
@@ -53,9 +53,9 @@ namespace darmok
 		{
 			return unexpected{ result.error() };
 		}
-		auto& img = result.value();
-		auto encoding = Image::getEncodingForPath(path);
-		std::ofstream out{ path, std::ios::binary };
+        auto const& img = result.value();
+        auto const encoding = Image::getEncodingForPath(path);
+        std::ofstream out{ path, std::ios::binary };
 		return img.write(encoding, out);
 	}
 
@@ -116,8 +116,8 @@ namespace darmok
 
 	ImageTextureSourceLoader::Result ImageTextureSourceLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
 	{
-		auto encoding = Image::getEncodingForPath(path);
-		if (encoding == ImageEncoding::Count)
+        auto const encoding = Image::getEncodingForPath(path);
+        if (encoding == ImageEncoding::Count)
 		{
 			return unexpected{ "format not supported" };
 		}
@@ -169,8 +169,8 @@ namespace darmok
 		{
 			return unexpected{ imgResult.error() };
 		}
-		auto img = *imgResult;
-		if (!img)
+        auto const img = *imgResult;
+        if (!img)
 		{
 			return unexpected{ "empty image" };
 		}
@@ -283,9 +283,10 @@ namespace darmok
 
 	const std::string& Texture::getTextureFlagName(uint64_t flag) noexcept
 	{
-		auto itr = std::ranges::find_if(_textureFlags,
-			[flag](auto& elm) { return elm.second == flag; });
-		if (itr != _textureFlags.end())
+        auto const itr = std::ranges::find_if(_textureFlags,
+                                              [flag](auto& elm)
+                                              { return elm.second == flag; });
+        if (itr != _textureFlags.end())
 		{
 			return itr->first;
 		}
@@ -295,8 +296,8 @@ namespace darmok
 
 	std::optional<uint64_t> Texture::readTextureFlag(std::string_view name) noexcept
 	{
-		auto itr = _textureFlags.find(std::string(name));
-		if (itr != _textureFlags.end())
+        auto const itr = _textureFlags.find(std::string(name));
+        if (itr != _textureFlags.end())
 		{
 			return itr->second;
 		}
@@ -310,9 +311,10 @@ namespace darmok
 
 	const std::string& Texture::getSamplerFlagName(uint64_t flag) noexcept
 	{
-		auto itr = std::ranges::find_if(_samplerFlags,
-			[flag](auto& elm) { return elm.second == flag; });
-		if (itr != _samplerFlags.end())
+        auto const itr = std::ranges::find_if(_samplerFlags,
+                                              [flag](auto& elm)
+                                              { return elm.second == flag; });
+        if (itr != _samplerFlags.end())
 		{
 			return itr->first;
 		}
@@ -322,8 +324,8 @@ namespace darmok
 
 	std::optional<uint64_t> Texture::readSamplerFlag(std::string_view name) noexcept
 	{
-		auto itr = _samplerFlags.find(std::string(name));
-		if (itr != _samplerFlags.end())
+        auto const itr = _samplerFlags.find(std::string(name));
+        if (itr != _samplerFlags.end())
 		{
 			return itr->second;
 		}
@@ -346,23 +348,23 @@ namespace darmok
 	{
 		uint64_t flags = 0;
 
-		auto readFlag = [](std::string_view elm) -> std::optional<uint64_t>
-			{
-				if (auto textureFlag = readTextureFlag(elm))
-				{
-					return textureFlag;
-				}
-				if (auto samplerFlag = readSamplerFlag(elm))
-				{
-					return samplerFlag;
-				}
-				return {};
-			};
+        auto const readFlag = [](std::string_view elm) -> std::optional<uint64_t>
+        {
+            if(auto textureFlag = readTextureFlag(elm))
+            {
+                return textureFlag;
+            }
+            if(auto samplerFlag = readSamplerFlag(elm))
+            {
+                return samplerFlag;
+            }
+            return {};
+        };
 
-		if (json.is_array())
+        if (json.is_array())
 		{
-			for (auto& elm : json)
-			{
+            for(const auto& elm : json)
+            {
                 if (auto flag = readFlag(std::string{elm}))
 				{
 					flags |= *flag;
@@ -371,8 +373,8 @@ namespace darmok
 		}
 		else if (json.is_object())
 		{
-			for (auto& [key, val] : json.items())
-			{
+            for(const auto& [key, val] : json.items())
+            {
 				if (auto flag = readFlag(key))
 				{
 					if (val)
@@ -388,8 +390,8 @@ namespace darmok
 		}
 		else if (json.is_string())
 		{
-            for (auto& word : StringUtils::splitWords(std::string{json}))
-			{
+            for(auto const& word : StringUtils::splitWords(std::string{json}))
+            {
 				if (auto flag = readFlag(word))
 				{
 					flags |= *flag;
@@ -413,10 +415,10 @@ namespace darmok
 
 	expected<TextureOwnedHandle, std::string> Texture::createTextureHandle(const Config& cfg, uint64_t flags, const bgfx::Memory* mem) noexcept
 	{
-		auto x = cfg.size().x();
-		auto y = cfg.size().y();
-		auto format = static_cast<bgfx::TextureFormat::Enum>(cfg.format());
-		switch (cfg.type())
+        auto const x = cfg.size().x();
+        auto const y = cfg.size().y();
+        auto const format = static_cast<bgfx::TextureFormat::Enum>(cfg.format());
+        switch (cfg.type())
 		{
 		case Definition::CubeMap:
 			return TextureOwnedHandle{ bgfx::createTextureCube(x, cfg.mips(), cfg.layers(), format, flags, mem) };
@@ -447,8 +449,8 @@ namespace darmok
 	expected<Texture, std::string> Texture::load(const DataView& data, const Config& cfg, uint64_t flags) noexcept
 	{
 		// copying the memory of the image because bgfx needs to maintain the memory for some frames
-		const auto mem = data.copyMem();
-		auto result = createTextureHandle(cfg, flags, mem);
+        const auto* const mem = data.copyMem();
+        auto result = createTextureHandle(cfg, flags, mem);
 		if (!result)
 		{
 			return unexpected{ std::move(result).error() };
@@ -464,9 +466,9 @@ namespace darmok
 	bgfx::TextureInfo Texture::getInfo() const noexcept
 	{
 		bgfx::TextureInfo info;
-		auto cubeMap = _config.type() == Texture::Definition::CubeMap;
-		auto format = static_cast<bgfx::TextureFormat::Enum>(_config.format());
-		bgfx::calcTextureSize(info, _config.size().x(), _config.size().y(),
+        auto const cubeMap = _config.type() == Texture::Definition::CubeMap;
+        auto const format = static_cast<bgfx::TextureFormat::Enum>(_config.format());
+        bgfx::calcTextureSize(info, _config.size().x(), _config.size().y(),
 			_config.depth(), cubeMap, _config.mips(), _config.layers(), format);
 		return info;
 	}
@@ -510,8 +512,8 @@ namespace darmok
 		{
 			return unexpected{ "does not work on 3D textures" };
 		}
-		auto memSize = size.x * size.y * getBitsPerPixel() / 8;
-		if (memSize == 0)
+        auto const memSize = size.x * size.y * getBitsPerPixel() / 8;
+        if (memSize == 0)
 		{
 			return {};
 		}
@@ -540,8 +542,8 @@ namespace darmok
 		{
 			return unexpected{ "does only work on 3D textures" };
 		}
-		auto memSize = size.x * size.y * size.z * getBitsPerPixel() / 8;
-		if (memSize == 0)
+        auto const memSize = size.x * size.y * size.z * getBitsPerPixel() / 8;
+        if (memSize == 0)
 		{
 			return {};
 		}
@@ -557,8 +559,8 @@ namespace darmok
 
 	uint32_t Texture::read(Data& data) noexcept
 	{
-		auto size = getStorageSize();
-		if (data.size() < size)
+        auto const size = getStorageSize();
+        if (data.size() < size)
 		{
 			data.resize(size);
 		}
@@ -668,7 +670,7 @@ namespace darmok
         }
         effect.dependencies = _imgImporter.getDependencies();
 
-        auto outputPath = input.getOutputPath(".pb");
+        auto const outputPath = input.getOutputPath(".pb");
         std::optional<protobuf::Format> outputFormat;
         if(auto jsonOutputFormat = input.getConfigField("outputFormat"))
         {
@@ -682,7 +684,7 @@ namespace darmok
         {
             _outputFormat = protobuf::getPathFormat(outputPath);
         }
-        auto binary = _outputFormat == protobuf::Format::Binary;
+        auto const binary = _outputFormat == protobuf::Format::Binary;
         effect.outputs.emplace_back(outputPath, binary);
         co_return effect;
     }
@@ -694,7 +696,7 @@ namespace darmok
         {
             co_return unexpected{std::move(imgResult).error()};
         }
-        auto img = std::move(imgResult).value();
+        auto const img = std::move(imgResult).value();
 
         Texture::Definition def;
         auto loadResult = TextureDefinitionWrapper{def}.loadImage(img);

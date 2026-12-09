@@ -83,12 +83,12 @@ namespace darmok
 
     expected<TransientVertexBuffer, std::string> TransientVertexBuffer::create(DataView data, const bgfx::VertexLayout& layout) noexcept
     {
-        auto stride = layout.getStride();
+        auto const stride = layout.getStride();
         if (stride == 0)
         {
             return unexpected<std::string>{ "empty vertex layout" };
         }
-        auto vertNum = static_cast<uint32_t>(data.size()) / stride;
+        auto const vertNum = static_cast<uint32_t>(data.size()) / stride;
         auto result = create(vertNum, layout);
         if (result)
         {
@@ -126,8 +126,8 @@ namespace darmok
 
     expected<TransientIndexBuffer, std::string> TransientIndexBuffer::create(DataView data, bool index32) noexcept
     {
-        auto idxSize = index32 ? 4 : sizeof(VertexIndex);
-        auto idxNum = static_cast<uint32_t>(data.size() / idxSize);
+        auto const idxSize = index32 ? 4 : sizeof(VertexIndex);
+        auto const idxNum = static_cast<uint32_t>(data.size() / idxSize);
         auto result = create(idxNum, index32);
         if (result)
         {
@@ -169,7 +169,7 @@ namespace darmok
         {
             return false;
         }
-        auto dataPtr = prepareData();
+        auto* dataPtr = prepareData();
         bgfx::vertexPack(&finput.front(), false, attr, _layout, dataPtr, index);
         if (mark)
         {
@@ -195,7 +195,7 @@ namespace darmok
 
     void* VertexDataWriter::prepareData() noexcept
     {
-        auto size = _layout.getSize(_size);
+        auto const size = _layout.getSize(_size);
         if (_data.size() < size)
         {
             _data.resize(size);
@@ -254,7 +254,7 @@ namespace darmok
         {
             return true;
         }
-        auto itr = _marked.find(attr);
+        auto const itr = _marked.find(attr);
         if (itr == _marked.end())
         {
             return false;
@@ -275,7 +275,7 @@ namespace darmok
         {
             return true;
         }
-        auto itr = _marked.find(attr);
+        auto const itr = _marked.find(attr);
         if (itr == _marked.end())
         {
             return false;
@@ -285,7 +285,7 @@ namespace darmok
 
     void VertexDataWriter::markOne(bgfx::Attrib::Enum attr, uint32_t index) noexcept
     {
-        auto itr = _marked.find(attr);
+        auto const itr = _marked.find(attr);
         if (itr == _marked.end())
         {
             _marked.emplace(attr, std::unordered_set<uint32_t>{ index });

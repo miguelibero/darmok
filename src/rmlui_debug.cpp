@@ -57,14 +57,14 @@ namespace darmok
     void RmluiDebuggerComponentImpl::updateCanvases()
     {
         _canvases.clear();
-        auto comp = _app->getComponent<SceneAppComponent>();
+        auto const comp = _app->getComponent<SceneAppComponent>();
         if (!comp)
         {
             return;
         }
 
-        auto scene = comp->getScene();
-        auto view = scene->getComponents<RmluiCanvas>();
+        auto const scene = comp->getScene();
+        auto const view = scene->getComponents<RmluiCanvas>();
         for (auto [entity, canvas] : view.each())
         {
             _canvases.emplace_back(canvas);
@@ -88,7 +88,7 @@ namespace darmok
         }
         else
         {
-            auto ptr = &_canvas.value();
+            auto* ptr = &_canvas.value();
             auto itr = std::ranges::find_if(_canvases, [ptr](auto& canvas) { return &canvas.get() == ptr; });
             if (itr != _canvases.end())
             {
@@ -104,10 +104,10 @@ namespace darmok
             }
         }
 
-        bool active = !_canvas.empty();
+        bool const active = !_canvas.empty();
         if (active)
         {
-            auto ctxt = &_canvas->getContext();
+            auto* ctxt = &_canvas->getContext();
             Rml::Debugger::Initialise(ctxt);
             Rml::Debugger::SetContext(ctxt);
             Rml::Debugger::SetVisible(true);

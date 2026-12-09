@@ -40,20 +40,20 @@ namespace darmok
     class ImguiAppComponentImpl final
     {
     public:
-		ImguiAppComponentImpl(IImguiRenderer& renderer, float fontSize = 18.0f);
-		~ImguiAppComponentImpl() noexcept;
+      ImguiAppComponentImpl(IImguiRenderer& renderer, float fontSize = 18.0F);
+      ~ImguiAppComponentImpl() noexcept;
 
-		expected<void, std::string> init(App& app) noexcept;
-		expected<void, std::string> shutdown() noexcept;
-		expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept;
-		expected<void, std::string> render() noexcept;
-		expected<void, std::string> update(float dt) noexcept;
-		ImGuiContext* getContext() noexcept;
+      expected<void, std::string> init(App& app) noexcept;
+      expected<void, std::string> shutdown() noexcept;
+      expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept;
+      expected<void, std::string> render() noexcept;
+      expected<void, std::string> update(float dt) noexcept;
+      ImGuiContext* getContext() noexcept;
 
-		bool getInputEnabled() const noexcept;
-		void setInputEnabled(bool enabled) noexcept;
+      [[nodiscard]] bool getInputEnabled() const noexcept;
+      void setInputEnabled(bool enabled) noexcept;
 
-		expected<void, std::string> updateFonts() noexcept;
+      expected<void, std::string> updateFonts() noexcept;
     private:
 		IImguiRenderer& _renderer;
 		OptionalRef<App> _app;

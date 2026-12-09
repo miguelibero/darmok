@@ -153,8 +153,8 @@ namespace darmok
         _depthParamsUniform = {"u_depthParams", bgfx::UniformType::Vec4};
         _fadeParamsUniform = {"u_fadeParams", bgfx::UniformType::Vec4};
 
-        static const Rectangle rect{ glm::vec2{2.0f} };
-        MeshData meshData{ rect };
+        static const Rectangle rect{glm::vec2{2.0F}};
+        MeshData const meshData{rect};
         auto meshResult = meshData.createMesh(_program->getVertexLayout());
         if (!meshResult)
         {
@@ -210,8 +210,8 @@ namespace darmok
         data.w = _def.grid2().width();
         ctx.encoder.setUniform(_gridParamsUniform, glm::value_ptr(data));
 
-        auto& proj = _cam->getProjectionMatrix();
-        auto depthRange = Math::projDepthRange(proj);
+        const auto& proj = _cam->getProjectionMatrix();
+        auto const depthRange = Math::projDepthRange(proj);
         data.x = depthRange.x;
         data.y = depthRange.y;
         data.z = 0.01;

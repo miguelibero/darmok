@@ -157,7 +157,7 @@ namespace darmok::physics3d
 
         MeshData meshData;
         meshData.type = Mesh::Definition::Transient;
-        for (auto& textData : _textData)
+        for(auto const& textData : _textData)
         {
             auto textMeshData = Text::createMeshData(textData.content, *_font);
             textMeshData *= textData.color;
@@ -267,7 +267,7 @@ namespace darmok::physics3d
         {
             return;
         }
-        auto& content = contentResult.value();
+        auto const& content = contentResult.value();
         if (content.empty())
         {
             return;
@@ -288,7 +288,7 @@ namespace darmok::physics3d
         {
             for (int j = 0; j < 3; j++)
             {
-                auto vert = triangles[i].mV[j];
+                auto const vert = triangles[i].mV[j];
                 data.vertices.emplace_back(
                     convert<glm::vec3>(vert.mPosition),
                     convert<glm::vec2>(vert.mUV),
@@ -311,7 +311,7 @@ namespace darmok::physics3d
         MeshData data;
         for (int i = 0; i < vertexCount; i++)
         {
-            auto vert = vertices[i];
+            auto const vert = vertices[i];
             data.vertices.emplace_back(
                 convert<glm::vec3>(vert.mPosition),
                 convert<glm::vec2>(vert.mUV),
@@ -339,7 +339,7 @@ namespace darmok::physics3d
             return;
         }
         // TODO: decide lod
-        auto& lod = geometry->mLODs[0];
+        auto const& lod = geometry->mLODs[0];
         auto& batch = *(JoltMeshBatch*)lod.mTriangleBatch.GetPtr();
 
         auto transMtx = convert<glm::mat4>(modelMatrix);
@@ -372,8 +372,8 @@ namespace darmok::physics3d
         }
 		auto& scene = context.getScene();
         if(!_cam)
-        { 
-			for (auto entity : scene.getComponents<Camera>())
+        {
+            for(auto const entity : scene.getComponents<Camera>())
             {
                 _cam = scene.getComponent<Camera>(entity);
                 break;
@@ -394,7 +394,7 @@ namespace darmok::physics3d
             return unexpected<std::string>{"missing app ref"};
         }
         _app->getInput().addListener("enable", _def.enable_events(), *this);
-        auto& fontPath = _def.font_path();
+        const auto& fontPath = _def.font_path();
         if (!fontPath.empty())
         {
             auto fontResult = _app->getAssets().getFontLoader().load(fontPath);
@@ -440,12 +440,12 @@ namespace darmok::physics3d
         {
             return unexpected<std::string>{"missing jolt debug renderer"};
         }
-        auto system = _scene->getSceneComponent<PhysicsSystem>();
+        auto const system = _scene->getSceneComponent<PhysicsSystem>();
         if (!system)
         {
             return unexpected<std::string>{"missing physics system scene component"};
         }
-        auto joltSystem = system->getImpl().getJolt();
+        auto const joltSystem = system->getImpl().getJolt();
         if (!joltSystem)
         {
             return unexpected<std::string>{"uninitialized jolt system"};

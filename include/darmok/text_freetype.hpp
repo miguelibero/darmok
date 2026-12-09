@@ -60,9 +60,9 @@ namespace darmok
     public:
         FreetypeFontFileImporter() noexcept;
         ~FreetypeFontFileImporter() noexcept;
-        const std::string& getName() const noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
 
-		expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept override;
+        expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;

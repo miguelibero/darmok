@@ -9,7 +9,7 @@ namespace darmok
         {
             return Rml::DataVariableType::Scalar;
         }
-        sol::table table = obj;
+        sol::table const table = obj;
         if (LuaUtils::isArray(table))
         {
             return Rml::DataVariableType::Array;
@@ -19,7 +19,7 @@ namespace darmok
 
     bool LuaRmluiUtils::setVariant(Rml::Variant& variant, const sol::object& obj) noexcept
     {
-        auto type = obj.get_type();
+        auto const type = obj.get_type();
         switch (type)
         {
             case sol::type::none:
@@ -67,7 +67,7 @@ namespace darmok
 
     bool LuaRmluiUtils::getVariant(sol::object& obj, const Rml::Variant& variant) noexcept
     {
-        auto lua = obj.lua_state();
+        auto* lua = obj.lua_state();
         switch (variant.GetType())
         {
         case Rml::Variant::BOOL:
@@ -132,7 +132,7 @@ namespace darmok
 
     void LuaRmluiUtils::getVariantList(lua_State* lua, std::vector<sol::object>& objs, const Rml::VariantList& variants) noexcept
     {
-        for (auto& variant : variants)
+        for(const auto& variant : variants)
         {
             getVariant(objs.emplace_back(lua), variant);
         }
@@ -154,7 +154,7 @@ namespace darmok
         sol::table tab{ _table };
         for(size_t i = 0; i < key.size(); ++i)
         {
-            auto elm = tab[key[i]];
+            auto const elm = tab[key[i]];
             if (elm.get_type() == sol::type::table)
             {
                 tab = elm;
@@ -173,7 +173,7 @@ namespace darmok
 
     OptionalRef<const LuaRmluiVariableDefinition::AbsTableKey> LuaRmluiVariableDefinition::getPointerKey(void* ptr) const noexcept
     {
-        auto index = static_cast<int>(reinterpret_cast<intptr_t>(ptr));
+        auto const index = static_cast<int>(reinterpret_cast<intptr_t>(ptr));
         if (index < 0 || index >= _keys.size())
         {
             return nullptr;
@@ -183,7 +183,7 @@ namespace darmok
 
     void* LuaRmluiVariableDefinition::getKeyPointer(const AbsTableKey& key) noexcept
     {
-        auto itr = std::ranges::find(_keys, key);
+        auto const itr = std::ranges::find(_keys, key);
         auto index = 0;
         if (itr != _keys.end())
         {
@@ -199,7 +199,7 @@ namespace darmok
 
     sol::object LuaRmluiVariableDefinition::getPointerObject(void* ptr) const noexcept
     {
-        if (auto key = getPointerKey(ptr))
+        if(auto const key = getPointerKey(ptr))
         {
             return getTableValue(key.value());
         }
@@ -208,14 +208,14 @@ namespace darmok
 
     bool LuaRmluiVariableDefinition::Get(void* ptr, Rml::Variant& variant) noexcept
     {
-        auto obj = getPointerObject(ptr);
+        auto const obj = getPointerObject(ptr);
         return LuaRmluiUtils::setVariant(variant, obj);
     }
 
     bool LuaRmluiVariableDefinition::Set(void* ptr, const Rml::Variant& variant) noexcept
     {
         // convert the value and write it to the table, a copy of the object would be lost
-        auto key = getPointerKey(ptr);
+        auto const key = getPointerKey(ptr);
         if (!key || key->empty())
         {
             return false;
@@ -228,7 +228,7 @@ namespace darmok
         sol::table tab{ _table };
         for (size_t i = 0; i + 1 < key->size(); ++i)
         {
-            sol::object elm = tab[(*key)[i]];
+            sol::object const elm = tab[(*key)[i]];
             if (elm.get_type() != sol::type::table)
             {
                 return false;
@@ -241,18 +241,18 @@ namespace darmok
 
     int LuaRmluiVariableDefinition::Size(void* ptr) noexcept
     {
-        auto obj = getPointerObject(ptr);
+        auto const obj = getPointerObject(ptr);
         if (obj.get_type() != sol::type::table)
         {
             return 0;
         }
-        sol::table table = obj;
+        sol::table const table = obj;
         return table.size();
     }
 
     Rml::DataVariable LuaRmluiVariableDefinition::Child(void* ptr, const Rml::DataAddressEntry& address) noexcept
     {
-        auto key = getPointerKey(ptr);
+        auto const key = getPointerKey(ptr);
         if (!key)
         {
             return {};
@@ -266,7 +266,7 @@ namespace darmok
         {
             childKey.push_back(address.index + 1);
         }
-        auto childPtr = getKeyPointer(childKey);
+        auto* childPtr = getKeyPointer(childKey);
         return Rml::DataVariable{ this, childPtr };
     }
 
@@ -277,11 +277,11 @@ namespace darmok
 
     sol::table LuaRmluiEvent::getParameters(const Rml::Event& ev, sol::this_state ts) noexcept
     {
-        auto& params = ev.GetParameters();
+        const auto& params = ev.GetParameters();
         auto tab = sol::state_view{ ts }.create_table();
-        for (auto& elm : params)
+        for(const auto& elm : params)
         {
-            std::string key = elm.first;
+            std::string const key = elm.first;
             sol::object val = sol::make_object(ts.L, sol::lua_nil);
             if (LuaRmluiUtils::getVariant(val, elm.second))
             {
@@ -293,8 +293,8 @@ namespace darmok
 
     sol::object LuaRmluiEvent::getParameter(const Rml::Event& ev, const std::string& key, sol::this_state ts) noexcept
     {
-        auto& params = ev.GetParameters();
-        auto itr = params.find(key);
+        const auto& params = ev.GetParameters();
+        auto const itr = params.find(key);
         if (itr == params.end())
         {
             return sol::nil;

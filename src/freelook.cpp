@@ -55,7 +55,7 @@ namespace darmok
     {
         if (!_cam && _scene)
         {
-            for (auto entity : _scene->getComponents<Camera>())
+            for(auto const entity : _scene->getComponents<Camera>())
             {
                 _cam = _scene->getComponent<Camera>(entity);
                 if (_cam)
@@ -82,7 +82,7 @@ namespace darmok
         _def = def;
         if (_def.has_camera())
         {
-            auto entity = context.getEntity(_def.camera());
+            auto const entity = context.getEntity(_def.camera());
             _cam = context.getScene().getComponent<Camera>(entity);
         }
         return doInit();
@@ -150,25 +150,25 @@ namespace darmok
         }
         if (_updateTransformFromCam)
         {
-            if(auto trans = _cam->getTransform())
+            if(auto const trans = _cam->getTransform())
             {
                 Math::decompose(trans->getLocalMatrix(), _pos, _rot, _scale);
             }
             _updateTransformFromCam = false;
         }
-        auto& lookDirs = _def.look();
+        const auto& lookDirs = _def.look();
         glm::vec2 lookRot{
             _input->getAxis(lookDirs.left(), lookDirs.right()),
             _input->getAxis(lookDirs.down(), lookDirs.up())
         };
         lookRot *= _def.look_sensitivity() * deltaTime;
-        auto lookAngle = convert<glm::vec2>(_def.max_look_angle());
+        auto const lookAngle = convert<glm::vec2>(_def.max_look_angle());
         lookRot = glm::clamp(lookRot, -lookAngle, lookAngle);
         lookRot = glm::radians(lookRot);
         
         _rot = glm::quat{ glm::vec3{ 0, lookRot.x, 0 } } * _rot * glm::quat{ glm::vec3{-lookRot.y, 0, 0} };
 
-        auto& moveDirs = _def.move();
+        const auto& moveDirs = _def.move();
         glm::vec3 dir(
             _input->getAxis(moveDirs.left(), moveDirs.right()),
             0,
@@ -178,9 +178,9 @@ namespace darmok
         dir = _rot * dir;
         _pos += dir * _def.move_sensitivity() * deltaTime;
 
-        auto mtx = Math::transform(_pos, _rot, _scale);
+        auto const mtx = Math::transform(_pos, _rot, _scale);
 
-        if (auto trans = _cam->getTransform())
+        if(auto const trans = _cam->getTransform())
         {
             trans->setLocalMatrix(mtx);
         }

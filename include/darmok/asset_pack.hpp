@@ -35,9 +35,9 @@ namespace darmok
 		[[nodiscard]] Task<Result> loadAsync(std::stop_token, std::filesystem::path path) noexcept override
 		{
 			co_await stopPoint();
-			auto& assets = _assets->assets();
-			auto itr = assets.find(path.string());
-			if (itr == assets.end())
+            const auto& assets = _assets->assets();
+            auto const itr = assets.find(path.string());
+            if (itr == assets.end())
 			{
 				co_return unexpected{ std::format("asset pack path \"{}\" not found", path.string()) };
 			}

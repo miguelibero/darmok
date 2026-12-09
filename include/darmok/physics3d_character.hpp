@@ -33,7 +33,10 @@ namespace darmok::physics3d
         virtual ~ICharacterDelegate() = default;
         using Contact = CharacterContact;
         using ContactSettings = CharacterContactSettings;
-        virtual entt::id_type getCharacterDelegateType() const noexcept { return 0; };
+        [[nodiscard]] virtual entt::id_type getCharacterDelegateType() const noexcept
+        {
+            return 0;
+        };
         virtual expected<void, std::string> onAdjustBodyVelocity(CharacterController& character, PhysicsBody& body, glm::vec3& linearVelocity, glm::vec3& angularVelocity) noexcept { return {}; }
         virtual expected<bool, std::string> onContactValidate(CharacterController& character, PhysicsBody& body) noexcept { return true; }
         virtual expected<void, std::string> onContactAdded(CharacterController& character, PhysicsBody& body, const Contact& contact, ContactSettings& settings) noexcept { return {}; }
@@ -44,10 +47,10 @@ namespace darmok::physics3d
     class DARMOK_EXPORT BX_NO_VTABLE ITypeCharacterDelegate : public ICharacterDelegate
     {
     public:
-        entt::id_type getCharacterDelegateType() const noexcept override
-        {
-            return entt::type_hash<T>::value();
-        }
+      [[nodiscard]] entt::id_type getCharacterDelegateType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
     };
 
     class CharacterControllerImpl;
@@ -69,28 +72,28 @@ namespace darmok::physics3d
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
 
         CharacterControllerImpl& getImpl() noexcept;
-        const CharacterControllerImpl& getImpl() const noexcept;
+        [[nodiscard]] const CharacterControllerImpl& getImpl() const noexcept;
 
-        bool isGrounded() const noexcept;
-        GroundState getGroundState() const noexcept;
+        [[nodiscard]] bool isGrounded() const noexcept;
+        [[nodiscard]] GroundState getGroundState() const noexcept;
 
         CharacterController& setLinearVelocity(const glm::vec3& velocity) noexcept;
-        glm::vec3 getLinearVelocity() const noexcept;
+        [[nodiscard]] glm::vec3 getLinearVelocity() const noexcept;
 
         CharacterController& setPosition(const glm::vec3& pos) noexcept;
-        glm::vec3 getPosition() const noexcept;
+        [[nodiscard]] glm::vec3 getPosition() const noexcept;
 
         CharacterController& setRotation(const glm::quat& rot) noexcept;
-        glm::quat getRotation() const noexcept;
+        [[nodiscard]] glm::quat getRotation() const noexcept;
 
-        glm::vec3 getGroundNormal() const noexcept;
-        glm::vec3 getGroundPosition() const noexcept;
-        glm::vec3 getGroundVelocity() const noexcept;
-        PhysicsShape getShape() const noexcept;
+        [[nodiscard]] glm::vec3 getGroundNormal() const noexcept;
+        [[nodiscard]] glm::vec3 getGroundPosition() const noexcept;
+        [[nodiscard]] glm::vec3 getGroundVelocity() const noexcept;
+        [[nodiscard]] PhysicsShape getShape() const noexcept;
 
         CharacterController& setDelegate(Delegate& dlg) noexcept;
         CharacterController& setDelegate(std::unique_ptr<Delegate>&& dlg) noexcept;
-        OptionalRef<Delegate> getDelegate() const noexcept;
+        [[nodiscard]] OptionalRef<Delegate> getDelegate() const noexcept;
 
         static std::string getGroundStateName(GroundState state) noexcept;
 		static Definition createDefinition() noexcept;

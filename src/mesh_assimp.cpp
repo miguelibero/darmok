@@ -48,16 +48,16 @@ namespace darmok
             {
                 if (_assimpMesh.mColors[j])
                 {
-                    auto attrib = (bgfx::Attrib::Enum)(bgfx::Attrib::Color0 + j);
-					*v.mutable_color() = convert<protobuf::Color>(convert<Color>(_assimpMesh.mColors[j][i]));
+                    auto const attrib = (bgfx::Attrib::Enum)(bgfx::Attrib::Color0 + j);
+                    *v.mutable_color() = convert<protobuf::Color>(convert<Color>(_assimpMesh.mColors[j][i]));
                 }
             }
             for (size_t j = 0; j < AI_MAX_NUMBER_OF_TEXTURECOORDS; ++j)
             {
                 if (_assimpMesh.mTextureCoords[j])
                 {
-                    auto attrib = (bgfx::Attrib::Enum)(bgfx::Attrib::TexCoord0 + j);
-                    glm::vec2 texCoord = convert<glm::vec3>(_assimpMesh.mTextureCoords[j][i]);
+                    auto const attrib = (bgfx::Attrib::Enum)(bgfx::Attrib::TexCoord0 + j);
+                    glm::vec2 const texCoord = convert<glm::vec3>(_assimpMesh.mTextureCoords[j][i]);
                     *v.mutable_tex_coord() = convert<protobuf::Vec2>(texCoord);
                 }
             }
@@ -73,7 +73,7 @@ namespace darmok
         indices.Reserve(size);
         for (size_t i = 0; i < _assimpMesh.mNumFaces; ++i)
         {
-            auto& face = _assimpMesh.mFaces[i];
+            auto const& face = _assimpMesh.mFaces[i];
             for (size_t j = 0; j < face.mNumIndices; ++j)
             {
                 indices.Add(face.mIndices[j]);
@@ -91,8 +91,8 @@ namespace darmok
             auto& weights = *bone.mutable_weights();
             for (size_t j = 0; j < assimpBone->mNumWeights; ++j)
             {
-                auto& assimpWeight = assimpBone->mWeights[j];
-				auto& weight = *weights.Add();
+                auto const& assimpWeight = assimpBone->mWeights[j];
+                auto& weight = *weights.Add();
 				weight.set_vertex_id(assimpWeight.mVertexId);
 				weight.set_value(assimpWeight.mWeight);
             }

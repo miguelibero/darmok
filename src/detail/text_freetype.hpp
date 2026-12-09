@@ -51,14 +51,15 @@ namespace darmok
         FreetypeFont(const std::shared_ptr<Definition>& def, FT_Face face, const std::shared_ptr<FT_LibraryRec_>& library, bx::AllocatorI& alloc) noexcept;
         ~FreetypeFont() noexcept;
 
-        std::optional<Glyph> getGlyph(char32_t chr) const noexcept override;
-        float getLineSize() const noexcept override;
-        float getDistanceFieldRange() const noexcept override;
-        std::shared_ptr<Texture> getTexture() const noexcept override;
+        [[nodiscard]] std::optional<Glyph> getGlyph(char32_t chr) const noexcept override;
+        [[nodiscard]] float getLineSize() const noexcept override;
+        [[nodiscard]] float getDistanceFieldRange() const noexcept override;
+        [[nodiscard]] std::shared_ptr<Texture> getTexture() const noexcept override;
         [[nodiscard]] expected<void, std::string> update(const std::unordered_set<char32_t>& chars) noexcept override;
-        uint32_t getRevision() const noexcept override;
-        FT_Face getFace() const noexcept;
-    private:
+        [[nodiscard]] uint32_t getRevision() const noexcept override;
+        [[nodiscard]] FT_Face getFace() const noexcept;
+
+      private:
         std::shared_ptr<Texture> _texture;
         std::map<char32_t, Glyph> _glyphs;
         std::shared_ptr<Definition> _def;
@@ -99,7 +100,7 @@ namespace darmok
         FT_Render_Mode _renderMode;
         bimg::TextureFormat::Enum _imageFormat;
 
-        std::map<char32_t, FT_UInt> getIndices(std::u32string_view chars) const noexcept;
+        [[nodiscard]] std::map<char32_t, FT_UInt> getIndices(std::u32string_view chars) const noexcept;
         expected<std::reference_wrapper<const FT_Bitmap>, std::string> renderBitmap(FT_UInt index) noexcept;
     };
 

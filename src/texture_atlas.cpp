@@ -43,8 +43,9 @@ namespace darmok
 			valid.reserve(indices.size());
 			for (std::size_t i = 0; i + 2 < indices.size(); i += 3)
 			{
-				auto inRange = [&positions](int idx) { return idx >= 0 && static_cast<std::size_t>(idx) < positions.size(); };
-				if (inRange(indices[i]) && inRange(indices[i + 1]) && inRange(indices[i + 2]))
+                auto const inRange = [&positions](int idx)
+                { return idx >= 0 && static_cast<std::size_t>(idx) < positions.size(); };
+                if (inRange(indices[i]) && inRange(indices[i + 1]) && inRange(indices[i + 2]))
 				{
 					valid.insert(valid.end(), indices.begin() + i, indices.begin() + i + 3);
 				}
@@ -162,27 +163,27 @@ namespace darmok
 		Element createElement(const Bounds& bounds) noexcept
 		{
 			Element elm;
-			MeshData mesh{ Rectangle{ bounds.size, glm::vec2{ bounds.size } * 0.5f } };
-			mesh.scaleTexCoords(bounds.size);
+            MeshData mesh{Rectangle{bounds.size, glm::vec2{bounds.size} * 0.5F}};
+            mesh.scaleTexCoords(bounds.size);
 			mesh.translateTexCoords(bounds.offset);
 
 			elm.mutable_positions()->Reserve(mesh.vertices.size());
 			elm.mutable_indices()->Reserve(mesh.indices.size());
-			
-			for (auto& vert : mesh.vertices)
-			{
-				glm::uvec2 pos = vert.position;
-				*elm.add_positions() = convert<protobuf::Uvec2>(pos);
-				glm::uvec2 texCoord = vert.texCoord;
-				*elm.add_texture_coords() = convert<protobuf::Uvec2>(texCoord);
+
+            for(auto const& vert : mesh.vertices)
+            {
+                glm::uvec2 const pos = vert.position;
+                *elm.add_positions() = convert<protobuf::Uvec2>(pos);
+                glm::uvec2 const texCoord = vert.texCoord;
+                *elm.add_texture_coords() = convert<protobuf::Uvec2>(texCoord);
 			}
-			for (auto& idx : mesh.indices)
-			{
+            for(auto const& idx : mesh.indices)
+            {
 				elm.add_indices(idx);
 			}
 			*elm.mutable_texture_position() = convert<protobuf::Uvec2>(bounds.offset);
-			auto protoSize = convert<protobuf::Uvec2>(bounds.size);
-			*elm.mutable_size() = protoSize;
+            auto const protoSize = convert<protobuf::Uvec2>(bounds.size);
+            *elm.mutable_size() = protoSize;
 			*elm.mutable_original_size() = protoSize;
 
 			return elm;
@@ -190,21 +191,21 @@ namespace darmok
 
 		expected<std::unique_ptr<Mesh>, std::string> createSprite(const Element& elm, const bgfx::VertexLayout& layout, const glm::uvec2& textureSize, const MeshConfig& config) noexcept
 		{
-			auto vertexAmount = static_cast<uint32_t>(getVertexAmount(elm));
-			VertexDataWriter writer(layout, vertexAmount * config.amount.x * config.amount.y);
+            auto const vertexAmount = static_cast<uint32_t>(getVertexAmount(elm));
+            VertexDataWriter writer(layout, vertexAmount * config.amount.x * config.amount.y);
 			std::vector<VertexIndex> totalIndices;
 			totalIndices.reserve(elm.indices_size() * config.amount.x * config.amount.y);
 
 			const glm::vec2 fatlasSize{ textureSize };
 
-			auto pivot = convert<glm::vec2>(elm.pivot());
-			auto originalSize = convert<glm::uvec2>(elm.original_size());
-			auto baseOffset = config.offset - glm::vec3{ pivot * glm::vec2{originalSize}, 0 };
-			// don't think this is needed since it's already factored into the position values
+            auto const pivot = convert<glm::vec2>(elm.pivot());
+            auto const originalSize = convert<glm::uvec2>(elm.original_size());
+            auto const baseOffset = config.offset - glm::vec3{pivot * glm::vec2{originalSize}, 0};
+            // don't think this is needed since it's already factored into the position values
 			// baseOffset += glm::vec3(offset, 0);
-			auto amountStep = glm::vec2{ originalSize };
-			auto amountOffsetMax = (glm::vec2{ config.amount } - glm::vec2{ 1 }) * amountStep * 0.5F;
-			auto amountOffset = -glm::vec3{ amountOffsetMax, 0.F };
+            auto const amountStep = glm::vec2{originalSize};
+            auto const amountOffsetMax = (glm::vec2{config.amount} - glm::vec2{1}) * amountStep * 0.5F;
+            auto amountOffset = -glm::vec3{ amountOffsetMax, 0.F };
 
 			uint32_t vertexIndex = 0;
 			for (; amountOffset.x <= amountOffsetMax.x; amountOffset.x += amountStep.x)
@@ -212,15 +213,15 @@ namespace darmok
 				amountOffset.y = -amountOffsetMax.y;
 				for (; amountOffset.y <= amountOffsetMax.y; amountOffset.y += amountStep.y)
 				{
-					auto elmOffset = baseOffset + amountOffset;
-					for (uint32_t i = 0; i < vertexAmount; i++)
+                    auto const elmOffset = baseOffset + amountOffset;
+                    for (uint32_t i = 0; i < vertexAmount; i++)
 					{
-						auto texPos = convert<glm::uvec2>(elm.positions()[i]);
-						auto texCoord = convert<glm::uvec2>(elm.texture_coords()[i]);
-						auto pos = (elmOffset + glm::vec3(texPos.x, float(originalSize.y) - texPos.y, 0)) * config.scale;
-						writer.write(bgfx::Attrib::Position, vertexIndex + i, pos);
-						auto ftexCoord = glm::vec2(texCoord) / fatlasSize;
-						writer.write(bgfx::Attrib::TexCoord0, vertexIndex + i, ftexCoord);
+                        auto const texPos = convert<glm::uvec2>(elm.positions()[i]);
+                        auto const texCoord = convert<glm::uvec2>(elm.texture_coords()[i]);
+                        auto const pos = (elmOffset + glm::vec3(texPos.x, float(originalSize.y) - texPos.y, 0)) * config.scale;
+                        writer.write(bgfx::Attrib::Position, vertexIndex + i, pos);
+                        auto const ftexCoord = glm::vec2(texCoord) / fatlasSize;
+                        writer.write(bgfx::Attrib::TexCoord0, vertexIndex + i, ftexCoord);
 					}
 					for (const auto& idx : elm.indices())
 					{
@@ -241,8 +242,8 @@ namespace darmok
 			}
 
 			const Data vertexData = writer.finish();
-			Mesh::Config meshConfig{ .type = config.type };
-			auto meshResult = Mesh::load(layout, DataView{ vertexData }, DataView{ totalIndices }, meshConfig);
+            Mesh::Config const meshConfig{.type = config.type};
+            auto meshResult = Mesh::load(layout, DataView{ vertexData }, DataView{ totalIndices }, meshConfig);
 			if (!meshResult)
 			{
 				return unexpected{ std::move(meshResult).error() };
@@ -285,28 +286,28 @@ namespace darmok
 			auto& originalSize = *elm.mutable_original_size();
 			auto& pivot = *elm.mutable_pivot();
 
-			auto xmlX = xml.attribute("x");
-			texPos.set_x(xmlX ? xmlX.as_int() : 0);
-			auto xmlY = xml.attribute("y");
-			texPos.set_y(xmlY ? xmlY.as_int() : 0);
-			auto xmlW = xml.attribute("w");
-			size.set_x(xmlW ? xmlW.as_int() : textureSize.x);
-			auto xmlH = xml.attribute("h");
-			size.set_y(xmlH ? xmlH.as_int() : textureSize.y);
-			auto xmlOriginalX = xml.attribute("oX");
-			offset.set_x(xmlOriginalX ? xmlOriginalX.as_float() : 0);
-			auto xmlOriginalY = xml.attribute("oY");
-			offset.set_y(xmlOriginalY ? xmlOriginalY.as_float() : 0);
-			auto xmlOriginalW = xml.attribute("oW");
-			originalSize.set_x(xmlOriginalW ? xmlOriginalW.as_int() : size.x());
-			auto xmlOriginalH = xml.attribute("oH");
-			originalSize.set_y(xmlOriginalH ? xmlOriginalH.as_int() : size.y());
+            auto const xmlX = xml.attribute("x");
+            texPos.set_x(xmlX ? xmlX.as_int() : 0);
+            auto const xmlY = xml.attribute("y");
+            texPos.set_y(xmlY ? xmlY.as_int() : 0);
+            auto const xmlW = xml.attribute("w");
+            size.set_x(xmlW ? xmlW.as_int() : textureSize.x);
+            auto const xmlH = xml.attribute("h");
+            size.set_y(xmlH ? xmlH.as_int() : textureSize.y);
+            auto const xmlOriginalX = xml.attribute("oX");
+            offset.set_x(xmlOriginalX ? xmlOriginalX.as_float() : 0);
+            auto const xmlOriginalY = xml.attribute("oY");
+            offset.set_y(xmlOriginalY ? xmlOriginalY.as_float() : 0);
+            auto const xmlOriginalW = xml.attribute("oW");
+            originalSize.set_x(xmlOriginalW ? xmlOriginalW.as_int() : size.x());
+            auto const xmlOriginalH = xml.attribute("oH");
+            originalSize.set_y(xmlOriginalH ? xmlOriginalH.as_int() : size.y());
 			pivot.set_x(xml.attribute("pX").as_float());
 			pivot.set_y(xml.attribute("pY").as_float());
 			elm.set_rotated(std::string(xml.attribute("r").value()) == "y");
 
-			auto xmlVertices = xml.child("vertices");
-			std::vector<glm::uvec2> positions;
+            auto const xmlVertices = xml.child("vertices");
+            std::vector<glm::uvec2> positions;
 			if (xmlVertices)
 			{
 				positions = TextureAtlasDetail::readUvec2List(xmlVertices.text().get());
@@ -321,13 +322,13 @@ namespace darmok
 				};
 			}
 
-			for (auto& pos : positions)
-			{
+            for(auto const& pos : positions)
+            {
 				*elm.add_positions() = convert<protobuf::Uvec2>(pos);
 			}
 
-			auto xmlVerticesUV = xml.child("verticesUV");
-			if (xmlVerticesUV)
+            auto const xmlVerticesUV = xml.child("verticesUV");
+            if (xmlVerticesUV)
 			{
 				for (const auto& texCoord : TextureAtlasDetail::readUvec2List(xmlVerticesUV.text().get()))
 				{
@@ -337,8 +338,8 @@ namespace darmok
 			else
 			{
 				elm.mutable_texture_coords()->Reserve(elm.positions_size());
-				for (auto& pos : elm.positions())
-				{
+                for(const auto& pos : elm.positions())
+                {
 					auto& texCoord = *elm.add_texture_coords();
 					texCoord.set_x(texPos.x() + pos.x());
 					texCoord.set_y(texPos.y() + pos.y());
@@ -346,15 +347,15 @@ namespace darmok
 			}
 
 			std::vector<int> indices = { 0, 1, 2, 2, 3, 0 };
-			auto xmlTriangles = xml.child("triangles");
-			if (xmlTriangles)
+            auto const xmlTriangles = xml.child("triangles");
+            if (xmlTriangles)
 			{
 				indices = TextureAtlasDetail::readIndexList(xmlTriangles.text().get());
 			}
 			// change indices from CW to CCW
 			TextureAtlasDetail::convertIndicesToCounterClockWise(indices, positions);
-			for (auto idx : indices)
-			{
+            for(auto const idx : indices)
+            {
 				elm.mutable_indices()->Add(idx);
 			}
 		}
@@ -412,8 +413,8 @@ namespace darmok
 				}
 				if (elm.indices_size() > 0)
 				{
-					auto indices = std::ranges::to<std::vector<int>>(elm.indices());
-					xml.append_child("triangles").text().set(TextureAtlasDetail::writeIndexList(indices).c_str());
+                    auto const indices = std::ranges::to<std::vector<int>>(elm.indices());
+                    xml.append_child("triangles").text().set(TextureAtlasDetail::writeIndexList(indices).c_str());
 				}
 			}
 		}
@@ -433,15 +434,15 @@ namespace darmok
 			{
 				return unexpected<std::string>("empty xml node");
 			}
-			auto path = basePath / std::filesystem::path(node.attribute("imagePath").value());
-			atlas.set_texture_path(path.string());
+            auto const path = basePath / std::filesystem::path(node.attribute("imagePath").value());
+            atlas.set_texture_path(path.string());
 
-			glm::uvec2 size {
-				node.attribute("width").as_int(),
-				node.attribute("height").as_int(),
-			};
+            glm::uvec2 const size{
+                node.attribute("width").as_int(),
+                node.attribute("height").as_int(),
+            };
 
-			static const char* spriteTag = "sprite";
+            static const char* spriteTag = "sprite";
 			for (pugi::xml_node spriteXml = node.child(spriteTag); spriteXml; spriteXml = spriteXml.next_sibling(spriteTag))
 			{
 				readTexturePacker(*atlas.add_elements(), spriteXml, size);
@@ -461,8 +462,8 @@ namespace darmok
 
 		expected<void, std::string> writeTexturePacker(const Atlas& atlas, pugi::xml_node& node, const std::filesystem::path& basePath, const std::optional<ImageLoadContext>& imgLoad) noexcept
 		{
-			auto imagePath = basePath / atlas.texture_path();
-			node.append_attribute("imagePath") = imagePath.string();
+            auto const imagePath = basePath / atlas.texture_path();
+            node.append_attribute("imagePath") = imagePath.string();
 			if (imgLoad)
 			{
 				auto texResult = imgLoad->texLoader.load(imagePath);
@@ -486,8 +487,8 @@ namespace darmok
 
 		expected<void, std::string> writeRmlui(const Atlas& atlas, std::ostream& out, const RmluiConfig& config) noexcept
 		{
-			auto imagePath = std::filesystem::path(atlas.texture_path());
-			auto name = imagePath.stem().string();
+            auto const imagePath = std::filesystem::path(atlas.texture_path());
+            auto name = imagePath.stem().string();
 			if (!config.nameFormat.empty())
 			{
 				const std::string origName = name;
@@ -501,9 +502,9 @@ namespace darmok
 
 			for (const auto& elm : atlas.elements())
 			{
-				auto& pos = elm.texture_position();
-				auto& size = elm.size();
-				const glm::uvec4 val(pos.x(), pos.y(), size.x(), size.y());
+                const auto& pos = elm.texture_position();
+                const auto& size = elm.size();
+                const glm::uvec4 val(pos.x(), pos.y(), size.x(), size.y());
 				auto name = std::filesystem::path{ elm.name() }.stem().string();
 				if (!config.spriteNameFormat.empty())
 				{
@@ -521,8 +522,8 @@ namespace darmok
 				{
 					out << "\n";
 					std::string name = config.boxNameFormat;
-					auto origName = std::filesystem::path{ elm.name() }.stem().string();
-					StringUtils::replace(name, "*", origName);
+                    auto const origName = std::filesystem::path{elm.name()}.stem().string();
+                    StringUtils::replace(name, "*", origName);
 
 					out << "." << name << " {\n";
 					out << "  width: " << elm.original_size().x() << "px;\n";
@@ -580,8 +581,8 @@ namespace darmok
 
 	expected<std::unique_ptr<Mesh>, std::string> TextureAtlas::createSprite(std::string_view name, const bgfx::VertexLayout& layout, const MeshConfig& config) const noexcept
 	{
-		auto elm = getElement(name);
-		if (!elm)
+        auto const elm = getElement(name);
+        if (!elm)
 		{
 			return unexpected<std::string>{ "missing element \"" + std::string{ name } + "\"" };
 		}
@@ -617,8 +618,8 @@ namespace darmok
 	{
 
 		pugi::xml_document doc;
-		auto xmlResult = doc.load_buffer_inplace(data.ptr(), data.size());
-		if (xmlResult.status != pugi::status_ok)
+        auto const xmlResult = doc.load_buffer_inplace(data.ptr(), data.size());
+        if (xmlResult.status != pugi::status_ok)
 		{
 			return unexpected<std::string>{ xmlResult.description() };
 		}
@@ -685,8 +686,8 @@ namespace darmok
 
 	std::string TexturePackerAtlasFileImporter::getTextureFormatExt(const std::string& format) noexcept
 	{
-		auto itr = _textureFormatExts.find(format);
-		if (itr == _textureFormatExts.end())
+        auto const itr = _textureFormatExts.find(format);
+        if (itr == _textureFormatExts.end())
 		{
 			return std::string(".") + format;
 		}
@@ -700,8 +701,8 @@ namespace darmok
 
 	std::string TexturePackerAtlasFileImporter::getSheetFormatExt(const std::string& format) noexcept
 	{
-		auto itr = _sheetFormatExts.find(format);
-		if (itr == _sheetFormatExts.end())
+        auto const itr = _sheetFormatExts.find(format);
+        if (itr == _sheetFormatExts.end())
 		{
 			return std::string(".") + format;
 		}
@@ -734,10 +735,10 @@ namespace darmok
 		auto sheetPath = input.getOutputPath();
 		if (sheetPath.empty())
 		{
-			auto sheetNode = _xmlDoc.select_node(
-				"//map[@type='GFileNameMap']/struct[@type='DataFile']"
-				"/key[text()='name']/following::filename");
-			if (sheetNode)
+            auto const sheetNode = _xmlDoc.select_node(
+                "//map[@type='GFileNameMap']/struct[@type='DataFile']"
+                "/key[text()='name']/following::filename");
+            if (sheetNode)
 			{
 				const std::string val = sheetNode.node().text().as_string();
 				if (!val.empty())
@@ -750,22 +751,22 @@ namespace darmok
 		{
 			if (_sheetFormat.empty())
 			{
-				auto sheetFormatNode = _xmlDoc.select_node(
-					"//key[text()='dataFormat']/following::string");
-				if (sheetFormatNode)
+                auto const sheetFormatNode = _xmlDoc.select_node(
+                    "//key[text()='dataFormat']/following::string");
+                if (sheetFormatNode)
 				{
 					_sheetFormat = sheetFormatNode.node().text().as_string();
 				}
 			}
-			auto ext = getSheetFormatExt(_sheetFormat);
-			sheetPath = basePath / (input.path.stem().string() + ext);
+            auto const ext = getSheetFormatExt(_sheetFormat);
+            sheetPath = basePath / (input.path.stem().string() + ext);
 		}
 
 		basePath = sheetPath.parent_path();
 
-		auto textureNode = _xmlDoc.select_node(
-			"//key[text()='textureSubPath']/following::string");
-		std::filesystem::path texturePath;
+        auto const textureNode = _xmlDoc.select_node(
+            "//key[text()='textureSubPath']/following::string");
+        std::filesystem::path texturePath;
 		if (textureNode)
 		{
 			const std::string val = textureNode.node().text().as_string();
@@ -776,10 +777,10 @@ namespace darmok
 		}
 		if (texturePath.empty())
 		{
-			auto textureFormatNode = _xmlDoc.select_node(
-				"//key[text()='textureFormat']/following::enum[@type='SettingsBase::TextureFormat']");
+            auto const textureFormatNode = _xmlDoc.select_node(
+                "//key[text()='textureFormat']/following::enum[@type='SettingsBase::TextureFormat']");
 
-			std::string ext = ".png";
+            std::string ext = ".png";
 			if (textureFormatNode)
 			{
 				ext = getTextureFormatExt(textureFormatNode.node().text().as_string());
@@ -792,10 +793,10 @@ namespace darmok
 		effect.outputs.emplace_back(texturePath, true);
 		_texturePath = texturePath;
 
-		auto nodes = _xmlDoc.select_nodes(
-			"//struct[@type='SpriteSheet']/key[text()='files']"
-			"/following::array/filename");
-		for (const auto& node : nodes)
+        auto const nodes = _xmlDoc.select_nodes(
+            "//struct[@type='SpriteSheet']/key[text()='files']"
+            "/following::array/filename");
+        for (const auto& node : nodes)
 		{
 			const auto* path = node.node().text().as_string();
 			effect.dependencies.insert(basePath / path);
@@ -816,8 +817,8 @@ namespace darmok
 			"--verbose"
 		};
 
-		auto convertRmlui = _sheetFormat == "rmlui";
-		if (convertRmlui)
+        auto const convertRmlui = _sheetFormat == "rmlui";
+        if (convertRmlui)
 		{
 			_sheetFormat = "xml";
 		}
@@ -834,9 +835,9 @@ namespace darmok
 			args.emplace_back(input.config[_textureFormatOption].get<std::string>());
 		}
 
-		auto result = Exec::run(args);
+        auto const result = Exec::run(args);
 
-		if (result.returnCode != 0)
+        if (result.returnCode != 0)
 		{
 			if (_log)
 			{
@@ -863,14 +864,14 @@ namespace darmok
 		if (convertRmlui)
 		{
 			pugi::xml_document doc;
-			auto xmlResult = doc.load_buffer_inplace(sheetData.ptr(), sheetData.size());
-			if (xmlResult.status != pugi::status_ok)
+            auto const xmlResult = doc.load_buffer_inplace(sheetData.ptr(), sheetData.size());
+            if (xmlResult.status != pugi::status_ok)
 			{
 				co_return unexpected{ xmlResult.description() };
 			}
 			TextureAtlas::Definition atlasDef;
-			auto basePath = input.getRelativePath().parent_path();
-			auto texPackResult = TextureAtlasUtils::readTexturePacker(atlasDef, doc, basePath);
+            auto const basePath = input.getRelativePath().parent_path();
+            auto texPackResult = TextureAtlasUtils::readTexturePacker(atlasDef, doc, basePath);
 			if (!texPackResult)
 			{
 				co_return unexpected{ "failed to read texture packer xml: " + texPackResult.error() };
@@ -878,9 +879,9 @@ namespace darmok
 			atlasDef.set_texture_path(std::filesystem::relative(_texturePath, basePath).string());
 			sheetData.clear();
 			DataOutputStream out{ sheetData };
-			auto rmluiConfig = readRmluiConfig(input.config);
+            auto const rmluiConfig = readRmluiConfig(input.config);
 
-			auto rmlResult = TextureAtlasUtils::writeRmlui(atlasDef, out, rmluiConfig);
+            auto rmlResult = TextureAtlasUtils::writeRmlui(atlasDef, out, rmluiConfig);
 			if (!rmlResult)
 			{
 				co_return unexpected{ "failed to write rmlui: " + rmlResult.error() };

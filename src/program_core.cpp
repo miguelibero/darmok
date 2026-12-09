@@ -62,9 +62,9 @@ namespace darmok
     expected<std::reference_wrapper<const ConstProgramDefinitionWrapper::RendererDefinition>, std::string> ConstProgramDefinitionWrapper::getCurrent() noexcept
     {
         auto render = bgfx::getRendererType();
-        auto protoRender = darmok::convert<protobuf::Program::Renderer>(render);
-        
-		for (auto& rendererProgram : _def.renderers())
+        auto const protoRender = darmok::convert<protobuf::Program::Renderer>(render);
+
+        for(const auto& rendererProgram : _def.renderers())
         {
             if (rendererProgram.renderer() == protoRender)
             {
@@ -82,7 +82,7 @@ namespace darmok
 
     ProgramDefinitionWrapper::RendererDefinition& ProgramDefinitionWrapper::getRendererProgram(bgfx::RendererType::Enum renderer) noexcept
     {
-        auto protoRenderer = darmok::convert<protobuf::Program::Renderer>(renderer);
+        auto const protoRenderer = darmok::convert<protobuf::Program::Renderer>(renderer);
         OptionalRef<protobuf::RendererProgram> rendererProgram;
         for (auto& r : *_def.mutable_renderers())
         {
@@ -112,7 +112,7 @@ namespace darmok
         {
             return unexpected{ jsonResult.error() };
 		}
-        auto basePath = path.parent_path();
+        auto const basePath = path.parent_path();
         return read(*jsonResult, basePath);
     }
 
@@ -126,7 +126,7 @@ namespace darmok
         itr = json.find("vertexShader");
         if (itr != json.end())
         {
-            auto vertPath = basePath / itr->get<std::string>();
+            auto const vertPath = basePath / itr->get<std::string>();
             auto readResult = StreamUtils::readString(vertPath);
             if (!readResult)
             {
@@ -137,7 +137,7 @@ namespace darmok
         itr = json.find("fragmentShader");
         if (itr != json.end())
         {
-            auto fragPath = basePath / itr->get<std::string>();
+            auto const fragPath = basePath / itr->get<std::string>();
             auto readResult = StreamUtils::readString(fragPath);
             if (!readResult)
             {
@@ -152,7 +152,7 @@ namespace darmok
         {
             if (itr->is_string())
             {
-                auto varyingPath = basePath / itr->get<std::string>();
+                auto const varyingPath = basePath / itr->get<std::string>();
                 result = std::move(varying.read(varyingPath));
             }
             else
@@ -174,7 +174,7 @@ namespace darmok
 
     ShaderType ShaderParser::getType(const std::string& name) noexcept
     {
-        auto lowerName = StringUtils::toLower(name);
+        auto const lowerName = StringUtils::toLower(name);
         if (lowerName == "vertex")
         {
             return ShaderType::Vertex;
@@ -225,8 +225,8 @@ namespace darmok
         {
             return std::nullopt;
         }
-        auto name = match[1].str();
-        for (auto& include : _includePaths)
+        auto const name = match[1].str();
+        for(const auto& include : _includePaths)
         {
             auto path = include / name;
             if (std::filesystem::exists(path))
@@ -259,7 +259,7 @@ namespace darmok
         }
         // the recursion adds to deps, so iterate over a snapshot
         const std::vector<std::filesystem::path> snapshot{ deps.begin(), deps.end() };
-        for (auto& path : snapshot)
+        for(const auto& path : snapshot)
         {
             if (checkedPaths.contains(path))
             {
@@ -282,7 +282,7 @@ namespace darmok
         {
             return std::nullopt;
         }
-        auto define = match[2].str();
+        auto const define = match[2].str();
         if (!define.starts_with(_definePrefix))
         {
             return std::nullopt;
@@ -316,7 +316,7 @@ namespace darmok
                 deps.insert(path.value());
             }
         }
-        for (auto& path : deps)
+        for(const auto& path : deps)
         {
             if (checkedPaths.contains(path))
             {
@@ -333,7 +333,7 @@ namespace darmok
     {
         std::vector<std::string> realDefines;
         realDefines.reserve(defines.size());
-        for (auto& define : defines)
+        for(const auto& define : defines)
         {
             realDefines.push_back(_definePrefix + define);
         }
@@ -342,7 +342,7 @@ namespace darmok
 
     std::string ShaderParser::getRendererProfile(bgfx::RendererType::Enum renderer) noexcept
     {
-        auto itr = _rendererProfiles.find(renderer);
+        auto const itr = _rendererProfiles.find(renderer);
         if (itr != _rendererProfiles.end())
         {
             return itr->second;
@@ -354,10 +354,10 @@ namespace darmok
 
     ShaderType ShaderParser::getType(const std::filesystem::path& path) noexcept
     {
-        auto exts = StringUtils::split('.', path.extension().string());
-        for (auto& ext : exts)
+        auto const exts = StringUtils::split('.', path.extension().string());
+        for(auto const& ext : exts)
         {
-            auto type = getType(ext);
+            auto const type = getType(ext);
             if (type != ShaderType::Unknown)
             {
                 return type;
@@ -406,7 +406,7 @@ namespace darmok
 
     std::vector<ShaderParser::CompilerOperation> ShaderParser::getCompilerOperations(const CompilerConfig& config, const Defines& defines, const std::filesystem::path& baseOutputPath) noexcept
     {
-        auto defineCombs = CollectionUtils::combinations(defines);
+        auto const defineCombs = CollectionUtils::combinations(defines);
         std::vector<CompilerOperation> ops;
 
         auto baseOutputStr = baseOutputPath.string();
@@ -415,19 +415,19 @@ namespace darmok
             baseOutputStr = config.path.string() + ".";
         }
 
-        for (auto& renderer : _renderers)
+        for(const auto& renderer : _renderers)
         {
-			auto itr = _rendererProfiles.find(renderer);
+            auto const itr = _rendererProfiles.find(renderer);
             if(itr != _rendererProfiles.end())
             {
-                auto& profile = itr->second;
+                const auto& profile = itr->second;
                 std::string profileExt = "." + profile;
-                auto itr = _rendererExtensions.find(renderer);
+                auto const itr = _rendererExtensions.find(renderer);
                 if (itr != _rendererExtensions.end())
                 {
                     profileExt = itr->second;
                 }
-                for (auto& defines : defineCombs)
+                for(auto const& defines : defineCombs)
                 {
                     CompilerOperation op{
                         .renderer = renderer,
@@ -460,16 +460,14 @@ namespace darmok
 			return unexpected<std::string>{ "unsupported shader type" };
         }
 
-        auto itr2 = std::find_if(shaders->begin(), shaders->end(), [&op](auto& shader)
-            {
-                return shader.defines() == op.defines;
-            });
+        auto const itr2 = std::find_if(shaders->begin(), shaders->end(), [&op](auto& shader)
+                                       { return shader.defines() == op.defines; });
         if (itr2 != shaders->end())
         {
             return *itr2;
         }
         auto& shader = *shaders->Add();
-        for (auto& define : op.defines)
+        for(const auto& define : op.defines)
         {
             *shader.add_defines() = define;
         }
@@ -550,7 +548,7 @@ namespace darmok
             args.push_back(std::to_string(*level));
         }
 
-        auto getPlatformArg = [](PlatformType plat)
+        auto const getPlatformArg = [](PlatformType plat)
         {
             switch(plat)
             {
@@ -600,16 +598,16 @@ namespace darmok
             args.push_back(inputDir);
         }
 
-        for (auto& include : _config.programConfig.includePaths)
+        for(const auto& include : _config.programConfig.includePaths)
         {
             args.push_back("-i");
             args.push_back(std::filesystem::absolute(include));
         }
 
-        auto r = Exec::run(args);
+        auto const r = Exec::run(args);
         if (r.returnCode != 0 || StringUtils::contains(r.out, "Failed to build shader."))
         {
-            if (auto log = _config.programConfig.log)
+            if(auto const log = _config.programConfig.log)
             {
                 *log << "shaderc cmd:" << std::endl;
                 *log << Exec::argsToString(args) << std::endl;
@@ -626,7 +624,7 @@ namespace darmok
     expected<void, std::string> ProgramFileImporterImpl::readSource(Source& src, const nlohmann::ordered_json& json, const std::filesystem::path& path) noexcept
     {
         // maybe switch to arrays to avoid ordered_json
-        auto basePath = path.parent_path();
+        auto const basePath = path.parent_path();
         ProgramSourceWrapper srcWrapper{ src };
         if (std::filesystem::is_regular_file(path) && path.extension() == ".json")
         {
@@ -648,7 +646,7 @@ namespace darmok
             return result;
         }
 
-        auto fileName = path.filename();
+        auto const fileName = path.filename();
         auto stem = fileName.stem().string();
         stem = stem.substr(0, stem.find_first_of('.'));
 
@@ -658,8 +656,8 @@ namespace darmok
         }
         if (src.vertex_shader().empty())
         {
-            auto vertPath = basePath / (stem + ".vertex.sc");
-			auto readResult = StreamUtils::readString(vertPath);
+            auto const vertPath = basePath / (stem + ".vertex.sc");
+            auto readResult = StreamUtils::readString(vertPath);
             if (!readResult)
             {
 				return unexpected{ readResult.error() };
@@ -668,7 +666,7 @@ namespace darmok
         }
         if (src.fragment_shader().empty())
         {
-            auto fragPath = basePath / (stem + ".fragment.sc");
+            auto const fragPath = basePath / (stem + ".fragment.sc");
             auto readResult = StreamUtils::readString(fragPath);
             if (!readResult)
             {
@@ -678,7 +676,7 @@ namespace darmok
         }
         if (!src.has_varying())
         {
-            auto varyingPath = basePath / (stem + ".varyingdef");
+            auto const varyingPath = basePath / (stem + ".varyingdef");
             VaryingDefinitionWrapper varying{ *src.mutable_varying() };
             auto result = varying.read(varyingPath);
             if (!result)
@@ -692,7 +690,7 @@ namespace darmok
 
     void ProgramCompilerConfig::read(const nlohmann::json& json, const ReadConfig& config) noexcept
     {
-        auto fixPath = [&config](std::filesystem::path path)
+        auto const fixPath = [&config](std::filesystem::path path)
         {
             if (path.string().starts_with("/"))
             {
@@ -703,7 +701,7 @@ namespace darmok
         auto itr = json.find("includeDirs");
         if (itr != json.end())
         {
-            for (std::filesystem::path path : *itr)
+            for(std::filesystem::path const path : *itr)
             {
                 includePaths.insert(fixPath(path));
             }
@@ -734,8 +732,8 @@ namespace darmok
         protobuf::Program def;
         def.set_name(src.name());
         *def.mutable_varying() = src.varying();
-		std::string prefix = "darmok." + src.name() + ".";
-        auto varyingDefPath = getTempPath(prefix + "varyingdef.");
+        std::string const prefix = "darmok." + src.name() + ".";
+        auto const varyingDefPath = getTempPath(prefix + "varyingdef.");
         ConstVaryingDefinitionWrapper varying{ src.varying() };
         varying.writeBgfx(varyingDefPath);
 
@@ -748,14 +746,14 @@ namespace darmok
         };
         ShaderParser shaderParser{ _config.includePaths };
 
-		auto compileShaders = [&](DataView srcData) -> std::optional<std::string>
+        auto const compileShaders = [&](DataView srcData) -> std::optional<std::string>
         {
             auto opsResult = shaderParser.prepareCompilerOperations(shaderConfig, srcData);
             if (!opsResult)
             {
                 return opsResult.error();
             }
-            ShaderCompiler shaderCompiler{ shaderConfig };
+            ShaderCompiler const shaderCompiler{shaderConfig};
             for (auto& op : opsResult.value())
             {
                 auto compileResult = shaderCompiler(op);
@@ -845,17 +843,15 @@ namespace darmok
         }
 
         _config = _defaultConfig;
-        ProgramCompilerConfig::ReadConfig readConfig
-        {
+        ProgramCompilerConfig::ReadConfig const readConfig{
             .rootPath = input.basePath,
-            .basePath = input.basePath / input.getRelativePath().parent_path()
-        };
+            .basePath = input.basePath / input.getRelativePath().parent_path()};
 
         _config->read(input.dirConfig, readConfig);
         _config->read(input.config, readConfig);
 
         _src.emplace();
-        auto result = readSource(*_src, input.config, input.path);
+        auto const result = readSource(*_src, input.config, input.path);
         if (!result)
         {
             return effect;
@@ -863,7 +859,7 @@ namespace darmok
 
         effect.outputs.emplace_back(input.getOutputPath(protobuf::getExtension()), true);
 
-        ShaderParser parser{ _config ? _config->includePaths : ShaderParser::IncludePaths{} };
+        ShaderParser const parser{_config ? _config->includePaths : ShaderParser::IncludePaths{}};
         {
             std::istringstream in{ _src->vertex_shader() };
             parser.getDependencies(in, effect.dependencies);
@@ -888,8 +884,8 @@ namespace darmok
         {
             return unexpected{ "failed to compile program: " + compileResult.error() };
         }
-		auto& def = compileResult.value();
-        auto format = protobuf::getPathFormat(input.getOutputPath());
+        auto const& def = compileResult.value();
+        auto const format = protobuf::getPathFormat(input.getOutputPath());
 
         for (auto& optOut : config.outputStreams)
         {
@@ -897,7 +893,7 @@ namespace darmok
             {
                 continue;
             }
-            auto writeResult = protobuf::write(def, *optOut, format);
+            auto const writeResult = protobuf::write(def, *optOut, format);
             if (!writeResult)
             {
                 return unexpected{ "failed to write program file" };

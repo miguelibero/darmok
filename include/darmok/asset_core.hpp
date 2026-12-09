@@ -36,9 +36,9 @@ namespace darmok
 
         std::vector<std::string> pathMatches;
 
-        std::filesystem::path getRelativePath() const noexcept;
-        std::filesystem::path getOutputPath(std::string_view defaultExt = "") const noexcept;
-        std::optional<const nlohmann::json> getConfigField(std::string_view key) const noexcept;
+        [[nodiscard]] std::filesystem::path getRelativePath() const noexcept;
+        [[nodiscard]] std::filesystem::path getOutputPath(std::string_view defaultExt = "") const noexcept;
+        [[nodiscard]] std::optional<const nlohmann::json> getConfigField(std::string_view key) const noexcept;
     };
 
     struct DARMOK_EXPORT FileImportOutput final
@@ -72,7 +72,7 @@ namespace darmok
         using Config = FileImportConfig;
 
         virtual ~IFileTypeImporter() = default;
-        virtual const std::string& getName() const noexcept = 0;
+        [[nodiscard]] virtual const std::string& getName() const noexcept = 0;
 
         virtual expected<void, std::string> init(OptionalRef<std::ostream> log = nullptr) noexcept;
         virtual expected<void, std::string> shutdown() noexcept;
@@ -177,7 +177,7 @@ namespace darmok
     public:
         CopyFileImporter(size_t bufferSize = 4096) noexcept;
 
-        const std::string& getName() const noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
 
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;

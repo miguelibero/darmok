@@ -289,8 +289,8 @@ namespace darmok
 		Platform(const Platform& other) = delete;
 		Platform(Platform&& other) = delete;
 
-		const PlatformImpl& getImpl() const noexcept;
-		PlatformImpl& getImpl() noexcept;
+        [[nodiscard]] const PlatformImpl& getImpl() const noexcept;
+        PlatformImpl& getImpl() noexcept;
 
 		void requestVideoModeInfo() noexcept;
 		void requestWindowDestruction() noexcept;

@@ -156,7 +156,7 @@ namespace darmok
             [[nodiscard]] std::vector<T> getVector(const google::protobuf::Message& msg) noexcept
             {
                 std::vector<T> vec;
-                auto size = msg.GetReflection()->FieldSize(msg, _field);
+                auto const size = msg.GetReflection()->FieldSize(msg, _field);
                 vec.reserve(size);
                 for (int i = 0; i < size; ++i)
                 {
@@ -208,7 +208,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_INT32 || type == FieldDescriptor::CPPTYPE_ENUM;
             }
 
@@ -246,7 +246,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_INT64;
             }
 
@@ -284,7 +284,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_UINT32;
             }
 
@@ -322,7 +322,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_UINT64;
             }
 
@@ -360,7 +360,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_FLOAT;
             }
 
@@ -398,7 +398,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_DOUBLE;
             }
 
@@ -436,7 +436,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_BOOL;
             }
 
@@ -474,7 +474,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_STRING;
             }
 
@@ -512,7 +512,7 @@ namespace darmok
 
             [[nodiscard]] bool check() const noexcept override
             {
-                auto type = _field->cpp_type();
+                auto const type = _field->cpp_type();
                 return type == FieldDescriptor::CPPTYPE_ENUM;
             }
 
@@ -627,7 +627,7 @@ namespace darmok
 
         Result decode(const std::filesystem::path& path, Data&& data) noexcept override
         {
-            auto format = protobuf::getPathFormat(path);
+            auto const format = protobuf::getPathFormat(path);
             auto res = std::make_shared<Resource>();
             DataInputStream input{data};
             auto readResult = protobuf::read(*res, input, format);
@@ -658,7 +658,7 @@ namespace darmok
                 co_return effect;
             }
 
-            auto outputPath = input.getOutputPath(".pb");
+            auto const outputPath = input.getOutputPath(".pb");
             std::optional<protobuf::Format> outputFormat;
             if (auto jsonOutputFormat = input.getConfigField("outputFormat"))
             {
@@ -672,7 +672,7 @@ namespace darmok
             {
                 _outputFormat = protobuf::getPathFormat(outputPath);
             }
-            auto binary = _outputFormat == protobuf::Format::Binary;
+            auto const binary = _outputFormat == protobuf::Format::Binary;
             effect.outputs.emplace_back(outputPath, binary);
             co_return effect;
         }
@@ -684,7 +684,7 @@ namespace darmok
             {
                 co_return unexpected{ std::move(loadResult).error() };
             }
-            auto& msg = loadResult.value();
+            auto const& msg = loadResult.value();
             if (!msg)
             {
                 co_return unexpected{ "empty protobuf message" };
@@ -704,7 +704,7 @@ namespace darmok
             co_return expected<void, std::string>{};
         }
 
-        const std::string& getName() const noexcept override
+        [[nodiscard]] const std::string& getName() const noexcept override
         {
             return _name;
         }

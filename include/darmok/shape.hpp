@@ -50,8 +50,8 @@ namespace darmok
         using Definition = protobuf::Circle;
         [[nodiscard]] static Definition createDefinition() noexcept;
 
-        Circle(const glm::vec2& origin, float radius = 0.5f) noexcept;
-        Circle(float radius = 0.5f, const glm::vec2& origin = glm::vec2{ 0 }) noexcept;
+        Circle(const glm::vec2& origin, float radius = 0.5F) noexcept;
+        Circle(float radius = 0.5F, const glm::vec2& origin = glm::vec2{0}) noexcept;
         Circle(const Definition& def) noexcept;
         operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
@@ -162,9 +162,9 @@ namespace darmok
         using Definition = protobuf::Sphere;
         [[nodiscard]] static Definition createDefinition() noexcept;
 
-        Sphere(const glm::vec3& origin, float radius = 0.5f) noexcept;
-        Sphere(float radius = 0.5f, const glm::vec3& origin = glm::vec3{ 0 }) noexcept;
-		Sphere(const Definition& def) noexcept;
+        Sphere(const glm::vec3& origin, float radius = 0.5F) noexcept;
+        Sphere(float radius = 0.5F, const glm::vec3& origin = glm::vec3{0}) noexcept;
+        Sphere(const Definition& def) noexcept;
 		operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
 
@@ -205,11 +205,11 @@ namespace darmok
 
         [[nodiscard]] static const Plane& standard() noexcept;
 
-        float signedDistanceTo(const glm::vec3& point) const noexcept;
-        bool isInFront(const glm::vec3& point) const noexcept;
-        bool isInFront(const BoundingBox& bbox) const noexcept;
-        bool isInFront(const Sphere& sphere) const noexcept;
-        bool contains(const glm::vec3& point) const noexcept;
+        [[nodiscard]] float signedDistanceTo(const glm::vec3& point) const noexcept;
+        [[nodiscard]] bool isInFront(const glm::vec3& point) const noexcept;
+        [[nodiscard]] bool isInFront(const BoundingBox& bbox) const noexcept;
+        [[nodiscard]] bool isInFront(const Sphere& sphere) const noexcept;
+        [[nodiscard]] bool contains(const glm::vec3& point) const noexcept;
     };
 
     struct DARMOK_EXPORT Grid final
@@ -463,7 +463,7 @@ namespace darmok
 
         BoundingBox& expandToPosition(const glm::vec3& pos) noexcept;
 
-        bool isOutsideOf(const Plane& plane) const noexcept;
+        [[nodiscard]] bool isOutsideOf(const Plane& plane) const noexcept;
 
         [[nodiscard]] std::array<glm::vec3, 8> getCorners() const noexcept;
         [[nodiscard]] glm::vec3 getCenter() const noexcept;

@@ -48,45 +48,45 @@ namespace darmok
         Transform(const glm::mat4& mat, const OptionalRef<Transform>& parent = std::nullopt) noexcept;
         Transform(const glm::vec3& position = glm::vec3(), const glm::quat& rotation = glm::vec3(), const glm::vec3& scale = glm::vec3(1), const OptionalRef<Transform>& parent = std::nullopt) noexcept;
         ~Transform() noexcept;
-        std::string toString() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
 
-        const std::string& getName() const noexcept;
+        [[nodiscard]] const std::string& getName() const noexcept;
         Transform& setName(const std::string& name) noexcept;
 
-        const glm::vec3& getPosition() const noexcept;
-        const glm::quat& getRotation() const noexcept;
-        const glm::vec3& getScale() const noexcept;
+        [[nodiscard]] const glm::vec3& getPosition() const noexcept;
+        [[nodiscard]] const glm::quat& getRotation() const noexcept;
+        [[nodiscard]] const glm::vec3& getScale() const noexcept;
         Transform& setPosition(const glm::vec3& v) noexcept;
         Transform& setRotation(const glm::quat& v) noexcept;
         Transform& setScale(const glm::vec3& v) noexcept;
         Transform& setLocalMatrix(const glm::mat4& v) noexcept;
 
-        glm::vec3 getWorldPosition() const noexcept;
-        glm::vec3 getWorldScale() const noexcept;
-        glm::quat getWorldRotation() const noexcept;
-        glm::vec3 getWorldDirection() const noexcept;
-        glm::vec3 worldToLocalPoint(const glm::vec3& point) const noexcept;
-        glm::vec3 localToWorldPoint(const glm::vec3& point) const noexcept;
+        [[nodiscard]] glm::vec3 getWorldPosition() const noexcept;
+        [[nodiscard]] glm::vec3 getWorldScale() const noexcept;
+        [[nodiscard]] glm::quat getWorldRotation() const noexcept;
+        [[nodiscard]] glm::vec3 getWorldDirection() const noexcept;
+        [[nodiscard]] glm::vec3 worldToLocalPoint(const glm::vec3& point) const noexcept;
+        [[nodiscard]] glm::vec3 localToWorldPoint(const glm::vec3& point) const noexcept;
 
-        OptionalRef<Transform> getParent() const noexcept;
+        [[nodiscard]] OptionalRef<Transform> getParent() const noexcept;
         Transform& setParent(const OptionalRef<Transform>& parent) noexcept;
 
         using Children = std::unordered_set<std::reference_wrapper<Transform>>;
-        const Children& getChildren() const noexcept;
+        [[nodiscard]] const Children& getChildren() const noexcept;
 
-        const glm::mat4& getLocalMatrix() const noexcept;
-        const glm::mat4& getLocalInverse() const noexcept;
+        [[nodiscard]] const glm::mat4& getLocalMatrix() const noexcept;
+        [[nodiscard]] const glm::mat4& getLocalInverse() const noexcept;
 
-        const glm::mat4& getWorldMatrix() const noexcept;
-        const glm::mat4& getWorldInverse() const noexcept;
+        [[nodiscard]] const glm::mat4& getWorldMatrix() const noexcept;
+        [[nodiscard]] const glm::mat4& getWorldInverse() const noexcept;
 
         bool update() noexcept;
         void reset() noexcept;
 
-        glm::vec3 getEulerAngles() const noexcept;
-        glm::vec3 getForward() const noexcept;
-        glm::vec3 getRight() const noexcept;
-        glm::vec3 getUp() const noexcept;
+        [[nodiscard]] glm::vec3 getEulerAngles() const noexcept;
+        [[nodiscard]] glm::vec3 getForward() const noexcept;
+        [[nodiscard]] glm::vec3 getRight() const noexcept;
+        [[nodiscard]] glm::vec3 getUp() const noexcept;
 
         Transform& setEulerAngles(const glm::vec3& v) noexcept;
         Transform& rotate(const glm::vec3& v) noexcept;

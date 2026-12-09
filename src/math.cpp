@@ -20,7 +20,7 @@ namespace darmok
 
     glm::mat4 Math::flipHandedness(const glm::mat4& mat) noexcept
     {
-        static const glm::mat4 zNegate = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, 1.0f, -1.0f));
+        static const glm::mat4 zNegate = glm::scale(glm::mat4(1.0F), glm::vec3(1.0F, 1.0F, -1.0F));
         return zNegate * mat * zNegate;
     }
 
@@ -31,7 +31,7 @@ namespace darmok
 
     float Math::getNormalizedNearDepth() noexcept
     {
-        auto hd = bgfx::getCaps()->homogeneousDepth;
+        auto const hd = bgfx::getCaps()->homogeneousDepth;
         return hd ? -1.F : 0.F;
     }
 
@@ -63,8 +63,8 @@ namespace darmok
 
     glm::vec2 Math::projDepthRange(const glm::mat4& proj) noexcept
     {
-        auto c = proj[2][2];
-        auto d = proj[3][2];
+        auto const c = proj[2][2];
+        auto const d = proj[3][2];
         if (!bgfx::getCaps()->homogeneousDepth)
         {
             return glm::vec2( -d / c, -d / (c - 1.F));
@@ -103,33 +103,33 @@ namespace darmok
 
     glm::mat4 Math::changeProjDepth(const glm::mat4& proj, float near, float far) noexcept
     {
-        float fov = 2.0f * atan(1.0f / proj[1][1]);
-        float aspectRatio = proj[1][1] / proj[0][0];
+        float const fov = 2.0F * atan(1.0F / proj[1][1]);
+        float const aspectRatio = proj[1][1] / proj[0][0];
         return perspective(fov, aspectRatio, near, far);
     }
 
     bool Math::almostEqualAngle(float a, float b, float threshold) noexcept
     {
         // the distance between the angles on the circle, a - b = 2pi is the same angle
-        auto p = glm::two_pi<float>();
-        auto d = std::fmod(std::abs(a - b), p);
+        auto const p = glm::two_pi<float>();
+        auto const d = std::fmod(std::abs(a - b), p);
         return std::min(d, p - d) <= threshold;
     }
 
     glm::quat Math::quatLookAt(const glm::vec3& direction, const glm::vec3& up, float threshold) noexcept
     {
-        auto normDir = glm::normalize(direction);
-        auto normUp = glm::normalize(up);
+        auto const normDir = glm::normalize(direction);
+        auto const normUp = glm::normalize(up);
         glm::vec3 fixedUp = normUp;
         float angle = glm::angle(normDir, fixedUp);
-        auto p = glm::pi<float>();
+        auto const p = glm::pi<float>();
         if (angle < threshold || angle > p - threshold)
         {
-            fixedUp = glm::vec3(0.0f, 0.0f, 1.0f);
+            fixedUp = glm::vec3(0.0F, 0.0F, 1.0F);
             angle = glm::angle(normDir, fixedUp);
             if (angle < threshold || angle > p - threshold)
             {
-                fixedUp = glm::vec3(1.0f, 0.0f, 0.0f);
+                fixedUp = glm::vec3(1.0F, 0.0F, 0.0F);
             }
         }
         return glm::quatLookAt(normDir, fixedUp);
@@ -139,9 +139,9 @@ namespace darmok
     {
         static const glm::vec3 yaxis(0, 1, 0);
         static const glm::vec3 zaxis(0, 0, 1);
-        auto n = glm::normalize(normal);
+        auto const n = glm::normalize(normal);
         // any axis that is not (almost) parallel to the normal, so the cross product is not zero
-        auto candidate = std::abs(glm::dot(n, yaxis)) < 0.999F ? yaxis : zaxis;
+        auto const candidate = std::abs(glm::dot(n, yaxis)) < 0.999F ? yaxis : zaxis;
         return glm::cross(n, candidate);
     }
 
@@ -164,54 +164,54 @@ namespace darmok
     float Math::distance(const glm::quat& rot1, const glm::quat& rot2) noexcept
     {
         float v = glm::dot(rot1, rot2);
-        v = clamp(v, -1.0f, 1.0f);
+        v = clamp(v, -1.0F, 1.0F);
         return 2.F * std::acos(std::abs(v));
     }
 
     glm::vec3 Math::moveTowards(const glm::vec3& current, const glm::vec3& target, float maxDistanceDelta) noexcept
     {
-        auto delta = target - current;
-        auto dist = glm::length(delta);
+        auto const delta = target - current;
+        auto const dist = glm::length(delta);
 
         if (std::abs(dist) <= maxDistanceDelta)
         {
             return target;
         }
-        float t = std::min(1.0f, maxDistanceDelta / dist);
+        float const t = std::min(1.0F, maxDistanceDelta / dist);
         return current + lerp(glm::vec3(0), delta, t);
     }
 
     glm::vec3 Math::rotateTowards(const glm::vec3& current, const glm::vec3& target, float maxRadiansDelta, float maxDistanceDelta) noexcept
     {
         // TODO: check this works OK, has not been tested
-        auto normCurrent = glm::normalize(current);
-        auto normTarget = glm::normalize(target);
+        auto const normCurrent = glm::normalize(current);
+        auto const normTarget = glm::normalize(target);
 
         float dot = glm::dot(normCurrent, normTarget);
-        dot = clamp(dot, -1.0f, 1.0f);
-        float angle = std::acos(dot);
+        dot = clamp(dot, -1.0F, 1.0F);
+        float const angle = std::acos(dot);
         if (std::abs(angle) < maxRadiansDelta)
         {
             return normTarget;
         }
-        float t = std::min(1.0f, maxRadiansDelta / angle);
+        float const t = std::min(1.0F, maxRadiansDelta / angle);
 
         glm::quat currentQuat(normCurrent);
-        glm::quat targetQuat(normTarget);
+        glm::quat const targetQuat(normTarget);
         currentQuat = glm::slerp(currentQuat, targetQuat, t);
 
-        return currentQuat * glm::vec3(0.0f, 0.0f, 1.0f);
+        return currentQuat * glm::vec3(0.0F, 0.0F, 1.0F);
     }
         
     glm::quat Math::rotateTowards(const glm::quat& current, const glm::quat& target, float maxRadiansDelta) noexcept
     {
-        auto dist = distance(current, target);
+        auto const dist = distance(current, target);
         if (std::abs(dist) < maxRadiansDelta)
         {
             return target;
         }
 
-        float t = std::min(1.0f, maxRadiansDelta / dist);
+        float const t = std::min(1.0F, maxRadiansDelta / dist);
         return glm::slerp(current, target, t);
 
         return target;
@@ -223,8 +223,8 @@ namespace darmok
         uint32_t y,
         uint32_t size) noexcept
     {
-        float a = 2.0f * (float(x) + 0.5f) / float(size) - 1.0f;
-        float b = 2.0f * (float(y) + 0.5f) / float(size) - 1.0f;
+        float const a = 2.0F * (float(x) + 0.5F) / float(size) - 1.0F;
+        float const b = 2.0F * (float(y) + 0.5F) / float(size) - 1.0F;
 
         return cubeDirection(face, glm::vec2(a, b));
     }
@@ -236,17 +236,17 @@ namespace darmok
         switch(face)
         {
         case 0:
-            return glm::normalize(glm::vec3(1.0f, -uv.y, -uv.x)); // +X
+            return glm::normalize(glm::vec3(1.0F, -uv.y, -uv.x)); // +X
         case 1:
-            return glm::normalize(glm::vec3(-1.0f, -uv.y, uv.x)); // -X
+            return glm::normalize(glm::vec3(-1.0F, -uv.y, uv.x)); // -X
         case 2:
-            return glm::normalize(glm::vec3(uv.x, 1.0f, uv.y)); // +Y
+            return glm::normalize(glm::vec3(uv.x, 1.0F, uv.y)); // +Y
         case 3:
-            return glm::normalize(glm::vec3(uv.x, -1.0f, -uv.y)); // -Y
+            return glm::normalize(glm::vec3(uv.x, -1.0F, -uv.y)); // -Y
         case 4:
-            return glm::normalize(glm::vec3(uv.x, -uv.y, 1.0f)); // +Z
+            return glm::normalize(glm::vec3(uv.x, -uv.y, 1.0F)); // +Z
         case 5:
-            return glm::normalize(glm::vec3(-uv.x, -uv.y, -1.0f)); // -Z
+            return glm::normalize(glm::vec3(-uv.x, -uv.y, -1.0F)); // -Z
         default:
             return {};
         }
@@ -257,7 +257,7 @@ namespace darmok
         constexpr auto pi = glm::pi<float>();
 
         return {
-            std::atan2(dir.z, dir.x) / (2.0f * pi) + 0.5f,
-            0.5f - std::asin(glm::clamp(dir.y, -1.0f, 1.0f)) / pi};
+            std::atan2(dir.z, dir.x) / (2.0F * pi) + 0.5F,
+            0.5F - std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) / pi};
     }
 }

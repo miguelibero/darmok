@@ -44,9 +44,10 @@ namespace darmok
 {	
 	void luaPrint(sol::variadic_args args) noexcept
 	{
-		auto strArgs = args | std::views::transform([](const auto& arg) { return arg.template as<std::string>(); })
-			| std::ranges::to<std::vector<std::string>>();
-		StreamUtils::log(StringUtils::join(", ", strArgs) + "\n");
+        auto const strArgs = args | std::views::transform([](const auto& arg)
+                                                          { return arg.template as<std::string>(); }) |
+                             std::ranges::to<std::vector<std::string>>();
+        StreamUtils::log(StringUtils::join(", ", strArgs) + "\n");
 	}
 
 	void addLuaPackagePath(sol::state_view lua, const std::string& path, bool binary = false) noexcept
@@ -54,11 +55,11 @@ namespace darmok
 		static const char sep = ';';
 		std::string fpath{ path };
 		std::ranges::replace(fpath, ',', sep);
-		auto key = binary ? "cpath" : "path";
-		std::string current = lua["package"][key];
+        const auto* key = binary ? "cpath" : "path";
+        std::string current = lua["package"][key];
 
-		for (auto& sub : StringUtils::split(sep, fpath))
-		{
+        for(auto const& sub : StringUtils::split(sep, fpath))
+        {
 			std::filesystem::path spath(sub);
 			if (!StringUtils::contains(spath.filename().string(), '?') && spath.extension().empty())
 			{
@@ -97,13 +98,13 @@ namespace darmok
 #endif
 		);
 
-		auto addStaticLib = [&lua](auto& lib, const std::string& name, bool create_global = false)
-		{
-			auto content = DataView::fromStatic(lib).stringView();
-			lua.require_script(name, content, create_global);
-		};
+        auto const addStaticLib = [&lua](auto& lib, const std::string& name, bool create_global = false)
+        {
+            auto const content = DataView::fromStatic(lib).stringView();
+            lua.require_script(name, content, create_global);
+        };
 
-		LuaMath::bind(lua);
+        LuaMath::bind(lua);
 		LuaShape::bind(lua);
 		LuaScene::bind(lua);
 		LuaApp::bind(lua);
@@ -181,14 +182,14 @@ namespace darmok
 
 	LuaCoroutine LuaApp::startCoroutine(App& app, const sol::function& func)
 	{
-		auto runner = LuaUtils::unwrapExpected(app.getOrAddComponent<LuaCoroutineRunner>());
-		return runner.get().startCoroutine(func);
+        auto const runner = LuaUtils::unwrapExpected(app.getOrAddComponent<LuaCoroutineRunner>());
+        return runner.get().startCoroutine(func);
 	}
 
 	bool LuaApp::stopCoroutine(App& app, const LuaCoroutine& coroutine) noexcept
 	{
-		if (auto runner = app.getComponent<LuaCoroutineRunner>())
-		{
+        if(auto const runner = app.getComponent<LuaCoroutineRunner>())
+        {
 			return runner->stopCoroutine(coroutine);
 		}
 		return false;
@@ -221,10 +222,10 @@ namespace darmok
 	{
 		if (auto typeId = LuaUtils::getTypeId(type))
 		{
-			if (auto comp = app.getComponent(typeId.value()))
-			{
-				auto& luaComp = static_cast<LuaAppComponent&>(*comp);
-				return luaComp.getReal();
+            if(auto const comp = app.getComponent(typeId.value()))
+            {
+                auto const& luaComp = static_cast<LuaAppComponent&>(*comp);
+                return luaComp.getReal();
 			}
 		}
 		return sol::nil;
@@ -374,8 +375,8 @@ namespace darmok
 		CliConfig cfg;
 		cli.set_version_flag("-v,--version", "VERSION " DARMOK_VERSION);
 		cli.add_option("-m,--main-lua", cfg.mainPath, "Path to the main lua file (dir will be taken as package path).");
-		auto importGroup = cli.add_option_group("Asset Importer");
-		BaseCommandLineFileImporter::setup(*importGroup, cfg.assetImport);
+        auto* importGroup = cli.add_option_group("Asset Importer");
+        BaseCommandLineFileImporter::setup(*importGroup, cfg.assetImport);
 
 		try
 		{
@@ -406,9 +407,9 @@ namespace darmok
 
 	expected<int32_t, std::string> LuaAppDelegateImpl::loadLua(const std::filesystem::path& mainPath) noexcept
 	{
-		auto mainDir = mainPath.parent_path().string();
+        auto const mainDir = mainPath.parent_path().string();
 
-		_lua = std::make_unique<sol::state>(createLuaState(_app));
+        _lua = std::make_unique<sol::state>(createLuaState(_app));
 		auto& lua = *_lua;
 
 		lua.set_function("debug_screen_text", [this](const VarLuaTable<glm::uvec2>& pos, const std::string& msg) {
@@ -420,14 +421,14 @@ namespace darmok
 			addLuaPackagePath(lua, mainDir);
 		}
 
-		auto result = lua.safe_script_file(mainPath.string(), sol::script_pass_on_error);		
-		if (!result.valid())
+        auto const result = lua.safe_script_file(mainPath.string(), sol::script_pass_on_error);
+        if (!result.valid())
 		{
-			sol::error err = result;
-			return unexpected<std::string>{ err.what() };
+            sol::error const err = result;
+            return unexpected<std::string>{ err.what() };
 		}
-		sol::object obj = result;
-		if (obj.is<int32_t>())
+        sol::object const obj = result;
+        if (obj.is<int32_t>())
 		{
 			return obj.as<int32_t>();
 		}
@@ -466,8 +467,8 @@ namespace darmok
 			}
 			throw CLI::ValidationError("could not find specified main lua script");
 		}
-		for (auto& path : possiblePaths)
-		{
+        for(const auto& path : possiblePaths)
+        {
 			if (std::filesystem::exists(path))
 			{
 				return path;
@@ -488,8 +489,8 @@ namespace darmok
 			}
 		}
 		auto& lua = *_lua;
-		if (sol::protected_function init = lua["init"])
-		{
+        if(sol::protected_function const init = lua["init"])
+        {
 			auto result = LuaUtils::wrapResult<void>(init());
 			if (!result)
 			{
@@ -512,8 +513,8 @@ namespace darmok
 			return true;
 		}
 
-		DarmokAssetFileImporter importer{ cfg };
-		auto outcome = blockOn(importer.run(std::stop_token{}, std::cout));
+        DarmokAssetFileImporter const importer{cfg};
+        auto outcome = blockOn(importer.run(std::stop_token{}, std::cout));
 		if (!outcome || !outcome.value())
 		{
 			return false;
@@ -528,8 +529,8 @@ namespace darmok
 
 	expected<void, std::string> LuaAppDelegateImpl::render() noexcept
 	{
-		for (auto& text : _dbgTexts)
-		{
+        for(auto const& text : _dbgTexts)
+        {
 			bgfx::dbgTextPrintf(text.pos.x, text.pos.y, 0x0f, text.message.c_str());
 		}
 		_dbgTexts.clear();
@@ -542,8 +543,8 @@ namespace darmok
 		{
 			return unexpected<std::string>{"lua not loaded"};
 		}
-		sol::protected_function shutdown = (*_lua)["shutdown"];
-		if (!shutdown)
+        sol::protected_function const shutdown = (*_lua)["shutdown"];
+        if (!shutdown)
 		{
 			return {};
 		}

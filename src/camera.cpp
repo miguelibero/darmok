@@ -29,8 +29,8 @@ namespace darmok
 
     OptionalRef<const ConstCameraDefinitionWrapper::Any> ConstCameraDefinitionWrapper::getComponent(IdType typeId) const noexcept
     {
-        auto& components = _def->components();
-        auto itr = components.find(typeId);
+        const auto& components = _def->components();
+        auto const itr = components.find(typeId);
         if (itr == components.end())
         {
             return std::nullopt;
@@ -40,8 +40,8 @@ namespace darmok
 
     bool ConstCameraDefinitionWrapper::hasComponent(IdType typeId) const noexcept
     {
-        auto& components = _def->components();
-        auto itr = components.find(typeId);
+        const auto& components = _def->components();
+        auto const itr = components.find(typeId);
         return itr != components.end();
     }
 
@@ -60,7 +60,7 @@ namespace darmok
     bool CameraDefinitionWrapper::setComponent(const Message& comp) noexcept
     {
         auto typeId = protobuf::getTypeId(comp);
-        auto result = _def->mutable_components()->try_emplace(typeId);
+        auto const result = _def->mutable_components()->try_emplace(typeId);
         auto& component = result.first->second;
         if (protobuf::isAny(comp))
         {
@@ -117,7 +117,7 @@ namespace darmok
 
     std::string Camera::getName() const noexcept
     {
-        if (auto trans = getTransform())
+        if(auto const trans = getTransform())
         {
             return trans->getName();
         }
@@ -202,14 +202,14 @@ namespace darmok
 
     BoundingBox Camera::getPlaneBounds(const Plane& plane) const noexcept
     {
-        auto botLeftRay = viewportPointToRay(glm::vec3(0));
+        auto const botLeftRay = viewportPointToRay(glm::vec3(0));
         auto dbl = botLeftRay.intersect(plane);
-        auto botLeft = dbl ? botLeftRay * dbl.value() : glm::vec3(-bx::kFloatInfinity);
-        auto topRightRay = viewportPointToRay(glm::vec3(1));
+        auto const botLeft = dbl ? botLeftRay * dbl.value() : glm::vec3(-bx::kFloatInfinity);
+        auto const topRightRay = viewportPointToRay(glm::vec3(1));
         auto dtr = topRightRay.intersect(plane);
-        auto topRight = dtr ? topRightRay * dtr.value() : glm::vec3(bx::kFloatInfinity);
+        auto const topRight = dtr ? topRightRay * dtr.value() : glm::vec3(bx::kFloatInfinity);
 
-        auto centerRay = viewportPointToRay(glm::vec3(0.5));
+        auto const centerRay = viewportPointToRay(glm::vec3(0.5));
         return { botLeft, topRight };
     }
 
@@ -234,18 +234,18 @@ namespace darmok
         {
             return false;
         }
-        auto vp = getCombinedViewport();
-        auto ptr = &_projData;
-        if (auto winPersp = std::get_if<CameraPerspectiveData>(ptr))
+        auto const vp = getCombinedViewport();
+        auto* ptr = &_projData;
+        if(auto* winPersp = std::get_if<CameraPerspectiveData>(ptr))
         {
-            float aspect = vp.getAspectRatio();
-            auto proj = Math::perspective(winPersp->fovy, aspect, winPersp->near, winPersp->far);
+            float const aspect = vp.getAspectRatio();
+            auto const proj = Math::perspective(winPersp->fovy, aspect, winPersp->near, winPersp->far);
             setProjectionMatrix(proj);
             return true;
         }
-        else if (auto winOrtho = std::get_if<CameraOrthoData>(ptr))
+        else if(auto* winOrtho = std::get_if<CameraOrthoData>(ptr))
         {
-            auto proj = vp.ortho(winOrtho->center, winOrtho->near, winOrtho->far);
+            auto const proj = vp.ortho(winOrtho->center, winOrtho->near, winOrtho->far);
             setProjectionMatrix(proj);
             return true;
         }
@@ -265,7 +265,7 @@ namespace darmok
 
     void Camera::onTransformChanged()
     {
-        for (auto& comp : _components)
+        for(auto const& comp : _components)
         {
             comp.get()->onCameraTransformChanged();
         }
@@ -294,7 +294,7 @@ namespace darmok
         }
 
         std::vector<std::string> errors;
-        for(auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             auto result = comp->init(*this, scene, app);
             if(!result)
@@ -314,7 +314,7 @@ namespace darmok
 			return unexpected{ std::move(beforeResult).error() };
         }
         viewId = beforeResult.value();
-        for (auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             auto result = comp->renderReset(viewId);
             if (!result)
@@ -343,7 +343,7 @@ namespace darmok
             return {};
         }
         std::vector<std::string> errors;
-        for (auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             auto result = comp->render();
             if (!result)
@@ -390,7 +390,7 @@ namespace darmok
         // refresh the projection first so that the components use an up to date one
         updateProjection();
         std::vector<std::string> errors;
-        for (auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             auto result = comp->update(deltaTime);
             if (!result)
@@ -404,7 +404,7 @@ namespace darmok
             errors.push_back(std::move(result).error());
         }
 
-        auto view = getViewMatrix();
+        auto const view = getViewMatrix();
         if (_view != view)
         {
             _view = view;
@@ -434,12 +434,12 @@ namespace darmok
     {
         bgfx::setViewName(viewId, getViewName(name).c_str());
         bgfx::setViewClear(viewId, clearFlags, 1.F, 0U);
-        auto writeBuffer = _renderChain.getInput();
+        auto const writeBuffer = _renderChain.getInput();
         if (writeBuffer)
         {
             writeBuffer->configureView(viewId);
         }
-        auto vp = getCombinedViewport();
+        auto const vp = getCombinedViewport();
         vp.configureView(viewId);
     }
 
@@ -454,7 +454,7 @@ namespace darmok
         std::optional<glm::mat4> mat;
         if (_scene)
         {
-            if (auto trans = _scene->getComponentInParent<const Transform>(entity))
+            if(auto const trans = _scene->getComponentInParent<const Transform>(entity))
             {
                 mat = trans->getWorldMatrix();
             }
@@ -473,7 +473,7 @@ namespace darmok
     {
         setViewTransform(ctx.viewId);
 		std::vector<std::string> errors;
-        for (auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             auto result = comp->afterRender(ctx);
             if (!result)
@@ -486,7 +486,7 @@ namespace darmok
 
     bool Camera::shouldEntityBeCulled(Entity entity) const noexcept
     {
-        for (auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             if (comp->shouldEntityBeCulled(entity))
             {
@@ -499,12 +499,12 @@ namespace darmok
     void Camera::beforeRenderSubmit(const RenderContext& ctx) const noexcept
     {
         glm::vec4 pos{0, 0, 0, ctx.hasSceneDepth ? 1 : 0};
-        if(auto trans = getTransform())
+        if(auto const trans = getTransform())
         {
             pos = glm::vec4(trans->getWorldPosition(), pos.w);
         }
         ctx.encoder.setUniform(_posUniform, glm::value_ptr(pos));
-        for(auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             comp->beforeRenderSubmit(ctx);
         }
@@ -515,7 +515,7 @@ namespace darmok
         setEntityTransform(entity, ctx.encoder);
 
 		std::vector<std::string> errors;
-        for (auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             auto result = comp->beforeRenderEntity(entity, ctx);
             if (!result)
@@ -531,7 +531,7 @@ namespace darmok
         setViewTransform(ctx.viewId);
 
         std::vector<std::string> errors;
-        for(auto& comp : copyComponents())
+        for(auto const& comp : copyComponents())
         {
             auto result = comp->beforeRenderLight(ctx);
             if(!result)
@@ -597,7 +597,7 @@ namespace darmok
 
     expected<bool, std::string> Camera::removeComponent(entt::id_type type) noexcept
     {
-        auto itr = findComponent(type);
+        auto const itr = findComponent(type);
         if (itr == _components.end())
         {
             return false;
@@ -613,13 +613,13 @@ namespace darmok
 
     bool Camera::hasComponent(entt::id_type type) const noexcept
     {
-        auto itr = findComponent(type);
+        auto const itr = findComponent(type);
         return itr != _components.end();
     }
 
     OptionalRef<ICameraComponent> Camera::getComponent(entt::id_type type) noexcept
     {
-        auto itr = findComponent(type);
+        auto const itr = findComponent(type);
         if (itr == _components.end())
         {
             return nullptr;
@@ -629,7 +629,7 @@ namespace darmok
 
     OptionalRef<const ICameraComponent> Camera::getComponent(entt::id_type type) const noexcept
     {
-        auto itr = findComponent(type);
+        auto const itr = findComponent(type);
         if (itr == _components.end())
         {
             return nullptr;
@@ -641,7 +641,7 @@ namespace darmok
     {
         ConstCameraComponentRefs refs;
         refs.reserve(_components.size());
-        for (auto& comp : _components)
+        for(const auto& comp : _components)
         {
             refs.emplace_back(*comp);
         }
@@ -652,7 +652,7 @@ namespace darmok
     {
         CameraComponentRefs refs;
         refs.reserve(_components.size());
-        for (auto& comp : _components)
+        for(auto const& comp : _components)
         {
             refs.emplace_back(*comp);
         }
@@ -715,7 +715,7 @@ namespace darmok
             return nullptr;
         }
         ;
-        auto entity = _scene->getEntity(*this);
+        auto const entity = _scene->getEntity(*this);
         if (entity == entt::null)
         {
             return nullptr;
@@ -725,7 +725,7 @@ namespace darmok
 
     glm::mat4 Camera::getViewMatrix() const noexcept
     {
-        if (auto trans = getTransform())
+        if(auto const trans = getTransform())
         {
             return trans->getWorldInverse();
         }
@@ -734,7 +734,7 @@ namespace darmok
 
     glm::mat4 Camera::getViewInverse() const noexcept
     {
-        if (auto trans = getTransform())
+        if(auto const trans = getTransform())
         {
             return trans->getWorldMatrix();
         }
@@ -780,21 +780,21 @@ namespace darmok
 
     glm::vec3 Camera::viewportToScreenPoint(const glm::vec3& point) const noexcept
     {
-        auto z = point.z;
-        auto p = getCombinedViewport().viewportToScreenPoint(point);
+        auto const z = point.z;
+        auto const p = getCombinedViewport().viewportToScreenPoint(point);
         return glm::vec3(p, z);
     }
 
     glm::vec3 Camera::screenToViewportPoint(const glm::vec3& point) const noexcept
     {
-        auto z = point.z;
-        auto p = getCombinedViewport().screenToViewportPoint(point);
+        auto const z = point.z;
+        auto const p = getCombinedViewport().screenToViewportPoint(point);
         return glm::vec3(p, z);
     }
 
     bool Camera::isWorldPointVisible(const glm::vec3& point) const noexcept
     {
-        auto screenPoint = worldToViewportPoint(point);
+        auto const screenPoint = worldToViewportPoint(point);
         return screenPoint.x > 0.F && screenPoint.x < 1.F && screenPoint.y > 0.F && screenPoint.y < 1.F;
     }
 
@@ -836,9 +836,9 @@ namespace darmok
     Camera::Definition Camera::createDefinition()
     {
         Definition def;
-        def.set_perspective_fovy(glm::radians(60.f));
-        def.set_near(0.3f);
-        def.set_far(100.f);
+        def.set_perspective_fovy(glm::radians(60.F));
+        def.set_near(0.3F);
+        def.set_far(100.F);
 
         return def;
     }

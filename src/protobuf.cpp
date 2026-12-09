@@ -54,7 +54,7 @@ namespace darmok
 
         std::pair<std::ifstream, Format> createInputStream(const std::filesystem::path& path) noexcept
         {
-            auto format = getPathFormat(path);
+            auto const format = getPathFormat(path);
             return { createInputStream(path, format), format };
         }
 
@@ -70,7 +70,7 @@ namespace darmok
 
         std::pair<std::ofstream, Format> createOutputStream(const std::filesystem::path& path) noexcept
         {
-            auto format = getPathFormat(path);
+            auto const format = getPathFormat(path);
             return { createOutputStream(path, format), format };
         }
 
@@ -118,7 +118,7 @@ namespace darmok
             {
 				return unexpected{ readResult.error() };
             }
-            auto status = google::protobuf::util::JsonStringToMessage(readResult.value(), &msg);
+            auto const status = google::protobuf::util::JsonStringToMessage(readResult.value(), &msg);
             if (!status.ok())
             {
                 return unexpected{ "got protobuf error status " + status.ToString() };
@@ -164,12 +164,12 @@ namespace darmok
         static expected<void, std::string> readJsonField(Message& msg, const FieldDescriptor& field, const nlohmann::json& json)
         {
             const auto& name = field.name();
-            auto itr = json.find(name);
+            auto const itr = json.find(name);
             if (itr == json.end())
             {
                 return {};
             }
-            auto& jsonVal = *itr;
+            const auto& jsonVal = *itr;
             const auto* desc = msg.GetDescriptor();
             const auto* refl = msg.GetReflection();
 
@@ -182,7 +182,7 @@ namespace darmok
             // maps are repeated fields too
             if (field.is_repeated() && !field.is_map())
             {
-                for (auto& jsonElm : jsonVal)
+                for(const auto& jsonElm : jsonVal)
                 {
                     switch (field.cpp_type()) {
                     case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
@@ -224,13 +224,13 @@ namespace darmok
             }
             else if (field.is_map())
             {
-                for (auto& [jsonKey, jsonMapVal] : jsonVal.items())
+                for(const auto& [jsonKey, jsonMapVal] : jsonVal.items())
                 {
                     auto* entry = refl->AddMessage(&msg, &field);
                     const auto* entryRefl = entry->GetReflection();
                     const auto* entryDesc = entry->GetDescriptor();
-                    auto keyField = entryDesc->map_key();
-                    auto valField = entryDesc->map_value();
+                    const auto* keyField = entryDesc->map_key();
+                    const auto* valField = entryDesc->map_value();
                     switch (keyField->cpp_type())
                     {
                     case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
@@ -335,7 +335,7 @@ namespace darmok
             options.preserve_proto_field_names = true;
 
             std::string json;
-            auto status = google::protobuf::util::MessageToJsonString(msg, &json, options);
+            auto const status = google::protobuf::util::MessageToJsonString(msg, &json, options);
             if (!status.ok())
             {
                 return unexpected{ "got protobuf error status " + status.ToString() };
@@ -380,7 +380,7 @@ namespace darmok
 
             if (field.is_repeated() && !field.is_map())
             {
-                auto size = refl->FieldSize(msg, &field);
+                auto const size = refl->FieldSize(msg, &field);
                 auto jsonArray = nlohmann::json::array();
                 for (int i = 0; i < size; ++i)
                 {
@@ -426,15 +426,15 @@ namespace darmok
             }
             else if (field.is_map())
             {
-                auto size = refl->FieldSize(msg, &field);
+                auto const size = refl->FieldSize(msg, &field);
                 auto jsonObj = nlohmann::json::object();
                 for (int i = 0; i < size; ++i)
                 {
-                    auto& entry = refl->GetRepeatedMessage(msg, &field, i);
+                    const auto& entry = refl->GetRepeatedMessage(msg, &field, i);
                     const auto* entryRefl = entry.GetReflection();
                     const auto* entryDesc = entry.GetDescriptor();
-                    auto keyField = entryDesc->map_key();
-                    auto valField = entryDesc->map_value();
+                    const auto* keyField = entryDesc->map_key();
+                    const auto* valField = entryDesc->map_value();
                     std::string jsonKey;
                     switch (keyField->cpp_type())
                     {
@@ -560,7 +560,7 @@ namespace darmok
         std::vector<std::string> getEnumValues(const google::protobuf::EnumDescriptor& enumDesc) noexcept
         {
             std::vector<std::string> values;
-            auto prefix = std::string{ enumDesc.full_name() } + "_";
+            auto const prefix = std::string{enumDesc.full_name()} + "_";
             values.reserve(enumDesc.value_count());
             for (int i = 0; i < enumDesc.value_count(); ++i)
             {

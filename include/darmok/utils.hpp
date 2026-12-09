@@ -20,7 +20,7 @@ namespace darmok
         return static_cast<std::underlying_type_t<E>>(e);
     }
 
-    [[nodiscard]] std::optional<std::string> checkError(bx::Error& err) noexcept;
+    [[nodiscard]] std::optional<std::string> checkError(bx::Error const& err) noexcept;
 
     class DARMOK_EXPORT RandomGenerator final
     {
@@ -56,7 +56,9 @@ namespace darmok
 
     std::filesystem::path getTempPath(std::string_view prefix = "") noexcept;
 
-    inline void hashCombine(std::size_t& seed) { }
+    inline void hashCombine(std::size_t const& seed)
+    {
+    }
 
     template <typename T, typename... Rest>
     inline void hashCombine(std::size_t& seed, const T& v, Rest... rest)

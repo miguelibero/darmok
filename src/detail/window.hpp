@@ -27,28 +27,28 @@ namespace darmok
 		expected<void, std::string> setTitle(const std::string& title) noexcept;
 		expected<void, std::string> onError(const std::string& error) noexcept;
 
-		const glm::uvec2& getSize() const noexcept;
-		const glm::uvec2& getPixelSize() const noexcept;
-		const VideoMode& getVideoMode() const noexcept;
-		const VideoModeInfo& getVideoModeInfo() const noexcept;
-		WindowCursorMode getCursorMode() const noexcept;
-		WindowPhase getPhase() const noexcept;
-		const std::string& getTitle() const noexcept;
+        [[nodiscard]] const glm::uvec2& getSize() const noexcept;
+        [[nodiscard]] const glm::uvec2& getPixelSize() const noexcept;
+        [[nodiscard]] const VideoMode& getVideoMode() const noexcept;
+        [[nodiscard]] const VideoModeInfo& getVideoModeInfo() const noexcept;
+        [[nodiscard]] WindowCursorMode getCursorMode() const noexcept;
+        [[nodiscard]] WindowPhase getPhase() const noexcept;
+        [[nodiscard]] const std::string& getTitle() const noexcept;
 
-		void requestTitle(const std::string& title);
+        void requestTitle(const std::string& title);
 		void requestVideoModeInfo() noexcept;
 		void requestVideoMode(const VideoMode& mode) noexcept;
 		void requestCursorMode(WindowCursorMode mode) noexcept;
 		void requestDestruction() noexcept;
 		void openFileDialog(const FileDialogOptions& options, const FileDialogCallback& callback) noexcept;
 
-		glm::vec2 screenToWindowPoint(const glm::vec2& point) const noexcept;
-		glm::vec2 windowToScreenPoint(const glm::vec2& point) const noexcept;
-		glm::vec2 windowToScreenDelta(const glm::vec2& delta) const noexcept;
-		glm::vec2 screenToWindowDelta(const glm::vec2& delta) const noexcept;
-		glm::vec2 getFramebufferScale() const noexcept;
+        [[nodiscard]] glm::vec2 screenToWindowPoint(const glm::vec2& point) const noexcept;
+        [[nodiscard]] glm::vec2 windowToScreenPoint(const glm::vec2& point) const noexcept;
+        [[nodiscard]] glm::vec2 windowToScreenDelta(const glm::vec2& delta) const noexcept;
+        [[nodiscard]] glm::vec2 screenToWindowDelta(const glm::vec2& delta) const noexcept;
+        [[nodiscard]] glm::vec2 getFramebufferScale() const noexcept;
 
-		void addListener(std::unique_ptr<IWindowListener> listener) noexcept;
+        void addListener(std::unique_ptr<IWindowListener> listener) noexcept;
 		void addListener(IWindowListener& listener) noexcept;
 		bool removeListener(const IWindowListener& listener) noexcept;
 		size_t removeListeners(const IWindowListenerFilter& filter) noexcept;

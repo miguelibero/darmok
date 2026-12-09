@@ -17,9 +17,9 @@ namespace darmok
 	{
 	public:
 		LuaKeyboardListener(const sol::table& table) noexcept;
-		sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const noexcept;
 
-		expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept override;
+        expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept override;
 		expected<void, std::string> onKeyboardChar(char32_t chr) noexcept override;
 
 	private:
@@ -58,9 +58,9 @@ namespace darmok
 	{
 	public:
 		LuaMouseListener(const sol::table& table) noexcept;
-		sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const noexcept;
 
-		expected<void, std::string> onMousePositionChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept override;
+        expected<void, std::string> onMousePositionChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept override;
 		expected<void, std::string> onMouseScrollChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept override;
 		expected<void, std::string> onMouseButton(MouseButton button, bool down) noexcept override;
 
@@ -104,9 +104,9 @@ namespace darmok
 	{
 	public:
 		LuaGamepadListener(const sol::table& table) noexcept;
-		sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const noexcept;
 
-		expected<void, std::string> onGamepadStickChange(uint8_t num, GamepadStick stick, const glm::vec3& delta, const glm::vec3& absolute) noexcept override;
+        expected<void, std::string> onGamepadStickChange(uint8_t num, GamepadStick stick, const glm::vec3& delta, const glm::vec3& absolute) noexcept override;
 		expected<void, std::string> onGamepadButton(uint8_t num, GamepadButton button, bool down) noexcept override;
 		expected<void, std::string> onGamepadConnect(uint8_t num, bool connected) noexcept override;
 
@@ -150,9 +150,9 @@ namespace darmok
 	{
 	public:
 		LuaInputEventListener(const sol::object& dlg) noexcept;
-		const LuaDelegate& getDelegate() const noexcept;
+        [[nodiscard]] const LuaDelegate& getDelegate() const noexcept;
 
-		expected<void, std::string> onInputEvent(const std::string& tag) noexcept override;
+        expected<void, std::string> onInputEvent(const std::string& tag) noexcept override;
 	private:
 		LuaDelegate _delegate;
 	};

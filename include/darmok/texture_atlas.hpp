@@ -95,15 +95,15 @@ namespace darmok
 		std::shared_ptr<Texture> texture;
 		std::vector<Element> elements;
 
-		TextureAtlasBounds getBounds(std::string_view prefix) const noexcept;
-		OptionalRef<Element> getElement(std::string_view name) noexcept;
-		OptionalRef<const Element> getElement(std::string_view name) const noexcept;
+        [[nodiscard]] TextureAtlasBounds getBounds(std::string_view prefix) const noexcept;
+        OptionalRef<Element> getElement(std::string_view name) noexcept;
+        [[nodiscard]] OptionalRef<const Element> getElement(std::string_view name) const noexcept;
 
-		using MeshConfig = TextureAtlasMeshConfig;
+        using MeshConfig = TextureAtlasMeshConfig;
 
-		expected<std::unique_ptr<Mesh>, std::string> createSprite(std::string_view name, const bgfx::VertexLayout& layout, const MeshConfig& config = {}) const noexcept;
-		std::vector<AnimationFrame> createAnimation(const bgfx::VertexLayout& layout, std::string_view namePrefix = "", float frameDuration = 1.f / 30.f, const MeshConfig& config = {}) const noexcept;
-	};
+        [[nodiscard]] expected<std::unique_ptr<Mesh>, std::string> createSprite(std::string_view name, const bgfx::VertexLayout& layout, const MeshConfig& config = {}) const noexcept;
+        [[nodiscard]] std::vector<AnimationFrame> createAnimation(const bgfx::VertexLayout& layout, std::string_view namePrefix = "", float frameDuration = 1.F / 30.F, const MeshConfig& config = {}) const noexcept;
+    };
 
 	class DARMOK_EXPORT BX_NO_VTABLE ITextureAtlasDefinitionLoader : public ILoader<protobuf::TextureAtlas>{};
 
@@ -138,8 +138,8 @@ namespace darmok
 	{
 	public:
 		TexturePackerAtlasFileImporter(std::filesystem::path exePath = "") noexcept;
-		const std::string& getName() const noexcept override;
-		expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
+        expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept override;
 		Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
 		Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 	private:

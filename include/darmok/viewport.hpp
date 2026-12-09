@@ -24,7 +24,7 @@ namespace darmok
         Viewport operator*(const glm::vec4& factor) const noexcept;
         Viewport& operator*=(const glm::vec4& factor) noexcept;
 
-        float getAspectRatio() const noexcept;
+        [[nodiscard]] float getAspectRatio() const noexcept;
 
         [[nodiscard]] glm::ivec4 getValues() const noexcept;
         Viewport& setValues(const glm::ivec4& values) noexcept;
@@ -40,6 +40,6 @@ namespace darmok
 
         void configureView(bgfx::ViewId viewId) const noexcept;
 
-        glm::mat4 ortho(const glm::vec2& center = glm::vec2(0.5f), float near = Math::defaultOrthoNear, float far = Math::defaultOrthoFar) const noexcept;
+        [[nodiscard]] glm::mat4 ortho(const glm::vec2& center = glm::vec2(0.5F), float near = Math::defaultOrthoNear, float far = Math::defaultOrthoFar) const noexcept;
     };
 }

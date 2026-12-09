@@ -19,8 +19,9 @@ namespace darmok
 		expected<void, std::string> onWindowPhase(WindowPhase phase) noexcept override;
 		expected<void, std::string> onWindowVideoMode(const VideoMode& mode) noexcept override;
 		expected<void, std::string> onWindowCursorMode(WindowCursorMode mode) noexcept override;
-		sol::object getReal() const noexcept;
-	private:
+        [[nodiscard]] sol::object getReal() const noexcept;
+
+      private:
 		sol::main_table _table;
 		static const LuaTableDelegateDefinition _sizeDelegate;
 		static const LuaTableDelegateDefinition _pixelSizeDelegate;

@@ -21,8 +21,9 @@ namespace darmok
 	public:
 		SkeletonImpl(ozz::animation::Skeleton skel) noexcept;
 		ozz::animation::Skeleton& getOzz() noexcept;
-		const ozz::animation::Skeleton& getOzz() const noexcept;
-	private:
+        [[nodiscard]] const ozz::animation::Skeleton& getOzz() const noexcept;
+
+      private:
 		ozz::animation::Skeleton _skel;
 	};
 
@@ -31,9 +32,10 @@ namespace darmok
 	public:
 		SkeletalAnimationImpl(ozz::animation::Animation anim) noexcept;
 		ozz::animation::Animation& getOzz() noexcept;
-		const ozz::animation::Animation& getOzz() const noexcept;
-		float getDuration() const noexcept;
-	private:
+        [[nodiscard]] const ozz::animation::Animation& getOzz() const noexcept;
+        [[nodiscard]] float getDuration() const noexcept;
+
+      private:
 		ozz::animation::Animation _anim;
 	};
 
@@ -41,13 +43,14 @@ namespace darmok
 	{
 	public:
 		DataOzzStream(const DataView& data) noexcept;
-		bool opened() const noexcept override;
-		size_t Read(void* buffer, size_t size) noexcept override;
+        [[nodiscard]] bool opened() const noexcept override;
+        size_t Read(void* buffer, size_t size) noexcept override;
 		size_t Write(const void* buffer, size_t size) noexcept override;
 		int Seek(int offset, Origin origin) noexcept override;
-		int Tell() const noexcept override;
-		size_t Size() const noexcept override;
-	private:
+        [[nodiscard]] int Tell() const noexcept override;
+        [[nodiscard]] size_t Size() const noexcept override;
+
+      private:
 		size_t _pos;
 		DataView _data;
 	};

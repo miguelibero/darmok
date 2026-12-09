@@ -15,7 +15,7 @@ namespace darmok
             return renderer == bgfx::RendererType::OpenGL || renderer == bgfx::RendererType::OpenGLES;
         }
 
-        std::string typeToString(const spirv_cross::SPIRType& type, spirv_cross::CompilerGLSL& compiler)
+        std::string typeToString(const spirv_cross::SPIRType& type, spirv_cross::CompilerGLSL const& compiler)
         {
             using T = spirv_cross::SPIRType;
             std::string typeName;
@@ -84,7 +84,7 @@ namespace darmok
                 size_t length;
                 std::string value;
             };
-            auto replaceMatches = [](std::string& source, const std::regex& regex, const auto& replacement)
+            auto const replaceMatches = [](std::string& source, const std::regex& regex, const auto& replacement)
             {
                 std::vector<Replacement> replacements;
                 for (std::sregex_iterator it{ source.begin(), source.end(), regex }, end; it != end; ++it)
@@ -198,12 +198,12 @@ namespace darmok
             options.vulkan_semantics = false;
             compiler.set_common_options(options);
 
-            auto fixResourceNames = [&compiler](auto& resources)
+            auto const fixResourceNames = [&compiler](auto& resources)
             {
-                for (auto& res : resources)
+                for(auto const& res : resources)
                 {
-                    auto name = compiler.get_name(res.id);
-                    auto pos = name.find('.');
+                    auto const name = compiler.get_name(res.id);
+                    auto const pos = name.find('.');
                     if (pos != std::string::npos)
                     {
                         compiler.set_name(res.id, name.substr(pos + 1));
@@ -225,7 +225,7 @@ namespace darmok
 
                 if (type == ShaderType::Vertex)
                 {
-                    for (auto& input : resources.stage_inputs)
+                    for(auto const& input : resources.stage_inputs)
                     {
                         std::string_view name = input.name;
                         const auto lastDotPos = name.rfind('.');

@@ -47,35 +47,35 @@ namespace darmok
 	{
 		auto scene = getScene();
 		SceneDefinitionWrapper sceneWrapper{ *scene };
-		return sceneWrapper.forEachChild(_entity, [&callback, &scene](auto entity, auto& trans) -> bool {
-			auto result = callback(LuaEntityDefinition{ entity, scene }, trans);
-			return LuaUtils::checkResult<bool>(result, "for each entity child");
-		});
-	}
+        return sceneWrapper.forEachChild(_entity, [&callback, &scene](auto entity, auto& trans) -> bool
+                                         {
+			auto const result = callback(LuaEntityDefinition{ entity, scene }, trans);
+			return LuaUtils::checkResult<bool>(result, "for each entity child"); });
+    }
 
 	bool LuaEntityDefinition::forEachParent(const sol::protected_function& callback)
 	{
 		auto scene = getScene();
 		SceneDefinitionWrapper sceneWrapper{ *scene };
-		return sceneWrapper.forEachParent(_entity, [&callback, &scene](auto entity, auto& trans) -> bool {
-			auto result = callback(LuaEntityDefinition{ entity, scene }, trans);
-			return LuaUtils::checkResult<bool>(result, "for each entity parent");
-		});
-	}
+        return sceneWrapper.forEachParent(_entity, [&callback, &scene](auto entity, auto& trans) -> bool
+                                          {
+			auto const result = callback(LuaEntityDefinition{ entity, scene }, trans);
+			return LuaUtils::checkResult<bool>(result, "for each entity parent"); });
+    }
 
 	std::vector<LuaEntityDefinition> LuaEntityDefinition::getChildren()
 	{
 		auto scene = getScene();
-		SceneDefinitionWrapper sceneWrapper{ *scene };
-		auto result = sceneWrapper.getChildren(_entity);
+        SceneDefinitionWrapper const sceneWrapper{*scene};
+        auto result = sceneWrapper.getChildren(_entity);
 		return result | std::views::transform([scene](const auto& entityId) { return LuaEntityDefinition{ entityId, scene }; })
 			| std::ranges::to<std::vector<LuaEntityDefinition>>();
 	}
 
 	std::vector<google::protobuf::Any*> LuaEntityDefinition::getComponents()
 	{
-		auto scene = getScene();
-		SceneDefinitionWrapper sceneWrapper{ *scene };
+        auto const scene = getScene();
+        SceneDefinitionWrapper sceneWrapper{ *scene };
 		auto result = sceneWrapper.getComponents(_entity);
 		return result | std::views::transform([](const auto& comp) { return &comp.get(); })
 			| std::ranges::to<std::vector<google::protobuf::Any*>>();
@@ -83,10 +83,10 @@ namespace darmok
 
 	google::protobuf::Any* LuaEntityDefinition::getAnyComponent(const sol::object& type)
 	{
-		auto scene = getScene();
-		SceneDefinitionWrapper sceneWrapper{ *scene };
-		auto typeId = LuaUtils::getTypeId(type).value();
-		return sceneWrapper.getComponent(_entity, typeId).ptr();
+        auto const scene = getScene();
+        SceneDefinitionWrapper sceneWrapper{ *scene };
+        auto const typeId = LuaUtils::getTypeId(type).value();
+        return sceneWrapper.getComponent(_entity, typeId).ptr();
 	}
 
 	LuaSceneDefinition::LuaSceneDefinition(const std::shared_ptr<Scene>& scene)
@@ -118,8 +118,8 @@ namespace darmok
 
 	LuaEntityDefinition LuaSceneDefinition::getRootEntity()
 	{
-		auto entity = SceneDefinitionWrapper{ *_scene }.getRootEntity();
-		return LuaEntityDefinition{ entity, _scene };
+        auto const entity = SceneDefinitionWrapper{*_scene}.getRootEntity();
+        return LuaEntityDefinition{ entity, _scene };
 	}
 
 	std::vector<LuaEntityDefinition> LuaSceneDefinition::getRootEntities()
@@ -138,10 +138,10 @@ namespace darmok
 
 	std::unordered_map<EntityId, google::protobuf::Any*> LuaSceneDefinition::getAnyTypeComponents(const sol::object& type)
 	{
-		auto typeId = LuaUtils::getTypeId(type).value();
-		std::unordered_map<EntityId, google::protobuf::Any*> comps;
-		if (auto result = SceneDefinitionWrapper{ *_scene }.getTypeComponents(typeId))
-		{
+        auto const typeId = LuaUtils::getTypeId(type).value();
+        std::unordered_map<EntityId, google::protobuf::Any*> comps;
+        if(auto const result = SceneDefinitionWrapper{*_scene}.getTypeComponents(typeId))
+        {
 			auto& rcomps = *result->mutable_components();
 			comps.reserve(result->components_size());
 			for(auto& [key, value] : rcomps)
@@ -154,8 +154,8 @@ namespace darmok
 
 	std::optional<LuaEntityDefinition> LuaSceneDefinition::getAnyEntity(const google::protobuf::Any& anyComp)
 	{
-		auto result = SceneDefinitionWrapper{ *_scene }.getEntity(anyComp);
-		if(result != nullEntityId)
+        auto const result = SceneDefinitionWrapper{*_scene}.getEntity(anyComp);
+        if(result != nullEntityId)
 		{
 			return LuaEntityDefinition{ result, _scene };
 		}
@@ -174,16 +174,16 @@ namespace darmok
 
 	std::vector<std::string> LuaSceneDefinition::getAssetPaths(const sol::object& type)
 	{
-		auto typeId = LuaUtils::getTypeId(type).value();
-		auto result = SceneDefinitionWrapper{ *_scene }.getAssetPaths(typeId);
+        auto const typeId = LuaUtils::getTypeId(type).value();
+        auto result = SceneDefinitionWrapper{ *_scene }.getAssetPaths(typeId);
 		return result | std::views::transform([](const auto& elm) { return elm.string(); })
 			| std::ranges::to<std::vector<std::string>>();
 	}
 
 	LuaSceneDefinition::AssetMap LuaSceneDefinition::getAnyTypeAssets(const sol::object& type)
 	{
-		auto typeId = LuaUtils::getTypeId(type).value();
-		auto result = SceneDefinitionWrapper{ *_scene }.getAssets(typeId);
+        auto const typeId = LuaUtils::getTypeId(type).value();
+        auto result = SceneDefinitionWrapper{ *_scene }.getAssets(typeId);
 		AssetMap assets;
 		assets.reserve(result.size());
 		for(auto& [key, value] : result)
@@ -251,21 +251,21 @@ namespace darmok
 
 	void LuaSceneLoader::addComponentListener(const sol::object& type, const sol::protected_function& func)
 	{
-		auto typeId = LuaUtils::getTypeId(type).value();
+        auto const typeId = LuaUtils::getTypeId(type).value();
 
-		_loader->addComponentListener([this, typeId, func](const SceneLoader::Any& compAny, Entity entity) -> expected<void, std::string>
+        _loader->addComponentListener([this, typeId, func](const SceneLoader::Any& compAny, Entity entity) -> expected<void, std::string>
 		{
 			if (typeId != protobuf::getTypeId(compAny))
 			{
 				return {};
 			}
 			auto entityDef = nullEntityId;
-			if (auto sceneDef = _sceneDef.lock())
-			{
+            if(auto const sceneDef = _sceneDef.lock())
+            {
 				entityDef = ConstSceneDefinitionWrapper{ *sceneDef }.getEntity(compAny);
 			}
-			auto result = func(LuaEntityDefinition{ entityDef, _sceneDef }, LuaEntity{ entity, _scene });
-			return LuaUtils::wrapResult<void>(result);
+            auto const result = func(LuaEntityDefinition{entityDef, _sceneDef}, LuaEntity{entity, _scene});
+            return LuaUtils::wrapResult<void>(result);
 		});
 	}
 
@@ -283,8 +283,8 @@ namespace darmok
 		{
 			throw sol::error{ result.error() };
 		}
-		auto entity = result.value();
-		if (entity == entt::null)
+        auto const entity = result.value();
+        if (entity == entt::null)
 		{
 			return std::nullopt;
 		}

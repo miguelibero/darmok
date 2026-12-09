@@ -26,11 +26,12 @@ namespace darmok
         UniformHandle(UniformHandle&& other) noexcept;
         UniformHandle& operator=(UniformHandle&& other) noexcept;
         operator bgfx::UniformHandle() const noexcept;
-        const bgfx::UniformHandle& get() const noexcept;
+        [[nodiscard]] const bgfx::UniformHandle& get() const noexcept;
         bool reset() noexcept;
         operator bool() const noexcept;
-        bool valid() const noexcept;
-    private:
+        [[nodiscard]] bool valid() const noexcept;
+
+      private:
         bgfx::UniformHandle _bgfx;
     };
 
@@ -64,9 +65,10 @@ namespace darmok
             return std::get<V>(std::move(_value));
         }
 
-        bgfx::UniformType::Enum getType() const noexcept;
-        const void* ptr() const noexcept;
-    private:
+        [[nodiscard]] bgfx::UniformType::Enum getType() const noexcept;
+        [[nodiscard]] const void* ptr() const noexcept;
+
+      private:
         Variant _value;
     };
 
@@ -125,7 +127,7 @@ namespace darmok
             bool operator==(const Key& other) const noexcept;
             bool operator!=(const Key& other) const noexcept;
 
-            size_t hash() const noexcept;
+            [[nodiscard]] size_t hash() const noexcept;
 
             struct Hash final
             {

@@ -59,11 +59,12 @@ namespace darmok
         TransientVertexBuffer() noexcept;
         static expected<TransientVertexBuffer, std::string> create(uint32_t vertNum, const bgfx::VertexLayout& layout) noexcept;
         static expected<TransientVertexBuffer, std::string> create(DataView data, const bgfx::VertexLayout& layout) noexcept;
-        const bgfx::TransientVertexBuffer& get() const noexcept;
-        uint16_t idx() const noexcept;
+        [[nodiscard]] const bgfx::TransientVertexBuffer& get() const noexcept;
+        [[nodiscard]] uint16_t idx() const noexcept;
         DataView data() noexcept;
-        const DataView data() const noexcept;
-    private:
+        [[nodiscard]] const DataView data() const noexcept;
+
+      private:
         TransientVertexBuffer(bgfx::TransientVertexBuffer bgfx) noexcept;
         bgfx::TransientVertexBuffer _bgfx;
     };
@@ -73,11 +74,12 @@ namespace darmok
         TransientIndexBuffer() noexcept;
         static expected<TransientIndexBuffer, std::string> create(uint32_t idxNum, bool index32) noexcept;
         static expected<TransientIndexBuffer, std::string> create(DataView data, bool index32) noexcept;
-        const bgfx::TransientIndexBuffer& get() const noexcept;
-        uint16_t idx() const noexcept;
+        [[nodiscard]] const bgfx::TransientIndexBuffer& get() const noexcept;
+        [[nodiscard]] uint16_t idx() const noexcept;
         DataView data() noexcept;
-        const DataView data() const noexcept;
-    private:
+        [[nodiscard]] const DataView data() const noexcept;
+
+      private:
         TransientIndexBuffer(bgfx::TransientIndexBuffer bgfx) noexcept;
         bgfx::TransientIndexBuffer _bgfx;
     };
@@ -106,8 +108,8 @@ namespace darmok
     public:
         VertexDataWriter(const bgfx::VertexLayout& layout, uint32_t size, OptionalRef<bx::AllocatorI> alloc = nullptr) noexcept;
         void load(Data&& data) noexcept;
-        const bgfx::VertexLayout& getLayout() const noexcept;
-        uint32_t getSize() const noexcept;
+        [[nodiscard]] const bgfx::VertexLayout& getLayout() const noexcept;
+        [[nodiscard]] uint32_t getSize() const noexcept;
 
         template<typename Iter, typename Filter>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, Iter begin, Iter end, Filter filter) noexcept

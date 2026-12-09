@@ -30,9 +30,9 @@ namespace darmok
         expected<void, std::string> render(const std::vector<Entity>& entities, const RenderContext& ctx) noexcept;
         expected<void, std::string> shutdown() noexcept override;
 
-        bgfx::VertexLayout getVertexLayout() const noexcept;
+        [[nodiscard]] bgfx::VertexLayout getVertexLayout() const noexcept;
 
-    private:
+      private:
         bool _pbr = true;
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;

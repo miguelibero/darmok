@@ -14,15 +14,15 @@ namespace darmok
 	expected<void, std::string> Prefab::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
 	{
 		auto& scene = ctxt.getScene();
-		auto entity = scene.getEntity(*this);
+        auto const entity = scene.getEntity(*this);
 
-		// destroy children
-		if (auto trans = scene.getComponent<Transform>(entity))
-		{
-			for (auto child : trans->getChildren())
-			{
-				auto childEntity = scene.getEntity(child.get());
-				scene.destroyEntity(childEntity);
+        // destroy children
+        if(auto const trans = scene.getComponent<Transform>(entity))
+        {
+            for(auto const child : trans->getChildren())
+            {
+                auto const childEntity = scene.getEntity(child.get());
+                scene.destroyEntity(childEntity);
 			}
 		}
 
@@ -36,9 +36,9 @@ namespace darmok
 			return unexpected<std::string>(std::format("loading prefab scene definition: {}", sceneDefResult.error()));
 		}
 
-		auto sceneDef = sceneDefResult.value();
-		
-		SceneLoader loader;
+        auto const sceneDef = sceneDefResult.value();
+
+        SceneLoader loader;
 		loader.setAssetPackConfig(AssetPackConfig{
 			.fallback = ctxt.getAssets()
 		});

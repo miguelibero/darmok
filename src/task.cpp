@@ -52,7 +52,7 @@ namespace darmok
 
     void ManualCallQueue::enqueueCall(std::function<void()> call)
     {
-        std::lock_guard lock{ _mutex };
+        std::lock_guard const lock{_mutex};
         _calls.push_back(std::move(call));
     }
 
@@ -60,10 +60,10 @@ namespace darmok
     {
         std::vector<std::function<void()>> calls;
         {
-            std::lock_guard lock{ _mutex };
+            std::lock_guard const lock{_mutex};
             calls.swap(_calls);
         }
-        for (auto& call : calls)
+        for(auto const& call : calls)
         {
             call();
         }
@@ -130,7 +130,7 @@ namespace darmok
                 {
                     return std::noop_coroutine();
                 }
-                auto parent = promise.get()._parent;
+                auto const parent = promise.get()._parent;
                 if (!parent)
                 {
                     return continuation;

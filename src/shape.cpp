@@ -57,10 +57,10 @@ namespace darmok
 
     std::vector<Line> Rectangle::toLines() const noexcept
     {
-        glm::vec3 v0{ origin, 0 };
-        auto v1 = v0 + glm::vec3{ size.x, 0, 0 };
-        auto v2 = v0 + glm::vec3{ size.x, size.y, 0 };
-        auto v3 = v0 + glm::vec3{ 0, size.y, 0 };
+        glm::vec3 const v0{origin, 0};
+        auto const v1 = v0 + glm::vec3{size.x, 0, 0};
+        auto const v2 = v0 + glm::vec3{size.x, size.y, 0};
+        auto const v3 = v0 + glm::vec3{0, size.y, 0};
         return { Line{ v0, v1 }, Line{ v1, v2 }, Line{ v2, v3 }, Line{ v3, v0 } };
     }
 
@@ -225,21 +225,21 @@ namespace darmok
 
     glm::vec3 Triangle::getNormal() const
     {
-        auto edge1 = vertices[1] - vertices[0];
-        auto edge2 = vertices[2] - vertices[0];
-        auto normal = glm::cross(edge1, edge2);
+        auto const edge1 = vertices[1] - vertices[0];
+        auto const edge2 = vertices[2] - vertices[0];
+        auto const normal = glm::cross(edge1, edge2);
         return normal;
     }
 
     glm::vec3 Triangle::getTangent(const TextureTriangle& texTri) const noexcept
     {
-        glm::vec3 edge1 = vertices[1] - vertices[0];
-        glm::vec3 edge2 = vertices[2] - vertices[0];
-        glm::vec2 deltaUV1 = texTri.coordinates[1] - texTri.coordinates[0];
-        glm::vec2 deltaUV2 = texTri.coordinates[2] - texTri.coordinates[0];
+        glm::vec3 const edge1 = vertices[1] - vertices[0];
+        glm::vec3 const edge2 = vertices[2] - vertices[0];
+        glm::vec2 const deltaUV1 = texTri.coordinates[1] - texTri.coordinates[0];
+        glm::vec2 const deltaUV2 = texTri.coordinates[2] - texTri.coordinates[0];
 
         glm::vec3 tangent;
-        float r = deltaUV1.x * deltaUV2.y - deltaUV2.x * deltaUV1.y;
+        float const r = deltaUV1.x * deltaUV2.y - deltaUV2.x * deltaUV1.y;
         if (r != 0.0F)
         {
             tangent.x = (deltaUV2.y * edge1.x - deltaUV1.y * edge2.x) / r;
@@ -253,7 +253,7 @@ namespace darmok
     glm::vec3 Triangle::getTangent(const TextureTriangle& texTri, const glm::vec3& normal) const noexcept
     {
         auto tangent = getTangent(texTri);
-        auto d = glm::dot(normal, tangent);
+        auto const d = glm::dot(normal, tangent);
         if (!std::isnan(d))
         {
             tangent = glm::normalize(tangent - normal * d);
@@ -461,7 +461,7 @@ namespace darmok
 
     bool Plane::isInFront(const BoundingBox& bbox) const noexcept
     {
-        for (auto& corner : bbox.getCorners())
+        for(auto const& corner : bbox.getCorners())
         {
             if (signedDistanceTo(corner) <= 0.F)
             {
@@ -484,7 +484,7 @@ namespace darmok
 
     glm::vec3 Plane::getOrigin() const noexcept
     {
-        auto len = glm::length(normal);
+        auto const len = glm::length(normal);
         return normal * distance / (len * len);
     }
 
@@ -508,15 +508,15 @@ namespace darmok
 
     Line Plane::getNormalLine() const noexcept
     {
-        auto origin = getOrigin();
+        auto const origin = getOrigin();
         return Line(origin, origin + normal);
     }
 
     glm::vec2 Plane::getLocalCoordinates(const glm::vec3& pos) const noexcept
     {
-        auto relPos = pos - getOrigin();
-        auto u = getAlong();
-        auto v = glm::cross(u, normal);
+        auto const relPos = pos - getOrigin();
+        auto const u = getAlong();
+        auto const v = glm::cross(u, normal);
         return { glm::dot(u, relPos), glm::dot(v, relPos) };
     }
 
@@ -530,7 +530,7 @@ namespace darmok
     Plane& Plane::operator*=(const glm::mat4& transform) noexcept
     {
         auto origin = getOrigin();
-        auto torigin = transform * glm::vec4(origin, 1.F);
+        auto const torigin = transform * glm::vec4(origin, 1.F);
         origin = torigin / torigin.w;
 
         normal = transform * glm::vec4(normal, 0.F);
@@ -624,8 +624,8 @@ namespace darmok
 
     Ray Ray::unproject(const glm::vec2& screenPosition, const glm::mat4& model, const glm::mat4& proj, const Viewport& viewport) noexcept
     {
-        auto near = glm::unProject(glm::vec3(screenPosition, 0), model, proj, viewport.getValues());
-        auto far = glm::unProject(glm::vec3(screenPosition, 1), model, proj, viewport.getValues());
+        auto const near = glm::unProject(glm::vec3(screenPosition, 0), model, proj, viewport.getValues());
+        auto const far = glm::unProject(glm::vec3(screenPosition, 1), model, proj, viewport.getValues());
 
         return Ray(near, glm::normalize(far - near));
     }
@@ -708,8 +708,8 @@ namespace darmok
 
     glm::mat4 Line::getTransform(const glm::vec3& up) const noexcept
     {
-        auto diff = points[1] - points[0];
-        auto len = glm::length(diff);
+        auto const diff = points[1] - points[0];
+        auto const len = glm::length(diff);
         auto mtx = glm::translate(glm::mat4{ 1.F }, points[0]);
         if (len > 0.F)
         {
@@ -922,14 +922,14 @@ namespace darmok
 
     BoundingBox::BoundingBox(const Cube& cube) noexcept
     {
-        auto half = cube.size * 0.5F;
+        auto const half = cube.size * 0.5F;
         min = cube.origin - half;
         max = cube.origin + half;
     }
 
     BoundingBox::BoundingBox(const Sphere& sphere) noexcept
     {
-        auto half = glm::vec3(sphere.radius);
+        auto const half = glm::vec3(sphere.radius);
         min = sphere.origin - half;
         max = sphere.origin + half;
     }
@@ -952,7 +952,7 @@ namespace darmok
         }
         else
         {
-            for (auto& tri : poly.triangles)
+            for(const auto& tri : poly.triangles)
             {
                 operator+=(tri);
             }
@@ -963,7 +963,7 @@ namespace darmok
         : min{ bx::kFloatInfinity }
         , max{ -bx::kFloatInfinity }
     {
-        for (auto& v : tri.vertices)
+        for(const auto& v : tri.vertices)
         {
             expandToPosition(v);
         }
@@ -973,7 +973,7 @@ namespace darmok
         : min{ bx::kFloatInfinity }
         , max{ -bx::kFloatInfinity }
     {
-        for (auto& corner : frust.corners)
+        for(const auto& corner : frust.corners)
         {
             expandToPosition(corner);
         }
@@ -1044,7 +1044,7 @@ namespace darmok
 
     BoundingBox& BoundingBox::operator+=(const Triangle& tri) noexcept
     {
-        for (auto& v : tri.vertices)
+        for(const auto& v : tri.vertices)
         {
             expandToPosition(v);
         }
@@ -1076,7 +1076,7 @@ namespace darmok
 
     glm::vec3 BoundingBox::getCenter() const noexcept
     {
-        return min + (size() * 0.5f);
+        return min + (size() * 0.5F);
     }
 
     BoundingBox& BoundingBox::operator*=(const glm::mat4& trans) noexcept
@@ -1088,7 +1088,7 @@ namespace darmok
 
         for (auto& corner : corners)
         {
-            corner = trans * glm::vec4(corner, 1.0f);
+            corner = trans * glm::vec4(corner, 1.0F);
             expandToPosition(corner);
         }
 
@@ -1111,7 +1111,7 @@ namespace darmok
 
     BoundingBox& BoundingBox::snap(const float snapSize) noexcept
     {
-        auto f = (max - min) / snapSize;
+        auto const f = (max - min) / snapSize;
         min = glm::floor(min / f) * f;
         max = glm::ceil(max / f) * f;
         return *this;
@@ -1146,7 +1146,7 @@ namespace darmok
 
     Frustum::Frustum(const glm::mat4& mtx, bool inverse) noexcept
     {
-        auto nd = Math::getNormalizedNearDepth();
+        auto const nd = Math::getNormalizedNearDepth();
 
         corners = {
             glm::vec3{-1, -1, nd},
@@ -1159,11 +1159,11 @@ namespace darmok
             glm::vec3{ 1,  1, 1}
         };
 
-        auto invProj = inverse ? mtx : glm::inverse(mtx);
+        auto const invProj = inverse ? mtx : glm::inverse(mtx);
 
         for (auto& corner : corners)
         {
-            auto tcorner = invProj * glm::vec4(corner, 1.0);
+            auto const tcorner = invProj * glm::vec4(corner, 1.0);
             corner = tcorner / tcorner.w;
         }
     }
@@ -1183,10 +1183,10 @@ namespace darmok
         auto slopes = getSlopes();
         Frustum frust;
 
-        auto& botLeft = getCorner(CornerType::NearBottomLeft);
-        auto& botRight = getCorner(CornerType::NearBottomRight);
-        auto& topLeft = getCorner(CornerType::NearTopLeft);
-        auto& topRight = getCorner(CornerType::NearTopRight);
+        const auto& botLeft = getCorner(CornerType::NearBottomLeft);
+        const auto& botRight = getCorner(CornerType::NearBottomRight);
+        const auto& topLeft = getCorner(CornerType::NearTopLeft);
+        const auto& topRight = getCorner(CornerType::NearTopRight);
 
         frust.getCorner(CornerType::NearBottomLeft)     = botLeft   + (slopes[0] * nearFactor);
         frust.getCorner(CornerType::NearBottomRight)    = botRight  + (slopes[1] * nearFactor);
@@ -1203,22 +1203,22 @@ namespace darmok
 
     glm::mat4 Frustum::getAlignedProjectionMatrix() const noexcept
     {
-        auto& nbl = getCorner(CornerType::NearBottomLeft);
-        auto& nbr = getCorner(CornerType::NearBottomRight);
-        auto& ntl = getCorner(CornerType::NearTopLeft);
-        auto& fbl = getCorner(CornerType::FarBottomLeft);
-        auto left = nbl.x;
-        auto right = nbr.x;
-        auto bottom = nbl.y;
-        auto top = ntl.y;
-        auto near = nbl.z;
-        auto far = fbl.z;
+        const auto& nbl = getCorner(CornerType::NearBottomLeft);
+        const auto& nbr = getCorner(CornerType::NearBottomRight);
+        const auto& ntl = getCorner(CornerType::NearTopLeft);
+        const auto& fbl = getCorner(CornerType::FarBottomLeft);
+        auto const left = nbl.x;
+        auto const right = nbr.x;
+        auto const bottom = nbl.y;
+        auto const top = ntl.y;
+        auto const near = nbl.z;
+        auto const far = fbl.z;
         return Math::frustum(left, right, bottom, top, near, far);
     }
 
     bool Frustum::canSee(const BoundingBox& bbox) const noexcept
     {
-        for (auto& plane : getPlanes())
+        for(auto const& plane : getPlanes())
         {
             if (plane.isInFront(bbox))
             {
@@ -1240,7 +1240,7 @@ namespace darmok
 
     Plane Frustum::getPlane(Frustum::PlaneType type) const noexcept
     {
-        auto createPlane = [this](CornerType a, CornerType b, CornerType c)
+        auto const createPlane = [this](CornerType a, CornerType b, CornerType c)
         {
             return Plane(Triangle(getCorner(a), getCorner(b), getCorner(c)));
         };
@@ -1284,7 +1284,7 @@ namespace darmok
             glm::vec3(-bx::kFloatInfinity)
         );
 
-        for (auto& corner : corners)
+        for(const auto& corner : corners)
         {
             bb.min = glm::min(bb.min, corner);
             bb.max = glm::max(bb.max, corner);
@@ -1295,8 +1295,8 @@ namespace darmok
 
     glm::vec3 Frustum::getCenter() const noexcept
     {
-        glm::vec3 center = glm::vec3(0.0f);
-        for (auto& corner : corners)
+        glm::vec3 center = glm::vec3(0.0F);
+        for(const auto& corner : corners)
         {
             center += corner;
         }
@@ -1324,7 +1324,7 @@ namespace darmok
     {
         for (auto& corner : corners)
         {
-            corner = trans * glm::vec4(corner, 1.0f);
+            corner = trans * glm::vec4(corner, 1.0F);
         }
         return *this;
     }

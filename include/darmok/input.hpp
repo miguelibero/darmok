@@ -47,8 +47,11 @@ namespace darmok
 	{
 	public:
 		virtual ~IKeyboardListener() = default;
-		virtual entt::id_type getKeyboardListenerType() const noexcept { return 0; };
-		virtual expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept { return {}; };
+        [[nodiscard]] virtual entt::id_type getKeyboardListenerType() const noexcept
+        {
+            return 0;
+        };
+        virtual expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept { return {}; };
 		virtual expected<void, std::string> onKeyboardChar(char32_t chr) noexcept { return {}; };
 	};
 
@@ -56,10 +59,10 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITypeKeyboardListener : public IKeyboardListener
 	{
 	public:
-		entt::id_type getKeyboardListenerType() const noexcept override
-		{
-			return entt::type_hash<T>::value();
-		}
+      [[nodiscard]] entt::id_type getKeyboardListenerType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE IKeyboardListenerFilter
@@ -114,8 +117,11 @@ namespace darmok
 	{
 	public:
 		virtual ~IMouseListener() = default;
-		virtual entt::id_type getMouseListenerType() const noexcept { return 0; };
-		virtual expected<void, std::string> onMouseActive(bool active) noexcept { return {}; };
+        [[nodiscard]] virtual entt::id_type getMouseListenerType() const noexcept
+        {
+            return 0;
+        };
+        virtual expected<void, std::string> onMouseActive(bool active) noexcept { return {}; };
 		virtual expected<void, std::string> onMousePositionChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept { return {}; };
 		virtual expected<void, std::string> onMouseScrollChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept { return {}; };
 		virtual expected<void, std::string> onMouseButton(MouseButton button, bool down) noexcept { return {}; };
@@ -125,10 +131,10 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITypeMouseListener : public IMouseListener
 	{
 	public:
-		entt::id_type getMouseListenerType() const noexcept override
-		{
-			return entt::type_hash<T>::value();
-		}
+      [[nodiscard]] entt::id_type getMouseListenerType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE IMouseListenerFilter
@@ -182,8 +188,11 @@ namespace darmok
 	{
 	public:
 		virtual ~IGamepadListener() = default;
-		virtual entt::id_type getGamepadListenerType() const noexcept { return 0; };
-		virtual expected<void, std::string> onGamepadStickChange(uint8_t num, GamepadStick stick, const glm::vec3& delta, const glm::vec3& absolute) noexcept { return {}; };
+        [[nodiscard]] virtual entt::id_type getGamepadListenerType() const noexcept
+        {
+            return 0;
+        };
+        virtual expected<void, std::string> onGamepadStickChange(uint8_t num, GamepadStick stick, const glm::vec3& delta, const glm::vec3& absolute) noexcept { return {}; };
 		virtual expected<void, std::string> onGamepadStickDir(uint8_t num, GamepadStick stick, InputDirType dir, bool active) noexcept { return {}; };
 		virtual expected<void, std::string> onGamepadButton(uint8_t num, GamepadButton button, bool down) noexcept { return {}; };
 		virtual expected<void, std::string> onGamepadConnect(uint8_t num, bool connected) noexcept { return {}; };
@@ -193,10 +202,10 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITypeGamepadListener : public IGamepadListener
 	{
 	public:
-		entt::id_type getGamepadListenerType() const noexcept override
-		{
-			return entt::type_hash<T>::value();
-		}
+      [[nodiscard]] entt::id_type getGamepadListenerType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE IGamepadListenerFilter
@@ -251,18 +260,21 @@ namespace darmok
 	{
 	public:
 		virtual ~IInputEventListener() = default;
-		virtual entt::id_type getInputEventListenerType() const noexcept { return 0; };
-		virtual expected<void, std::string> onInputEvent(const std::string& tag) noexcept = 0;
+        [[nodiscard]] virtual entt::id_type getInputEventListenerType() const noexcept
+        {
+            return 0;
+        };
+        virtual expected<void, std::string> onInputEvent(const std::string& tag) noexcept = 0;
 	};
 
 	template<typename T>
 	class DARMOK_EXPORT BX_NO_VTABLE ITypeInputEventListener : public IInputEventListener
 	{
 	public:
-		entt::id_type getInputEventListenerType() const noexcept override
-		{
-			return entt::type_hash<T>::value();
-		}
+      [[nodiscard]] entt::id_type getInputEventListenerType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE IInputEventListenerFilter
@@ -307,14 +319,14 @@ namespace darmok
 		[[nodiscard]] const InputImpl& getImpl() const noexcept;
 		[[nodiscard]] InputImpl& getImpl() noexcept;
 
-		bool checkEvent(const InputEvent& ev) const noexcept;
-		bool checkEvents(const InputEvents& evs) const noexcept;
+        [[nodiscard]] bool checkEvent(const InputEvent& ev) const noexcept;
+        [[nodiscard]] bool checkEvents(const InputEvents& evs) const noexcept;
 
-		using Sensitivity = InputSensitivity;
-		float getAxis(const InputDirs& negative, const InputDirs& positive, const Sensitivity& sensitivity = {}) const noexcept;
-		float getAxis(const InputAxis& axis, const Sensitivity& sensitivity = {}) const noexcept;
+        using Sensitivity = InputSensitivity;
+        [[nodiscard]] float getAxis(const InputDirs& negative, const InputDirs& positive, const Sensitivity& sensitivity = {}) const noexcept;
+        [[nodiscard]] float getAxis(const InputAxis& axis, const Sensitivity& sensitivity = {}) const noexcept;
 
-		template<glm::length_t L, typename T = float, glm::qualifier Q = glm::defaultp, size_t L2 = L>
+        template<glm::length_t L, typename T = float, glm::qualifier Q = glm::defaultp, size_t L2 = L>
 		void getAxis(glm::vec<L, T, Q>& v, const std::array<InputAxis, L2>& axis, const Sensitivity& sensitivity = {}) const noexcept
 		{
 			for (glm::length_t i = 0; i < L; ++i)
@@ -323,9 +335,9 @@ namespace darmok
 			}
 		}
 
-		float getAxis(const google::protobuf::RepeatedPtrField<InputDir>& negative, const google::protobuf::RepeatedPtrField<InputDir>& positive, const Sensitivity& sensitivity = {}) const noexcept;
+        [[nodiscard]] float getAxis(const google::protobuf::RepeatedPtrField<InputDir>& negative, const google::protobuf::RepeatedPtrField<InputDir>& positive, const Sensitivity& sensitivity = {}) const noexcept;
 
-		void addListener(const std::string& tag, const InputEvents& evs, std::unique_ptr<IInputEventListener> listener) noexcept;
+        void addListener(const std::string& tag, const InputEvents& evs, std::unique_ptr<IInputEventListener> listener) noexcept;
 		void addListener(const std::string& tag, const InputEvents& evs, IInputEventListener& listener) noexcept;
 		void addListener(const std::string& tag, const google::protobuf::RepeatedPtrField<InputEvent>& evs, std::unique_ptr<IInputEventListener> listener) noexcept;
 		void addListener(const std::string& tag, const google::protobuf::RepeatedPtrField<InputEvent>& evs, IInputEventListener& listener) noexcept;
@@ -345,10 +357,10 @@ namespace darmok
 		[[nodiscard]] static MoveDirsDefinition createMoveDirsDefinition() noexcept;
 		[[nodiscard]] static LookDirsDefinition createLookDirsDefinition() noexcept;
 
-		glm::vec2 getMoveDir(const MoveDirsDefinition& def) const noexcept;
-		glm::vec2 getLookDir(const LookDirsDefinition& def) const noexcept;
+        [[nodiscard]] glm::vec2 getMoveDir(const MoveDirsDefinition& def) const noexcept;
+        [[nodiscard]] glm::vec2 getLookDir(const LookDirsDefinition& def) const noexcept;
 
-	private:
+      private:
 		std::unique_ptr<InputImpl> _impl;
 	};
 }

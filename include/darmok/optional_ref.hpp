@@ -92,7 +92,7 @@ namespace darmok
             return _value != nullptr;
         }
 
-        bool empty() const noexcept
+        [[nodiscard]] bool empty() const noexcept
         {
             return _value == nullptr;
         }
@@ -111,7 +111,7 @@ namespace darmok
             return _value;
         }
 
-        std_t toStd() const noexcept
+        [[nodiscard]] std_t toStd() const noexcept
         {
             if (_value == nullptr)
             {

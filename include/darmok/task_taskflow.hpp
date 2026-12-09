@@ -47,7 +47,7 @@ namespace darmok
         {
         }
 
-        bool await_ready() const noexcept
+        [[nodiscard]] bool await_ready() const noexcept
         {
             return false;
         }
@@ -83,7 +83,7 @@ namespace darmok
         {
         }
 
-        bool await_ready() const noexcept
+        [[nodiscard]] bool await_ready() const noexcept
         {
             return false;
         }
@@ -160,7 +160,7 @@ namespace darmok
         {
         }
 
-        bool await_ready() const noexcept
+        [[nodiscard]] bool await_ready() const noexcept
         {
             return _taskflow.empty();
         }

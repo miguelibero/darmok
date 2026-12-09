@@ -41,18 +41,21 @@ namespace darmok::physics3d
 	{
 	public:
 		virtual ~IPhysicsUpdater() = default;
-        virtual entt::id_type getPhysicsUpdaterType() const noexcept { return 0; };
-		virtual expected<void, std::string> fixedUpdate(float fixedDeltaTime) noexcept = 0;
+        [[nodiscard]] virtual entt::id_type getPhysicsUpdaterType() const noexcept
+        {
+            return 0;
+        };
+        virtual expected<void, std::string> fixedUpdate(float fixedDeltaTime) noexcept = 0;
 	};
 
     template<typename T>
     class DARMOK_EXPORT BX_NO_VTABLE ITypePhysicsUpdater : public IPhysicsUpdater
     {
     public:
-        entt::id_type getPhysicsUpdaterType() const noexcept override
-        {
-            return entt::type_hash<T>::value();
-        }
+      [[nodiscard]] entt::id_type getPhysicsUpdaterType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE IPhysicsUpdaterFilter
@@ -69,14 +72,17 @@ namespace darmok::physics3d
         glm::vec3 normal;
         std::vector<glm::vec3> contacts;
 
-        std::string toString() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE ICollisionListener
     {
     public:
         virtual ~ICollisionListener() = default;
-        virtual entt::id_type getCollisionListenerType() const noexcept { return 0; };
+        [[nodiscard]] virtual entt::id_type getCollisionListenerType() const noexcept
+        {
+            return 0;
+        };
         virtual expected<void, std::string> onCollisionEnter(PhysicsBody& physicsBody1, PhysicsBody& physicsBody2, const Collision& collision) noexcept { return {}; };
         virtual expected<void, std::string> onCollisionStay(PhysicsBody& physicsBody1, PhysicsBody& physicsBody2, const Collision& collision) noexcept { return {}; };
         virtual expected<void, std::string> onCollisionExit(PhysicsBody& physicsBody1, PhysicsBody& physicsBody2) noexcept { return {}; };
@@ -86,10 +92,10 @@ namespace darmok::physics3d
     class DARMOK_EXPORT BX_NO_VTABLE ITypeCollisionListener : public ICollisionListener
     {
     public:
-        entt::id_type getCollisionListenerType() const noexcept override
-        {
-            return entt::type_hash<T>::value();
-        }
+      [[nodiscard]] entt::id_type getCollisionListenerType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE ICollisionListenerFilter
@@ -108,8 +114,9 @@ namespace darmok::physics3d
         using Definition = protobuf::PhysicsShape;
 		using CharacterDefinition = protobuf::Character;
         ConstPhysicsShapeDefinitionWrapper(const Definition& def) noexcept;
-        glm::vec3 getOrigin() const noexcept;
-    private:
+        [[nodiscard]] glm::vec3 getOrigin() const noexcept;
+
+      private:
         const Definition& _def;
     };
 
@@ -127,10 +134,11 @@ namespace darmok::physics3d
     {
 		using Definition = protobuf::PhysicsSystem;
         ConstPhysicsSystemDefinitionWrapper(const Definition& def) noexcept;
-		std::size_t getBroadLayerNum() const noexcept;
-        BroadLayer getBroadLayer(LayerMask layer) const noexcept;
-        std::optional<std::string> getBroadLayerName(BroadLayer layer) const noexcept;
-    private:
+        [[nodiscard]] std::size_t getBroadLayerNum() const noexcept;
+        [[nodiscard]] BroadLayer getBroadLayer(LayerMask layer) const noexcept;
+        [[nodiscard]] std::optional<std::string> getBroadLayerName(BroadLayer layer) const noexcept;
+
+      private:
 		const Definition& _def;
     };
 
@@ -141,7 +149,7 @@ namespace darmok::physics3d
         float distance;
         glm::vec3 point;
 
-        std::string toString() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
     };
 
     class PhysicsSystemImpl;
@@ -160,19 +168,19 @@ namespace darmok::physics3d
         ~PhysicsSystem() noexcept;
 
         PhysicsSystemImpl& getImpl() noexcept;
-        const PhysicsSystemImpl& getImpl() const noexcept;
+        [[nodiscard]] const PhysicsSystemImpl& getImpl() const noexcept;
 
         OptionalRef<Scene> getScene() noexcept;
-        OptionalRef<const Scene> getScene() const noexcept;
+        [[nodiscard]] OptionalRef<const Scene> getScene() const noexcept;
 
         PhysicsSystem& setRootTransform(OptionalRef<Transform> root) noexcept;
         OptionalRef<Transform> getRootTransform() noexcept;
-        OptionalRef<const Transform> getRootTransform() const noexcept;
+        [[nodiscard]] OptionalRef<const Transform> getRootTransform() const noexcept;
 
-        glm::vec3 getGravity() const noexcept;
+        [[nodiscard]] glm::vec3 getGravity() const noexcept;
         bool isValidEntity(Entity entity) noexcept;
 
-        bool isPaused() const noexcept;
+        [[nodiscard]] bool isPaused() const noexcept;
         PhysicsSystem& setPaused(bool paused) noexcept;
 
         expected<void, std::string> init(Scene& scene, App& app) noexcept override;
@@ -189,8 +197,8 @@ namespace darmok::physics3d
         bool removeListener(const ICollisionListener& listener) noexcept;
         size_t removeListeners(const ICollisionListenerFilter& filter) noexcept;
 
-        std::optional<RaycastHit> raycast(const Ray& ray, LayerMask layers = kAllLayers) const noexcept;
-        std::vector<RaycastHit> raycastAll(const Ray& ray, LayerMask layers = kAllLayers) const noexcept;
+        [[nodiscard]] std::optional<RaycastHit> raycast(const Ray& ray, LayerMask layers = kAllLayers) const noexcept;
+        [[nodiscard]] std::vector<RaycastHit> raycastAll(const Ray& ray, LayerMask layers = kAllLayers) const noexcept;
 
         void activateBodies(const BoundingBox& bbox, LayerMask layers = kAllLayers) noexcept;
     private:
@@ -226,31 +234,31 @@ namespace darmok::physics3d
         expected<void, std::string> load(const CharacterDefinition& def, IComponentLoadContext& context) noexcept;
 
         PhysicsBodyImpl& getImpl() noexcept;
-        const PhysicsBodyImpl& getImpl() const noexcept;
+        [[nodiscard]] const PhysicsBodyImpl& getImpl() const noexcept;
 
-        OptionalRef<PhysicsSystem> getSystem() const noexcept;
+        [[nodiscard]] OptionalRef<PhysicsSystem> getSystem() const noexcept;
 
-        PhysicsShape getShape() const noexcept;
-        MotionType getMotionType() const noexcept;
-        BoundingBox getLocalBounds() const noexcept;
-        BoundingBox getWorldBounds() const noexcept;
+        [[nodiscard]] PhysicsShape getShape() const noexcept;
+        [[nodiscard]] MotionType getMotionType() const noexcept;
+        [[nodiscard]] BoundingBox getLocalBounds() const noexcept;
+        [[nodiscard]] BoundingBox getWorldBounds() const noexcept;
 
-        bool isGrounded() const noexcept;
-        GroundState getGroundState() const noexcept;
+        [[nodiscard]] bool isGrounded() const noexcept;
+        [[nodiscard]] GroundState getGroundState() const noexcept;
 
         PhysicsBody& setPosition(const glm::vec3& pos) noexcept;
-        glm::vec3 getPosition() const noexcept;
+        [[nodiscard]] glm::vec3 getPosition() const noexcept;
         PhysicsBody& setRotation(const glm::quat& rot) noexcept;
-        glm::quat getRotation() const noexcept;
+        [[nodiscard]] glm::quat getRotation() const noexcept;
         PhysicsBody& setLinearVelocity(const glm::vec3& velocity) noexcept;
-        glm::vec3 getLinearVelocity() const noexcept;
-        float getInverseMass() const noexcept;
+        [[nodiscard]] glm::vec3 getLinearVelocity() const noexcept;
+        [[nodiscard]] float getInverseMass() const noexcept;
         PhysicsBody& setInverseMass(float v) noexcept;
 
-        bool isActive() const noexcept;
+        [[nodiscard]] bool isActive() const noexcept;
         PhysicsBody& activate() noexcept;
         PhysicsBody& deactivate() noexcept;
-        bool isEnabled() const noexcept;
+        [[nodiscard]] bool isEnabled() const noexcept;
         PhysicsBody& setEnabled(bool enabled) noexcept;
 
         PhysicsBody& addTorque(const glm::vec3& torque) noexcept;
@@ -264,9 +272,9 @@ namespace darmok::physics3d
         bool removeListener(const ICollisionListener& listener) noexcept;
         size_t removeListeners(const ICollisionListenerFilter& filter) noexcept;
 
-        std::string toString() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
 
-    private:
+      private:
         std::unique_ptr<PhysicsBodyImpl> _impl;
     };
 }

@@ -101,8 +101,8 @@ namespace darmok
 		{
 			return {};
 		}
-		auto& val = _chars.at(_charsRead);
-		_charsRead = (_charsRead + 1) % _chars.size();
+        auto const& val = _chars.at(_charsRead);
+        _charsRead = (_charsRead + 1) % _chars.size();
 		return val;
 	}
 
@@ -260,8 +260,8 @@ namespace darmok
 	{
 		KeyboardModifiers mods;
 		mods.reserve(field.size());
-		for (auto mod : field)
-		{
+        for(auto const mod : field)
+        {
 			mods.emplace(static_cast<KeyboardModifier>(mod));
 		}
 		return mods;
@@ -458,8 +458,8 @@ namespace darmok
 
 	expected<void, std::string> MouseImpl::setButton(MouseButton button, bool down) noexcept
 	{
-		auto old = getButton(button);
-		if (old == down)
+        auto const old = getButton(button);
+        if (old == down)
 		{
 			return {};
 		}
@@ -481,8 +481,8 @@ namespace darmok
 		static const float velocityInterval = 0.05F;
 		if (_lastPositionTimePassed >= velocityInterval)
 		{
-			auto dist = _position - _lastPosition;
-			_lastPosition = _position;
+            auto const dist = _position - _lastPosition;
+            _lastPosition = _position;
 			_velocity = dist / _lastPositionTimePassed;
 			_lastPositionTimePassed = 0.F;
 		}
@@ -504,8 +504,8 @@ namespace darmok
 
 	bool MouseImpl::getButton(MouseButton button) const noexcept
 	{
-		auto itr = _buttons.find(button);
-		if (itr == _buttons.end())
+        auto const itr = _buttons.find(button);
+        if (itr == _buttons.end())
 		{
 			return false;
 		}
@@ -596,8 +596,8 @@ namespace darmok
 	expected<MouseInputDir, std::string> MouseImpl::readDir(std::string_view name) noexcept
 	{
 		auto parts = StringUtils::split(':', name);
-		auto size = parts.size();
-		if (size < 2)
+        auto const size = parts.size();
+        if (size < 2)
 		{
 			return unexpected<std::string>{"could not find separator"};
 		}
@@ -768,14 +768,14 @@ namespace darmok
 
 	expected<void, std::string> GamepadImpl::setStick(GamepadStick stick, const glm::vec3& value) noexcept
 	{
-		auto old = getStick(stick);
-		if (old == value)
+        auto const old = getStick(stick);
+        if (old == value)
 		{
 			return {};
 		}
 		_sticks[stick] = value;
-		auto delta = value - old;
-		std::vector<std::string> errors;
+        auto const delta = value - old;
+        std::vector<std::string> errors;
 		for (auto& listener : _listeners)
 		{
 			auto result = listener.onGamepadStickChange(_num, stick, delta, value);
@@ -784,10 +784,10 @@ namespace darmok
 				errors.push_back(std::move(result).error());
 			}
 		}
-		for (auto dir : magic_enum::enum_values<InputDirType>())
-		{
-			auto active = InputImpl::getDir(value, dir) >= _stickThreshold;
-			if (_stickDirs[stick][dir] != active)
+        for(auto const dir : magic_enum::enum_values<InputDirType>())
+        {
+            auto const active = InputImpl::getDir(value, dir) >= _stickThreshold;
+            if (_stickDirs[stick][dir] != active)
 			{
 				_stickDirs[stick][dir] = active;
 				for (auto& listener : _listeners)
@@ -805,8 +805,8 @@ namespace darmok
 
 	expected<void, std::string> GamepadImpl::setButton(GamepadButton button, bool down) noexcept
 	{
-		auto old = getButton(button);
-		if (old == down)
+        auto const old = getButton(button);
+        if (old == down)
 		{
 			return {};
 		}
@@ -825,8 +825,8 @@ namespace darmok
 
 	const glm::vec3& GamepadImpl::getStick(GamepadStick stick) const noexcept
 	{
-		auto itr = _sticks.find(stick);
-		if (itr == _sticks.end())
+        auto const itr = _sticks.find(stick);
+        if (itr == _sticks.end())
 		{
 			const static glm::vec3 zero{ 0 };
 			return zero;
@@ -836,19 +836,19 @@ namespace darmok
 
 	bool GamepadImpl::getStickDir(GamepadStick stick, InputDirType dir) const noexcept
 	{
-		auto itr = _stickDirs.find(stick);
-		if(itr == _stickDirs.end())
+        auto const itr = _stickDirs.find(stick);
+        if(itr == _stickDirs.end())
 		{
 			return false;
 		}
-		auto itr2 = itr->second.find(dir);
-		return itr2 != itr->second.end() && itr2->second;
+        auto const itr2 = itr->second.find(dir);
+        return itr2 != itr->second.end() && itr2->second;
 	}
 
 	bool GamepadImpl::getButton(GamepadButton button) const noexcept
 	{
-		auto itr = _buttons.find(button);
-		if (itr == _buttons.end())
+        auto const itr = _buttons.find(button);
+        if (itr == _buttons.end())
 		{
 			return false;
 		}
@@ -918,8 +918,8 @@ namespace darmok
 	{
 		// stoul would throw in a noexcept function for invalid names
 		uint32_t val = 0;
-		auto result = std::from_chars(name.data(), name.data() + name.size(), val);
-		if (result.ec != std::errc{} || result.ptr != name.data() + name.size())
+        auto const result = std::from_chars(name.data(), name.data() + name.size(), val);
+        if (result.ec != std::errc{} || result.ptr != name.data() + name.size())
 		{
 			return std::nullopt;
 		}
@@ -929,8 +929,8 @@ namespace darmok
 	expected<GamepadInputEvent, std::string> GamepadImpl::readEvent(std::string_view name) noexcept
 	{
 		auto parts = StringUtils::split(':', name);
-		auto size = parts.size();
-		if (size != 2)
+        auto const size = parts.size();
+        if (size != 2)
 		{
 			return unexpected<std::string>{"missing parts"};
 		}
@@ -939,8 +939,8 @@ namespace darmok
 		{
 			return unexpected<std::string>{"could not read button"};
 		}
-		auto num = readNum(parts[1]).value_or(-1);
-		GamepadInputEvent ev;
+        auto const num = readNum(parts[1]).value_or(-1);
+        GamepadInputEvent ev;
 		ev.set_button(button.value());
 		ev.set_gamepad(num);
 		return ev;
@@ -949,8 +949,8 @@ namespace darmok
 	expected<GamepadStickInputEvent, std::string> GamepadImpl::readStickEvent(std::string_view name) noexcept
 	{
 		auto parts = StringUtils::split(':', name);
-		auto size = parts.size();
-		if (size != 3)
+        auto const size = parts.size();
+        if (size != 3)
 		{
 			return unexpected<std::string>{"missing parts"};
 		}
@@ -964,8 +964,8 @@ namespace darmok
 		{
 			return unexpected<std::string>{"could not read dir"};
 		}
-		auto num = readNum(parts[2]).value_or(-1);
-		GamepadStickInputEvent ev;
+        auto const num = readNum(parts[2]).value_or(-1);
+        GamepadStickInputEvent ev;
 		ev.set_stick(stick.value());
 		ev.set_dir(dir.value());
 		ev.set_gamepad(num);
@@ -975,8 +975,8 @@ namespace darmok
 	expected<GamepadInputDir, std::string> GamepadImpl::readDir(std::string_view name) noexcept
 	{
 		auto parts = StringUtils::split(':', name);
-		auto size = parts.size();
-		if (size < 2)
+        auto const size = parts.size();
+        if (size < 2)
 		{
 			return unexpected<std::string>{"missing parts"};
 		}
@@ -1191,8 +1191,8 @@ namespace darmok
 	{
 		if (ev.has_keyboard())
 		{
-			auto& kbEv = ev.keyboard();
-			if (!_keyboard.getKey(kbEv.key()))
+            const auto& kbEv = ev.keyboard();
+            if (!_keyboard.getKey(kbEv.key()))
 			{
 				return false;
 			}
@@ -1204,9 +1204,9 @@ namespace darmok
 		}
 		if (ev.has_gamepad())
 		{
-			auto& gpEv = ev.gamepad();
-			auto gamepad = getGamepad(gpEv.gamepad());
-			if(!gamepad)
+            const auto& gpEv = ev.gamepad();
+            auto const gamepad = getGamepad(gpEv.gamepad());
+            if(!gamepad)
 			{
 				return false;
 			}
@@ -1214,9 +1214,9 @@ namespace darmok
 		}
 		if (ev.has_gamepad_stick())
 		{
-			auto& gpEv = ev.gamepad_stick();
-			auto gamepad = getGamepad(gpEv.gamepad());
-			if (!gamepad)
+            const auto& gpEv = ev.gamepad_stick();
+            auto const gamepad = getGamepad(gpEv.gamepad());
+            if (!gamepad)
 			{
 				return false;
 			}
@@ -1257,8 +1257,8 @@ namespace darmok
 		if (dir.has_mouse())
 		{
 			glm::vec2 vec{ 0 };
-			auto& mouseDir = dir.mouse();
-			if (mouseDir.analog() == Mouse::Definition::AnalogScroll)
+            const auto& mouseDir = dir.mouse();
+            if (mouseDir.analog() == Mouse::Definition::AnalogScroll)
 			{
 				vec = _mouse.getScroll() * _mouseScrollDirFactor;
 			}
@@ -1270,9 +1270,9 @@ namespace darmok
 		}
 		if (dir.has_gamepad())
 		{
-			auto& gpDir = dir.gamepad();
-			auto gamepad = getGamepad(gpDir.gamepad());
-			if (!gamepad)
+            const auto& gpDir = dir.gamepad();
+            auto const gamepad = getGamepad(gpDir.gamepad());
+            if (!gamepad)
 			{
 				return 0.F;
 			}
@@ -1307,16 +1307,16 @@ namespace darmok
 			return {};
 		}
 		std::vector<std::string> errors;
-		for (auto& data : _listeners)
-		{
-			for (auto& event : data.events)
-			{
+        for(auto const& data : _listeners)
+        {
+            for(auto const& event : data.events)
+            {
 				if (!event.has_keyboard())
 				{
 					continue;
 				}
-				auto& keyEvent = event.keyboard();
-				if (keyEvent.key() != key || modifiers != KeyboardImpl::convertModifiers(keyEvent.modifiers()))
+                const auto& keyEvent = event.keyboard();
+                if (keyEvent.key() != key || modifiers != KeyboardImpl::convertModifiers(keyEvent.modifiers()))
 				{
 					continue;
 				}
@@ -1337,10 +1337,10 @@ namespace darmok
 			return {};
 		}
 		std::vector<std::string> errors;
-		for (auto& data : _listeners)
-		{
-			for (auto& event : data.events)
-			{
+        for(auto const& data : _listeners)
+        {
+            for(auto const& event : data.events)
+            {
 				if (!event.has_mouse())
 				{
 					continue;
@@ -1366,16 +1366,16 @@ namespace darmok
 			return {};
 		}
 		std::vector<std::string> errors;
-		for (auto& data : _listeners)
-		{
-			for (auto& event : data.events)
-			{
+        for(auto const& data : _listeners)
+        {
+            for(auto const& event : data.events)
+            {
 				if (!event.has_gamepad())
 				{
 					continue;
 				}
-				auto& gpEvent = event.gamepad();
-				if (gpEvent.gamepad() != num && gpEvent.gamepad() != Gamepad::Any)
+                const auto& gpEvent = event.gamepad();
+                if (gpEvent.gamepad() != num && gpEvent.gamepad() != Gamepad::Any)
 				{
 					continue;
 				}
@@ -1400,16 +1400,16 @@ namespace darmok
 			return {};
 		}
 		std::vector<std::string> errors;
-		for (auto & data : _listeners)
-		{
-			for (auto& event : data.events)
-			{
+        for(auto const& data : _listeners)
+        {
+            for(auto const& event : data.events)
+            {
 				if (!event.has_gamepad_stick())
 				{
 					continue;
 				}
-				auto& gpEvent = event.gamepad_stick();
-				if (gpEvent.gamepad() != num && gpEvent.gamepad() != Gamepad::Any)
+                const auto& gpEvent = event.gamepad_stick();
+                if (gpEvent.gamepad() != num && gpEvent.gamepad() != Gamepad::Any)
 				{
 					continue;
 				}
@@ -1562,16 +1562,16 @@ namespace darmok
 	{
 		if (num == Gamepad::Any)
 		{
-			auto gp = getConnectedGamepad();
-			if (gp)
+            auto const gp = getConnectedGamepad();
+            if (gp)
 			{
 				return *gp;
 			}
 			// no connected gamepad, use the first known one or the first slot
 			num = _gamepads.empty() ? 0 : _gamepads.begin()->first;
 		}
-		auto itr = _gamepads.find(num);
-		if (itr != _gamepads.end())
+        auto const itr = _gamepads.find(num);
+        if (itr != _gamepads.end())
 		{
 			return itr->second;
 		}
@@ -1599,8 +1599,8 @@ namespace darmok
 		{
 			return getConnectedGamepad();
 		}
-		auto itr = _gamepads.find(num);
-		if (itr != _gamepads.end())
+        auto const itr = _gamepads.find(num);
+        if (itr != _gamepads.end())
 		{
 			return itr->second;
 		}
@@ -1609,8 +1609,8 @@ namespace darmok
 
 	OptionalRef<const Gamepad> InputImpl::getConnectedGamepad() const noexcept
 	{
-		for (auto& [num, gamepad] : _gamepads)
-		{
+        for(const auto& [num, gamepad] : _gamepads)
+        {
 			if (gamepad.isConnected())
 			{
 				return gamepad;
@@ -1694,14 +1694,14 @@ namespace darmok
 
 	void Input::addListener(const std::string& tag, const google::protobuf::RepeatedPtrField<InputEvent>& evs, std::unique_ptr<IInputEventListener> listener) noexcept
 	{
-		auto events = std::ranges::to<std::vector<InputEvent>>(evs);
-		return addListener(tag, events, std::move(listener));
+        auto const events = std::ranges::to<std::vector<InputEvent>>(evs);
+        return addListener(tag, events, std::move(listener));
 	}
 
 	void Input::addListener(const std::string& tag, const google::protobuf::RepeatedPtrField<InputEvent>& evs, IInputEventListener& listener) noexcept
 	{
-		auto events = std::ranges::to<std::vector<InputEvent>>(evs);
-		return addListener(tag, events, listener);
+        auto const events = std::ranges::to<std::vector<InputEvent>>(evs);
+        return addListener(tag, events, listener);
 	}
 
 	bool Input::removeListener(const IInputEventListener& listener) noexcept
@@ -1742,13 +1742,13 @@ namespace darmok
 	Input::MoveDirsDefinition Input::createMoveDirsDefinition() noexcept
 	{
 		MoveDirsDefinition def;
-		auto add = [](auto field, KeyboardKey key1, KeyboardKey key2, InputDirType gamepadDir)
-		{
+        auto const add = [](auto field, KeyboardKey key1, KeyboardKey key2, InputDirType gamepadDir)
+        {
 			field->Add(Keyboard::createInputDir(key1));
 			field->Add(Keyboard::createInputDir(key2));
 			field->Add(Gamepad::createInputDir(gamepadDir));
-		};
-		add(def.mutable_left(), Keyboard::Definition::KeyLeft, Keyboard::Definition::KeyA, Definition::DirLeft);
+        };
+        add(def.mutable_left(), Keyboard::Definition::KeyLeft, Keyboard::Definition::KeyA, Definition::DirLeft);
 		add(def.mutable_right(), Keyboard::Definition::KeyRight, Keyboard::Definition::KeyD, Definition::DirRight);
 		add(def.mutable_forward(), Keyboard::Definition::KeyUp, Keyboard::Definition::KeyW, Definition::DirUp);
 		add(def.mutable_backward(), Keyboard::Definition::KeyDown, Keyboard::Definition::KeyS, Definition::DirDown);
@@ -1758,12 +1758,12 @@ namespace darmok
 	Input::LookDirsDefinition Input::createLookDirsDefinition() noexcept
 	{
 		LookDirsDefinition def;
-		auto add = [](auto field, InputDirType dir)
-		{
+        auto const add = [](auto field, InputDirType dir)
+        {
 			field->Add(Mouse::createInputDir(dir));
 			field->Add(Gamepad::createInputDir(dir));
-		};
-		add(def.mutable_left(), Definition::DirLeft);
+        };
+        add(def.mutable_left(), Definition::DirLeft);
 		add(def.mutable_right(), Definition::DirRight);
 		add(def.mutable_up(), Definition::DirUp);
 		add(def.mutable_down(), Definition::DirDown);
@@ -1808,9 +1808,9 @@ namespace darmok
 
 	float Input::getAxis(const google::protobuf::RepeatedPtrField<InputDir>& negative, const google::protobuf::RepeatedPtrField<InputDir>& positive, const Sensitivity& sensitivity) const noexcept
 	{
-		auto negVec = std::ranges::to<std::vector<InputDir>>(negative);
-		auto posVec = std::ranges::to<std::vector<InputDir>>(positive);
-		return getAxis(negVec, posVec, sensitivity);
+        auto const negVec = std::ranges::to<std::vector<InputDir>>(negative);
+        auto const posVec = std::ranges::to<std::vector<InputDir>>(positive);
+        return getAxis(negVec, posVec, sensitivity);
 	}
 
 #pragma endregion Input

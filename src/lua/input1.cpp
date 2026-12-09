@@ -80,8 +80,8 @@ namespace darmok
 			return std::nullopt;
 		}
 		auto tab = val.as<sol::table>();
-		auto size = tab.size();
-		if (size == 0)
+        auto const size = tab.size();
+        if (size == 0)
 		{
 			return std::nullopt;
 		}
@@ -233,8 +233,8 @@ namespace darmok
 			return std::nullopt;
 		}
 		auto tab = val.as<sol::table>();
-		auto size = tab.size();
-		if (size < 2)
+        auto const size = tab.size();
+        if (size < 2)
 		{
 			return std::nullopt;
 		}
@@ -371,8 +371,8 @@ namespace darmok
 			return std::nullopt;
 		}
 		auto tab = val.as<sol::table>();
-		auto size = tab.size();
-		if (size == 0)
+        auto const size = tab.size();
+        if (size == 0)
 		{
 			return std::nullopt;
 		}
@@ -403,8 +403,8 @@ namespace darmok
 			return std::nullopt;
 		}
 		auto tab = val.as<sol::table>();
-		auto size = tab.size();
-		if (size == 0)
+        auto const size = tab.size();
+        if (size == 0)
 		{
 			return std::nullopt;
 		}
@@ -450,8 +450,8 @@ namespace darmok
 			return std::nullopt;
 		}
 		auto tab = val.as<sol::table>();
-		auto size = tab.size();
-		if (size < 2)
+        auto const size = tab.size();
+        if (size < 2)
 		{
 			return std::nullopt;
 		}

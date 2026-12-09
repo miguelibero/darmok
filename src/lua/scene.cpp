@@ -65,8 +65,8 @@ namespace darmok
 		{
 			return false;
 		}
-		if (auto scene = _scene.lock())
-		{
+        if(auto const scene = _scene.lock())
+        {
 			return scene->isValidEntity(_entity);
 		}
 		return false;
@@ -87,10 +87,10 @@ namespace darmok
 		{
 			return false;
 		}
-		if (auto scene = _scene.lock())
-		{
-			if (auto otherScene = other._scene.lock())
-			{
+        if(auto const scene = _scene.lock())
+        {
+            if(auto const otherScene = other._scene.lock())
+            {
 				return scene == otherScene;
 			}
 		}
@@ -111,8 +111,8 @@ namespace darmok
 	{
 		if (auto typeId = LuaUtils::getTypeId(type))
 		{
-			if (auto scene = _scene.lock())
-			{
+            if(auto const scene = _scene.lock())
+            {
 				return scene->removeComponent(_entity, typeId.value());
 			}
 		}
@@ -123,8 +123,8 @@ namespace darmok
 	{
 		if (auto typeId = LuaUtils::getTypeId(type))
 		{
-			if (auto scene = _scene.lock())
-			{
+            if(auto const scene = _scene.lock())
+            {
 				return scene->hasComponent(_entity, typeId.value());
 			}
 		}
@@ -133,18 +133,18 @@ namespace darmok
 
 	void LuaEntity::addLuaComponent(const sol::table& comp)
 	{
-		auto typeId = LuaUtils::getTypeId(comp).value();
-		getScene()->addCustomComponent<LuaEntityComponent>(_entity, typeId, comp);
+        auto const typeId = LuaUtils::getTypeId(comp).value();
+        getScene()->addCustomComponent<LuaEntityComponent>(_entity, typeId, comp);
 	}
 
 	sol::object LuaEntity::getLuaComponent(const sol::object& type) noexcept
 	{
 		if (auto typeId = LuaUtils::getTypeId(type))
 		{
-			if (auto scene = _scene.lock())
-			{
-				auto comp = scene->getCustomComponent<LuaEntityComponent>(_entity, typeId.value());
-				if (comp)
+            if(auto const scene = _scene.lock())
+            {
+                auto const comp = scene->getCustomComponent<LuaEntityComponent>(_entity, typeId.value());
+                if (comp)
 				{
 					return comp->getReal();
 				}
@@ -160,11 +160,11 @@ namespace darmok
 		{
 			return false;
 		}
-		return scene->forEachChild(_entity, [callback, scene](auto entity, auto& trans) -> bool {
-			auto result = callback(LuaEntity(entity, scene), trans);
-			return LuaUtils::checkResult<bool>(result, "for each entity child");
-		});
-	}
+        return scene->forEachChild(_entity, [callback, scene](auto entity, auto& trans) -> bool
+                                   {
+			auto const result = callback(LuaEntity(entity, scene), trans);
+			return LuaUtils::checkResult<bool>(result, "for each entity child"); });
+    }
 
 	bool LuaEntity::forEachParent(const sol::protected_function& callback)
 	{
@@ -173,11 +173,11 @@ namespace darmok
 		{
 			return false;
 		}
-		return scene->forEachParent(_entity, [callback, scene](auto entity, auto& trans) -> bool {
-			auto result = callback(LuaEntity(entity, scene), trans);
-			return LuaUtils::checkResult<bool>(result, "for each entity parent");
-		});
-	}
+        return scene->forEachParent(_entity, [callback, scene](auto entity, auto& trans) -> bool
+                                    {
+			auto const result = callback(LuaEntity(entity, scene), trans);
+			return LuaUtils::checkResult<bool>(result, "for each entity parent"); });
+    }
 
 	void LuaEntity::bind(sol::state_view& lua) noexcept
 	{
@@ -221,10 +221,10 @@ namespace darmok
 	{
 		if (auto typeId = LuaUtils::getTypeId(type))
 		{
-			if (auto comp = scene.getSceneComponent(typeId.value()))
-			{
-				auto& luaComp = static_cast<LuaSceneComponent&>(*comp);
-				return luaComp.getReal();
+            if(auto const comp = scene.getSceneComponent(typeId.value()))
+            {
+                auto const& luaComp = static_cast<LuaSceneComponent&>(*comp);
+                return luaComp.getReal();
 			}
 		}
 		return sol::nil;
@@ -237,23 +237,23 @@ namespace darmok
 
 	LuaEntity LuaScene::createEntity2(const std::shared_ptr<Scene>& scene, LuaEntity& parent) noexcept
 	{
-		auto entity = scene->createEntity();
-		auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
+        auto const entity = scene->createEntity();
+        auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
 		scene->addComponent<Transform>(entity).setParent(parentTrans);
 		return { entity, scene };
 	}
 
 	LuaEntity LuaScene::createEntity3(const std::shared_ptr<Scene>& scene, Transform& parent) noexcept
 	{
-		auto entity = scene->createEntity();
-		scene->addComponent<Transform>(entity).setParent(parent);
+        auto const entity = scene->createEntity();
+        scene->addComponent<Transform>(entity).setParent(parent);
 		return { entity, scene };
 	}
 
 	LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const VarLuaTable<glm::vec3>& position) noexcept
 	{
-		auto entity = scene->createEntity();
-		auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
+        auto const entity = scene->createEntity();
+        auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
 		auto& trans = scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
 		trans.setParent(parentTrans);
 		return { entity, scene };
@@ -261,16 +261,16 @@ namespace darmok
 
 	LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const VarLuaTable<glm::vec3>& position) noexcept
 	{
-		auto entity = scene->createEntity();
-		auto& trans = scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
+        auto const entity = scene->createEntity();
+        auto& trans = scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
 		trans.setParent(parent);
 		return { entity, scene };
 	}
 
 	LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const VarLuaTable<glm::vec3>& position) noexcept
 	{
-		auto entity = scene->createEntity();
-		scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
+        auto const entity = scene->createEntity();
+        scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
 		return { entity, scene };
 	}
 
@@ -291,8 +291,8 @@ namespace darmok
 		{
 			return std::nullopt;
 		}
-		auto entity = scene->getEntity(typeId.value(), comp.as<void*>());
-		if (entity == entt::null)
+        auto const entity = scene->getEntity(typeId.value(), comp.as<void*>());
+        if (entity == entt::null)
 		{
 			return std::nullopt;
 		}
@@ -323,11 +323,11 @@ namespace darmok
 
 	bool LuaScene::forEachEntity(const std::shared_ptr<Scene>& scene, const sol::protected_function& callback)
 	{
-		return scene->forEachEntity([callback, scene](auto entity) -> bool {
-			auto result = callback(LuaEntity(entity, scene));
-			return LuaUtils::checkResult<bool>(result, "for each entity");
-		});
-	}
+        return scene->forEachEntity([callback, scene](auto entity) -> bool
+                                    {
+			auto const result = callback(LuaEntity(entity, scene));
+			return LuaUtils::checkResult<bool>(result, "for each entity"); });
+    }
 
 	void LuaScene::bind(sol::state_view& lua) noexcept
 	{

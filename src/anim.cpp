@@ -76,8 +76,8 @@ namespace darmok
         {
             return unexpected<std::string>{"scene not loaded"};
         }
-        auto entities = _scene->getUpdateEntities<FrameAnimation>();
-        for (auto entity : entities)
+        auto const entities = _scene->getUpdateEntities<FrameAnimation>();
+        for(auto const entity : entities)
         {
             _scene->getComponent<FrameAnimation>(entity)->update(deltaTime);
         }

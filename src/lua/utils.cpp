@@ -14,8 +14,8 @@ namespace darmok
 	{
 		App& getApp(const sol::state_view& state)
 		{
-			sol::object luaApp = state["app"] ;
-			if (!luaApp.is<App>())
+            sol::object const luaApp = state["app"];
+            if (!luaApp.is<App>())
 			{
 				throw sol::error{ "missing app global" };
 			}
@@ -28,8 +28,8 @@ namespace darmok
 			{
 				return true;
 			}
-			auto key = (*table.cbegin()).first;
-			if (key.get_type() != sol::type::number)
+            auto const key = (*table.cbegin()).first;
+            if (key.get_type() != sol::type::number)
 			{
 				return false;
 			}
@@ -53,28 +53,28 @@ namespace darmok
 		entt::id_type ptrTypeId(const void* ptr) noexcept
 		{
 			auto addr = reinterpret_cast<std::uintptr_t>(ptr);
-			auto hash = std::hash<std::uintptr_t>{}(addr);
-			return static_cast<entt::id_type>(hash);
+            auto const hash = std::hash<std::uintptr_t>{}(addr);
+            return static_cast<entt::id_type>(hash);
 		}
 
 		std::optional<entt::id_type> getTypeId(const sol::object& type) noexcept
 		{
-			auto luaType = type.get_type();
-			if (luaType == sol::type::number)
+            auto const luaType = type.get_type();
+            if (luaType == sol::type::number)
 			{
 				return type.template as<entt::id_type>();
 			}
 			if (type.is<sol::table>())
 			{
 				auto table = type.as<sol::table>();
-				auto cls = table["class"];
-				if (cls.get_type() == sol::type::table)
+                auto const cls = table["class"];
+                if (cls.get_type() == sol::type::table)
 				{
 					table = cls;
 				}
-				auto entry = table["type_id"];
-				auto entryType = entry.get_type();
-				if (entryType == sol::type::number)
+                auto const entry = table["type_id"];
+                auto const entryType = entry.get_type();
+                if (entryType == sol::type::number)
 				{
 					return entry.get<entt::id_type>();
 				}
@@ -143,8 +143,8 @@ namespace darmok
 
 	LuaDelegate::operator bool() const noexcept
 	{
-		auto type = _obj.get_type();
-		return type == sol::type::function || type == sol::type::table;
+        auto const type = _obj.get_type();
+        return type == sol::type::function || type == sol::type::table;
 	}
 
 	bool LuaDelegate::operator==(const sol::object& obj) const noexcept

@@ -26,10 +26,10 @@ namespace darmok
 	class LuaAppUpdater final : public ITypeAppUpdater<LuaAppUpdater>
 	{
 	public:
-		LuaAppUpdater(const sol::object& obj) noexcept;		
-		const LuaDelegate& getDelegate() const noexcept;
+		LuaAppUpdater(const sol::object& obj) noexcept;
+        [[nodiscard]] const LuaDelegate& getDelegate() const noexcept;
 
-		expected<void, std::string> update(float deltaTime) noexcept override;
+        expected<void, std::string> update(float deltaTime) noexcept override;
 	private:
 		LuaDelegate _delegate;
 	};
@@ -72,8 +72,9 @@ namespace darmok
 	{
 	public:
 		LuaError(std::string_view msg, const sol::error& error);
-		const char* what() const noexcept override;
-	private:
+        [[nodiscard]] const char* what() const noexcept override;
+
+      private:
 		sol::error error;
 		std::string _msg;
 	};
@@ -120,9 +121,9 @@ namespace darmok
 	{
 	public:
 		LuaAppComponent(const sol::table& table) noexcept;
-		sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const noexcept;
 
-		expected<void, std::string> init(App& app) noexcept override;
+        expected<void, std::string> init(App& app) noexcept override;
 		expected<void, std::string> shutdown() noexcept override;
 		expected < bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept override;
 		expected<void, std::string> update(float deltaTime) noexcept override;

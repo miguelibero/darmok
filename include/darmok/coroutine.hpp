@@ -28,11 +28,12 @@ namespace darmok
 		class FrameAwaiter final
 		{
 		public:
-			FrameAwaiter(FrameCoroutine& updater, float seconds = 0.f) noexcept;
-			bool await_ready() const noexcept;
-			void await_suspend(std::coroutine_handle<> handle) noexcept;
-			float await_resume() const noexcept;
-		private:
+          FrameAwaiter(FrameCoroutine& updater, float seconds = 0.F) noexcept;
+          [[nodiscard]] bool await_ready() const noexcept;
+          void await_suspend(std::coroutine_handle<> handle) noexcept;
+          [[nodiscard]] float await_resume() const noexcept;
+
+        private:
 			FrameCoroutine& _updater;
 			float _seconds;
 		};
@@ -66,8 +67,8 @@ namespace darmok
 		std::vector<Waiter> _waiters;
 		ScopedStopSource _stop;
 		std::optional<std::stop_callback<std::function<void()>>> _parentStop;
-		float _dt = 0.f;
+        float _dt = 0.F;
 
-		void scheduleFrame(std::coroutine_handle<> handle, float seconds) noexcept;
+        void scheduleFrame(std::coroutine_handle<> handle, float seconds) noexcept;
 	};
 }

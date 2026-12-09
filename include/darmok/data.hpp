@@ -72,7 +72,7 @@ namespace darmok
         [[nodiscard]] std::string toHex(size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] std::string toHeader(std::string_view varName, size_t offset = 0, size_t size = -1) const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
-        expected<void, std::string> write(const std::filesystem::path& path) const noexcept;
+        [[nodiscard]] expected<void, std::string> write(const std::filesystem::path& path) const noexcept;
         expected<size_t, std::string> write(std::istream& in) const noexcept;
         void fill(const DataView& data) noexcept;
 
@@ -89,7 +89,7 @@ namespace darmok
 
         DataView(const void* ptr, size_t size, bool writable) noexcept;
         size_t fixOffset(size_t offset, void*& ptr) const noexcept;
-        size_t fixSize(size_t size, size_t offset = 0) const noexcept;
+        [[nodiscard]] size_t fixSize(size_t size, size_t offset = 0) const noexcept;
     };
 
     class DARMOK_EXPORT Data final
@@ -194,7 +194,7 @@ namespace darmok
         bool setBasePath(const std::filesystem::path& path) noexcept;
         bool addRootPath(const std::filesystem::path& path) noexcept;
         bool removeRootPath(const std::filesystem::path& path) noexcept;
-        bool getAbsolutePathsAllowed() const noexcept;
+        [[nodiscard]] bool getAbsolutePathsAllowed() const noexcept;
         void setAbsolutePathsAllowed(bool allowed) noexcept;
 
         void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
@@ -218,4 +218,4 @@ namespace darmok
 }
 
 DARMOK_EXPORT std::ostream& operator<<(std::ostream& out, const darmok::DataView& data);
-DARMOK_EXPORT std::istream& operator>>(std::istream& in, darmok::Data& data);
+DARMOK_EXPORT std::istream& operator>>(std::istream& in, darmok::Data const& data);

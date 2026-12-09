@@ -240,13 +240,13 @@ namespace darmok::physics3d
     public:
         using Definition = protobuf::PhysicsSystem;
         JoltBroadPhaseLayerInterface(const Definition& def) noexcept;
-        JPH::uint GetNumBroadPhaseLayers() const noexcept override;
-        JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const noexcept override;
-        virtual const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer layer) const noexcept
+        [[nodiscard]] JPH::uint GetNumBroadPhaseLayers() const noexcept override;
+        [[nodiscard]] JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const noexcept override;
+        [[nodiscard]] virtual const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer layer) const noexcept
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
             override
 #endif
-        ;
+            ;
     private:
         ConstPhysicsSystemDefinitionWrapper _def;
     };
@@ -256,8 +256,9 @@ namespace darmok::physics3d
     public:
         using Definition = protobuf::PhysicsSystem;
         JoltObjectVsBroadPhaseLayerFilter(const Definition& def) noexcept;
-        bool ShouldCollide(JPH::ObjectLayer layer1, JPH::BroadPhaseLayer layer2) const noexcept override;
-    private:
+        [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer layer1, JPH::BroadPhaseLayer layer2) const noexcept override;
+
+      private:
         ConstPhysicsSystemDefinitionWrapper _def;
     };
 
@@ -266,8 +267,9 @@ namespace darmok::physics3d
     public:
         using Definition = protobuf::PhysicsSystem;
         JoltObjectLayerPairFilter(const Definition& def) noexcept;
-        bool ShouldCollide(JPH::ObjectLayer object1, JPH::ObjectLayer object2) const noexcept override;
-    private:
+        [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer object1, JPH::ObjectLayer object2) const noexcept override;
+
+      private:
         ConstPhysicsSystemDefinitionWrapper _def;
     };
 
@@ -275,8 +277,9 @@ namespace darmok::physics3d
     {
     public:
         JoltBroadPhaseLayerMaskFilter(BroadLayer layer = 0) noexcept;
-        bool ShouldCollide(JPH::BroadPhaseLayer layer) const noexcept override;
-    private:
+        [[nodiscard]] bool ShouldCollide(JPH::BroadPhaseLayer layer) const noexcept override;
+
+      private:
         BroadLayer _layer;
     };
 
@@ -284,8 +287,9 @@ namespace darmok::physics3d
     {
     public:
         JoltObjectLayerMaskFilter(LayerMask layers = kAllLayers) noexcept;
-        bool ShouldCollide(JPH::ObjectLayer layer) const noexcept override;
-    private:
+        [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer layer) const noexcept override;
+
+      private:
         LayerMask _layers;
     };
 
@@ -302,7 +306,7 @@ namespace darmok::physics3d
     private:
         static constexpr JPH::uint _alignment = 16;
         OptionalRef<bx::AllocatorI> _alloc;
-        void* alloc(JPH::uint size) const noexcept;
+        [[nodiscard]] void* alloc(JPH::uint size) const noexcept;
         void free(void* addr) const noexcept;
         uint8_t* _base;
         JPH::uint _size;
@@ -318,7 +322,7 @@ namespace darmok::physics3d
             _hits.push_back(result);
         }
 
-        const std::vector<ResultTypeArg>& getHits() const noexcept
+        [[nodiscard]] const std::vector<ResultTypeArg>& getHits() const noexcept
         {
             return _hits;
         }

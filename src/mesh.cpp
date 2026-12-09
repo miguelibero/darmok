@@ -32,8 +32,8 @@ namespace darmok
             vertexLayout = std::move(layoutResult).value();
         }
 
-		MeshConfig config{ .index32 = src->index32() };
-		auto def = MeshData{*src}.createSharedDefinition(vertexLayout, config);
+        MeshConfig const config{.index32 = src->index32()};
+        auto def = MeshData{*src}.createSharedDefinition(vertexLayout, config);
 		return def;
 	}
 }

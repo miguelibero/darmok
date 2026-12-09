@@ -19,10 +19,11 @@ namespace darmok
     public:
         Sound(std::unique_ptr<SoundImpl> impl) noexcept;
         ~Sound() noexcept;
-        float getDuration() const noexcept;
+        [[nodiscard]] float getDuration() const noexcept;
         SoundImpl& getImpl() noexcept;
-        const SoundImpl& getImpl() const noexcept;
-    private:
+        [[nodiscard]] const SoundImpl& getImpl() const noexcept;
+
+      private:
         std::unique_ptr<SoundImpl> _impl;
     };
 
@@ -33,10 +34,11 @@ namespace darmok
     public:
         Music(std::unique_ptr<MusicImpl> impl) noexcept;
         ~Music() noexcept;
-        float getDuration() const noexcept;
+        [[nodiscard]] float getDuration() const noexcept;
         MusicImpl& getImpl() noexcept;
-        const MusicImpl& getImpl() const noexcept;
-    private:
+        [[nodiscard]] const MusicImpl& getImpl() const noexcept;
+
+      private:
         std::unique_ptr<MusicImpl> _impl;
     };
 
@@ -52,21 +54,21 @@ namespace darmok
         AudioSystem& operator=(const AudioSystem&) = delete;
         AudioSystem& operator=(AudioSystem&&) = delete;
 
-        const AudioSystemImpl& getImpl() const noexcept;
+        [[nodiscard]] const AudioSystemImpl& getImpl() const noexcept;
         AudioSystemImpl& getImpl() noexcept;
 
         expected<void, std::string> play(const std::shared_ptr<Sound>& sound) noexcept;
         expected<void, std::string> play(const std::shared_ptr<Sound>& sound, const glm::vec3& pos) noexcept;
         expected<void, std::string> play(const std::shared_ptr<Music>& music) noexcept;
 
-        float getVolume(AudioGroup group) const noexcept;
+        [[nodiscard]] float getVolume(AudioGroup group) const noexcept;
         void setVolume(AudioGroup group, float v) noexcept;
 
         void stopMusic() noexcept;
         expected<void, std::string> pauseMusic() noexcept;
-        MusicState getMusicState() const noexcept;
+        [[nodiscard]] MusicState getMusicState() const noexcept;
 
-    private:
+      private:
         std::unique_ptr<AudioSystemImpl> _impl;
     };
 

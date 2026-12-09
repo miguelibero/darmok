@@ -69,7 +69,7 @@ namespace darmok
 
     expected<bool, std::string> SceneImpl::removeSceneComponent(entt::id_type type) noexcept
     {
-        auto itr = findSceneComponent(type);
+        auto const itr = findSceneComponent(type);
         if (itr == _components.end())
         {
             return false;
@@ -85,13 +85,13 @@ namespace darmok
 
     bool SceneImpl::hasSceneComponent(entt::id_type type) const noexcept
     {
-        auto itr = findSceneComponent(type);
+        auto const itr = findSceneComponent(type);
         return itr != _components.end();
     }
 
     OptionalRef<ISceneComponent> SceneImpl::getSceneComponent(entt::id_type type) noexcept
     {
-        auto itr = findSceneComponent(type);
+        auto const itr = findSceneComponent(type);
         if (itr == _components.end())
         {
             return nullptr;
@@ -101,7 +101,7 @@ namespace darmok
 
     OptionalRef<const ISceneComponent> SceneImpl::getSceneComponent(entt::id_type type) const noexcept
     {
-        auto itr = findSceneComponent(type);
+        auto const itr = findSceneComponent(type);
         if (itr == _components.end())
         {
             return nullptr;
@@ -144,7 +144,7 @@ namespace darmok
     {
         SceneComponentRefs comps;
         comps.reserve(_components.size());
-        for (auto& comp : _components)
+        for(auto const& comp : _components)
         {
             comps.emplace_back(*comp);
         }
@@ -236,7 +236,7 @@ namespace darmok
     std::vector<Entity> SceneImpl::getRootEntities() const noexcept
     {
         std::vector<Entity> roots;
-        for (auto entity : _scene.getEntities<Transform>())
+        for(auto const entity : _scene.getEntities<Transform>())
         {
             if (!_scene.getComponent<const Transform>(entity)->getParent())
             {
@@ -269,7 +269,7 @@ namespace darmok
             return result;
         }
         std::vector<std::string> errors;
-        for (auto& comp : copySceneComponents())
+        for(auto const& comp : copySceneComponents())
         {
             auto result = comp->init(_scene, app);
             if (!result)
@@ -430,7 +430,7 @@ namespace darmok
                     return false;
                 });
         }
-        for (auto& e : entities)
+        for(auto const& e : entities)
         {
             if (_registry.valid(e))
             {
@@ -447,7 +447,7 @@ namespace darmok
 
     void SceneImpl::destroyEntitiesImmediate(const EntityFilter& filter) noexcept
     {
-        for (auto entity : _scene.getEntities(filter))
+        for(auto const entity : _scene.getEntities(filter))
         {
             _registry.destroy(entity);
         }
@@ -464,15 +464,15 @@ namespace darmok
         if (!_pendingDestroyFilter.empty())
         {
             // take the filter before clearing it, a reference would be emptied too
-            auto filter = std::move(_pendingDestroyFilter);
+            auto const filter = std::move(_pendingDestroyFilter);
             _pendingDestroyFilter = {};
             destroyEntitiesImmediate(filter);
         }
         if (!_pendingDestroy.empty())
         {
-            auto entities{ _pendingDestroy };
+            auto const entities{_pendingDestroy};
             _pendingDestroy.clear();
-            for (auto entity : entities)
+            for(auto const entity : entities)
             {
                 destroyEntityImmediate(entity);
             }
@@ -483,14 +483,14 @@ namespace darmok
     {
         destroyPendingEntities();
 
-        for (auto entity : _scene.getUpdateEntities<Transform>())
+        for(auto const entity : _scene.getUpdateEntities<Transform>())
         {
             _scene.getComponent<Transform>(entity)->update();
         }
 
         std::vector<std::string> errors;
 
-        for (auto entity : _scene.getUpdateEntities<Camera>())
+        for(auto const entity : _scene.getUpdateEntities<Camera>())
         {
             auto result = _scene.getComponent<Camera>(entity)->update(deltaTime);
             if (!result)
@@ -501,7 +501,7 @@ namespace darmok
 
         if (!_paused)
         {
-            for (auto& comp : copySceneComponents())
+            for(auto const& comp : copySceneComponents())
             {
                 auto result = comp->update(deltaTime);
                 if (!result)
@@ -545,7 +545,7 @@ namespace darmok
     bool SceneImpl::removeComponent(Entity entity, entt::id_type typeId) noexcept
     {
         auto& reg = getRegistry();
-        auto storage = reg.storage(typeId);
+        auto* storage = reg.storage(typeId);
         return storage && storage->remove(entity);
     }
 
@@ -647,7 +647,7 @@ namespace darmok
         // TODO: is there a faster way that does not require to iterate over the entities?
         for (auto itr = storage->rbegin(), last = storage->rend(); itr < last; ++itr)
         {
-            auto entity = *itr;
+            auto const entity = *itr;
             if (!storage->contains(entity))
             {
                 continue;
@@ -874,7 +874,7 @@ namespace darmok
         {
             _scenes.push_back(std::make_shared<Scene>());
         }
-        auto& oldScene = _scenes[i];
+        auto const& oldScene = _scenes[i];
         if(_app && oldScene)
         {
             auto result = oldScene->getImpl().shutdown();
@@ -951,7 +951,7 @@ namespace darmok
         }
         _app = app;
         std::vector<std::string> errors;
-        for(auto& scene : _scenes)
+        for(auto const& scene : _scenes)
         {
             auto result = scene->getImpl().init(app);
             if(!result)
@@ -964,7 +964,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> SceneAppComponent::renderReset(bgfx::ViewId viewId) noexcept
     {
-        for(auto& scene : _scenes)
+        for(auto const& scene : _scenes)
         {
             auto result = scene->getImpl().renderReset(viewId);
             if(!result)
@@ -979,7 +979,7 @@ namespace darmok
     expected<void, std::string> SceneAppComponent::render() noexcept
     {
         std::vector<std::string> errors;
-        for(auto& scene : _scenes)
+        for(auto const& scene : _scenes)
         {
             auto result = scene->getImpl().render();
             if(!result)
@@ -1012,7 +1012,7 @@ namespace darmok
             return {};
         }
         std::vector<std::string> errors;
-        for(auto& scene : _scenes)
+        for(auto const& scene : _scenes)
         {
             auto result = scene->getImpl().update(deltaTime);
             if(!result)

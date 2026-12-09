@@ -53,7 +53,7 @@ namespace darmok
             archive << input;
             mem.Seek(0, ozz::io::Stream::kSet);
             std::vector<char> buffer(bufferSize);
-            while (auto count = mem.Read(&buffer.front(), bufferSize))
+            while(auto const count = mem.Read(&buffer.front(), bufferSize))
             {
                 output.write(&buffer.front(), count);
             }
@@ -61,7 +61,7 @@ namespace darmok
 
         static aiMatrix4x4 getWorldTransform(const aiNode& node)
         {
-            auto parent = node.mParent;
+            auto* parent = node.mParent;
             aiMatrix4x4 trans = node.mTransformation;
             while (parent != nullptr)
             {
@@ -80,7 +80,7 @@ namespace darmok
     AssimpOzzSkeletonConverter& AssimpOzzSkeletonConverter::setBoneNames(const std::vector<std::string>& names) noexcept
     {
         _boneNames.clear();
-        for (auto& name : names)
+        for(const auto& name : names)
         {
             _boneNames.emplace(name, name);
         }
@@ -97,15 +97,15 @@ namespace darmok
     {
         if (config.contains("bones"))
         {
-            auto& bonesConfig = config["bones"];
+            const auto& bonesConfig = config["bones"];
             if (bonesConfig.is_array())
             {
-                std::vector<std::string> boneNames = bonesConfig;
+                std::vector<std::string> const boneNames = bonesConfig;
                 setBoneNames(boneNames);
             }
             else
             {
-                std::unordered_map<std::string, std::string> boneNames = bonesConfig;
+                std::unordered_map<std::string, std::string> const boneNames = bonesConfig;
                 setBoneNames(boneNames);
             }
         }
@@ -117,7 +117,7 @@ namespace darmok
         std::vector<std::string> names;
         for (size_t i = 0; i < _scene.mNumMeshes; ++i)
         {
-            auto mesh = _scene.mMeshes[i];
+            auto* mesh = _scene.mMeshes[i];
             if (!mesh->HasBones())
             {
                 names.emplace_back(mesh->mName.C_Str());
@@ -131,7 +131,7 @@ namespace darmok
         bool found = false;
         for (size_t i = 0; i < _scene.mNumMeshes ; ++i)
         {
-            auto mesh = _scene.mMeshes[i];
+            auto* mesh = _scene.mMeshes[i];
             if (mesh == nullptr || !mesh->HasBones())
             {
                 continue;
@@ -148,10 +148,10 @@ namespace darmok
     {
         for (size_t i = 0; i < mesh.mNumBones; ++i)
         {
-            auto bone = mesh.mBones[i];
+            auto* bone = mesh.mBones[i];
             if (!_boneNames.empty())
             {
-                auto itr = _boneNames.find(bone->mName.C_Str());
+                auto const itr = _boneNames.find(bone->mName.C_Str());
                 if (itr != _boneNames.end())
                 {
                     boneNodes.emplace(bone->mNode, itr->second);
@@ -164,12 +164,12 @@ namespace darmok
         }
         for (size_t i = 0; i < mesh.mNumBones; ++i)
         {
-            auto bone = mesh.mBones[i];
+            auto* bone = mesh.mBones[i];
             if (bone == nullptr)
             {
                 continue;
             }
-            auto parent = bone->mNode->mParent;
+            auto* parent = bone->mNode->mParent;
             while (boneNodes.find(parent) == boneNodes.end())
             {
                 if (parent == nullptr)
@@ -204,14 +204,14 @@ namespace darmok
     bool AssimpOzzSkeletonConverter::update(const aiMesh& mesh, RawSkeleton& skel)
     {
         BoneNodes boneNodes;
-        auto rootBone = findRootBone(mesh, boneNodes);
+        auto* rootBone = findRootBone(mesh, boneNodes);
         if (rootBone == nullptr)
         {
             return false;
         }
-        auto& rootNode = *rootBone->mNode;
-        auto itr = boneNodes.find(&rootNode);
-        bool isRoot = itr == boneNodes.end() || itr->second.empty();
+        auto const& rootNode = *rootBone->mNode;
+        auto const itr = boneNodes.find(&rootNode);
+        bool const isRoot = itr == boneNodes.end() || itr->second.empty();
         const ozz::string name = isRoot ? rootNode.mName.C_Str() : itr->second.c_str();
 
         auto rootJoint = findJoint(skel.roots, name, true);
@@ -219,7 +219,7 @@ namespace darmok
         {
             rootJoint = skel.roots.emplace_back();
             rootJoint->name = name;
-            auto rootTrans = AssimpOzzUtils::getWorldTransform(rootNode);
+            auto const rootTrans = AssimpOzzUtils::getWorldTransform(rootNode);
             rootJoint->transform = AssimpOzzUtils::convert(rootTrans);
         }
 
@@ -234,7 +234,7 @@ namespace darmok
     {
         OptionalRef<RawSkeleton::Joint> joint = &parentJoint;
         auto trans = parentTrans * node.mTransformation;
-        auto itr = boneNodes.find(&node);
+        auto const itr = boneNodes.find(&node);
         if (itr != boneNodes.end())
         {
             const ozz::string name = itr->second.empty() ? node.mName.C_Str() : itr->second.c_str();
@@ -264,7 +264,7 @@ namespace darmok
         {
             return unexpected<std::string>{ "created an invalid raw skeleton" };
         }
-        ozz::animation::offline::SkeletonBuilder builder;
+        ozz::animation::offline::SkeletonBuilder const builder;
         auto skeleton = builder(rawSkel);
         if (!skeleton)
         {
@@ -328,7 +328,7 @@ namespace darmok
         jointOptimizer.setting.distance = opt.defaultElement.distance;
         jointOptimizer.setting.tolerance = opt.defaultElement.tolerance;
 
-        auto jointNames = _skeleton->joint_names();
+        auto const jointNames = _skeleton->joint_names();
         for (auto& [name, elm] : opt.elements)
         {
             for (int i = 0; i < jointNames.size(); ++i)
@@ -367,7 +367,7 @@ namespace darmok
             rawAnim = optimizedAnim.value();
         }
 
-        ozz::animation::offline::AnimationBuilder builder;
+        ozz::animation::offline::AnimationBuilder const builder;
         auto animation = builder(rawAnim);
         if (!animation)
         {
@@ -391,7 +391,7 @@ namespace darmok
     {
         for (size_t i = 0; i < _scene.mNumAnimations; ++i)
         {
-            auto assimpAnim = _scene.mAnimations[i];
+            auto* assimpAnim = _scene.mAnimations[i];
             if (assimpAnim == nullptr || name != assimpAnim->mName.C_Str())
             {
                 continue;
@@ -434,12 +434,12 @@ namespace darmok
 
     void AssimpOzzAnimationConverter::update(const std::string& boneName, float tickPerSecond, const aiNodeAnim& assimpTrack, RawAnimation::JointTrack& track) noexcept
     {
-        auto node = _scene.mRootNode->FindNode(boneName.c_str());
+        auto* node = _scene.mRootNode->FindNode(boneName.c_str());
 
         aiMatrix4x4 baseTrans;
         if (node)
         {
-            auto parent = node->mParent;
+            auto* parent = node->mParent;
             while (parent != nullptr && !isBone(*parent))
             {
                 baseTrans = parent->mTransformation * baseTrans;
@@ -460,7 +460,7 @@ namespace darmok
         float lastTime = 0.F;
         // temp fix for https://github.com/assimp/assimp/issues/4714
         // seems like assimp is adding additional keyframes in the rotation
-        auto checkMinDuration = [this, &lastTime](float time)
+        auto const checkMinDuration = [this, &lastTime](float time)
         {
             if (_minKeyDuration > 0.F && time - lastTime < _minKeyDuration)
             {
@@ -472,15 +472,15 @@ namespace darmok
 
         for (size_t i = 0; i < assimpTrack.mNumPositionKeys; ++i)
         {
-            auto& key = assimpTrack.mPositionKeys[i];
-            auto time = float(key.mTime / tickPerSecond);
+            auto const& key = assimpTrack.mPositionKeys[i];
+            auto const time = float(key.mTime / tickPerSecond);
             if (i > 0 && !checkMinDuration(time))
             {
                 continue;
             }
 
             auto& elm = track.translations.emplace_back();
-            auto val = baseTrans * key.mValue;
+            auto const val = baseTrans * key.mValue;
             elm.value = AssimpOzzUtils::convert(val);
             elm.time = time;
         }
@@ -488,15 +488,15 @@ namespace darmok
         lastTime = 0.F;
         for (size_t i = 0; i < assimpTrack.mNumRotationKeys; ++i)
         {
-            auto& key = assimpTrack.mRotationKeys[i];
-            auto time = float(key.mTime / tickPerSecond);
+            auto const& key = assimpTrack.mRotationKeys[i];
+            auto const time = float(key.mTime / tickPerSecond);
             if (i > 0 && !checkMinDuration(time))
             {
                 continue;
             }
 
             auto& elm = track.rotations.emplace_back();
-            auto val = AssimpOzzUtils::convert(baseRot * key.mValue);
+            auto const val = AssimpOzzUtils::convert(baseRot * key.mValue);
 
             elm.value = val;
             elm.time = time;
@@ -506,15 +506,15 @@ namespace darmok
         lastTime = 0.F;
         for (size_t i = 0; i < assimpTrack.mNumScalingKeys; ++i)
         {
-            auto& key = assimpTrack.mScalingKeys[i];
-            auto time = float(key.mTime / tickPerSecond);
+            auto const& key = assimpTrack.mScalingKeys[i];
+            auto const time = float(key.mTime / tickPerSecond);
             if (i > 0 && !checkMinDuration(time))
             {
                 continue;
             }
 
             auto& elm = track.scales.emplace_back();
-            auto val = baseScale.SymMul(key.mValue);
+            auto const val = baseScale.SymMul(key.mValue);
 
             elm.value = AssimpOzzUtils::convert(val);
             elm.time = time;
@@ -531,7 +531,7 @@ namespace darmok
 
         for (size_t i = 0; i < _boneNames.size(); ++i)
         {
-            auto& boneName = _boneNames[i];
+            auto const& boneName = _boneNames[i];
             size_t j = 0;
             bool found = false;
             for (; j < assimpAnim.mNumChannels; j++)
@@ -552,7 +552,7 @@ namespace darmok
             }
 
             auto& track = anim.tracks[i];
-            auto& chan = *assimpAnim.mChannels[j];
+            auto const& chan = *assimpAnim.mChannels[j];
             auto tps = assimpAnim.mTicksPerSecond;
             if (tps == 0.F)
             {
@@ -568,7 +568,7 @@ namespace darmok
         std::vector<std::string> names;
         for (size_t i = 0; i < _scene.mNumAnimations; ++i)
         {
-            auto anim = _scene.mAnimations[i];
+            auto* anim = _scene.mAnimations[i];
             if (anim != nullptr)
             {
                 names.push_back(anim->mName.C_Str());
@@ -667,7 +667,7 @@ namespace darmok
             return effect;
         }
 
-        auto outputPath = input.getOutputPath(".ozz");
+        auto const outputPath = input.getOutputPath(".ozz");
         effect.outputs.emplace_back(outputPath, true);
         return effect;
     }
@@ -807,7 +807,7 @@ namespace darmok
             return effect;
         }
         _currentInput = input;
-        auto assimpConfig = createAssimpSkeletonLoadConfig();
+        auto const assimpConfig = createAssimpSkeletonLoadConfig();
         auto assimpResult = _assimpLoader.loadFromFile(input.path, assimpConfig);
         if (!assimpResult)
         {
@@ -860,15 +860,15 @@ namespace darmok
         }
 
         AssimpOzzAnimationConverter converter(*_currentScene);
-        auto allAnimationNames = converter.getAnimationNames();
+        auto const allAnimationNames = converter.getAnimationNames();
         if (input.config.contains(_animationsJsonKey))
         {
             for (const auto& [animName, animConfig] : input.config[_animationsJsonKey].items())
             {
                 if (StringUtils::containsGlobPattern(animName))
                 {
-                    auto regex = std::regex{ StringUtils::globToRegex(animName) };
-                    for (auto& animName : allAnimationNames)
+                    auto const regex = std::regex{StringUtils::globToRegex(animName)};
+                    for(auto const& animName : allAnimationNames)
                     {
                         if (std::regex_match(animName, regex))
                         {
@@ -887,7 +887,7 @@ namespace darmok
         else
         {
             _currentAnimationNames = allAnimationNames;
-            for (auto& animName : _currentAnimationNames)
+            for(auto const& animName : _currentAnimationNames)
             {
                 effect.outputs.emplace_back(getOutputPath(input, animName, outputPath), true);
             }
@@ -935,7 +935,7 @@ namespace darmok
 
     AssimpSkeletalAnimationFileImporterImpl::OptimizationSettings AssimpSkeletalAnimationFileImporterImpl::loadOptimizationSettings(const nlohmann::json& config) noexcept
     {
-        auto readElement = [](const nlohmann::json& config)
+        auto const readElement = [](const nlohmann::json& config)
         {
             OptimizationSettings::Element elm;
             if (config.contains(_optimizationToleranceJsonKey))
@@ -1046,7 +1046,7 @@ namespace darmok
             return names;
         }
         AssimpOzzAnimationConverter converter(*_assimpScene);
-        for (auto& name : converter.getAnimationNames())
+        for(auto const& name : converter.getAnimationNames())
         {
             names.emplace_back(name);
         }
@@ -1115,7 +1115,7 @@ namespace darmok
     AssimpArmatureDefinitionConverter& AssimpArmatureDefinitionConverter::setBoneNames(const std::vector<std::string>& names) noexcept
     {
         _boneNames.clear();
-        for (auto& name : names)
+        for(const auto& name : names)
         {
             _boneNames.emplace(name, name);
         }
@@ -1132,12 +1132,13 @@ namespace darmok
     {
         for (size_t i = 0; i < _assimpMesh.mNumBones; ++i)
         {
-            auto bone = _assimpMesh.mBones[i];
+            auto* bone = _assimpMesh.mBones[i];
             auto boneName = convert<std::string_view>(bone->mName);
             if (!_boneNames.empty())
             {
-                auto itr = std::ranges::find_if(_boneNames,
-                    [&boneName](auto& elm) { return elm.first == boneName; });
+                auto const itr = std::ranges::find_if(_boneNames,
+                                                      [&boneName](auto& elm)
+                                                      { return elm.first == boneName; });
                 if (itr == _boneNames.end())
                 {
                     continue;

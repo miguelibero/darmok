@@ -40,8 +40,8 @@ namespace darmok
 
     Viewport& Viewport::operator*=(const glm::vec4& factor) noexcept
     {
-        glm::vec2 forigin{factor.x, factor.y};
-        glm::vec2 fsize{ factor.z, factor.w };
+        glm::vec2 const forigin{factor.x, factor.y};
+        glm::vec2 const fsize{factor.z, factor.w};
         origin += forigin * glm::vec2{size};
         size *= fsize;
         return *this;
@@ -88,13 +88,13 @@ namespace darmok
 
     glm::vec2 Viewport::project(const glm::vec2& point) const noexcept
     {
-        auto p = (point * 0.5F) + 0.5F;
+        auto const p = (point * 0.5F) + 0.5F;
         return viewportToScreenPoint(p);
     }
 
     glm::vec2 Viewport::unproject(const glm::vec2& point) const noexcept
     {
-        auto p = screenToViewportPoint(point);
+        auto const p = screenToViewportPoint(point);
         return (p * 2.F) - 1.F;
     }
 
@@ -105,10 +105,10 @@ namespace darmok
 
     glm::mat4 Viewport::ortho(const glm::vec2& center, float near, float far) const noexcept
     {
-        glm::vec2 a{ origin };
-        glm::vec2 s{size};
-        auto botLeft = a - (center * s);
-        auto topRight = a + ((glm::vec2{ 1 } - center) * s);
+        glm::vec2 const a{origin};
+        glm::vec2 const s{size};
+        auto const botLeft = a - (center * s);
+        auto const topRight = a + ((glm::vec2{1} - center) * s);
         return Math::ortho(botLeft, topRight, near, far);
     }
 }

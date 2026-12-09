@@ -34,8 +34,8 @@ namespace darmok
         EntityFilter& operator&=(const Element& elm) noexcept;
         EntityFilter operator&(const Element& elm) const noexcept;
 
-        bool empty() const noexcept;
-        std::string toString() const noexcept;
+        [[nodiscard]] bool empty() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
         EntityFilter& negate() noexcept;
         EntityFilter& negateElements() noexcept;
         static EntityFilter negate(const Element& elm) noexcept;
@@ -55,8 +55,9 @@ namespace darmok
     {
     public:
         EntityViewFilter(const EntityRegistry& registry, const EntityFilter& filter) noexcept;
-        bool valid(Entity entity) const noexcept;
-    private:
+        [[nodiscard]] bool valid(Entity entity) const noexcept;
+
+      private:
         using TypeId = entt::id_type;
         using SetRef = std::reference_wrapper<const EntitySparseSet>;
         using Element = std::variant<SetRef, EntityViewFilter>;
@@ -86,14 +87,15 @@ namespace darmok
 
         EntityView(const EntityRegistry& registry, const EntityFilter& filter) noexcept;
 
-        bool contains(Entity entity) const noexcept;
-        bool empty() const noexcept;
+        [[nodiscard]] bool contains(Entity entity) const noexcept;
+        [[nodiscard]] bool empty() const noexcept;
 
-        Iterator begin() const;
-        Iterator end() const;
-        ReverseIterator rbegin() const;
-        ReverseIterator rend() const;
-    private:
+        [[nodiscard]] Iterator begin() const;
+        [[nodiscard]] Iterator end() const;
+        [[nodiscard]] ReverseIterator rbegin() const;
+        [[nodiscard]] ReverseIterator rend() const;
+
+      private:
         Container _elements;
         EntityViewFilter _filter;
 
@@ -114,9 +116,8 @@ namespace darmok
         ContainerIterator endContItr;
         std::reference_wrapper<const EntityView> view;
 
-        ElementIterator containerBegin(const ContainerIterator& itr) const;
-        ElementIterator containerEnd(const ContainerIterator& itr) const;
-
+        [[nodiscard]] ElementIterator containerBegin(const ContainerIterator& itr) const;
+        [[nodiscard]] ElementIterator containerEnd(const ContainerIterator& itr) const;
     };
 
     struct EntityViewReverseIteratorAdapter final
@@ -132,8 +133,8 @@ namespace darmok
         ContainerIterator endContItr;
         std::reference_wrapper<const EntityView> view;
 
-        ElementIterator containerBegin(const ContainerIterator& itr) const;
-        ElementIterator containerEnd(const ContainerIterator& itr) const;
+        [[nodiscard]] ElementIterator containerBegin(const ContainerIterator& itr) const;
+        [[nodiscard]] ElementIterator containerEnd(const ContainerIterator& itr) const;
     };
 
     template<typename Adapter>
@@ -217,7 +218,7 @@ namespace darmok
         ElementIterator _elmItr;
         Adapter _adapter;
 
-        bool contains(Entity entity) const noexcept
+        [[nodiscard]] bool contains(Entity entity) const noexcept
         {
             if (!_adapter.view.get().contains(entity))
             {

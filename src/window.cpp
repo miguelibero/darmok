@@ -297,28 +297,28 @@ namespace darmok
 
 	glm::vec2 WindowImpl::windowToScreenDelta(const glm::vec2& delta) const noexcept
 	{
-		auto screenDelta = delta * getFramebufferScale();
-		return screenDelta;
+        auto const screenDelta = delta * getFramebufferScale();
+        return screenDelta;
 	}
 
 	glm::vec2 WindowImpl::screenToWindowDelta(const glm::vec2& delta) const noexcept
 	{
-		auto screenDelta = delta / getFramebufferScale();
-		return screenDelta;
+        auto const screenDelta = delta / getFramebufferScale();
+        return screenDelta;
 	}
 
 	glm::vec2 WindowImpl::screenToWindowPoint(const glm::vec2& point) const noexcept
 	{
-		auto scale = getFramebufferScale();
-		auto winPoint = (point - glm::vec2(0.5F)) / scale;
-		return winPoint;
+        auto const scale = getFramebufferScale();
+        auto const winPoint = (point - glm::vec2(0.5F)) / scale;
+        return winPoint;
 	}
 
 	glm::vec2 WindowImpl::windowToScreenPoint(const glm::vec2& point) const noexcept
 	{
 		glm::vec2 newPoint(point);
-		auto scale = getFramebufferScale();
-		newPoint = (newPoint * scale) + glm::vec2(0.5F);
+        auto const scale = getFramebufferScale();
+        newPoint = (newPoint * scale) + glm::vec2(0.5F);
 		return newPoint;
 	}
 

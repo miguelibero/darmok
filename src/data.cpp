@@ -135,7 +135,7 @@ namespace darmok
 #endif
         if (err)
         {
-            std::string error = strerror(err);
+            std::string const error = strerror(err);
             return unexpected<std::string>{ "failed to open file: " + error };
         }
         fwrite(_ptr, sizeof(uint8_t), _size, fh);
@@ -162,7 +162,7 @@ namespace darmok
         void* ptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
-        auto uptr = static_cast<uint8_t*>(ptr);
+        auto* uptr = static_cast<uint8_t*>(ptr);
 
         std::string fixVarName(varName);
         std::ranges::replace(fixVarName, '.', '_');
@@ -254,7 +254,7 @@ namespace darmok
         {
             size = _size;
         }
-        auto max = _size - offset;
+        auto const max = _size - offset;
         if (size > max)
         {
             size = max;
@@ -268,8 +268,8 @@ namespace darmok
         {
             return;
         }
-        auto ptr = const_cast<uint8_t*>(static_cast<const uint8_t*>(_ptr));
-        auto endPtr = static_cast<const uint8_t*>(end());
+        auto* ptr = const_cast<uint8_t*>(static_cast<const uint8_t*>(_ptr));
+        const auto* endPtr = static_cast<const uint8_t*>(end());
         for (; ptr < endPtr; ptr += data.size())
         {
             auto ptrSize = data.size();
@@ -443,8 +443,8 @@ namespace darmok
     Data Data::fromHex(std::string_view hex, const OptionalRef<bx::AllocatorI>& alloc)
     {
         Data data{ hex.size() / 2, alloc };
-        auto ptr = (uint8_t*)data.ptr();
-		size_t i = 0;
+        auto* ptr = (uint8_t*)data.ptr();
+        size_t i = 0;
         std::istringstream input{ std::string{hex} };
         while (!input.eof())
         {
@@ -454,7 +454,7 @@ namespace darmok
             {
                 break;
             }
-            std::string byteStr{ high, low };
+            std::string const byteStr{high, low};
             ptr[i] = static_cast<uint8_t>(std::stoi(byteStr, nullptr, 16));
             ++i;
         }
@@ -480,7 +480,7 @@ namespace darmok
             return unexpected{ strerror(err) };
         }
         fseek(fh, 0, SEEK_END);
-        long size = ftell(fh);
+        long const size = ftell(fh);
         fseek(fh, 0, SEEK_SET);
         if (size < 0)
         {
@@ -493,7 +493,7 @@ namespace darmok
             fclose(fh);
             return unexpected{ "failed to allocate memory to read " + path.string() };
         }
-        auto read = size > 0 ? fread(data.ptr(), size, 1, fh) : 1;
+        auto const read = size > 0 ? fread(data.ptr(), size, 1, fh) : 1;
         fclose(fh);
         if (read != 1)
         {
@@ -560,7 +560,7 @@ namespace darmok
 
     Data& Data::operator=(std::string_view str) noexcept
     {
-        auto strSize = str.size() + 1;
+        auto const strSize = str.size() + 1;
         if (_size < strSize)
         {
             resize(strSize);
@@ -628,14 +628,14 @@ namespace darmok
 
     bool FileDataLoader::isSubpath(const std::filesystem::path& base, const std::filesystem::path& path) noexcept
     {
-        auto rel = path.lexically_relative(base);
+        auto const rel = path.lexically_relative(base);
 
         if (rel.empty())
         {
             return false;
         }
 
-        auto itr = rel.begin();
+        auto const itr = rel.begin();
         return itr == rel.end() || *itr != "..";
     }
 
@@ -653,7 +653,7 @@ namespace darmok
         {
             co_return unexpected<std::string>{ std::move(pathResult).error() };
         }
-        auto& file = pathResult.value();
+        auto const& file = pathResult.value();
         // The file is read block by block: between blocks the task goes back to the end
         // of the call queue (and checks for a stop request)
         co_await scheduleOn(_queue);
@@ -663,14 +663,14 @@ namespace darmok
         {
             co_return unexpected<std::string>{ "could not open " + file.string() };
         }
-        auto size = static_cast<size_t>(in.tellg());
+        auto const size = static_cast<size_t>(in.tellg());
         in.seekg(0);
         Data data{ size, _alloc };
-        auto block = _blockSize == 0 ? size : _blockSize;
+        auto const block = _blockSize == 0 ? size : _blockSize;
         size_t offset = 0;
         while (offset < size)
         {
-            auto count = std::min(block, size - offset);
+            auto const count = std::min(block, size - offset);
             auto read = data.view(offset, count).write(in);
             if (!read || read.value() != count)
             {
@@ -693,9 +693,9 @@ namespace darmok
             {
                 return path;
             }
-            for (auto& rootPath : _rootPaths)
+            for(const auto& rootPath : _rootPaths)
             {
-                auto basePath = rootPath / _basePath;
+                auto const basePath = rootPath / _basePath;
                 if (isSubpath(basePath, path))
                 {
                     return path;
@@ -703,13 +703,13 @@ namespace darmok
             }
             return unexpected<std::string>{ "paths outside of root" };
         }
-        auto fpath = (_basePath / path).relative_path().lexically_normal();
+        auto const fpath = (_basePath / path).relative_path().lexically_normal();
         if (!_absolutePathsAllowed && !fpath.empty() && *fpath.begin() == "..")
         {
             // a relative path must not escape the root paths either
             return unexpected<std::string>{ "paths outside of root" };
         }
-        for (auto& rootPath : _rootPaths)
+        for(const auto& rootPath : _rootPaths)
         {
             auto combPath = rootPath / fpath;
             std::error_code ec;
@@ -729,7 +729,7 @@ std::ostream& operator<<(std::ostream& out, const darmok::DataView& data)
     return out;
 }
 
-std::istream& operator>>(std::istream& in, darmok::Data& data)
+std::istream& operator>>(std::istream& in, darmok::Data const& data)
 {
     in.read(static_cast<char*>(data.ptr()), data.size());
     return in;

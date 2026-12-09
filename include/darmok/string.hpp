@@ -141,8 +141,8 @@ namespace darmok
         [[nodiscard]] std::unordered_map<T, std::string> getEnumValues()
         {
             std::unordered_map<T, std::string> values;
-            auto prefix = std::string{ magic_enum::enum_type_name<T>() } + "_";
-            for (auto value : magic_enum::enum_values<T>())
+            auto const prefix = std::string{magic_enum::enum_type_name<T>()} + "_";
+            for(auto const value : magic_enum::enum_values<T>())
             {
                 std::string name{ magic_enum::enum_name(value) };
                 if (name.starts_with(prefix))

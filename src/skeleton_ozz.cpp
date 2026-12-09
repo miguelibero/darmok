@@ -49,7 +49,7 @@ namespace darmok
 
     std::string Skeleton::toString() const noexcept
     {
-        auto& skel = _impl->getOzz();
+        auto const& skel = _impl->getOzz();
         return "Skeleton " + std::to_string(skel.num_joints()) + " joints";
     }
 
@@ -77,7 +77,7 @@ namespace darmok
 
     std::string SkeletalAnimation::toString() const noexcept
     {
-        auto& anim = _impl->getOzz();
+        auto const& anim = _impl->getOzz();
 
         std::stringstream ss;
         ss << "SkeletalAnimation " << anim.name();
@@ -127,7 +127,7 @@ namespace darmok
 
     size_t DataOzzStream::Read(void* buffer, size_t size) noexcept
     {
-        auto view = _data.view(_pos, size);
+        auto const view = _data.view(_pos, size);
         size = view.size();
         std::memcpy(buffer, view.ptr(), size);
         _pos += size;
@@ -136,7 +136,7 @@ namespace darmok
 
     size_t DataOzzStream::Write(const void* buffer, size_t size) noexcept
     {
-        auto view = _data.view(_pos, size);
+        auto const view = _data.view(_pos, size);
         size = view.size();
         std::memcpy(const_cast<void*>(view.ptr()), buffer, size);
         _pos += size;
@@ -212,10 +212,7 @@ namespace darmok
     }
 
     SkeletalAnimatorImpl::SkeletalAnimatorImpl(SkeletalAnimator& animator) noexcept
-        : _animator{ animator }
-        , _speed{ 1.f }
-        , _paused{ false }
-        , _blendPosition{ 0 }
+        : _animator{animator}, _speed{1.F}, _paused{false}, _blendPosition{0}
     {
     }
 
@@ -329,21 +326,20 @@ namespace darmok
     float SkeletalAnimatorImpl::getStateDuration(const std::string& name) const noexcept
     {
         auto& anims = const_cast<ISkeletalAnimationProvider&>(static_cast<const ISkeletalAnimationProvider&>(*this));
-        ConstSkeletalAnimatorDefinitionWrapper anim{ _def };
-        if (auto stateDef = anim.getState(name))
+        ConstSkeletalAnimatorDefinitionWrapper const anim{_def};
+        if(auto const stateDef = anim.getState(name))
         {
             if (auto state = State::create(getOzz(), *stateDef, anims))
             {
                 return state->getDuration();
             }
         }
-        return 0.f;
-
+        return 0.F;
     }
 
     std::optional<OzzSkeletalAnimatorAnimationState> OzzSkeletalAnimatorAnimationState::create(const ozz::animation::Skeleton& skel, const Definition& def, ISkeletalAnimationProvider& anims)
     {
-        if (auto anim = anims.getAnimation(def.name()))
+        if(auto const anim = anims.getAnimation(def.name()))
         {
             return OzzSkeletalAnimatorAnimationState{ skel, def, anim };
         }
@@ -351,10 +347,7 @@ namespace darmok
     }
 
     OzzSkeletalAnimatorAnimationState::OzzSkeletalAnimatorAnimationState(const ozz::animation::Skeleton& skel, const Definition& def, const std::shared_ptr<SkeletalAnimation>& anim)
-        : _def{ def }
-        , _normalizedTime{ 0.f }
-        , _looped{ false }
-        , _animation{ anim }
+        : _def{def}, _normalizedTime{0.F}, _looped{false}, _animation{anim}
     {
         _sampling.Resize(skel.num_joints());
         _locals.resize(skel.num_soa_joints());
@@ -387,15 +380,15 @@ namespace darmok
 
     void OzzSkeletalAnimatorAnimationState::setNormalizedTime(float normalizedTime) noexcept
     {
-        _normalizedTime = std::fmodf(normalizedTime, 1.f);
-        _normalizedTime = std::fmodf(normalizedTime, 1.f);
+        _normalizedTime = std::fmodf(normalizedTime, 1.F);
+        _normalizedTime = std::fmodf(normalizedTime, 1.F);
     }
 
     float OzzSkeletalAnimatorAnimationState::getDuration() const noexcept
     {
-        auto& anim = getOzz();
+        auto const& anim = getOzz();
         auto speed = _def.speed();
-        speed = speed == 0.f ? 1.f : speed;
+        speed = speed == 0.F ? 1.F : speed;
         return anim.duration() / speed;
     }
 
@@ -411,9 +404,9 @@ namespace darmok
             return {};
         }
 
-        auto normDeltaTime = deltaTime / getDuration();
-        auto normTime = _normalizedTime + normDeltaTime;
-        _looped = normTime > 1.f;
+        auto const normDeltaTime = deltaTime / getDuration();
+        auto const normTime = _normalizedTime + normDeltaTime;
+        _looped = normTime > 1.F;
 
         if (hasFinished())
         {
@@ -451,15 +444,7 @@ namespace darmok
     }
 
     OzzSkeletalAnimatorState::OzzSkeletalAnimatorState(const ozz::animation::Skeleton& skel, const Definition& def, std::vector<AnimationState> states) noexcept
-        : _def{ def }
-        , _animationStates{ std::move(states) }
-        , _blendPos{ 0.f }
-        , _oldBlendPos{ 0.f }
-        , _normalizedTime{ 0.f }
-        , _normalizedTweenTime{ 0.f }
-        , _duration{ 0 }
-        , _looped{ false }
-        , _speed{ _def.speed() }
+        : _def{def}, _animationStates{std::move(states)}, _blendPos{0.F}, _oldBlendPos{0.F}, _normalizedTime{0.F}, _normalizedTweenTime{0.F}, _duration{0}, _looped{false}, _speed{_def.speed()}
     {
         _locals.resize(skel.num_soa_joints());
         _layers.resize(_animationStates.size());
@@ -470,7 +455,7 @@ namespace darmok
     {
         std::vector<AnimationState> states;
         states.reserve(def.animations_size());
-        for (auto& animDef : def.animations())
+        for(const auto& animDef : def.animations())
         {
             if (auto animState = AnimationState::create(skel, animDef, animations))
             {
@@ -488,20 +473,20 @@ namespace darmok
     {
         if (_animationStates.empty())
         {
-            return 0.f;
+            return 0.F;
         }
         // whole seconds have no fractional digits, and the scale is limited to keep the lcm in range
         constexpr int maxDecimalPlaces = 4;
         long long f = 1;
         for (const auto& anim : _animationStates)
         {
-            auto d = anim.getDuration();
-            auto frac = d - std::floor(d);
+            auto const d = anim.getDuration();
+            auto const frac = d - std::floor(d);
             if (frac <= 0.F)
             {
                 continue;
             }
-            auto decimalPlaces = std::clamp(static_cast<int>(std::ceil(-std::log10(frac))), 0, maxDecimalPlaces);
+            auto const decimalPlaces = std::clamp(static_cast<int>(std::ceil(-std::log10(frac))), 0, maxDecimalPlaces);
             f = std::max(f, static_cast<long long>(std::pow(10, decimalPlaces)));
         }
 
@@ -547,10 +532,10 @@ namespace darmok
             }
         }
 
-        auto normDeltaTime = deltaTime / _duration;
+        auto const normDeltaTime = deltaTime / _duration;
         _normalizedTime += normDeltaTime;
-        _looped = _normalizedTime > 1.f;
-        _normalizedTime = std::fmodf(_normalizedTime, 1.f);
+        _looped = _normalizedTime > 1.F;
+        _normalizedTime = std::fmodf(_normalizedTime, 1.F);
 
         if (_animationStates.size() <= 1)
         {
@@ -561,26 +546,26 @@ namespace darmok
         blending.output = ozz::make_span(_locals);
         blending.threshold = _def.threshold();
 
-        ConstSkeletalAnimatorTweenDefinitionWrapper tween{ _def.tween() };
+        ConstSkeletalAnimatorTweenDefinitionWrapper const tween{_def.tween()};
         if (_blendPos != blendPosition)
         {
-            auto blendFactor = tween.calcTween(_normalizedTweenTime);
+            auto const blendFactor = tween.calcTween(_normalizedTweenTime);
             _oldBlendPos = getBlendedPosition(blendFactor);
-            _normalizedTweenTime = 0.f;
+            _normalizedTweenTime = 0.F;
             _blendPos = blendPosition;
         }
         _normalizedTweenTime += deltaTime / _def.tween().duration();
-        if (_normalizedTweenTime >= 1.f)
+        if(_normalizedTweenTime >= 1.F)
         {
-            _normalizedTweenTime = 1.f;
+            _normalizedTweenTime = 1.F;
         }
-        auto blendFactor = tween.calcTween(_normalizedTweenTime);
-        auto pos = getBlendedPosition(blendFactor);
+        auto const blendFactor = tween.calcTween(_normalizedTweenTime);
+        auto const pos = getBlendedPosition(blendFactor);
 
         size_t i = 0;
-        ConstSkeletalAnimatorStateDefinitionWrapper state{ _def };
+        ConstSkeletalAnimatorStateDefinitionWrapper const state{_def};
         auto weights = state.calcBlendWeights(pos);
-        for (auto& anim : _animationStates)
+        for(auto const& anim : _animationStates)
         {
             if (anim.getBlendPosition() == glm::vec2(0))
             {
@@ -643,7 +628,7 @@ namespace darmok
 
     bool OzzSkeletalAnimatorState::hasFinished() const noexcept
     {
-        for (auto& anim : _animationStates)
+        for(const auto& anim : _animationStates)
         {
             if (!anim.hasFinished())
             {
@@ -659,11 +644,7 @@ namespace darmok
     }
 
     OzzSkeletalAnimatorTransition::OzzSkeletalAnimatorTransition(const Definition& def, State currentState, State previousState) noexcept
-        : _def{ def }
-        , _currentState{ std::move(currentState) }
-        , _previousState{ std::move(previousState) }
-        , _locals{ _previousState.getLocals() }
-        , _normalizedTime{ 0.f }
+        : _def{def}, _currentState{std::move(currentState)}, _previousState{std::move(previousState)}, _locals{_previousState.getLocals()}, _normalizedTime{0.F}
     {
     }
 
@@ -679,7 +660,7 @@ namespace darmok
 
     void OzzSkeletalAnimatorTransition::setNormalizedTime(float normalizedTime) noexcept
     {
-        _normalizedTime = std::fmodf(normalizedTime, 1.f);
+        _normalizedTime = std::fmodf(normalizedTime, 1.F);
     }
 
     expected<void, std::string> OzzSkeletalAnimatorTransition::update(float deltaTime, const glm::vec2& blendPosition) noexcept
@@ -696,7 +677,7 @@ namespace darmok
             return updateResult;
         }
         auto currentStateDeltaTime = deltaTime;
-        if (_normalizedTime == 0.f)
+        if(_normalizedTime == 0.F)
         {
             currentStateDeltaTime += _def.offset();
         }
@@ -706,11 +687,11 @@ namespace darmok
             return result;
         }
         _normalizedTime += deltaTime / getDuration();
-        ConstSkeletalAnimatorTweenDefinitionWrapper tween{ _def.tween() };
-        auto v = tween.calcTween(_normalizedTime);
+        ConstSkeletalAnimatorTweenDefinitionWrapper const tween{_def.tween()};
+        auto const v = tween.calcTween(_normalizedTime);
 
         std::array<ozz::animation::BlendingJob::Layer, 2> layers;
-        layers[0].weight = 1.f - v;
+        layers[0].weight = 1.F - v;
         layers[0].transform = ozz::make_span(_previousState.getLocals());
         layers[1].weight = v;
         layers[1].transform = ozz::make_span(_currentState.getLocals());
@@ -730,7 +711,7 @@ namespace darmok
 
     bool OzzSkeletalAnimatorTransition::hasFinished() const noexcept
     {
-        return _normalizedTime >= 1.f;
+        return _normalizedTime >= 1.F;
     }
 
     OzzSkeletalAnimatorTransition::State OzzSkeletalAnimatorTransition::finish() noexcept
@@ -785,15 +766,15 @@ namespace darmok
 
     bool SkeletalAnimatorImpl::play(std::string_view name, float stateSpeed) noexcept
     {
-        auto currState = getCurrentOzzState();
+        auto const currState = getCurrentOzzState();
         if (currState && currState->getName() == name)
         {
             currState->setSpeed(stateSpeed);
             return false;
         }
 
-        ConstSkeletalAnimatorDefinitionWrapper anim{ _def };
-        auto stateDef = anim.getState(name);
+        ConstSkeletalAnimatorDefinitionWrapper const anim{_def};
+        auto const stateDef = anim.getState(name);
         if (!stateDef)
         {
             return false;
@@ -814,8 +795,8 @@ namespace darmok
 
         if (prevState)
         {
-            ConstSkeletalAnimatorDefinitionWrapper anim{ _def };
-            auto transConfig = anim.getTransition(prevState->getName(), name);
+            ConstSkeletalAnimatorDefinitionWrapper const anim{_def};
+            auto const transConfig = anim.getTransition(prevState->getName(), name);
             if (transConfig)
             {
                 auto state = State::create(getOzz(), *stateDef, *this);
@@ -866,7 +847,7 @@ namespace darmok
     void SkeletalAnimatorImpl::reset() noexcept
     {
         stop();
-		_speed = 1.f;
+        _speed = 1.F;
         _paused = false;
 		_blendPosition = glm::vec2(0);
         _transition.reset();
@@ -893,7 +874,7 @@ namespace darmok
 
     std::shared_ptr<SkeletalAnimation> SkeletalAnimatorImpl::getAnimation(std::string_view name) noexcept
     {
-        auto itr = _animations.find(std::string(name));
+        auto const itr = _animations.find(std::string(name));
         if (itr == _animations.end())
         {
             return nullptr;
@@ -909,7 +890,7 @@ namespace darmok
 		_animations = std::move(animations);
         _def = std::move(def);
 
-        auto& skel = getOzz();
+        auto const& skel = getOzz();
         _models.resize(skel.num_joints());
         ozz::animation::LocalToModelJob job;
         job.input = skel.joint_rest_poses();
@@ -927,7 +908,7 @@ namespace darmok
         {
 			return unexpected{ skelResult.error() };
         }
-        ConstSkeletalAnimatorDefinitionWrapper anim{ def };
+        ConstSkeletalAnimatorDefinitionWrapper const anim{def};
         auto animations = anim.loadAnimations(assets.getSkeletalAnimationLoader());
 
 		load(skelResult.value(), std::move(animations), def);
@@ -981,26 +962,26 @@ namespace darmok
 
     std::unordered_map<std::string, glm::mat4> SkeletalAnimatorImpl::getJointModelMatrixes(const glm::vec3& dir) const noexcept
     {
-        auto& skel = _skeleton->getImpl().getOzz();
-        auto numJoints = skel.num_joints();
-        auto parents = skel.joint_parents();
+        auto const& skel = _skeleton->getImpl().getOzz();
+        auto const numJoints = skel.num_joints();
+        auto const parents = skel.joint_parents();
         std::unordered_map<std::string, glm::mat4> matrixes;
         matrixes.reserve(numJoints);
-        auto jointNames = skel.joint_names();
+        auto const jointNames = skel.joint_names();
         for (int i = 0; i < numJoints; ++i)
         {
-            auto parentId = parents[i];
+            auto const parentId = parents[i];
             if (parentId == ozz::animation::Skeleton::kNoParent)
             {
                 continue;
             }
-            std::string_view name = jointNames[parentId];
-            glm::vec3 parentPos = OzzUtils::convert(_models[parentId])[3];
-            glm::vec3 childPos = OzzUtils::convert(_models[i])[3];
-            auto diff = childPos - parentPos;
+            std::string_view const name = jointNames[parentId];
+            glm::vec3 const parentPos = OzzUtils::convert(_models[parentId])[3];
+            glm::vec3 const childPos = OzzUtils::convert(_models[i])[3];
+            auto const diff = childPos - parentPos;
             const auto rot = glm::rotation(dir, glm::normalize(diff));
             const auto scale = glm::vec3(glm::length(diff));
-            auto mat = Math::transform(parentPos, rot, scale);
+            auto const mat = Math::transform(parentPos, rot, scale);
             matrixes.emplace(name, mat);
         }
         return matrixes;
@@ -1081,7 +1062,7 @@ namespace darmok
                     listener.onAnimatorStateFinished(_animator, _state->getName());
                 }
                 _state->afterFinished();
-                auto& nextState = _state->getNextState();
+                const auto& nextState = _state->getNextState();
                 if (!nextState.empty())
                 {
                     play(nextState);
