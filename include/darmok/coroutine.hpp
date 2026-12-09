@@ -10,6 +10,7 @@
 #include <stop_token>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace darmok
 {
@@ -22,6 +23,8 @@ namespace darmok
 		CoroutineUpdater(Function func, OptionalRef<ICallQueue> home = nullptr, std::stop_token parentStop = {}) noexcept;
 		~CoroutineUpdater() noexcept;
 
+		// awaits a number of seconds, resumes with the frame delta time
+		// only valid inside the task run by this updater
 		class FrameAwaiter final
 		{
 		public:
@@ -39,27 +42,32 @@ namespace darmok
 		[[nodiscard]] std::stop_token getStopToken() const noexcept;
 
 		[[nodiscard]] FrameAwaiter nextFrame() noexcept;
+		[[nodiscard]] FrameAwaiter waitForSeconds(float seconds) noexcept;
 
 		template<typename Rep, typename Period>
 		[[nodiscard]] FrameAwaiter waitFor(std::chrono::duration<Rep, Period> duration) noexcept
 		{
-			auto seconds = std::chrono::duration_cast<std::chrono::duration<float>>(duration).count();
-			return FrameAwaiter{ *this, seconds };
+			return waitForSeconds(std::chrono::duration_cast<std::chrono::duration<float>>(duration).count());
 		}
 
 		expected<void, std::string> update(float dt) noexcept override;
 
 	private:
+		struct Waiter final
+		{
+			std::coroutine_handle<> handle;
+			float remaining;
+		};
+
 		Function _func;
 		OptionalRef<ICallQueue> _home;
 		Task<Result> _task;
 		bool _started = false;
-		std::coroutine_handle<> _waiting;
+		std::vector<Waiter> _waiters;
 		ScopedStopSource _stop;
 		std::optional<std::stop_callback<std::function<void()>>> _parentStop;
 		float _dt = 0.f;
-		float _remaining = 0.f; 
+
+		void scheduleFrame(std::coroutine_handle<> handle, float seconds) noexcept;
 	};
-
-
 }

@@ -12,30 +12,9 @@ namespace darmok
 		}
 	}
 
-	CoroutineUpdater::FrameAwaiter::FrameAwaiter(CoroutineUpdater& updater, float seconds) noexcept
-		: _updater{ updater }
-		, _seconds{ seconds }
-	{
-	}
-
-	bool CoroutineUpdater::FrameAwaiter::await_ready() const noexcept
-	{
-		return false;
-	}
-
-	void CoroutineUpdater::FrameAwaiter::await_suspend(std::coroutine_handle<> handle) noexcept
-	{
-		_updater._waiting = handle;
-		_updater._remaining = _seconds;
-	}
-
-	float CoroutineUpdater::FrameAwaiter::await_resume() const noexcept
-	{
-		return _updater._dt;
-	}
-
 	CoroutineUpdater::~CoroutineUpdater() noexcept
 	{
+		_waiters.clear();
 		_task = {};
 	}
 
@@ -49,9 +28,40 @@ namespace darmok
 		return _stop.getToken();
 	}
 
+	CoroutineUpdater::FrameAwaiter::FrameAwaiter(CoroutineUpdater& updater, float seconds) noexcept
+		: _updater{ updater }
+		, _seconds{ seconds }
+	{
+	}
+
+	bool CoroutineUpdater::FrameAwaiter::await_ready() const noexcept
+	{
+		return false;
+	}
+
+	void CoroutineUpdater::FrameAwaiter::await_suspend(std::coroutine_handle<> handle) noexcept
+	{
+		_updater.scheduleFrame(handle, _seconds);
+	}
+
+	float CoroutineUpdater::FrameAwaiter::await_resume() const noexcept
+	{
+		return _updater._dt;
+	}
+
 	CoroutineUpdater::FrameAwaiter CoroutineUpdater::nextFrame() noexcept
 	{
 		return FrameAwaiter{ *this };
+	}
+
+	CoroutineUpdater::FrameAwaiter CoroutineUpdater::waitForSeconds(float seconds) noexcept
+	{
+		return FrameAwaiter{ *this, seconds };
+	}
+
+	void CoroutineUpdater::scheduleFrame(std::coroutine_handle<> handle, float seconds) noexcept
+	{
+		_waiters.push_back(Waiter{ handle, seconds });
 	}
 
 	expected<void, std::string> CoroutineUpdater::update(float dt) noexcept
@@ -62,6 +72,7 @@ namespace darmok
 			if (_stop.stopRequested())
 			{
 				_started = true;
+				_waiters.clear();
 				_task = {};
 				return {};
 			}
@@ -74,26 +85,39 @@ namespace darmok
 				{
 					_task.setHomeQueue(*_home);
 				}
-				_waiting = _task.getHandle();
+				scheduleFrame(_task.getHandle(), 0.f);
 			}
 			if (!_task.valid() || _task.done())
 			{
 				return {};
 			}
-			if (_waiting && _remaining > 0.f)
+			// the waiters scheduled while resuming wait for the next frame
+			std::vector<std::coroutine_handle<>> ready;
+			std::erase_if(_waiters, [&ready, dt](Waiter& waiter)
 			{
-				_remaining -= dt;
-				if (_remaining > 0.f)
+				if (waiter.remaining > 0.f)
 				{
-					return {};
+					waiter.remaining -= dt;
 				}
-			}
-			if (auto waiting = std::exchange(_waiting, {}))
+				if (waiter.remaining > 0.f)
+				{
+					return false;
+				}
+				ready.push_back(waiter.handle);
+				return true;
+			});
+			for (auto handle : ready)
 			{
-				waiting.resume();
+				handle.resume();
+				// a stopped or finished task destroys the frames of the rest of the waiters
+				if (_task.stopped() || _task.done())
+				{
+					break;
+				}
 			}
 			if (_task.stopped())
 			{
+				_waiters.clear();
 				_task = {};
 				return {};
 			}
