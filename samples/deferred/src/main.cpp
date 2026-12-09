@@ -25,11 +25,11 @@ namespace
 {
 	using namespace darmok;
 
-	Task<expected<void, std::string>> rotate(std::stop_token, CoroutineUpdater& updater, Transform& trans, float speed)
+	Task<expected<void, std::string>> rotate(std::stop_token, FrameCoroutine& coro, Transform& trans, float speed)
 	{
 		while (true)
 		{
-			auto dt = co_await updater.nextFrame();
+			auto dt = co_await coro.nextFrame();
 			auto r = trans.getRotation();
 			r = glm::quat{ glm::radians(glm::vec3{ dt * speed, 0, 0 }) } *r;
 			trans.setRotation(r);
@@ -53,7 +53,7 @@ namespace
 			_mouseVel = glm::vec2{ 0 };
 
 			// the assets are loaded in the background, the scene is set up when they are ready
-			_app.startCoroutine([this](std::stop_token stop, CoroutineUpdater&)
+			_app.startCoroutine([this](std::stop_token stop, FrameCoroutine&)
 			{
 				return load(stop);
 			});
@@ -183,9 +183,9 @@ namespace
             dirLightTrans.lookAt(glm::vec3{-7.5, 0, 0.2});
             auto& dirLight = scene->addComponent<DirectionalLight>(dirLightEntity, 0.5);
             dirLight.setShadowType(LightDefinition::SoftShadow);
-            _app.startCoroutine([&dirLightTrans](std::stop_token stop, CoroutineUpdater& updater)
+            _app.startCoroutine([&dirLightTrans](std::stop_token stop, FrameCoroutine& coro)
             {
-                return rotate(stop, updater, dirLightTrans, 20.f);
+                return rotate(stop, coro, dirLightTrans, 20.f);
             });
 
             auto arrowMesh = std::make_shared<Mesh>(MeshData{Line{glm::vec3{0}, glm::vec3{0, 0, 1}}, Mesh::Definition::Arrow}.createMesh(vertexLayout).value());

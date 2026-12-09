@@ -59,7 +59,7 @@ namespace darmok
 	template<typename T>
 	class Task;
 	class ICallQueue;
-	class CoroutineUpdater;
+	class FrameCoroutine;
 	class IAppDelegateFactory;
 	class App;
 	class AppImpl;
@@ -222,7 +222,7 @@ namespace darmok
 			return ref;
 		}
 
-		CoroutineUpdater& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, CoroutineUpdater&)> func) noexcept;
+		FrameCoroutine& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, FrameCoroutine&)> func) noexcept;
 
 		expected<void, std::string> addComponent(std::unique_ptr<IAppComponent> component) noexcept;
 		bool removeComponent(entt::id_type type) noexcept;

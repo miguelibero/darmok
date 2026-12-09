@@ -242,7 +242,7 @@ namespace darmok
 	struct LuaCoroutineState final
 	{
 		std::shared_ptr<LuaBundledCoroutine> bundle;
-		CoroutineUpdater* updater = nullptr;
+		FrameCoroutine* updater = nullptr;
 		bool finished = false;
 	};
 
@@ -256,7 +256,7 @@ namespace darmok
 		std::shared_ptr<LuaCoroutineState> _state;
 	};
 
-	// every lua coroutine is a c++ Task driven by a CoroutineUpdater,
+	// every lua coroutine is a c++ Task driven by a FrameCoroutine,
 	// what the lua coroutine yields decides what the task awaits
     class LuaCoroutineRunner final : public ITypeAppComponent<LuaCoroutineRunner>
     {
@@ -270,12 +270,12 @@ namespace darmok
 
 		static void bind(sol::state_view& lua) noexcept;
     private:
-		using Result = CoroutineUpdater::Result;
+		using Result = FrameCoroutine::Result;
 
 		OptionalRef<App> _app;
 		std::vector<std::shared_ptr<LuaCoroutineState>> _running;
 
-		static Task<Result> run(std::stop_token stop, CoroutineUpdater& updater, std::shared_ptr<LuaCoroutineState> state) noexcept;
+		static Task<Result> run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state) noexcept;
 		void removeUpdater(LuaCoroutineState& state) noexcept;
 		static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj) noexcept;
     };

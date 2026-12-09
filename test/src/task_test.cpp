@@ -292,20 +292,20 @@ TEST_CASE("child with its own stop token", "[task]")
 
 namespace
 {
-    Task<expected<void, std::string>> waitThenFlag(Stop, CoroutineUpdater& updater, bool& done)
+    Task<expected<void, std::string>> waitThenFlag(Stop, FrameCoroutine& updater, bool& done)
     {
         co_await updater.waitFor(std::chrono::milliseconds(250));
         done = true;
         co_return expected<void, std::string>{};
     }
 
-    Task<expected<void, std::string>> failAfterFrame(Stop, CoroutineUpdater& updater)
+    Task<expected<void, std::string>> failAfterFrame(Stop, FrameCoroutine& updater)
     {
         co_await updater.nextFrame();
         co_return unexpected<std::string>{ "failed" };
     }
 
-    Task<expected<void, std::string>> countFrames(Stop, CoroutineUpdater& updater, int& frames)
+    Task<expected<void, std::string>> countFrames(Stop, FrameCoroutine& updater, int& frames)
     {
         while (true)
         {
@@ -318,7 +318,7 @@ namespace
 TEST_CASE("coroutine updater waitFor", "[task]")
 {
     bool done = false;
-    CoroutineUpdater updater{ [&done](std::stop_token stop, CoroutineUpdater& u) { return waitThenFlag(stop, u, done); } };
+    FrameCoroutine updater{ [&done](std::stop_token stop, FrameCoroutine& u) { return waitThenFlag(stop, u, done); } };
     REQUIRE(updater.update(0.f)); // starts the coroutine
     REQUIRE(updater.update(0.1f));
     REQUIRE(updater.update(0.1f));
@@ -329,14 +329,14 @@ TEST_CASE("coroutine updater waitFor", "[task]")
 
 namespace
 {
-    Task<expected<void, std::string>> waitThenLog(Stop, CoroutineUpdater& updater, std::vector<int>& log, int id, std::chrono::milliseconds time)
+    Task<expected<void, std::string>> waitThenLog(Stop, FrameCoroutine& updater, std::vector<int>& log, int id, std::chrono::milliseconds time)
     {
         co_await updater.waitFor(time);
         log.push_back(id);
         co_return expected<void, std::string>{};
     }
 
-    Task<expected<void, std::string>> waitInParallel(Stop stop, CoroutineUpdater& updater, std::vector<int>& log)
+    Task<expected<void, std::string>> waitInParallel(Stop stop, FrameCoroutine& updater, std::vector<int>& log)
     {
         co_await whenAll(stop,
             waitThenLog(stop, updater, log, 1, std::chrono::milliseconds(250)),
@@ -345,7 +345,7 @@ namespace
         co_return expected<void, std::string>{};
     }
 
-    Task<expected<void, std::string>> stopWhileOtherWaits(Stop stop, CoroutineUpdater& updater, std::vector<int>& log)
+    Task<expected<void, std::string>> stopWhileOtherWaits(Stop stop, FrameCoroutine& updater, std::vector<int>& log)
     {
         co_await whenAll(stop,
             waitThenLog(stop, updater, log, 1, std::chrono::milliseconds(100)),
@@ -357,7 +357,7 @@ namespace
 TEST_CASE("coroutine updater concurrent waits", "[task]")
 {
     std::vector<int> log;
-    CoroutineUpdater updater{ [&log](std::stop_token stop, CoroutineUpdater& u) { return waitInParallel(stop, u, log); } };
+    FrameCoroutine updater{ [&log](std::stop_token stop, FrameCoroutine& u) { return waitInParallel(stop, u, log); } };
     REQUIRE(updater.update(0.f)); // starts, both children wait
     REQUIRE(updater.update(0.1f)); // second child is due
     REQUIRE(log == std::vector<int>{ 2 });
@@ -370,7 +370,7 @@ TEST_CASE("coroutine updater concurrent waits", "[task]")
 TEST_CASE("coroutine updater waits due in the same frame", "[task]")
 {
     std::vector<int> log;
-    CoroutineUpdater updater{ [&log](std::stop_token stop, CoroutineUpdater& u) { return stopWhileOtherWaits(stop, u, log); } };
+    FrameCoroutine updater{ [&log](std::stop_token stop, FrameCoroutine& u) { return stopWhileOtherWaits(stop, u, log); } };
     REQUIRE(updater.update(0.f));
     REQUIRE(updater.update(0.1f));
     REQUIRE(log == std::vector<int>{ 1, 2 });
@@ -381,7 +381,7 @@ TEST_CASE("coroutine updater waits due in the same frame", "[task]")
 
 TEST_CASE("coroutine updater reports error results", "[task]")
 {
-    CoroutineUpdater updater{ [](std::stop_token stop, CoroutineUpdater& u) { return failAfterFrame(stop, u); } };
+    FrameCoroutine updater{ [](std::stop_token stop, FrameCoroutine& u) { return failAfterFrame(stop, u); } };
     REQUIRE(updater.update(0.f));
     auto result = updater.update(0.1f);
     REQUIRE(!result);
@@ -392,7 +392,7 @@ TEST_CASE("coroutine updater reports error results", "[task]")
 TEST_CASE("coroutine updater stop", "[task]")
 {
     int frames = 0;
-    CoroutineUpdater updater{ [&frames](std::stop_token stop, CoroutineUpdater& u) { return countFrames(stop, u, frames); } };
+    FrameCoroutine updater{ [&frames](std::stop_token stop, FrameCoroutine& u) { return countFrames(stop, u, frames); } };
     REQUIRE(updater.update(0.1f)); // starts
     REQUIRE(updater.update(0.1f));
     REQUIRE(updater.update(0.1f));

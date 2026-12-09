@@ -1258,9 +1258,9 @@ namespace darmok
 		_impl->addUpdater(std::move(updater));
 	}
 
-	CoroutineUpdater& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, CoroutineUpdater&)> func) noexcept
+	FrameCoroutine& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, FrameCoroutine&)> func) noexcept
 	{
-		return addUpdater<CoroutineUpdater>(std::move(func), getMainCallQueue(), _impl->getCoroutineStopToken());
+		return addUpdater<FrameCoroutine>(std::move(func), getMainCallQueue(), _impl->getCoroutineStopToken());
 	}
 
 	void App::addUpdater(IAppUpdater& updater) noexcept

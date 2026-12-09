@@ -26,7 +26,7 @@
  *  - both take an OptionalRef<ICallQueue> too: without a queue they just run inline
  *
  * Home queue: a root task can be given a queue with `task.setHomeQueue(queue)`, from the
- * thread that queue runs on (CoroutineUpdater gives its tasks the main queue). The tasks it awaits
+ * thread that queue runs on (FrameCoroutine gives its tasks the main queue). The tasks it awaits
  * (whenAll and whenAny children included) inherit it, and after a co_await that finishes on another
  * thread (a child task, whenAll/whenAny, runOnQueue, asyncOn) the
  * task is resumed from its home queue, so its code keeps running on the home thread. Only
@@ -46,7 +46,7 @@
  *    that is also stopped when the task awaiting whenAny is
  *  - the stop request is also checked when a task is resumed after a queue hop, a child
  *    task, whenAll/whenAny or asyncOn: a stopped task does not
- *    continue past those. Awaiters from elsewhere (like CoroutineUpdater::nextFrame) resume
+ *    continue past those. Awaiters from elsewhere (like FrameCoroutine::nextFrame) resume
  *    it as they please, use `co_await stopPoint()` to check for a stop request there
  *  - exceptions are still propagated as exceptions
  *
