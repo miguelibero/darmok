@@ -4,6 +4,7 @@
 #include <darmok/transform.hpp>
 #include <darmok/scene_serialize.hpp>
 #include <darmok/string.hpp>
+#include <darmok/glm_serialize.hpp>
 #include <Jolt/Physics/PhysicsSystem.h>
 
 namespace darmok::physics3d
@@ -34,6 +35,19 @@ namespace darmok::physics3d
         _ctrl = ctrl;
         _entity = entity;
         return doLoad(entity);
+    }
+
+    void CharacterControllerImpl::rebind(CharacterController& ctrl) noexcept
+    {
+        if (!_ctrl)
+        {
+            return;
+        }
+        _ctrl = ctrl;
+        if (_jolt)
+        {
+            _jolt->SetUserData(reinterpret_cast<uint64_t>(&ctrl));
+        }
     }
 
     expected<void, std::string> CharacterControllerImpl::load(const Definition& def, Entity entity) noexcept
@@ -330,6 +344,7 @@ namespace darmok::physics3d
         settings->mPenetrationRecoverySpeed = _def.penetration_recovery_speed();
         settings->mPredictiveContactDistance = _def.predictive_contact_distance();
         settings->mSupportingVolume = convert<JPH::Plane>(convert<Plane>(_def.supporting_plane()));
+        settings->mUp = convert<JPH::Vec3>(darmok::convert<glm::vec3>(_def.up()));
 
         auto userData = (uint64_t)_ctrl.ptr();
         _jolt = new JPH::CharacterVirtual(settings, joltTrans.position, joltTrans.rotation, userData, joltSystem.ptr());
@@ -423,8 +438,28 @@ namespace darmok::physics3d
     }
 
     CharacterController::~CharacterController() noexcept = default;
-    CharacterController::CharacterController(CharacterController&& other) noexcept = default;
-    CharacterController& CharacterController::operator=(CharacterController&& other) noexcept = default;
+    // the registry moves components around, the jolt character and the impl point to the component
+    CharacterController::CharacterController(CharacterController&& other) noexcept
+        : _impl{ std::move(other._impl) }
+    {
+        if (_impl)
+        {
+            _impl->rebind(*this);
+        }
+    }
+
+    CharacterController& CharacterController::operator=(CharacterController&& other) noexcept
+    {
+        if (this != &other)
+        {
+            _impl = std::move(other._impl);
+            if (_impl)
+            {
+                _impl->rebind(*this);
+            }
+        }
+        return *this;
+    }
 
     expected<void, std::string> CharacterController::load(const Definition& def, IComponentLoadContext& context) noexcept
     {

@@ -26,7 +26,8 @@ namespace darmok
         }
         if (op != Operation::Or)
         {
-            if (op != Operation::Not && elements.size() > 1)
+            // a negation keeps its meaning when it is combined with another element
+            if (op == Operation::Not || elements.size() > 1)
             {
                 elements = { EntityFilter(*this) };
             }
@@ -61,7 +62,8 @@ namespace darmok
         }
         if (op != Operation::And)
         {
-            if (op != Operation::Not && elements.size() > 1)
+            // a negation keeps its meaning when it is combined with another element
+            if (op == Operation::Not || elements.size() > 1)
             {
                 elements = { EntityFilter(*this) };
             }
@@ -239,6 +241,11 @@ namespace darmok
                 _elements.emplace_back(EntityViewFilter(registry, sub));
             }
         }
+        // an or of types that do not exist matches nothing, not everything
+        if (_op == Operation::Or && _elements.empty() && !filter.elements.empty())
+        {
+            _invalid = true;
+        }
     }
 
     bool EntityViewFilter::valid(Entity entity) const noexcept
@@ -295,9 +302,19 @@ namespace darmok
         }
 
         auto isAnd = ffilter.op == EntityFilterOperation::And;
+        // an or with an element that is not a single type can match entities that none
+        // of the type storages contain, so all entities have to be checked
+        auto visitAll = !isAnd && std::ranges::any_of(ffilter.elements, [](const auto& elm)
+        {
+            return !EntityFilter::getTypeId(elm).has_value();
+        });
         auto baseFound = false;
         for (auto& elm : ffilter.elements)
         {
+            if (visitAll)
+            {
+                break;
+            }
             if (auto typeId = EntityFilter::getTypeId(elm))
             {
                 baseFound = true;

@@ -265,7 +265,12 @@ namespace darmok
             return unexpected<std::string>{ "created an invalid raw skeleton" };
         }
         ozz::animation::offline::SkeletonBuilder builder;
-        return std::move(*builder(rawSkel));
+        auto skeleton = builder(rawSkel);
+        if (!skeleton)
+        {
+            return unexpected<std::string>{ "failed to build the skeleton" };
+        }
+        return std::move(*skeleton);
     }
 
     AssimpOzzAnimationConverter::AssimpOzzAnimationConverter(const aiScene& scene, OptionalRef<std::ostream> log) noexcept
@@ -363,7 +368,12 @@ namespace darmok
         }
 
         ozz::animation::offline::AnimationBuilder builder;
-        return std::move(*builder(rawAnim));
+        auto animation = builder(rawAnim);
+        if (!animation)
+        {
+            return unexpected<std::string>{ "failed to build the animation" };
+        }
+        return std::move(*animation);
     }
 
     expected<AssimpOzzAnimationConverter::Animation, std::string> AssimpOzzAnimationConverter::createAnimation() noexcept
@@ -493,6 +503,7 @@ namespace darmok
         }
 
         track.scales.reserve(assimpTrack.mNumScalingKeys);
+        lastTime = 0.F;
         for (size_t i = 0; i < assimpTrack.mNumScalingKeys; ++i)
         {
             auto& key = assimpTrack.mScalingKeys[i];
@@ -781,6 +792,12 @@ namespace darmok
     expected<AssimpSkeletalAnimationFileImporterImpl::Effect, std::string> AssimpSkeletalAnimationFileImporterImpl::prepare(const Input& input) noexcept
     {
         Effect effect;
+        // the importer is reused for every file, nothing from the previous one must stay
+        _currentAnimationNames.clear();
+        _currentOptimization.reset();
+        _currentSkeleton.reset();
+        _currentScene.reset();
+        _currentMinKeyframeDuration.reset();
         if (input.config.is_null())
         {
             return effect;
@@ -898,6 +915,10 @@ namespace darmok
         {
             if (out)
             {
+                if (i >= _currentAnimationNames.size())
+                {
+                    return unexpected<std::string>{ "missing animation name for output " + std::to_string(i) };
+                }
                 auto& animName = _currentAnimationNames[i];
                 auto animResult = readAnimation(input.path, animName);
                 if (!animResult)

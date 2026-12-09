@@ -667,7 +667,7 @@ namespace darmok
 
     glm::vec3 Line::operator*(float dist) const noexcept
     {
-        return points[0] + (points[1] * dist);
+        return points[0] + ((points[1] - points[0]) * dist);
     }
 
     std::optional<std::array<NormalIntersection, 2>> Line::intersect(const Sphere& sphere) const noexcept
@@ -710,9 +710,12 @@ namespace darmok
     {
         auto diff = points[1] - points[0];
         auto len = glm::length(diff);
-        auto mtx = glm::mat4{ len };
-        mtx = glm::translate(mtx, points[0]);
-        mtx *= glm::mat4_cast(Math::quatLookAt(diff / len, up));
+        auto mtx = glm::translate(glm::mat4{ 1.F }, points[0]);
+        if (len > 0.F)
+        {
+            mtx *= glm::mat4_cast(Math::quatLookAt(diff / len, up));
+            mtx = glm::scale(mtx, glm::vec3{ len });
+        }
         return mtx;
     }
 

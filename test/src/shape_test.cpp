@@ -82,3 +82,16 @@ TEST_CASE("Frustum planes are correct", "[shape]")
 	REQUIRE(right.distance == 1);
 	REQUIRE(right.normal == glm::vec3(1, 0, 0));
 }
+TEST_CASE("circle scale and line to ray", "[shape]")
+{
+	Circle circle{ glm::vec2{ 1.f, 2.f }, 0.5f };
+	auto scaled = circle * 2.f;
+	REQUIRE(scaled.radius == 1.f);
+	REQUIRE(scaled.origin == glm::vec2{ 2.f, 4.f });
+
+	Line line{ glm::vec3{ 1, 0, 0 }, glm::vec3{ 3, 0, 0 } };
+	auto ray = line.toRay();
+	REQUIRE(ray.origin == glm::vec3{ 1, 0, 0 });
+	REQUIRE(ray.direction == glm::vec3{ 2, 0, 0 });
+	REQUIRE(line * 0.5f == glm::vec3{ 2, 0, 0 });
+}

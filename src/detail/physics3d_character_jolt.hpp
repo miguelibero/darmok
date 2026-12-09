@@ -27,6 +27,8 @@ namespace darmok::physics3d
         CharacterControllerImpl(const Definition& def) noexcept;
         ~CharacterControllerImpl() noexcept;
         expected<void, std::string> init(Entity entity, CharacterController& ctrl, PhysicsSystem& system) noexcept;
+        // the component was moved in memory, jolt stores its address
+        void rebind(CharacterController& ctrl) noexcept;
         void shutdown() noexcept;
         expected<void, std::string> load(const Definition& def, Entity entity) noexcept;
         expected<void, std::string> update(Entity entity, float deltaTime) noexcept;

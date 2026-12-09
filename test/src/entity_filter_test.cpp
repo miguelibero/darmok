@@ -241,3 +241,46 @@ TEST_CASE("EntityView simplifies logic", "[scene-filter]")
 	REQUIRE(EntityFilter::getTypeId(filter.elements[0]) == entt::type_hash<Comp1>::value());
 	REQUIRE(EntityFilter::getTypeId(filter.elements[1]) == entt::type_hash<Comp2>::value());
 }
+TEST_CASE("EntityFilter keeps a negation when combined", "[scene-filter]")
+{
+	auto filter = EntityFilter::negate(3) | 4;
+	REQUIRE(filter.toString() == "!3 || 4");
+	filter = EntityFilter::negate(3) & 4;
+	REQUIRE(filter.toString() == "!3 && 4");
+}
+
+TEST_CASE("EntityView or with an empty last storage", "[scene-filter]")
+{
+	EntityRegistry registry;
+	auto entity1 = registry.create();
+	auto entity2 = registry.create();
+	registry.emplace<Comp1>(entity1);
+	// the storage of Comp2 exists but is empty
+	registry.emplace<Comp2>(entity2);
+	registry.erase<Comp2>(entity2);
+
+	EntityView view(registry, EntityFilter::create<Comp1>() | EntityFilter::create<Comp2>());
+	auto count = 0;
+	for (auto entity : view)
+	{
+		REQUIRE(entity == entity1);
+		++count;
+	}
+	REQUIRE(count == 1);
+}
+
+TEST_CASE("EntityView or visits an entity once", "[scene-filter]")
+{
+	EntityRegistry registry;
+	auto entity1 = registry.create();
+	registry.emplace<Comp1>(entity1);
+	registry.emplace<Comp2>(entity1);
+
+	EntityView view(registry, EntityFilter::create<Comp1>() | EntityFilter::create<Comp2>());
+	auto count = 0;
+	for ([[maybe_unused]] auto entity : view)
+	{
+		++count;
+	}
+	REQUIRE(count == 1);
+}

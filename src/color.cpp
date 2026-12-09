@@ -247,12 +247,15 @@ namespace darmok
 
     Color Colors::divide(const Color& a, const Color& b) noexcept
     {
-        return glm::vec4{ a } / normalize(b);
+        // a channel of b that is 0 would give infinity, and values over 255 do not fit the color
+        static const glm::vec4 minDivisor{ 1.F / 255.F };
+        return glm::clamp(glm::vec4{ a } / glm::max(normalize(b), minDivisor), 0.F, 255.F);
     }
 
     Color3 Colors::divide(const Color3& a, const Color3& b) noexcept
     {
-        return glm::vec3{ a } / normalize(b);
+        static const glm::vec3 minDivisor{ 1.F / 255.F };
+        return glm::clamp(glm::vec3{ a } / glm::max(normalize(b), minDivisor), 0.F, 255.F);
     }
 
 }

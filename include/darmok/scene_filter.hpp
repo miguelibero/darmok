@@ -219,7 +219,19 @@ namespace darmok
 
         bool contains(Entity entity) const noexcept
         {
-            return _adapter.view.get().contains(entity);
+            if (!_adapter.view.get().contains(entity))
+            {
+                return false;
+            }
+            // an entity stored in several containers is only visited in the first one
+            for (auto itr = _adapter.beginContItr; itr != _contItr; ++itr)
+            {
+                if (itr->get().contains(entity))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         bool tryNextContainer() noexcept
@@ -241,6 +253,9 @@ namespace darmok
                 _elmItr = _adapter.containerBegin(_contItr);
                 return true;
             }
+            // trailing empty containers are skipped, so the element iterator
+            // must still land on the end position of the view
+            _elmItr = _adapter.endElmItr;
             return false;
         }
 

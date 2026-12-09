@@ -778,6 +778,8 @@ namespace darmok
     {
         auto& json = input.config;
         Effect effect;
+        // the importer is reused for every file
+        _textures.clear();
         if(!std::filesystem::is_directory(input.path))
         {
             co_return effect;
@@ -807,7 +809,12 @@ namespace darmok
         if(itr != json.end())
         {
             std::string val{*itr};
-            _outputFormat = protobuf::getFormat(val).value();
+            auto format = protobuf::getFormat(val);
+            if (!format)
+            {
+                co_return unexpected{ "unknown output format " + val };
+            }
+            _outputFormat = format.value();
         }
         else if(!_textures.empty())
         {
@@ -864,6 +871,8 @@ namespace darmok
     Task<expected<EnvironmentTextureFileImporter::Effect, std::string>> EnvironmentTextureFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
         Effect effect;
+        // the importer is reused for every file
+        _textures.clear();
         auto& json = input.config;
         if(json.is_null())
         {
@@ -898,7 +907,12 @@ namespace darmok
         if(itr != json.end())
         {
             std::string val{*itr};
-            _outputFormat = protobuf::getFormat(val).value();
+            auto format = protobuf::getFormat(val);
+            if (!format)
+            {
+                co_return unexpected{ "unknown output format " + val };
+            }
+            _outputFormat = format.value();
         }
         else if(!_textures.empty())
         {

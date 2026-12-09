@@ -328,7 +328,10 @@ namespace darmok::editor
     expected<bgfx::ViewId, std::string> SceneGizmosRenderer::renderReset(bgfx::ViewId viewId) noexcept
     {
         _viewId = viewId;
-        _cam->configureView(viewId, "Editor Gizmos");
+        if (_cam)
+        {
+            _cam->configureView(viewId, "Editor Gizmos");
+        }
         // bgfx::setViewMode(viewId, bgfx::ViewMode::Sequential);
         return ++viewId;
     }
@@ -552,6 +555,10 @@ namespace darmok::editor
 
     void EditorSceneView::updateCamera(float deltaTime) noexcept
     {
+        if (!_cam)
+        {
+            return;
+        }
         auto trans = _cam->getTransform();
         if (!trans)
         {

@@ -435,7 +435,7 @@ namespace darmok
 		return 0;
 	}
 
-	void AppImpl::bgfxInit() noexcept
+	expected<void, std::string> AppImpl::bgfxInit() noexcept
 	{
 		bgfx::Init init;
 		_renderSize = _window.getSize();
@@ -453,7 +453,10 @@ namespace darmok
 			_rendererType = renderer.value();
 		}
 		init.type = _rendererType;
-		bgfx::init(init);
+		if (!bgfx::init(init))
+		{
+			return unexpected<std::string>{ "failed to initialize bgfx" };
+		}
 
 		bgfx::setDebug(_debugFlags);
 		_activeResetFlags = _resetFlags;
@@ -462,6 +465,7 @@ namespace darmok
 		//bgfx::setPaletteColor(1, UINT32_C(0x303030ff));
 		bgfx::setPaletteColor(1, Colors::toNumber(_clearColor));
 		bgfx::setPaletteColor(2, UINT32_C(0xFFFFFFFF));
+		return {};
 	}
 
 	expected<void, std::string> AppImpl::init() noexcept
@@ -469,10 +473,14 @@ namespace darmok
 		_lastUpdate = bx::getHPCounter();
 		_runResult = AppRunResult::Continue;
 
-		bgfxInit();
+		auto bgfxResult = bgfxInit();
+		if (!bgfxResult)
+		{
+			return bgfxResult;
+		}
 
 		auto maxEncoders = bgfx::getCaps()->limits.maxEncoders;
-		_taskExecutor.emplace(maxEncoders - 1);
+		_taskExecutor.emplace(maxEncoders > 1 ? maxEncoders - 1 : 1);
 
 		_workerQueue.emplace(_taskExecutor.value());
 		_assets.getImpl().setWorkCallQueue(_workerQueue.value());

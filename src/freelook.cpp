@@ -64,6 +64,11 @@ namespace darmok
                 }
             }
         }
+        if (!_input)
+        {
+            // loaded before the scene has an app, init registers the listener later
+            return {};
+        }
         _input->addListener("freelook", _def.enable_events(), *this);
         return {};
     }

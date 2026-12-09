@@ -414,6 +414,8 @@ namespace darmok
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
         if (!initResult)
         {
+            // the engine was not initialized, shutdown must not uninitialize it
+            _engine.reset();
             return unexpected{ std::move(initResult).error() };
         }
         auto groupResult = MiniaudioSoundGroup::create(*_engine);

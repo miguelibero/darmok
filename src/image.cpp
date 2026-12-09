@@ -140,6 +140,10 @@ namespace darmok
 
 	Image& Image::operator=(const Image& other) noexcept
 	{
+		if (this == &other)
+		{
+			return *this;
+		}
 		if (_container != nullptr)
 		{
 			bimg::imageFree(_container);
@@ -150,18 +154,21 @@ namespace darmok
 
 	void Image::copyContainer(const Image& other) noexcept
 	{
+		_container = nullptr;
+		if (other._container == nullptr)
+		{
+			return;
+		}
 		auto size = other.getSize();
 		auto format = other.getFormat();
 
 		auto info = other.getTextureInfo();
 
+		// the data of the whole container is copied, with all the mips, layers and cubemap faces
 		_container = bimg::imageAlloc(
-            other._container->m_allocator, format, size.x, size.y, info.depth, info.numLayers, info.cubeMap, info.numMips > 1
+			other._container->m_allocator, format, size.x, size.y, info.depth, info.numLayers, info.cubeMap, info.numMips > 1,
+			other._container->m_data
 		);
-
-		auto bpp = info.bitsPerPixel / 8;
-		uint32_t pitch = bpp * size.x;
-		bimg::imageCopy(_container->m_data, size.x, size.y, info.depth, info.bitsPerPixel, pitch, other._container->m_data);
 	}
 
     Image::Image(bimg::ImageContainer* container) noexcept
@@ -883,6 +890,9 @@ namespace darmok
     expected<void, std::string> BaseImageFileImporter::prepare(const Input& input) noexcept
     {
         _cubemapFaces.reset();
+        // the importer is reused for every file, the options of the previous one must not stay
+        _convertCubemap = false;
+        _generateMips = true;
 
         auto itr = input.config.find("cubemap");
         if(itr != input.config.end())
@@ -891,6 +901,10 @@ namespace darmok
             size_t i = 0;
             for(auto& elm : *itr)
             {
+                if (i >= faces.size())
+                {
+                    return unexpected<std::string>{ "a cubemap needs exactly " + std::to_string(faces.size()) + " faces" };
+                }
                 auto path = input.basePath / elm.get<std::filesystem::path>();
                 faces[i] = path;
                 ++i;

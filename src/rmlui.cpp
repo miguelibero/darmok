@@ -1022,24 +1022,19 @@ namespace darmok
         {
             return false;
         }
-        auto size = elm->data.size();
+        // signed math, a negative offset from the end or the current position is valid
+        const auto size = static_cast<long>(elm->data.size());
         if (origin == SEEK_END)
         {
             offset += size;
         }
         else if (origin == SEEK_CUR)
         {
-            offset += elm->position;
+            offset += static_cast<long>(elm->position);
         }
-        if (offset >= size)
-        {
-            offset = size - 1;
-        }
-        if (offset < 0)
-        {
-            offset = 0;
-        }
-        elm->position = offset;
+        // seeking to the end of the data is valid, reading there gives nothing
+        offset = std::clamp(offset, 0L, size);
+        elm->position = static_cast<size_t>(offset);
         return true;
     }
 

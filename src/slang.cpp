@@ -1098,7 +1098,7 @@ namespace darmok
             _searchPathChars.begin(), [](const std::string& str) { return str.c_str(); });
 
         _sessionDesc.defaultMatrixLayoutMode = SLANG_MATRIX_LAYOUT_COLUMN_MAJOR;
-        _sessionDesc.searchPaths = &_searchPathChars.front();
+        _sessionDesc.searchPaths = _searchPathChars.empty() ? nullptr : _searchPathChars.data();
         _sessionDesc.searchPathCount = _searchPathChars.size();
     }
 
