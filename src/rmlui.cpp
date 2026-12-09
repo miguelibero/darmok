@@ -2253,8 +2253,8 @@ namespace darmok
         std::vector<std::string> errors;
         if (_scene)
         {
-            _scene->onConstructComponent<Camera>().disconnect<&RmluiSceneComponentImpl::onCanvasConstructed>(*this);
-            _scene->onDestroyComponent<Camera>().disconnect<&RmluiSceneComponentImpl::onCanvasDestroyed>(*this);
+            _scene->onConstructComponent<RmluiCanvas>().disconnect<&RmluiSceneComponentImpl::onCanvasConstructed>(*this);
+            _scene->onDestroyComponent<RmluiCanvas>().disconnect<&RmluiSceneComponentImpl::onCanvasDestroyed>(*this);
             for (auto [entity, canvas] : _scene->getComponents<RmluiCanvas>().each())
             {
                 auto result = canvas.getImpl().shutdown();
@@ -2392,7 +2392,7 @@ namespace darmok
 
         auto addRange = [](KeyboardKey start, KeyboardKey end, Rml::Input::KeyIdentifier rmluiStart) {
             auto j = toUnderlying(rmluiStart);
-            for (auto i = toUnderlying(start); i < toUnderlying(end); i++)
+            for (auto i = toUnderlying(start); i <= toUnderlying(end); i++)
             {
                 map[(KeyboardKey)i] = static_cast<Rml::Input::KeyIdentifier>(j++);
             }
@@ -2448,7 +2448,7 @@ namespace darmok
                 state |= elm.second;
             }
         }
-        return 0;
+        return state;
     }
 
     expected<void, std::string> RmluiSceneComponentImpl::onKeyboardKey(KeyboardKey key, const KeyboardModifiers& mods, bool down) noexcept

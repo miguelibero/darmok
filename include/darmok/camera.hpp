@@ -168,7 +168,7 @@ namespace darmok
 
         const CameraProjectionData& getProjection() const noexcept;
         Camera& setProjection(const CameraProjectionData& data) noexcept;
-        Camera& setPerspective(float fovy = 60.F, float near = Math::defaultPerspNear, float far = Math::defaultPerspFar) noexcept;
+        Camera& setPerspective(float fovy = glm::radians(60.F), float near = Math::defaultPerspNear, float far = Math::defaultPerspFar) noexcept;
         Camera& setOrtho(const glm::vec2& center = glm::vec2(0.5f), float near = Math::defaultOrthoNear, float far = Math::defaultOrthoFar) noexcept;
 
         Camera& setViewport(const glm::vec4& vp) noexcept;

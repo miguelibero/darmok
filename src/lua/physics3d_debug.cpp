@@ -37,7 +37,7 @@ namespace darmok::physics3d
             "get_camera_component", &LuaPhysicsDebugRenderer::getCameraComponent,
             "add_camera_component", sol::overload(
                 &LuaPhysicsDebugRenderer::addCameraComponent1,
-                &LuaPhysicsDebugRenderer::addCameraComponent1
+                &LuaPhysicsDebugRenderer::addCameraComponent2
             )
         );
     }

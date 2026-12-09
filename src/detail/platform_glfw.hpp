@@ -139,9 +139,10 @@ namespace darmok
 
 #pragma region PlatformCmds
 
-	class BX_NO_VTABLE PlatformCmd
+	class PlatformCmd
 	{
 	public:
+		virtual ~PlatformCmd() = default;
 		enum Type
 		{
 			DestroyWindow,

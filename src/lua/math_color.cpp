@@ -40,7 +40,7 @@ namespace darmok
 			"green", sol::var(Colors::green3()), 
 			"blue", sol::var(Colors::blue3()), 
 			"yellow", sol::var(Colors::yellow3()), 
-			"cyan", sol::var(Colors::cyan3), 
+			"cyan", sol::var(Colors::cyan3()), 
 			"magenta", sol::var(Colors::magenta3()), 
 			"norm", sol::resolve<glm::vec3(const Color3&)>(Colors::normalize), 
 			"to_num", sol::resolve<uint32_t(const Color3&)>(&Colors::toNumber)

@@ -352,7 +352,7 @@ namespace darmok
             if (aspect != 0.f)
             {
                 auto fovx = assimpCam.mHorizontalFOV;
-                fovy = 2.f * atan(tan(0.5f * fovx) * aspect);
+                fovy = 2.f * atan(tan(0.5f * fovx) / aspect);
             }
 			cam.set_perspective_fovy(fovy);
         }
@@ -617,7 +617,7 @@ namespace darmok
         // TODO: also other conversions from FBX
 
 		bool twoSided = false;
-        if (assimpMat.Get(AI_MATKEY_TWOSIDED, twoSided))
+        if (assimpMat.Get(AI_MATKEY_TWOSIDED, twoSided) == AI_SUCCESS)
         {
 			matDef.set_twosided(twoSided);
         }

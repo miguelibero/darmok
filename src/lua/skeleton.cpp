@@ -206,7 +206,7 @@ namespace darmok
     void LuaSkeletalAnimationSceneComponent::bind(sol::state_view& lua) noexcept
     {
         lua.new_usertype<SkeletalAnimationSceneComponent>("SkeletalAnimationSceneComponent", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<SkeletalAnimationRenderComponent>::value),
+            "type_id", sol::property(&entt::type_hash<SkeletalAnimationSceneComponent>::value),
             "add_scene_component", &LuaSkeletalAnimationSceneComponent::addSceneComponent,
             "get_scene_component", &LuaSkeletalAnimationSceneComponent::getSceneComponent
         );

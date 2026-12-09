@@ -227,7 +227,7 @@ namespace darmok
 		auto itr = _handles.find(key);
 		if (itr == _handles.end())
 		{
-			itr = _handles.emplace(key.name, UniformHandle{ key.name, key.type }).first;
+			itr = _handles.emplace(key, UniformHandle{ key.name, key.type }).first;
 		}
 		return itr->second;
 	}

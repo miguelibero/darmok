@@ -105,7 +105,7 @@ namespace darmok
 		);
 
 		lua.new_usertype<MonitorInfo>("MonitorInfo", sol::default_constructor,
-			"size", &MonitorInfo::name,
+			"name", &MonitorInfo::name,
 			"workarea", &MonitorInfo::workarea
 		);
 

@@ -633,7 +633,7 @@ namespace darmok
 
 	ScreenSpaceRenderPass& ScreenSpaceRenderPass::setTexture(const std::string& name, uint8_t stage, const std::shared_ptr<Texture>& texture) noexcept
 	{
-		_uniformTextures.emplace(Texture::createUniformKey(name, stage), texture);
+		_uniformTextures.insert_or_assign(Texture::createUniformKey(name, stage), texture);
 		return *this;
 	}
 
@@ -641,7 +641,7 @@ namespace darmok
 	{
 		if (value.has_value())
 		{
-			_uniformValues.emplace(name, *value);
+			_uniformValues.insert_or_assign(name, *value);
 		}
 		else
 		{

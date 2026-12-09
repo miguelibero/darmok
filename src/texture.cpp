@@ -550,7 +550,7 @@ namespace darmok
 			return unexpected{ "data is smaller that expected size" };
 		}
 		bgfx::updateTexture3D(_handle, mip,
-			origin.x, origin.y, origin.y, size.x, size.y, size.z,
+			origin.x, origin.y, origin.z, size.x, size.y, size.z,
 			data.copyMem(0, memSize));
 		return {};
 	}
