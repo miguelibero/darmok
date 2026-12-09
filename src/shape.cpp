@@ -117,6 +117,8 @@ namespace darmok
 
     Circle& Circle::operator*=(float scale) noexcept
     {
+        radius *= scale;
+        origin *= scale;
         return *this;
     }
 
@@ -544,8 +546,8 @@ namespace darmok
     }
 
     Ray::Ray(const Line& line) noexcept
-        : origin(line.points[1] - line.points[0])
-        , direction(line.points[0])
+        : origin(line.points[0])
+        , direction(line.points[1] - line.points[0])
     {
     }
 

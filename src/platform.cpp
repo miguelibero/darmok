@@ -199,7 +199,7 @@ namespace darmok
 	}
 
 	WindowTitleEvent::WindowTitleEvent(std::string title) noexcept
-		: PlatformEvent(Type::WindowCursorMode)
+		: PlatformEvent(Type::WindowTitle)
 		, _title{ std::move(title) }
 	{
 	}

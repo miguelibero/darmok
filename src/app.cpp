@@ -593,7 +593,8 @@ namespace darmok
 
 	void AppImpl::onUnexpected(AppPhase phase, const std::string& error) noexcept
 	{
-		std::ostringstream out{ "[DARMOK] error running app " };
+		std::ostringstream out;
+		out << "[DARMOK] error running app ";
 		switch (phase)
 		{
 		case AppPhase::Setup:

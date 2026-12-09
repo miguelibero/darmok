@@ -303,7 +303,7 @@ namespace darmok
 
 		auto addRange = [](KeyboardKey start, KeyboardKey end, ImGuiKey imguiStart) {
 			auto j = toUnderlying(imguiStart);
-			for (auto i = toUnderlying(start); i < toUnderlying(end); i++)
+			for (auto i = toUnderlying(start); i <= toUnderlying(end); i++)
 			{
 				map[(KeyboardKey)i] = (ImGuiKey)j++;
 			}
@@ -312,7 +312,7 @@ namespace darmok
 		if (first)
 		{
 			addRange(Keyboard::Definition::KeyF1, Keyboard::Definition::KeyF12, ImGuiKey_F1);
-			addRange(Keyboard::Definition::KeyNumPad0, Keyboard::Definition::KeyNumPad9, ImGuiKey_Keypad9);
+			addRange(Keyboard::Definition::KeyNumPad0, Keyboard::Definition::KeyNumPad9, ImGuiKey_Keypad0);
 			addRange(Keyboard::Definition::Key0, Keyboard::Definition::Key9, ImGuiKey_0);
 			addRange(Keyboard::Definition::KeyA, Keyboard::Definition::KeyZ, ImGuiKey_A);
 			first = false;

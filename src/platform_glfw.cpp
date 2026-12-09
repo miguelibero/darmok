@@ -605,9 +605,9 @@ namespace darmok
 			if (glfwGetGamepadState(id, &state))
 			{
 				axes = state.axes;
-				numAxes = GLFW_GAMEPAD_AXIS_LAST;
+				numAxes = GLFW_GAMEPAD_AXIS_LAST + 1;
 				buttons = state.buttons;
-				numButtons = GLFW_GAMEPAD_BUTTON_LAST;
+				numButtons = GLFW_GAMEPAD_BUTTON_LAST + 1;
 			}
 		}
 		else
@@ -619,7 +619,7 @@ namespace darmok
 		if (axes)
 		{
 			std::unordered_map<GamepadStick, glm::vec3> stickValues;
-			for (int i = 0; i <= numAxes; ++i)
+			for (int i = 0; i < numAxes; ++i)
 			{
 				auto config = translateGamepadAxis(i);
 				if (!config)
@@ -641,7 +641,7 @@ namespace darmok
 		}
 		if (buttons)
 		{
-			for (int i = 0; i <= numButtons; ++i)
+			for (int i = 0; i < numButtons; ++i)
 			{
 				auto button = translateGamepadButton(i);
 				auto down = buttons[i] == GLFW_PRESS;

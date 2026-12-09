@@ -25,7 +25,7 @@ namespace
 {
 	using namespace darmok;
 
-	Task<expected<void, std::string>> rotate(FrameCoroutine& coro, Transform& trans, float speed)
+	Task<expected<void, std::string>> rotate(std::stop_token, FrameCoroutine& coro, Transform& trans, float speed)
 	{
 		while (true)
 		{
@@ -185,7 +185,7 @@ namespace
             dirLight.setShadowType(LightDefinition::SoftShadow);
             _app.startCoroutine([&dirLightTrans](std::stop_token stop, FrameCoroutine& coro)
             {
-                return rotate(coro, dirLightTrans, 20.f);
+                return rotate(stop, coro, dirLightTrans, 20.f);
             });
 
             auto arrowMesh = std::make_shared<Mesh>(MeshData{Line{glm::vec3{0}, glm::vec3{0, 0, 1}}, Mesh::Definition::Arrow}.createMesh(vertexLayout).value());

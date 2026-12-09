@@ -51,7 +51,8 @@ namespace darmok
             return;
         }
 
-        while (_timeSinceLastFrame > frame->duration)
+        // bounded, frames with a zero duration must not loop forever
+        for (size_t i = 0; i < _frames.size() && _timeSinceLastFrame > frame->duration; ++i)
         {
             _currentFrame = (_currentFrame + 1) % _frames.size();
             frame = getCurrentFrame();

@@ -185,7 +185,7 @@ namespace darmok
 
     SpotLight::SpotLight(float intensity, const Color3& color, float range) noexcept
         : _intensity{ intensity }
-        , _color{ Colors::white3() }
+        , _color{ color }
         , _range{ range }
         , _coneAngle{ glm::radians(30.f) }
         , _innerConeAngle{ 0.f }

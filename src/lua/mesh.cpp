@@ -27,7 +27,7 @@ namespace darmok
 				[](Mesh& m, DataView data) { LuaUtils::unwrapExpected(m.updateVertices(data)); },
 				[](Mesh& m, DataView data, uint32_t offset) { LuaUtils::unwrapExpected(m.updateVertices(data, offset)); }
 			),
-			"updateIndices", sol::overload(
+			"update_indices", sol::overload(
 				[](Mesh& m, DataView data) { LuaUtils::unwrapExpected(m.updateIndices(data)); },
 				[](Mesh& m, DataView data, uint32_t offset) { LuaUtils::unwrapExpected(m.updateIndices(data, offset)); }
 			)

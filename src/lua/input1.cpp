@@ -26,7 +26,7 @@ namespace darmok
 
 	expected<void, std::string> LuaKeyboardListener::onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept
 	{
-		return _keyDelegate.tryRun(_table, modifiers, down);
+		return _keyDelegate.tryRun(_table, key, modifiers, down);
 	}
 
 	expected<void, std::string> LuaKeyboardListener::onKeyboardChar(char32_t chr) noexcept

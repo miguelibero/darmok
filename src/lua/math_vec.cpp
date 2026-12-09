@@ -41,7 +41,7 @@ namespace darmok
 				[](const glm::ivec4& v) { return glm::vec4(v); },
 				[](const glm::uvec2& v, float z, float w) { return glm::vec4(v, z, w); },
 				[](const glm::uvec3& v, float w) { return glm::vec4(v, w); },
-				[](const glm::uvec4& v) { return glm::ivec4(v); },
+				[](const glm::uvec4& v) { return glm::vec4(v); },
 				[](const glm::vec2& v, float z, float w) { return glm::vec4(v, z, w); },
 				[](const glm::vec3& v, float w) { return glm::vec4(v, w); },
 				[](const sol::table& tab) { return LuaGlm::tableGet<glm::vec4>(tab); }

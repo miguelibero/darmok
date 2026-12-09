@@ -217,7 +217,7 @@ namespace darmok
 		{
 			numVertices = max;
 		}
-		max = maxIndices - startVertex;
+		max = maxIndices - startIndex;
 		if (numIndices == 0 || numIndices > max)
 		{
 			numIndices = max;
