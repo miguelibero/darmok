@@ -212,14 +212,14 @@ namespace darmok
 
 	void UniformHandleContainer::configure(bgfx::Encoder& encoder, const TextureUniformKey& key, const TextureHandle& texHandle) const noexcept
 	{
-		auto& handle = getHandle({ key.name(), bgfx::UniformType::Sampler });
-		encoder.setTexture(key.stage(), handle, texHandle);
+        const auto& handle = getHandle({key.name(), bgfx::UniformType::Sampler});
+        encoder.setTexture(key.stage(), handle, texHandle);
 	}
 
 	void UniformHandleContainer::configure(bgfx::Encoder& encoder, const std::string& name, const UniformValue& val) const noexcept
 	{
-		auto& handle = getHandle({ name, val.getType() });
-		encoder.setUniform(handle, val.ptr());
+        const auto& handle = getHandle({name, val.getType()});
+        encoder.setUniform(handle, val.ptr());
 	}
 
 	const UniformHandle& UniformHandleContainer::getHandle(const Key& key) const noexcept

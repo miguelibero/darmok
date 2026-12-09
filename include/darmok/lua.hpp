@@ -18,9 +18,10 @@ namespace darmok
         expected<void, std::string> init() noexcept override;
         expected<void, std::string> earlyShutdown() noexcept override;
         expected<void, std::string> shutdown() noexcept override;
-        expected<void, std::string> render() const noexcept override;
-    protected:
-    private:
+        [[nodiscard]] expected<void, std::string> render() const noexcept override;
+
+      protected:
+      private:
         std::unique_ptr<LuaAppDelegateImpl> _impl;
     };
 }

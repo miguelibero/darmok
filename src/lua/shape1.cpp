@@ -137,8 +137,8 @@ namespace darmok
 					return Polygon{ def }; },
 				[](const sol::table& table) {
 					Polygon poly;
-					size_t count = table.size();
-					poly.triangles.resize(count);
+                    size_t const count = table.size();
+                    poly.triangles.resize(count);
 					for (size_t i = 0; i < count; i++)
 					{
 						sol::table elm = table[i + 1];
@@ -146,8 +146,8 @@ namespace darmok
 						LuaGlm::tableInit(tri.vertices[0], elm[1]);
 						LuaGlm::tableInit(tri.vertices[1], elm[2]);
 						LuaGlm::tableInit(tri.vertices[2], elm[3]);
-					}
-					return poly;
+                    }
+                    return poly;
 				}
 			),
 			"triangles", &Polygon::triangles,

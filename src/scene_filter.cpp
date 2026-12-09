@@ -184,7 +184,7 @@ namespace darmok
         }
         std::stringstream stream;
         size_t i = 0;
-        auto size = elements.size();
+        auto const size = elements.size();
         for (const auto& elm : elements)
         {
             stream << opFront;
@@ -195,7 +195,7 @@ namespace darmok
             else
             {
                 const auto& sub = std::get<EntityFilter>(elm);
-                auto par = sub.elements.size() > 1;
+                auto const par = sub.elements.size() > 1;
                 if (par)
                 {
                     stream << "( ";
@@ -301,15 +301,13 @@ namespace darmok
             ffilter.negateElements();
         }
 
-        auto isAnd = ffilter.op == EntityFilterOperation::And;
+        auto const isAnd = ffilter.op == EntityFilterOperation::And;
         // an or with an element that is not a single type can match entities that none
         // of the type storages contain, so all entities have to be checked
-        auto visitAll = !isAnd && std::ranges::any_of(ffilter.elements, [](const auto& elm)
-        {
-            return !EntityFilter::getTypeId(elm).has_value();
-        });
+        auto const visitAll = !isAnd && std::ranges::any_of(ffilter.elements, [](const auto& elm)
+                                                            { return !EntityFilter::getTypeId(elm).has_value(); });
         auto baseFound = false;
-        for (auto& elm : ffilter.elements)
+        for(auto const& elm : ffilter.elements)
         {
             if (visitAll)
             {
@@ -349,7 +347,7 @@ namespace darmok
 
     EntityView::Iterator EntityView::begin() const
     {
-        auto adapter = EntityViewIteratorAdapter(*this);
+        auto const adapter = EntityViewIteratorAdapter(*this);
         if (_elements.empty())
         {
             return { adapter, adapter.beginContItr };
@@ -359,7 +357,7 @@ namespace darmok
 
     EntityView::Iterator EntityView::end() const
     {
-        auto adapter = EntityViewIteratorAdapter(*this);
+        auto const adapter = EntityViewIteratorAdapter(*this);
         if (_elements.empty())
         {
             return { adapter, adapter.endContItr };
@@ -369,7 +367,7 @@ namespace darmok
 
     EntityView::ReverseIterator EntityView::rbegin() const
     {
-        auto adapter = EntityViewReverseIteratorAdapter(*this);
+        auto const adapter = EntityViewReverseIteratorAdapter(*this);
         if (_elements.empty())
         {
             return { adapter, adapter.beginContItr };
@@ -379,7 +377,7 @@ namespace darmok
 
     EntityView::ReverseIterator EntityView::rend() const
     {
-        auto adapter = EntityViewReverseIteratorAdapter(*this);
+        auto const adapter = EntityViewReverseIteratorAdapter(*this);
         if (_elements.empty())
         {
             return { adapter, adapter.endContItr };

@@ -44,8 +44,8 @@ namespace darmok
 		{
 			return unexpected{ std::move(texResult).error() };
 		}
-		auto colorTex = std::make_shared<Texture>(std::move(texResult).value());
-		std::vector<bgfx::TextureHandle> handles{ colorTex->getHandle() };
+        auto const colorTex = std::make_shared<Texture>(std::move(texResult).value());
+        std::vector<bgfx::TextureHandle> handles{ colorTex->getHandle() };
 		std::shared_ptr<Texture> depthTex = nullptr;
 		if(depth)
 		{
@@ -57,8 +57,8 @@ namespace darmok
 			depthTex =  std::make_shared<Texture>(std::move(depthTexResult).value());
 			handles.push_back(depthTex->getHandle());
 		}
-		auto handle = bgfx::createFrameBuffer(handles.size(), &handles.front());
-		return FrameBuffer{ handle, colorTex, depthTex };
+        auto const handle = bgfx::createFrameBuffer(handles.size(), &handles.front());
+        return FrameBuffer{ handle, colorTex, depthTex };
 	}
 
 	void FrameBuffer::reset() noexcept
@@ -208,8 +208,8 @@ namespace darmok
 		{
 			return {};
 		}
-		auto size = _steps.size();
-		if (size > 0)
+        auto const size = _steps.size();
+        if (size > 0)
 		{
 			auto result = updateStep(size - 1);
 			if (!result)
@@ -250,8 +250,8 @@ namespace darmok
 
 	expected<bgfx::ViewId, std::string> RenderChain::beforeRenderReset(bgfx::ViewId viewId) noexcept
 	{
-		auto amount = _buffers.size();
-		_buffers.clear();
+        auto const amount = _buffers.size();
+        _buffers.clear();
 		for (size_t i = 0; i < amount; ++i)
 		{
 			auto result = addBuffer();
@@ -271,8 +271,8 @@ namespace darmok
 				clearColor, clearColor, clearColor, clearColor,
 				clearColor, clearColor, clearColor, clearColor);
 
-			if (auto input = getInput())
-			{
+            if(auto const input = getInput())
+            {
 				input->configureView(viewId);
 			}
 
@@ -291,7 +291,7 @@ namespace darmok
 
 	std::string RenderChain::getViewName(const std::string& baseName) const noexcept
 	{
-        if(auto delegate = getDelegate())
+        if(auto const delegate = getDelegate())
         {
             return delegate->getRenderChainViewName("Render Chain: " + baseName);
         }
@@ -328,13 +328,13 @@ namespace darmok
 		{
 			return false;
 		}
-        auto delegate = getDelegate();
+        auto const delegate = getDelegate();
         if(!delegate)
         {
             return false;
         }
-        auto vp = delegate->getRenderChainViewport();
-		vp.configureView(*_viewId);
+        auto const vp = delegate->getRenderChainViewport();
+        vp.configureView(*_viewId);
 		return true;
 	}
 
@@ -370,9 +370,9 @@ namespace darmok
 		{
 			return *_output;
 		}
-        if(auto delegate = getDelegate())
+        if(auto const delegate = getDelegate())
         {
-            if(auto parent = delegate->getRenderChainParent())
+            if(auto const parent = delegate->getRenderChainParent())
             {
                 return parent->getInput();
             }
@@ -390,9 +390,9 @@ namespace darmok
 		{
 			return *_output;
 		}
-        if(auto delegate = getDelegate())
+        if(auto const delegate = getDelegate())
         {
-            if(auto parent = delegate->getRenderChainParent())
+            if(auto const parent = delegate->getRenderChainParent())
             {
                 return parent->getInput();
             }
@@ -403,13 +403,13 @@ namespace darmok
 	void RenderChain::configureView(bgfx::ViewId viewId, const std::string& name, OptionalRef<const FrameBuffer> writeBuffer) const noexcept
 	{
 		bgfx::setViewName(viewId, getViewName(name).c_str());
-		uint16_t clearFlags = BGFX_CLEAR_DEPTH | BGFX_CLEAR_STENCIL;
-		bgfx::setViewClear(viewId, clearFlags, 1.F, 0U);
+        uint16_t const clearFlags = BGFX_CLEAR_DEPTH | BGFX_CLEAR_STENCIL;
+        bgfx::setViewClear(viewId, clearFlags, 1.F, 0U);
 		if (writeBuffer)
 		{
 			writeBuffer->configureView(viewId);
 		}
-        if(auto delegate = getDelegate())
+        if(auto const delegate = getDelegate())
         {
             delegate->getRenderChainViewport().configureView(viewId);
         }
@@ -417,14 +417,14 @@ namespace darmok
 
 	expected<std::reference_wrapper<FrameBuffer>, std::string> RenderChain::addBuffer() noexcept
 	{
-        auto delegate = getDelegate();
+        auto const delegate = getDelegate();
         if(!delegate)
         {
             return unexpected{ "No render chain delegate available" };
         }
-        auto vp = delegate->getRenderChainViewport();
-		auto size = vp.origin + vp.size;
-		auto fbResult = FrameBuffer::load(size, true);
+        auto const vp = delegate->getRenderChainViewport();
+        auto const size = vp.origin + vp.size;
+        auto fbResult = FrameBuffer::load(size, true);
 		if(!fbResult)
 		{
 			return unexpected{ std::move(fbResult).error() };
@@ -441,8 +441,8 @@ namespace darmok
 		}
 		auto& readBuffer = readBufferResult.value().get();
 		auto& ref = *step;
-		auto i = _steps.size();
-		_steps.push_back(std::move(step));
+        auto const i = _steps.size();
+        _steps.push_back(std::move(step));
 		if (!_running)
 		{
 			return {};
@@ -467,7 +467,7 @@ namespace darmok
 				return result;
 			}
 		}
-        if(auto delegate = getDelegate())
+        if(auto const delegate = getDelegate())
         {
             delegate->onRenderChainChanged();
         }
@@ -486,10 +486,11 @@ namespace darmok
 
 	expected<bool, std::string> RenderChain::removeStep(const IRenderChainStep& step) noexcept
 	{
-		auto ptr = &step;
-		auto itr = std::ranges::find_if(_steps,
-			[ptr](auto& elm) { return elm.get() == ptr; });
-		if (itr == _steps.end())
+        const auto* ptr = &step;
+        auto const itr = std::ranges::find_if(_steps,
+                                              [ptr](auto& elm)
+                                              { return elm.get() == ptr; });
+        if (itr == _steps.end())
 		{
 			return false;
 		}
@@ -503,8 +504,8 @@ namespace darmok
 			}
 		}
 
-		auto i = std::distance(_steps.begin(), itr);
-		_steps.erase(itr);
+        auto const i = std::distance(_steps.begin(), itr);
+        _steps.erase(itr);
 		_buffers.erase(_buffers.begin() + i);
 
 		if (!_running)
@@ -528,7 +529,7 @@ namespace darmok
 				return unexpected{ std::move(result).error() };
 			}
 		}
-        if(auto delegate = getDelegate())
+        if(auto const delegate = getDelegate())
         {
             delegate->onRenderChainChanged();
         }
@@ -547,9 +548,9 @@ namespace darmok
 
 	expected<void, std::string> RenderChain::render() noexcept
 	{
-		auto encoder = bgfx::begin();
+        auto* encoder = bgfx::begin();
 
-		if (_viewId)
+        if (_viewId)
 		{
 			encoder->touch(_viewId.value());
 		}
@@ -656,8 +657,8 @@ namespace darmok
 		{
 			return unexpected<std::string>{"empty viewId"};
 		}
-		auto viewId = _viewId.value();
-		if (!_mesh || !_program || !_readTex)
+        auto const viewId = _viewId.value();
+        if (!_mesh || !_program || !_readTex)
 		{
 			encoder.touch(viewId);
 			return {};
@@ -674,8 +675,8 @@ namespace darmok
 		_uniformHandles.configure(encoder, _uniformValues);
 		_uniformHandles.configure(encoder, _uniformTextures);
 
-		uint64_t state = BGFX_STATE_DEFAULT;
-		encoder.setState(state);
+        uint64_t const state = BGFX_STATE_DEFAULT;
+        encoder.setState(state);
 		encoder.submit(viewId, _program->getHandle());
 
 		return {};

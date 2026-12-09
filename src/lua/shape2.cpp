@@ -9,35 +9,15 @@ namespace darmok
 {
 	void LuaShape::bindRay(sol::state_view& lua) noexcept
 	{
-		lua.new_usertype<Ray>("Ray",
-			sol::factories(
-				[]() { return Ray{}; },
-				[](const VarLuaTable<glm::vec3>& origin, const VarLuaTable<glm::vec3>& dir) {
-					return Ray{ LuaGlm::tableGet(origin), LuaGlm::tableGet(dir) };
-				}
-			),
-			"from_positions", [](const VarLuaTable<glm::vec3>& vsrc, const VarLuaTable<glm::vec3>& vdst) {
-				auto src = LuaGlm::tableGet(vsrc);
-				auto dst = LuaGlm::tableGet(vdst);
-				return Ray{ src, dst - src };
-			},
-			"direction", &Ray::direction,
-			"origin", &Ray::origin,
-			sol::meta_function::multiplication, sol::overload(
-				sol::resolve<glm::vec3(float) const>(&Ray::operator*),
-				sol::resolve<Ray(const glm::mat4&) const >(&Ray::operator*)
-			),
-			"unproject", &Ray::unproject,
-			"intersect", sol::overload(
-				sol::resolve<std::optional<float>(const Plane&) const>(&Ray::intersect),
-				sol::resolve<std::optional<float>(const Sphere&) const>(&Ray::intersect)
-			),
-			"intersect_normal", &Ray::intersectNormal,
-			"reverse", &Ray::reverse,
-			"to_line", &Ray::toLine,
-			sol::meta_function::to_string, &Ray::toString
-		);
-	}
+        lua.new_usertype<Ray>("Ray", sol::factories([]()
+                                                    { return Ray{}; }, [](const VarLuaTable<glm::vec3>& origin, const VarLuaTable<glm::vec3>& dir)
+                                                    { return Ray{LuaGlm::tableGet(origin), LuaGlm::tableGet(dir)}; }),
+                              "from_positions", [](const VarLuaTable<glm::vec3>& vsrc, const VarLuaTable<glm::vec3>& vdst)
+                              {
+				auto const src = LuaGlm::tableGet(vsrc);
+				auto const dst = LuaGlm::tableGet(vdst);
+				return Ray{ src, dst - src }; }, "direction", &Ray::direction, "origin", &Ray::origin, sol::meta_function::multiplication, sol::overload(sol::resolve<glm::vec3(float) const>(&Ray::operator*), sol::resolve<Ray(const glm::mat4&) const>(&Ray::operator*)), "unproject", &Ray::unproject, "intersect", sol::overload(sol::resolve<std::optional<float>(const Plane&) const>(&Ray::intersect), sol::resolve<std::optional<float>(const Sphere&) const>(&Ray::intersect)), "intersect_normal", &Ray::intersectNormal, "reverse", &Ray::reverse, "to_line", &Ray::toLine, sol::meta_function::to_string, &Ray::toString);
+    }
 
 	void LuaShape::bindLine(sol::state_view& lua) noexcept
 	{

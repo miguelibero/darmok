@@ -29,7 +29,7 @@ namespace darmok
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 
-        const std::string& getName() const noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
 
       private:
 
@@ -54,7 +54,7 @@ namespace darmok
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 
-        const std::string& getName() const noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
 
       private:
         using TextureConfig = GeneratedTextureConfig;

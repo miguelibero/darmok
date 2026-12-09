@@ -79,7 +79,7 @@ namespace darmok
     {
         auto model = std::make_shared<Model>();
         AssimpSceneDefinitionConverter converter{ scene, *model, _config, _allocator, _texLoader };
-        for (auto& [path, source] : textures)
+        for(const auto& [path, source] : textures)
         {
             converter.addTexture(path, source);
         }
@@ -107,7 +107,7 @@ namespace darmok
         {
             co_return unexpected{ std::move(sceneResult).error() };
         }
-        auto scene = std::move(sceneResult).value();
+        auto const scene = std::move(sceneResult).value();
 
         // external textures are loaded all at the same time by the texture loader's own async load,
         // one that fails is left out and the converter reports it
@@ -116,7 +116,7 @@ namespace darmok
         {
             std::vector<std::string> paths;
             std::vector<Task<ITextureSourceLoader::Result>> tasks;
-            for (auto& dep : AssimpSceneDefinitionConverter::getDependencies(*scene))
+            for(auto const& dep : AssimpSceneDefinitionConverter::getDependencies(*scene))
             {
                 if (std::find(paths.begin(), paths.end(), dep) != paths.end())
                 {
@@ -159,15 +159,15 @@ namespace darmok
         std::vector<std::string> paths;
         for (size_t i = 0; i < scene.mNumMaterials; ++i)
         {
-            auto& assimpMat = *scene.mMaterials[i];
-            for (auto& elm : _materialTextures)
+            auto const& assimpMat = *scene.mMaterials[i];
+            for(const auto& elm : _materialTextures)
             {
                 aiString path{ "" };
                 if (assimpMat.GetTexture(elm.assimpType, elm.assimpIndex, &path) != AI_SUCCESS)
                 {
                     continue;
                 }
-                auto embeddedTex = scene.GetEmbeddedTexture(path.C_Str());
+                const auto* embeddedTex = scene.GetEmbeddedTexture(path.C_Str());
                 if (!embeddedTex)
                 {
                     paths.emplace_back(path.C_Str());
@@ -183,7 +183,7 @@ namespace darmok
         {
             return unexpected<std::string>{"invalid mesh index"};
         }
-        auto assimpMesh = _assimpScene.mMeshes[index];
+        auto* assimpMesh = _assimpScene.mMeshes[index];
         auto meshResult = getMesh(index);
         if(!meshResult)
         {
@@ -194,17 +194,17 @@ namespace darmok
 
         if (addChild)
         {
-            auto childEntity = _scene.createEntity();
+            auto const childEntity = _scene.createEntity();
             TransformDefinition trans;
             trans.set_name(convert<std::string>(assimpMesh->mName));
             trans.set_parent(entt::to_integral(entity));
-            *trans.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{ 1.f });
+            *trans.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{1.F});
             _scene.setComponent(childEntity, trans);
             entity = childEntity;
         }
 
         BoundingBox::Definition bounds;
-        auto& assimpAabb = assimpMesh->mAABB;
+        auto const& assimpAabb = assimpMesh->mAABB;
         *bounds.mutable_min() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMin));
         *bounds.mutable_max() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMax));
         _scene.setComponent(entity, bounds);
@@ -233,9 +233,9 @@ namespace darmok
         _scene.setName(convert<std::string>(_assimpScene.mName));
         if (!_config.root_mesh_regex().empty())
         {
-            std::regex regex{ _config.root_mesh_regex() };
-            auto entity = _scene.createEntity();
-            auto addChild = _assimpScene.mNumMeshes > 1;
+            std::regex const regex{_config.root_mesh_regex()};
+            auto const entity = _scene.createEntity();
+            auto const addChild = _assimpScene.mNumMeshes > 1;
             for (unsigned int i = 0; i < _assimpScene.mNumMeshes; ++i)
             {
                 if (!std::regex_match(_assimpScene.mMeshes[i]->mName.C_Str(), regex))
@@ -263,7 +263,7 @@ namespace darmok
         {
             auto [node, parent] = pending.back();
             pending.pop_back();
-            auto entity = addNode(*node, parent);
+            auto const entity = addNode(*node, parent);
             if (entity == 0)
             {
                 continue;
@@ -289,12 +289,12 @@ namespace darmok
 
     EntityId AssimpSceneDefinitionConverterImpl::addNode(const aiNode& assimpNode, EntityId parentEntity) noexcept
     {
-        auto name = convert<std::string>(assimpNode.mName);
+        auto const name = convert<std::string>(assimpNode.mName);
         if(AssimpUtils::match(name, _config.skip_nodes_regex()))
         {
             return 0;
         }
-        auto entity = _scene.createEntity();
+        auto const entity = _scene.createEntity();
         TransformDefinition trans;
         TransformDefinitionWrapper{ trans }
             .setName(name)
@@ -309,7 +309,7 @@ namespace darmok
     {
         for (size_t i = 0; i < _assimpScene.mNumCameras; ++i)
         {
-            auto assimpCam = _assimpScene.mCameras[i];
+            auto* assimpCam = _assimpScene.mCameras[i];
             if (assimpCam->mName == assimpNode.mName)
             {
                 updateCamera(entity, *assimpCam);
@@ -318,7 +318,7 @@ namespace darmok
         }
         for (size_t i = 0; i < _assimpScene.mNumLights; ++i)
         {
-            auto assimpLight = _assimpScene.mLights[i];
+            auto* assimpLight = _assimpScene.mLights[i];
             if (assimpLight->mName == assimpNode.mName)
             {
                 updateLight(entity, *assimpLight);
@@ -345,31 +345,31 @@ namespace darmok
         CameraDefinition cam;
 		cam.set_near(assimpCam.mClipPlaneNear);
         cam.set_far(assimpCam.mClipPlaneFar);
-        if (assimpCam.mOrthographicWidth == 0.0f)
+        if(assimpCam.mOrthographicWidth == 0.0F)
         {
-            auto aspect = assimpCam.mAspect;
-            auto fovy = 0.f;
-            if (aspect != 0.f)
+            auto const aspect = assimpCam.mAspect;
+            auto fovy = 0.F;
+            if(aspect != 0.F)
             {
-                auto fovx = assimpCam.mHorizontalFOV;
-                fovy = 2.f * atan(tan(0.5f * fovx) / aspect);
+                auto const fovx = assimpCam.mHorizontalFOV;
+                fovy = 2.F * atan(tan(0.5F * fovx) / aspect);
             }
 			cam.set_perspective_fovy(fovy);
         }
         else
         {
-            float w = assimpCam.mOrthographicWidth;
-            float h = w / assimpCam.mAspect;
+            float const w = assimpCam.mOrthographicWidth;
+            float const h = w / assimpCam.mAspect;
 
-            auto forward = assimpCam.mLookAt;
+            auto const forward = assimpCam.mLookAt;
             auto right = forward ^ assimpCam.mUp;
             right.Normalize();
             auto up = right ^ forward;
             up.Normalize();
 
-            auto center = assimpCam.mPosition + forward * assimpCam.mClipPlaneNear;
-            auto bottomLeft = center - (right * (w / 2.0f)) - (up * (h / 2.0f));
-            auto offset = center - bottomLeft;
+            auto const center = assimpCam.mPosition + forward * assimpCam.mClipPlaneNear;
+            auto const bottomLeft = center - (right * (w / 2.0F)) - (up * (h / 2.0F));
+            auto const offset = center - bottomLeft;
 
             auto& uv = *cam.mutable_ortho_center();
             uv.set_x((offset * right) / w);
@@ -382,38 +382,38 @@ namespace darmok
     float AssimpSceneDefinitionConverterImpl::getLightRange(const glm::vec3& attenuation) noexcept
     {
         static const float intensityThreshold = 0.001F;
-        auto thres = intensityThreshold;
+        auto const thres = intensityThreshold;
 
-        auto quat = attenuation[2];
-        auto lin = attenuation[1];
-        auto cons = attenuation[0];
+        auto const quat = attenuation[2];
+        auto const lin = attenuation[1];
+        auto const cons = attenuation[0];
 
         if (quat == 0.F)
         {
             if (lin == 0)
             {
-                return 0.0f;
+                return 0.0F;
             }
             return (thres - cons) / lin;
         }
 
-        float disc = lin * lin - 4 * quat * (cons - thres);
-        if (disc < 0.0f)
+        float const disc = lin * lin - 4 * quat * (cons - thres);
+        if(disc < 0.0F)
         {
-            return 0.0f;
+            return 0.0F;
         }
 
-        float d1 = (-lin + sqrt(disc)) / (2 * quat);
-        float d2 = (-lin - sqrt(disc)) / (2 * quat);
+        float const d1 = (-lin + sqrt(disc)) / (2 * quat);
+        float const d2 = (-lin - sqrt(disc)) / (2 * quat);
         return glm::max(d1, d2);
     }
 
     void AssimpSceneDefinitionConverterImpl::updateLight(EntityId entity, const aiLight& assimpLight) noexcept
     {
         // the light and its transform (position and direction) go together on a child of the node
-        auto lightEntity = _scene.createEntity();
-        auto pos = convert<glm::vec3>(assimpLight.mPosition);
-        auto mat = glm::translate(glm::mat4{ 1.f }, pos);
+        auto const lightEntity = _scene.createEntity();
+        auto const pos = convert<glm::vec3>(assimpLight.mPosition);
+        auto mat = glm::translate(glm::mat4{1.F}, pos);
 
         auto intensity = AssimpUtils::getIntensity(assimpLight.mColorDiffuse);
         auto color = convert<Color3>(assimpLight.mColorDiffuse * (1.F / intensity));
@@ -422,11 +422,10 @@ namespace darmok
         if (assimpLight.mType == aiLightSource_POINT)
         {
             protobuf::PointLight light;
-            auto attn = glm::vec3(
+            auto const attn = glm::vec3(
                 assimpLight.mAttenuationConstant,
                 assimpLight.mAttenuationLinear,
-                assimpLight.mAttenuationQuadratic
-            );
+                assimpLight.mAttenuationQuadratic);
             light.set_range(getLightRange(attn));
             light.set_intensity(intensity);
             light.set_shadow_type(_config.shadow_type());
@@ -442,8 +441,8 @@ namespace darmok
             *light.mutable_color() = pbColor;
             _scene.setComponent(lightEntity, light);
 
-            auto dir = convert<glm::vec3>(assimpLight.mDirection);
-            glm::mat4 view = glm::lookAt(pos, pos + dir, glm::vec3{0, 1, 0});
+            auto const dir = convert<glm::vec3>(assimpLight.mDirection);
+            glm::mat4 const view = glm::lookAt(pos, pos + dir, glm::vec3{0, 1, 0});
             mat *= glm::inverse(view);
         }
         else if (assimpLight.mType == aiLightSource_SPOT)
@@ -506,7 +505,7 @@ namespace darmok
         }
 
         auto texSrc = Texture::createSource();
-        auto assimpTex = _assimpScene.GetEmbeddedTexture(path.c_str());
+        const auto* assimpTex = _assimpScene.GetEmbeddedTexture(path.c_str());
         if (assimpTex)
         {
             size_t size = 0;
@@ -524,20 +523,20 @@ namespace darmok
             {
                 encoding = Image::getEncodingForPath(path);
             }
-            DataView data{ assimpTex->pcData, size };
+            DataView const data{assimpTex->pcData, size};
             auto name = convert<std::string>(assimpTex->mFilename);
             if (name.empty())
             {
                 name = path;
             }
             texSrc.set_name(name);
-            auto loadResult = TextureSourceWrapper{ texSrc }.loadData(data, encoding);
+            auto const loadResult = TextureSourceWrapper{texSrc}.loadData(data, encoding);
             if (!loadResult)
             {
                 return false;
             }
         }
-        else if (auto itr = _loadedTextures.find(path); itr != _loadedTextures.end())
+        else if(auto const itr = _loadedTextures.find(path); itr != _loadedTextures.end())
         {
             texSrc = itr->second;
         }
@@ -591,7 +590,7 @@ namespace darmok
         matDef.set_name(convert<std::string>(assimpMat.GetName()));
 
         auto& textures = *matDef.mutable_textures();
-        for (auto& elm : _materialTextures)
+        for(const auto& elm : _materialTextures)
         {
             auto texPath = getTexture(assimpMat, elm.assimpType, elm.assimpIndex, isSrgbTexture(elm.darmokType));
             if (!texPath.empty())
@@ -602,10 +601,8 @@ namespace darmok
             }
         }
 
-		auto itr = std::ranges::find_if(textures, [](auto& tex)
-		{
-			return tex.type() == Material::TextureDefinition::BaseColor;
-		});
+        auto const itr = std::ranges::find_if(textures, [](auto& tex)
+                                              { return tex.type() == Material::TextureDefinition::BaseColor; });
 
         if (itr == textures.end() && !_config.default_texture_path().empty())
         {
@@ -644,7 +641,7 @@ namespace darmok
         ai_real v = 0;
         if (assimpMat.Get(AI_MATKEY_METALLIC_FACTOR, v) == AI_SUCCESS)
         {
-            matDef.set_metallic_factor(glm::clamp(v, 0.0f, 1.0f));
+            matDef.set_metallic_factor(glm::clamp(v, 0.0F, 1.0F));
         }
         if (assimpMat.Get(AI_MATKEY_SHININESS, v) == AI_SUCCESS)
         {
@@ -652,7 +649,7 @@ namespace darmok
         }
         if (assimpMat.Get(AI_MATKEY_ROUGHNESS_FACTOR, v) == AI_SUCCESS)
         {
-            matDef.set_roughness_factor(glm::clamp(v, 0.0f, 1.0f));
+            matDef.set_roughness_factor(glm::clamp(v, 0.0F, 1.0F));
         }
         if (assimpMat.Get(AI_MATKEY_GLTF_TEXTURE_SCALE(aiTextureType_NORMALS, 0), v) == AI_SUCCESS)
         {
@@ -660,7 +657,7 @@ namespace darmok
         }
         if (assimpMat.Get(AI_MATKEY_GLTF_TEXTURE_STRENGTH(aiTextureType_LIGHTMAP, 0), v) == AI_SUCCESS)
         {
-            matDef.set_occlusion_strength(glm::clamp(v, 0.0f, 1.0f));
+            matDef.set_occlusion_strength(glm::clamp(v, 0.0F, 1.0F));
         }
         aiColor3D emissiveColor;
         if (assimpMat.Get(AI_MATKEY_COLOR_EMISSIVE, emissiveColor) == AI_SUCCESS)
@@ -677,7 +674,7 @@ namespace darmok
             aiString aiAlphaMode;
             if (assimpMat.Get(AI_MATKEY_GLTF_ALPHAMODE, aiAlphaMode) == AI_SUCCESS)
             {
-                std::string alphaMode = aiAlphaMode.C_Str();
+                std::string const alphaMode = aiAlphaMode.C_Str();
                 if (alphaMode == "OPAQUE")
                 {
                     matDef.set_opacity_type(Material::Definition::Opaque);
@@ -744,7 +741,7 @@ namespace darmok
             return {};
         }
         const aiMesh* assimpMesh = _assimpScene.mMeshes[index];
-        auto itr = _meshPaths.find(assimpMesh);
+        auto const itr = _meshPaths.find(assimpMesh);
         if (itr != _meshPaths.end())
         {
             return itr->second;
@@ -759,7 +756,7 @@ namespace darmok
         {
             return std::string{};
         }
-        auto path = "mesh_" + std::to_string(index);
+        auto const path = "mesh_" + std::to_string(index);
         if (meshSrc.name().empty())
         {
             meshSrc.set_name(convert<std::string>(assimpMesh->mName));
@@ -780,7 +777,7 @@ namespace darmok
             return {};
         }
         const aiMesh* assimpMesh = _assimpScene.mMeshes[index];
-        auto itr = _armaturePaths.find(assimpMesh);
+        auto const itr = _armaturePaths.find(assimpMesh);
         if (itr != _armaturePaths.end())
         {
             return itr->second;
@@ -812,7 +809,7 @@ namespace darmok
             return {};
 		}
 		const aiMaterial* assimpMat = _assimpScene.mMaterials[index];
-        auto itr = _materialPaths.find(assimpMat);
+        auto const itr = _materialPaths.find(assimpMat);
         if (itr != _materialPaths.end())
         {
             return itr->second;
@@ -918,7 +915,7 @@ namespace darmok
         auto itr = json.find("shadingModel");
         if (itr != json.end())
         {
-            auto val = itr->get<std::string>();
+            auto const val = itr->get<std::string>();
             protobuf::Material::ShadingModel model;
             if (!protobuf::Material::ShadingModel_Parse(val, &model))
             {
@@ -934,13 +931,13 @@ namespace darmok
         itr = json.find("rootMesh");
         if (itr != json.end())
         {
-            auto val = itr->get<std::string>();
+            auto const val = itr->get<std::string>();
             config.set_root_mesh_regex(StringUtils::globToRegex(val));
         }
         itr = json.find("opacity");
         if (itr != json.end())
         {
-            auto val = itr->get<std::string>();
+            auto const val = itr->get<std::string>();
             Material::OpacityType opacity;
             if (!Material::Definition::OpacityType_Parse(val, &opacity))
             {
@@ -948,7 +945,7 @@ namespace darmok
             }
             config.set_opacity(opacity);
         }
-        auto addRegexes = [](auto& repeated, const auto& json)
+        auto const addRegexes = [](auto& repeated, const auto& json)
         {
             if (json.is_array())
             {
@@ -1048,9 +1045,8 @@ namespace darmok
         {
             configJson.update(input.dirConfig);
         }
-        ReadProgramCompilerConfig readProgConfig
-        {
-			.rootPath = input.basePath,
+        ReadProgramCompilerConfig const readProgConfig{
+            .rootPath = input.basePath,
             .basePath = input.path.parent_path(),
         };
         auto loadResult = loadConfig(configJson, readProgConfig, config);
@@ -1070,7 +1066,7 @@ namespace darmok
         _outputFormat = OutputFormat::Binary;
         if (itr != configJson.end())
         {
-            std::string val{ *itr };
+            std::string const val{*itr};
             _outputFormat = protobuf::getFormat(val).value();
         }
         else if (!outputPath.empty())
@@ -1108,14 +1104,14 @@ namespace darmok
             outputPath = stem + std::string{ protobuf::getExtension(_outputFormat) };
         }
 
-        auto basePath = input.getRelativePath().parent_path();
+        auto const basePath = input.getRelativePath().parent_path();
         outputPath = basePath / outputPath;
-        auto binary = _outputFormat == protobuf::Format::Binary;
+        auto const binary = _outputFormat == protobuf::Format::Binary;
         effect.outputs.emplace_back(outputPath, binary);
 
         if (_currentConfig->embed_textures())
         {
-            for (auto& depPath : AssimpSceneDefinitionConverter::getDependencies(*_currentScene))
+            for(auto const& depPath : AssimpSceneDefinitionConverter::getDependencies(*_currentScene))
             {
                 effect.dependencies.insert(basePath / depPath);
             }
@@ -1130,7 +1126,7 @@ namespace darmok
             co_return unexpected{ "missing config" };
         }
         Definition def;
-        auto basePath = input.getRelativePath().parent_path();
+        auto const basePath = input.getRelativePath().parent_path();
         OptionalRef<ITextureSourceLoader> texLoader = _texLoader;
         if (!_currentConfig->embed_textures())
         {
@@ -1138,7 +1134,7 @@ namespace darmok
         }
         std::vector<std::filesystem::path> addedRootPaths;
 
-        auto addRootPath = [&](const std::filesystem::path& path)
+        auto const addRootPath = [&](const std::filesystem::path& path)
         {
             if(_dataLoader.addRootPath(path))
             {
@@ -1146,9 +1142,9 @@ namespace darmok
             }
         };
 
-        auto fixDataLoaderPaths = [&]()
+        auto const fixDataLoaderPaths = [&]()
         {
-            for(auto& addedRootPath : addedRootPaths)
+            for(auto const& addedRootPath : addedRootPaths)
             {
                 _dataLoader.removeRootPath(addedRootPath);
             }

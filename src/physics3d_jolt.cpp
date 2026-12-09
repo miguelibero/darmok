@@ -82,7 +82,7 @@ namespace darmok
 
     JPH::Quat Converter<JPH::Quat, glm::quat>::run(const glm::quat& v) noexcept
     {
-        auto fv = Math::flipHandedness(glm::normalize(v));
+        auto const fv = Math::flipHandedness(glm::normalize(v));
         return JPH::Quat(fv.x, fv.y, fv.z, fv.w);
     }
 
@@ -121,7 +121,7 @@ namespace darmok
     {
         JPH::TriangleList tris;
         tris.reserve(v.triangles.size());
-        for (auto& tri : v.triangles)
+        for(const auto& tri : v.triangles)
         {
             tris.push_back(convert<JPH::Triangle>(tri));
         }
@@ -136,15 +136,15 @@ namespace darmok
     JPH::AABox Converter<JPH::AABox, BoundingBox>::run(const BoundingBox& v) noexcept
     {
         // the z flip swaps min and max on that axis, so they have to be sorted again
-        auto a = convert<JPH::Vec3>(v.min);
-        auto b = convert<JPH::Vec3>(v.max);
+        auto const a = convert<JPH::Vec3>(v.min);
+        auto const b = convert<JPH::Vec3>(v.max);
         return JPH::AABox(JPH::Vec3::sMin(a, b), JPH::Vec3::sMax(a, b));
     }
 
     BoundingBox Converter<BoundingBox, JPH::AABox>::run(const JPH::AABox& v) noexcept
     {
-        auto a = convert<glm::vec3>(v.mMin);
-        auto b = convert<glm::vec3>(v.mMax);
+        auto const a = convert<glm::vec3>(v.mMin);
+        auto const b = convert<glm::vec3>(v.mMax);
         return BoundingBox(glm::min(a, b), glm::max(a, b));
     }
 
@@ -190,7 +190,7 @@ namespace darmok::physics3d
     float JoltUtils::getConvexRadius(const glm::vec3& size) noexcept
     {
         // https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Collision/Shape/BoxShape.cpp#L64
-        auto radius = glm::compMin(size) * 0.5f;
+        auto const radius = glm::compMin(size) * 0.5F;
         if (radius <= JPH::cDefaultConvexRadius)
         {
             return radius * 0.999F;
@@ -198,9 +198,9 @@ namespace darmok::physics3d
         return JPH::cDefaultConvexRadius;
     }
 
-    expected<JPH::Ref<JPH::Shape>, std::string> joltGetShape(JPH::ShapeSettings& settings) noexcept
+    expected<JPH::Ref<JPH::Shape>, std::string> joltGetShape(JPH::ShapeSettings const& settings) noexcept
     {
-        auto result = settings.Create();
+        auto const result = settings.Create();
         if (result.HasError())
         {
             return unexpected<std::string>{ result.GetError().c_str() };
@@ -226,38 +226,38 @@ namespace darmok::physics3d
     expected<JPH::ShapeRefC, std::string> JoltUtils::convert(const PhysicsShape& shape, float scale) noexcept
     {
         std::optional<Cube> optCube;
-        if (auto cubePtr = std::get_if<Cube>(&shape))
+        if(const auto* cubePtr = std::get_if<Cube>(&shape))
         {
             optCube = *cubePtr;
         }
-        else if (auto bboxPtr = std::get_if<BoundingBox>(&shape))
+        else if(const auto* bboxPtr = std::get_if<BoundingBox>(&shape))
         {
             optCube = Cube{ *bboxPtr };
         }
         if (optCube)
         {
-            auto cube = optCube.value() * scale;
-            auto radius = JoltUtils::getConvexRadius(cube.size);
+            auto const cube = optCube.value() * scale;
+            auto const radius = JoltUtils::getConvexRadius(cube.size);
             JPH::BoxShapeSettings settings{ JoltUtils::convertSize(cube.size * 0.5F), radius };
             return joltGetOffsetShape(settings, cube.origin);
         }
 
-        if (auto spherePtr = std::get_if<Sphere>(&shape))
+        if(const auto* spherePtr = std::get_if<Sphere>(&shape))
         {
-            auto sphere = *spherePtr * scale;
+            auto const sphere = *spherePtr * scale;
             JPH::SphereShapeSettings settings{ sphere.radius };
             return joltGetOffsetShape(settings, sphere.origin);
         }
-        if (auto capsPtr = std::get_if<Capsule>(&shape))
+        if(const auto* capsPtr = std::get_if<Capsule>(&shape))
         {
-            auto caps = *capsPtr * scale;
-            JPH::CapsuleShapeSettings settings{ caps.cylinderHeight * 0.5f, caps.radius };
+            auto const caps = *capsPtr * scale;
+            JPH::CapsuleShapeSettings settings{caps.cylinderHeight * 0.5F, caps.radius};
             return joltGetOffsetShape(settings, caps.origin);
         }
-        if (auto polyPtr = std::get_if<Polygon>(&shape))
+        if(const auto* polyPtr = std::get_if<Polygon>(&shape))
         {
-            auto poly = *polyPtr * scale;
-            auto tris = darmok::convert<JPH::TriangleList>(poly);
+            auto const poly = *polyPtr * scale;
+            auto const tris = darmok::convert<JPH::TriangleList>(poly);
             JPH::MeshShapeSettings settings{ tris };
             return joltGetOffsetShape(settings, poly.origin);
         }
@@ -528,10 +528,10 @@ namespace darmok::physics3d
         {
             return nullptr;
         }
-        auto alignedSize = (size + _alignment - 1) & ~(_alignment - 1);
+        auto const alignedSize = (size + _alignment - 1) & ~(_alignment - 1);
         if (_top + alignedSize <= _size)
         {
-            auto ptr = _base + _top;
+            auto* ptr = _base + _top;
             _top += alignedSize;
             return ptr;
         }
@@ -544,7 +544,7 @@ namespace darmok::physics3d
         {
             return;
         }
-        auto ptr = static_cast<uint8_t*>(addr);
+        auto* ptr = static_cast<uint8_t*>(addr);
         if (ptr >= _base && ptr < _base + _size)
         {
             // stack allocations are freed in the reverse order of the allocation
@@ -648,7 +648,7 @@ namespace darmok::physics3d
         _scene->onConstructComponent<CharacterController>().connect<&PhysicsSystemImpl::onCharacterConstructed>(*this);
         _scene->onDestroyComponent<CharacterController>().connect< &PhysicsSystemImpl::onCharacterDestroyed>(*this);
 
-        auto rigidBodies = _scene->getComponents<PhysicsBody>();
+        auto const rigidBodies = _scene->getComponents<PhysicsBody>();
         std::vector<std::string> errors;
         for (auto [entity, body] : rigidBodies.each())
         {
@@ -658,7 +658,7 @@ namespace darmok::physics3d
                 errors.push_back(result.error());
             }
         }
-        auto charCtrls = _scene->getComponents<CharacterController>();
+        auto const charCtrls = _scene->getComponents<CharacterController>();
         for (auto [entity, charCtrl] : charCtrls.each())
         {
             auto result = charCtrl.getImpl().init(entity, charCtrl, _system);
@@ -674,12 +674,12 @@ namespace darmok::physics3d
     {
         if (_scene)
         {
-            auto rigidBodies = _scene->getComponents<PhysicsBody>();
+            auto const rigidBodies = _scene->getComponents<PhysicsBody>();
             for (auto [entity, body] : rigidBodies.each())
             {
                 body.getImpl().shutdown();
             }
-            auto charCtrls = _scene->getComponents<CharacterController>();
+            auto const charCtrls = _scene->getComponents<CharacterController>();
             for (auto [entity, charCtrl] : charCtrls.each())
             {
                 charCtrl.getImpl().shutdown();
@@ -751,7 +751,7 @@ namespace darmok::physics3d
         {
             return {};
         }
-        auto fdt = _def.fixed_delta_time();
+        auto const fdt = _def.fixed_delta_time();
         if (fdt <= 0.F)
         {
             return {};
@@ -775,8 +775,8 @@ namespace darmok::physics3d
             // TODO: skeletal animations here? or maybe with an updater
             // probably important for ragdolls or inverse kinematics
 
-            auto jobSystem = _jobSystem ? &*_jobSystem : nullptr;
-            auto err = _joltSystem->Update(fdt, _def.collision_steps(), _alloc.get(), jobSystem);
+            auto* jobSystem = _jobSystem ? &*_jobSystem : nullptr;
+            auto const err = _joltSystem->Update(fdt, _def.collision_steps(), _alloc.get(), jobSystem);
             _deltaTimeRest -= fdt;
             ++_stepCount;
             if (err != JPH::EPhysicsUpdateError::None)
@@ -798,7 +798,7 @@ namespace darmok::physics3d
         if (_scene)
         {
             auto entities = _scene->getUpdateEntities<PhysicsBody>();
-            for (auto entity : entities)
+            for(auto const entity : entities)
             {
                 auto& body = _scene->getComponent<PhysicsBody>(entity).value();
                 auto result = body.getImpl().update(entity, deltaTime);
@@ -808,7 +808,7 @@ namespace darmok::physics3d
                 }
             }
             entities = _scene->getUpdateEntities<CharacterController>();
-            for (auto entity : entities)
+            for(auto const entity : entities)
             {
                 auto& charCtrl = _scene->getComponent<CharacterController>(entity).value();
                 auto result = charCtrl.getImpl().update(entity, deltaTime);
@@ -923,7 +923,7 @@ namespace darmok::physics3d
         {
             return false;
         }
-        auto trans = _scene->getComponent<Transform>(entity);
+        auto const trans = _scene->getComponent<Transform>(entity);
         if (!trans)
         {
             return true;
@@ -955,7 +955,7 @@ namespace darmok::physics3d
     JoltPose PhysicsSystemImpl::calcPose(const Transform& trans, const JPH::Mat44& jmtx) const noexcept
     {
         auto mtx = convert<glm::mat4>(jmtx);
-        auto parent = trans.getParent();
+        auto const parent = trans.getParent();
         if (parent)
         {
             mtx = parent->getWorldInverse() * mtx;
@@ -968,7 +968,7 @@ namespace darmok::physics3d
 
     void PhysicsSystemImpl::updateTransform(Transform& trans, const JPH::Mat44& jmtx) noexcept
     {
-        auto pose = calcPose(trans, jmtx);
+        auto const pose = calcPose(trans, jmtx);
         // do not apply scale
         trans.setPosition(pose.position);
         trans.setRotation(pose.rotation);
@@ -986,7 +986,7 @@ namespace darmok::physics3d
 
     OptionalRef<PhysicsBody> PhysicsSystemImpl::getPhysicsBody(const JPH::BodyID& bodyId) const noexcept
     {
-        auto userData = getBodyInterface().GetUserData(bodyId);
+        auto const userData = getBodyInterface().GetUserData(bodyId);
         if (userData == 0)
         {
             return nullptr;
@@ -996,7 +996,7 @@ namespace darmok::physics3d
 
     OptionalRef<PhysicsBody> PhysicsSystemImpl::getPhysicsBody(const JPH::Body& body) noexcept
     {
-        auto userData = body.GetUserData();
+        auto const userData = body.GetUserData();
         if (userData == 0)
         {
             return nullptr;
@@ -1010,8 +1010,8 @@ namespace darmok::physics3d
         {
             return std::nullopt;
         }
-        auto joltRay = convert<JPH::RRayCast>(ray);
-        auto bphFilter = createBroadPhaseLayerFilter(layers);
+        auto const joltRay = convert<JPH::RRayCast>(ray);
+        auto const bphFilter = createBroadPhaseLayerFilter(layers);
         const JoltObjectLayerMaskFilter objFilter{ layers };
         JPH::RayCastResult result;
 
@@ -1019,7 +1019,7 @@ namespace darmok::physics3d
         {
             return std::nullopt;
         }
-        auto rb = getPhysicsBody(result.mBodyID);
+        auto const rb = getPhysicsBody(result.mBodyID);
         if (!rb)
         {
             return std::nullopt;
@@ -1029,8 +1029,8 @@ namespace darmok::physics3d
 
     JoltBroadPhaseLayerMaskFilter PhysicsSystemImpl::createBroadPhaseLayerFilter(LayerMask layer) const noexcept
     {
-        auto broadLayer = ConstPhysicsSystemDefinitionWrapper{ _def }.getBroadLayer(layer);
-		return { broadLayer };
+        auto const broadLayer = ConstPhysicsSystemDefinitionWrapper{_def}.getBroadLayer(layer);
+        return { broadLayer };
 	}
 
     std::vector<RaycastHit> PhysicsSystemImpl::raycastAll(const Ray& ray, LayerMask layers) const noexcept
@@ -1041,16 +1041,16 @@ namespace darmok::physics3d
             return hits;
         }
 
-        auto joltRay = convert<JPH::RRayCast>(ray);
-        auto bphFilter = createBroadPhaseLayerFilter(layers);
+        auto const joltRay = convert<JPH::RRayCast>(ray);
+        auto const bphFilter = createBroadPhaseLayerFilter(layers);
         const JoltObjectLayerMaskFilter objFilter{ layers };
         const JPH::RayCastSettings settings;
         JoltVectorCastRayCollector collector;
 
         _joltSystem->GetNarrowPhaseQuery().CastRay(joltRay, settings, collector, bphFilter, objFilter);
-        for (auto& result : collector.getHits())
+        for(const auto& result : collector.getHits())
         {
-            auto rb = getPhysicsBody(result.mBodyID);
+            auto const rb = getPhysicsBody(result.mBodyID);
             if (rb)
             {
                 hits.push_back(JoltUtils::convert(result, ray, rb.value()));
@@ -1064,25 +1064,25 @@ namespace darmok::physics3d
     {
         auto& iface = _joltSystem->GetBodyInterface();
 
-        auto bphFilter = createBroadPhaseLayerFilter(layers);
+        auto const bphFilter = createBroadPhaseLayerFilter(layers);
         const JoltObjectLayerMaskFilter objFilter{ layers };
         iface.ActivateBodiesInAABox(convert<JPH::AABox>(bbox), bphFilter, objFilter);
     }
 
     expected<void, std::string> PhysicsSystemImpl::processPendingCollisionEvents() noexcept
     {
-        std::lock_guard<std::mutex> guard{ _collisionMutex };
+        std::lock_guard<std::mutex> const guard{_collisionMutex};
         while (!_pendingCollisionEvents.empty())
         {
-            CollisionEvent ev = _pendingCollisionEvents.front();
+            CollisionEvent const ev = _pendingCollisionEvents.front();
             _pendingCollisionEvents.pop_front();
 
-            auto rb1 = getPhysicsBody(ev.bodyID1);
+            auto const rb1 = getPhysicsBody(ev.bodyID1);
             if (!rb1)
             {
                 continue;
             }
-            auto rb2 = getPhysicsBody(ev.bodyID2);
+            auto const rb2 = getPhysicsBody(ev.bodyID2);
             if (!rb2)
             {
                 continue;
@@ -1114,7 +1114,7 @@ namespace darmok::physics3d
         collision.normal = convert<glm::vec3>(manifold.mWorldSpaceNormal);
         for (size_t i = 0; i < manifold.mRelativeContactPointsOn1.size(); ++i)
         {
-            auto p = manifold.GetWorldSpaceContactPointOn1(i);
+            auto const p = manifold.GetWorldSpaceContactPointOn1(i);
             collision.contacts.emplace_back(convert<glm::vec3>(p));
         }
         return collision;
@@ -1122,21 +1122,21 @@ namespace darmok::physics3d
 
     void PhysicsSystemImpl::OnContactAdded(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings) noexcept
     {
-        auto collision = createCollision(manifold);
-        std::lock_guard<std::mutex> guard{ _collisionMutex };
+        auto const collision = createCollision(manifold);
+        std::lock_guard<std::mutex> const guard{_collisionMutex};
         _pendingCollisionEvents.emplace_back(CollisionEventType::Enter, body1.GetID(), body2.GetID(), collision);
     }
 
     void PhysicsSystemImpl::OnContactPersisted(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings) noexcept
     {
-        auto collision = createCollision(manifold);
-        std::lock_guard<std::mutex> guard{ _collisionMutex };
+        auto const collision = createCollision(manifold);
+        std::lock_guard<std::mutex> const guard{_collisionMutex};
         _pendingCollisionEvents.emplace_back(CollisionEventType::Stay, body1.GetID(), body2.GetID(), collision);
     }
 
     void PhysicsSystemImpl::OnContactRemoved(const JPH::SubShapeIDPair& inSubShapePair) noexcept
     {
-        std::lock_guard<std::mutex> guard{ _collisionMutex };
+        std::lock_guard<std::mutex> const guard{_collisionMutex};
         _pendingCollisionEvents.emplace_back(CollisionEventType::Exit, inSubShapePair.GetBody1ID(), inSubShapePair.GetBody2ID());
     }
 
@@ -1442,7 +1442,7 @@ namespace darmok::physics3d
         {
             return;
         }
-        if (auto iface = getBodyInterface())
+        if(auto const iface = getBodyInterface())
         {
             iface->SetUserData(_bodyId, reinterpret_cast<uint64_t>(&body));
         }
@@ -1498,7 +1498,7 @@ namespace darmok::physics3d
 
     expected<JPH::BodyID, std::string> PhysicsBodyImpl::createCharacter(const CharacterDefinition& def, const JoltTransform& trans) noexcept
     {
-        auto joltSystem = getSystemImpl().getJolt();
+        auto const joltSystem = getSystemImpl().getJolt();
         if (!joltSystem)
         {
             return unexpected<std::string>{"missing jolt system"};
@@ -1518,7 +1518,7 @@ namespace darmok::physics3d
         settings->mUp = convert<JPH::Vec3>(darmok::convert<glm::vec3>(def.up()));
         settings->mLayer = def.layer();
         settings->mEnhancedInternalEdgeRemoval = true;
-        auto userData = (uint64_t)_body.ptr();
+        auto const userData = (uint64_t)_body.ptr();
         _character = new JPH::Character(settings, trans.position, trans.rotation, userData, joltSystem.ptr());
         _character->AddToPhysicsSystem();
         _maxSepDistance = def.max_separation_distance();
@@ -1533,7 +1533,7 @@ namespace darmok::physics3d
         }
 
         JPH::EMotionType joltMotion = JPH::EMotionType::Dynamic;
-        auto activation = JPH::EActivation::Activate;
+        auto const activation = JPH::EActivation::Activate;
         switch (def.motion())
         {
         case Definition::Kinematic:
@@ -1592,8 +1592,8 @@ namespace darmok::physics3d
             }
             joltTrans = transResult.value();
         }
-        auto defPtr = &_def.value();
-        if (auto charDef = std::get_if<CharacterDefinition>(defPtr))
+        auto* defPtr = &_def.value();
+        if(auto* charDef = std::get_if<CharacterDefinition>(defPtr))
         {
             auto result = createCharacter(*charDef, joltTrans);
             if (!result)
@@ -1602,7 +1602,7 @@ namespace darmok::physics3d
             }
             _bodyId = result.value();
         }
-        else if(auto bodyDef = std::get_if<Definition>(defPtr))
+        else if(auto* bodyDef = std::get_if<Definition>(defPtr))
         {
             auto result = createBody(*bodyDef, joltTrans);
             if (!result)
@@ -1662,13 +1662,13 @@ namespace darmok::physics3d
 
     void PhysicsBodyImpl::updateInterpolatedTransform(Transform& trans) noexcept
     {
-        auto& system = getSystemImpl();
-        auto iface = getBodyInterface();
+        auto const& system = getSystemImpl();
+        auto const iface = getBodyInterface();
         if (!iface)
         {
             return;
         }
-        auto stepCount = system.getStepCount();
+        auto const stepCount = system.getStepCount();
         bool stepped = stepCount != _lastStepCount;
         _lastStepCount = stepCount;
         if (!_hasPose)
@@ -1693,14 +1693,14 @@ namespace darmok::physics3d
             // at rest, nothing changed since the last update
             return;
         }
-        auto alpha = system.getStepAlpha();
+        auto const alpha = system.getStepAlpha();
         trans.setPosition(glm::mix(_prevPose.position, _currPose.position, alpha));
         trans.setRotation(glm::slerp(_prevPose.rotation, _currPose.rotation, alpha));
     }
 
     void PhysicsBodyImpl::updateJolt(const glm::mat4& mtx) noexcept
     {
-        auto iface = getBodyInterface();
+        auto const iface = getBodyInterface();
         if (!iface)
         {
             return;
@@ -1725,7 +1725,7 @@ namespace darmok::physics3d
     {
         std::ostringstream ss;
         ss << "PhysicsBody(" << _bodyId.GetIndex();
-        auto seq = _bodyId.GetSequenceNumber();
+        auto const seq = _bodyId.GetSequenceNumber();
         if (seq != 0)
         {
             ss << ":" << (int)seq;
@@ -1753,7 +1753,7 @@ namespace darmok::physics3d
 
     PhysicsBodyImpl::MotionType PhysicsBodyImpl::getMotionType() const noexcept
     {
-        auto joltType = getBodyInterface()->GetMotionType(_bodyId);
+        auto const joltType = getBodyInterface()->GetMotionType(_bodyId);
         switch (joltType)
         {
         case JPH::EMotionType::Dynamic:
@@ -1790,13 +1790,13 @@ namespace darmok::physics3d
 
     void PhysicsBodyImpl::setPosition(const glm::vec3& pos) noexcept
     {
-        auto jpos = convert<JPH::Vec3>(pos);
+        auto const jpos = convert<JPH::Vec3>(pos);
         getBodyInterface()->SetPosition(_bodyId, jpos, JPH::EActivation::Activate);
     }
 
     glm::vec3 PhysicsBodyImpl::getPosition() const noexcept
     {
-        auto iface = getBodyInterface();
+        auto const iface = getBodyInterface();
         if (!iface)
         {
             return glm::vec3{ 0.F };
@@ -1811,7 +1811,7 @@ namespace darmok::physics3d
 
     glm::quat PhysicsBodyImpl::getRotation() const noexcept
     {
-        auto iface = getBodyInterface();
+        auto const iface = getBodyInterface();
         if (!iface)
         {
             return glm::quat{ 1.F, 0.F, 0.F, 0.F };
@@ -1826,7 +1826,7 @@ namespace darmok::physics3d
 
     glm::vec3 PhysicsBodyImpl::getLinearVelocity() const noexcept
     {
-        auto iface = getBodyInterface();
+        auto const iface = getBodyInterface();
         if (!iface)
         {
 			return glm::vec3{ 0.F };
@@ -1841,7 +1841,7 @@ namespace darmok::physics3d
 
     glm::vec3 PhysicsBodyImpl::getAngularVelocity() const noexcept
     {
-        auto iface = getBodyInterface();
+        auto const iface = getBodyInterface();
         if (!iface)
         {
             return glm::vec3{ 0.F };
@@ -1851,12 +1851,12 @@ namespace darmok::physics3d
 
     BoundingBox PhysicsBodyImpl::getLocalBounds() const noexcept
     {
-        auto iface = getBodyInterface();
+        auto const iface = getBodyInterface();
         if (!iface)
         {
             return {};
         }
-        auto shape = iface->GetShape(_bodyId);
+        auto const shape = iface->GetShape(_bodyId);
         if (!shape)
         {
             return {};
@@ -1866,34 +1866,34 @@ namespace darmok::physics3d
 
     BoundingBox PhysicsBodyImpl::getWorldBounds() const noexcept
     {
-        auto iface = getBodyInterface();
+        auto const iface = getBodyInterface();
         if(!iface)
         {
             return {};
 		}
-        auto shape = iface->GetShape(_bodyId);
+        auto const shape = iface->GetShape(_bodyId);
         if (!shape)
         {
             return {};
         }
-        auto trans = iface->GetCenterOfMassTransform(_bodyId);
+        auto const trans = iface->GetCenterOfMassTransform(_bodyId);
         static const JPH::Vec3 scale(1.F, 1.F, 1.F);
         return convert<BoundingBox>(shape->GetWorldSpaceBounds(trans, scale));
     }
 
     float PhysicsBodyImpl::getInverseMass() const noexcept
     {
-        auto lockFace = getBodyLockInterface();
+        auto const lockFace = getBodyLockInterface();
         if (!lockFace)
         {
             return 0.F;
         }
-        JPH::BodyLockRead lock(lockFace.value(), _bodyId);
+        JPH::BodyLockRead const lock(lockFace.value(), _bodyId);
         if (lock.Succeeded())
         {
-            auto& body = lock.GetBody();
+            const auto& body = lock.GetBody();
             // static bodies have no motion properties
-            if (auto props = body.GetMotionProperties())
+            if(const auto* props = body.GetMotionProperties())
             {
                 return props->GetInverseMass();
             }
@@ -1903,7 +1903,7 @@ namespace darmok::physics3d
 
     void PhysicsBodyImpl::setInverseMass(float v) noexcept
     {
-        auto lockFace = getBodyLockInterface();
+        auto const lockFace = getBodyLockInterface();
         if (!lockFace)
         {
             return;
@@ -1912,7 +1912,7 @@ namespace darmok::physics3d
         if (lock.Succeeded())
         {
             auto& body = lock.GetBody();
-            if (auto props = body.GetMotionProperties())
+            if(auto* props = body.GetMotionProperties())
             {
                 props->SetInverseMass(v);
             }
@@ -1949,8 +1949,8 @@ namespace darmok::physics3d
 
     void PhysicsBodyImpl::setEnabled(bool enabled) noexcept
     {
-        auto iface = getBodyInterface();
-        auto added = iface->IsAdded(_bodyId);
+        auto const iface = getBodyInterface();
+        auto const added = iface->IsAdded(_bodyId);
         if (enabled)
         {
             if (!added)
@@ -1981,7 +1981,7 @@ namespace darmok::physics3d
 
     void PhysicsBodyImpl::move(const glm::vec3& pos, const glm::quat& rot, float deltaTime) noexcept
     {
-        auto minTime = getSystemImpl().getFixedDeltaTime();
+        auto const minTime = getSystemImpl().getFixedDeltaTime();
         if (deltaTime < minTime)
         {
             deltaTime = minTime;
@@ -1994,10 +1994,10 @@ namespace darmok::physics3d
 
     void PhysicsBodyImpl::movePosition(const glm::vec3& pos, float deltaTime) noexcept
     {
-        auto iface = getBodyInterface();
-        auto rot = iface->GetRotation(_bodyId);
+        auto const iface = getBodyInterface();
+        auto const rot = iface->GetRotation(_bodyId);
 
-        auto minTime = getSystemImpl().getFixedDeltaTime();
+        auto const minTime = getSystemImpl().getFixedDeltaTime();
         if (deltaTime < minTime)
         {
             deltaTime = minTime;
@@ -2148,7 +2148,7 @@ namespace darmok::physics3d
     {
 		Plane::Definition def;
         def.mutable_normal()->set_y(1.0F);
-        def.set_distance(-1.0e10f);
+        def.set_distance(-1.0e10F);
         return def;
     }
 
@@ -2301,13 +2301,13 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsBody::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
-        auto entity = context.getScene().getEntity(*this);
+        auto const entity = context.getScene().getEntity(*this);
         return _impl->load(def, entity);
     }
 
     expected<void, std::string> PhysicsBody::load(const CharacterDefinition& def, IComponentLoadContext& context) noexcept
     {
-        auto entity = context.getScene().getEntity(*this);
+        auto const entity = context.getScene().getEntity(*this);
         return _impl->load(def, entity);
     }
 
@@ -2401,23 +2401,23 @@ namespace darmok
     physics3d::protobuf::PhysicsShape Converter<physics3d::protobuf::PhysicsShape, physics3d::PhysicsShape>::run(const physics3d::PhysicsShape& v) noexcept
     {
         physics3d::protobuf::PhysicsShape def;
-        if (auto cubePtr = std::get_if<Cube>(&v))
+        if(const auto* cubePtr = std::get_if<Cube>(&v))
         {
             *def.mutable_cube() = convert<protobuf::Cube>(*cubePtr);
         }
-        else if (auto spherePtr = std::get_if<Sphere>(&v))
+        else if(const auto* spherePtr = std::get_if<Sphere>(&v))
         {
             *def.mutable_sphere() = convert<protobuf::Sphere>(*spherePtr);
         }
-        else if (auto capsPtr = std::get_if<Capsule>(&v))
+        else if(const auto* capsPtr = std::get_if<Capsule>(&v))
         {
             *def.mutable_capsule() = convert<protobuf::Capsule>(*capsPtr);
         }
-        else if (auto polyPtr = std::get_if<Polygon>(&v))
+        else if(const auto* polyPtr = std::get_if<Polygon>(&v))
         {
             *def.mutable_polygon() = convert<protobuf::Polygon>(*polyPtr);
         }
-        else if (auto bboxPtr = std::get_if<BoundingBox>(&v))
+        else if(const auto* bboxPtr = std::get_if<BoundingBox>(&v))
         {
             *def.mutable_bounding_box() = convert<protobuf::BoundingBox>(*bboxPtr);
         }

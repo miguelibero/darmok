@@ -76,7 +76,7 @@ namespace darmok
 
     protobuf::Polygon Converter<protobuf::Polygon, aiMesh>::run(const aiMesh& v) noexcept
     {
-        auto getVertex = [&v](size_t i)
+        auto const getVertex = [&v](size_t i)
         {
             return convert<protobuf::Vec3>(convert<glm::vec3>(v.mVertices[i]));
         };
@@ -86,7 +86,7 @@ namespace darmok
         tris.Reserve(v.mNumFaces);
         for (size_t i = 0; i < v.mNumFaces; ++i)
         {
-            auto& face = v.mFaces[i];
+            auto const& face = v.mFaces[i];
             if (face.mNumIndices != 3)
             {
                 continue;
@@ -104,17 +104,18 @@ namespace darmok
     public:
         using Config = AssimpLoader::Config;
         using Result = AssimpLoader::Result;
-        bool supports(const std::filesystem::path& path) const noexcept;
-        Result loadFromFile(const std::filesystem::path& path, const Config& config = {}) const noexcept;
-        Result loadFromMemory(DataView data, const Config& config = {}) const noexcept;
-    private:
+        [[nodiscard]] bool supports(const std::filesystem::path& path) const noexcept;
+        [[nodiscard]] Result loadFromFile(const std::filesystem::path& path, const Config& config = {}) const noexcept;
+        [[nodiscard]] Result loadFromMemory(DataView data, const Config& config = {}) const noexcept;
+
+      private:
         static unsigned int getImporterFlags(const Config& config = {}) noexcept;
         static std::shared_ptr<aiScene> fixScene(Assimp::Importer& importer) noexcept;
     };
 
     bool AssimpLoaderImpl::supports(const std::filesystem::path& path) const noexcept
     {
-        Assimp::Importer importer;
+        Assimp::Importer const importer;
         return importer.IsExtensionSupported(path.extension().string());
     }
 
@@ -193,7 +194,7 @@ namespace darmok
 
         try
         {
-            auto ptr = importer.ReadFileFromMemory(data.ptr(), data.size(), getImporterFlags(config), config.format.c_str());
+            const auto* ptr = importer.ReadFileFromMemory(data.ptr(), data.size(), getImporterFlags(config), config.format.c_str());
             if (ptr == nullptr)
             {
                 return unexpected{ importer.GetErrorString() };
@@ -208,16 +209,16 @@ namespace darmok
 
     std::shared_ptr<aiScene> AssimpLoaderImpl::fixScene(Assimp::Importer& importer) noexcept
     {
-        auto scene = importer.GetOrphanedScene();
+        auto* scene = importer.GetOrphanedScene();
 
         // https://github.com/assimp/assimp/issues/3240
-        auto scale = importer.GetPropertyFloat(AI_CONFIG_GLOBAL_SCALE_FACTOR_KEY, 1.0f);
-        scale *= importer.GetPropertyFloat(AI_CONFIG_APP_SCALE_KEY, 1.0f);
+        auto scale = importer.GetPropertyFloat(AI_CONFIG_GLOBAL_SCALE_FACTOR_KEY, 1.0F);
+        scale *= importer.GetPropertyFloat(AI_CONFIG_APP_SCALE_KEY, 1.0F);
 
         // scale camera clip planes, seems to be an assimp bug
         for (auto i = 0; i < scene->mNumCameras; ++i)
         {
-            auto cam = scene->mCameras[i];
+            auto* cam = scene->mCameras[i];
             cam->mClipPlaneNear *= scale;
             cam->mClipPlaneFar *= scale;
         }
@@ -225,7 +226,7 @@ namespace darmok
         // scale light parameters
         for (auto i = 0; i < scene->mNumLights; ++i)
         {
-            auto light = scene->mLights[i];
+            auto* light = scene->mLights[i];
             light->mColorAmbient = light->mColorAmbient * scale;
             light->mColorDiffuse = light->mColorDiffuse * scale;
             light->mColorSpecular = light->mColorSpecular * scale;

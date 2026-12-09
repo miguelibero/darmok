@@ -20,9 +20,10 @@ namespace darmok
 	{
 	public:
 		LuaEntityComponent(const sol::table& table) noexcept;
-		entt::id_type getType() const noexcept;
-		sol::object getReal() const noexcept;
-	private:
+        [[nodiscard]] entt::id_type getType() const noexcept;
+        [[nodiscard]] sol::object getReal() const noexcept;
+
+      private:
 		sol::main_table _table;
 	};
 
@@ -33,11 +34,11 @@ namespace darmok
 	{
 	public:
 		LuaEntity(Entity entity, const std::weak_ptr<Scene>& scene);
-		
-		const Entity& getReal() const noexcept;
-		std::shared_ptr<Scene> getScene() const;
 
-		bool operator==(const LuaEntity& other) const noexcept;
+        [[nodiscard]] const Entity& getReal() const noexcept;
+        [[nodiscard]] std::shared_ptr<Scene> getScene() const;
+
+        bool operator==(const LuaEntity& other) const noexcept;
 		bool operator!=(const LuaEntity& other) const noexcept;
 
 		template<typename T, typename... Args>
@@ -53,8 +54,8 @@ namespace darmok
 			{
 				return std::nullopt;
 			}
-			if (auto scene = _scene.lock())
-			{
+            if(auto const scene = _scene.lock())
+            {
 				return scene->getComponent<T>(_entity);
 			}
 			return std::nullopt;
@@ -66,11 +67,11 @@ namespace darmok
 		Entity _entity;
 		std::weak_ptr<Scene> _scene;
 
-		std::string toString() const noexcept;
-		bool isValid() const noexcept;
-		bool removeComponent(const sol::object& type) noexcept;
-		bool hasComponent(const sol::object& type) const noexcept;
-		void addLuaComponent(const sol::table& comp);
+        [[nodiscard]] std::string toString() const noexcept;
+        [[nodiscard]] bool isValid() const noexcept;
+        bool removeComponent(const sol::object& type) noexcept;
+        [[nodiscard]] bool hasComponent(const sol::object& type) const noexcept;
+        void addLuaComponent(const sol::table& comp);
 		sol::object getLuaComponent(const sol::object& type) noexcept;
 
 		bool forEachChild(const sol::protected_function& callback);
@@ -85,8 +86,8 @@ namespace darmok
 		template<typename T>
 		static std::optional<LuaEntity> getEntity(const std::shared_ptr<Scene>& scene, const T& component) noexcept
 		{
-			auto entity = scene->getEntity(component);
-			if (entity == entt::null)
+            auto const entity = scene->getEntity(component);
+            if (entity == entt::null)
 			{
 				return std::nullopt;
 			}
@@ -121,9 +122,9 @@ namespace darmok
 	{
 	public:
 		LuaSceneComponent(const sol::table& table, const std::weak_ptr<Scene>& scene) noexcept;
-		sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const noexcept;
 
-		expected<void, std::string> init(Scene& scene, App& app) noexcept override;
+        expected<void, std::string> init(Scene& scene, App& app) noexcept override;
 		expected<void, std::string> shutdown() noexcept override;
 		expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept override;
 		expected<void, std::string> update(float deltaTime) noexcept override;

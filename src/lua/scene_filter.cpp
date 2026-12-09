@@ -42,15 +42,15 @@ namespace darmok
 		{
 			return value.as<EntityFilter>();
 		}
-		auto type = value.get_type();
-		if (type == sol::type::nil)
+        auto const type = value.get_type();
+        if (type == sol::type::nil)
 		{
 			return EntityFilter();
 		}
 		if (type == sol::type::table)
 		{
-			sol::table tab = value;
-			if (LuaUtils::isArray(tab))
+            sol::table const tab = value;
+            if (LuaUtils::isArray(tab))
 			{
 				EntityFilter filter;
 				for (auto [key, val] : tab)

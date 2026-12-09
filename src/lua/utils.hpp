@@ -60,7 +60,7 @@ namespace darmok
         {
             if (!v.valid())
             {
-                sol::error err = v;
+                sol::error const err = v;
                 return unexpected{ prefixError(err.what(), prefix)};
             }
 			return wrapObject<T>(v, prefix);
@@ -71,10 +71,10 @@ namespace darmok
         {
             if (!v.valid())
             {
-                sol::error err = v;
+                sol::error const err = v;
                 throw sol::error{ prefixError(err.what(), prefix) };
             }
-            sol::object obj = v;
+            sol::object const obj = v;
             if (obj.is<T>())
             {
                 return obj.as<T>();
@@ -90,7 +90,7 @@ namespace darmok
                 name = magic_enum::enum_type_name<T>();
             }
             auto metatable = lua.create_table_with();
-            auto prefix = std::string{ name } + ".";
+            auto const prefix = std::string{name} + ".";
             for (auto& [val, valueName] : StringUtils::getEnumValues<T>())
             {
                 auto key = valueName;
@@ -123,14 +123,14 @@ namespace darmok
 			return LuaUtils::unwrapExpected(std::move(result));
         }
 
-        bool valid(const sol::table& table) const noexcept
+        [[nodiscard]] bool valid(const sol::table& table) const noexcept
         {
-            auto elm = table[_key];
+            auto const elm = table[_key];
             return elm.get_type() == sol::type::function;
         }
 
-        template<typename... Args>
-        expected<void, std::string> tryRun(const sol::table& table, Args&&... args) const noexcept
+        template <typename... Args>
+        [[nodiscard]] expected<void, std::string> tryRun(const sol::table& table, Args&&... args) const noexcept
         {
             if (!valid(table))
             {
@@ -139,17 +139,17 @@ namespace darmok
             return tryGet<void>(table, std::forward<Args>(args)...);
         }
 
-        template<typename T, typename... Args>
-        expected<T, std::string> tryGet(const sol::table& table, Args&&... args) const noexcept
+        template <typename T, typename... Args>
+        [[nodiscard]] expected<T, std::string> tryGet(const sol::table& table, Args&&... args) const noexcept
         {
-            auto elm = table[_key];
+            auto const elm = table[_key];
             if (elm.get_type() != sol::type::function)
             {
 				return LuaUtils::wrapObject<T>(elm, _desc);
             }
-            sol::protected_function func = elm;
-            auto result = func(table, std::forward<Args>(args)...);
-			return LuaUtils::wrapResult<T>(std::move(result), _desc);
+            sol::protected_function const func = elm;
+            auto const result = func(table, std::forward<Args>(args)...);
+            return LuaUtils::wrapResult<T>(std::move(result), _desc);
         }
 
         template<typename T, typename... Args>
@@ -183,9 +183,9 @@ namespace darmok
             return LuaUtils::unwrapExpected(std::move(result));
         }
 
-        bool valid() const noexcept
+        [[nodiscard]] bool valid() const noexcept
         {
-            auto type = _obj.get_type();
+            auto const type = _obj.get_type();
             if (type == sol::type::function)
             {
                 return true;
@@ -193,7 +193,7 @@ namespace darmok
             if (type == sol::type::table)
             {
                 auto table = _obj.as<sol::table>();
-                if (sol::protected_function func = table[_tableKey])
+                if(sol::protected_function const func = table[_tableKey])
                 {
                     return true;
                 }
@@ -201,8 +201,8 @@ namespace darmok
             return false;
         }
 
-        template<typename... Args>
-        expected<void, std::string> tryRun(Args&&... args) const noexcept
+        template <typename... Args>
+        [[nodiscard]] expected<void, std::string> tryRun(Args&&... args) const noexcept
         {
             if (!valid())
             {
@@ -211,22 +211,22 @@ namespace darmok
             return tryGet<void>(std::forward<Args>(args)...);
         }
 
-        template<typename T, typename... Args>
-        expected<T, std::string> tryGet(Args&&... args) const noexcept
+        template <typename T, typename... Args>
+        [[nodiscard]] expected<T, std::string> tryGet(Args&&... args) const noexcept
         {
-            auto type = _obj.get_type();
+            auto const type = _obj.get_type();
             if (type == sol::type::function)
             {
-                auto func = _obj.as<sol::protected_function>();
-                auto result = func(std::forward<Args>(args)...);
+                auto const func = _obj.as<sol::protected_function>();
+                auto const result = func(std::forward<Args>(args)...);
                 return LuaUtils::wrapResult<T>(std::move(result), _desc);
             }
             if (type == sol::type::table)
             {
                 auto table = _obj.as<sol::table>();
-                if (sol::protected_function func = table[_tableKey])
+                if(sol::protected_function const func = table[_tableKey])
                 {
-                    auto result = func(table, std::forward<Args>(args)...);
+                    auto const result = func(table, std::forward<Args>(args)...);
                     return LuaUtils::wrapResult<T>(std::move(result), _desc);
                 }
 				return unexpected<std::string>{ "function not found in table" };

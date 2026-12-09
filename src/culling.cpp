@@ -22,15 +22,15 @@ namespace darmok
     {
         static std::optional<BoundingBox> getEntityBounds(Scene& scene, Entity& entity) noexcept
         {
-            if (auto bbox = scene.getComponent<BoundingBox>(entity))
+            if(auto const bbox = scene.getComponent<BoundingBox>(entity))
             {
                 return bbox.value();
             }
             #ifdef DARMOK_JOLT
-                if (auto body = scene.getComponent<physics3d::PhysicsBody>(entity))
-                {
-                    return body->getLocalBounds();
-                }
+            if(auto const body = scene.getComponent<physics3d::PhysicsBody>(entity))
+            {
+                return body->getLocalBounds();
+            }
             #endif
             return std::nullopt;
         }
@@ -39,7 +39,7 @@ namespace darmok
         {
             Frustum frust = camFrust;
             // same transform that is used when rendering the entity
-            if (auto trans = scene.getComponentInParent<const Transform>(entity))
+            if(auto const trans = scene.getComponentInParent<const Transform>(entity))
             {
                 frust *= trans->getWorldInverse();
             }
@@ -104,7 +104,7 @@ namespace darmok
 
     void OcclusionCuller::onRenderableDestroyed(EntityRegistry& registry, Entity entity) noexcept
     {
-        auto itr = _queries.find(entity);
+        auto const itr = _queries.find(entity);
         if (itr != _queries.end())
         {
             _freeQueries.push_back(itr->second.handle);
@@ -123,8 +123,8 @@ namespace darmok
         _viewId = viewId;
         _cam->configureView(viewId, "Occlusion Culling");
 
-        auto vp = _cam->getCombinedViewport();
-        auto size = vp.origin + vp.size;
+        auto const vp = _cam->getCombinedViewport();
+        auto const size = vp.origin + vp.size;
         if (!_frameBuffer || _frameBuffer->getSize() != size)
         {
             auto fbResult = FrameBuffer::load(size);
@@ -161,7 +161,7 @@ namespace darmok
             bgfx::destroy(data.handle);
         }
         _queries.clear();
-        for (auto& query : _freeQueries)
+        for(auto const& query : _freeQueries)
         {
             bgfx::destroy(query);
 
@@ -191,11 +191,11 @@ namespace darmok
         static const uint64_t queryState = BGFX_STATE_DEPTH_TEST_LEQUAL;
         static const uint64_t occluderState = BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_WRITE_Z | BGFX_STATE_CULL_CW;
 
-        auto viewId = _viewId.value();
+        auto const viewId = _viewId.value();
         auto& encoder = *bgfx::begin();
         auto& scene = _scene.value();
         _cam->setViewTransform(viewId);
-        auto view = _cam->getViewMatrix();
+        auto const view = _cam->getViewMatrix();
         const Frustum camFrust{ _cam->getViewProjectionMatrix() };
 
         // sort the entities from near to far so that the near ones occlude the far ones
@@ -214,7 +214,7 @@ namespace darmok
                 {
                     // out of the frustum the query result is meaningless, it will not be valid
                     // for a few frames after the entity is back in view
-                    if (auto itr = _queries.find(entity); itr != _queries.end())
+                    if(auto const itr = _queries.find(entity); itr != _queries.end())
                     {
                         itr->second.graceFrames = _def.grace_period();
                         itr->second.invisibleFrames = 0;
@@ -222,18 +222,18 @@ namespace darmok
                     continue;
                 }
                 glm::mat4 world{ 1.F };
-                if (auto trans = scene.getComponentInParent<const Transform>(entity))
+                if(auto const trans = scene.getComponentInParent<const Transform>(entity))
                 {
                     world = trans->getWorldMatrix();
                 }
-                auto center = glm::vec3{ view * world * glm::vec4{ ((bounds->min + bounds->max) * 0.5F), 1.F } };
+                auto const center = glm::vec3{view * world * glm::vec4{((bounds->min + bounds->max) * 0.5F), 1.F}};
                 candidates.push_back({ entity, bounds.value(), center.z });
             }
         }
         std::ranges::sort(candidates, [](auto& a, auto& b) { return a.depth < b.depth; });
 
         std::vector<std::string> errors;
-        for (auto& candidate : candidates)
+        for(auto const& candidate : candidates)
         {
             auto& query = getQuery(candidate.entity);
             updateQueryState(query);
@@ -243,9 +243,9 @@ namespace darmok
                 errors.push_back(std::move(queryResult).error());
                 continue;
             }
-            auto center = (candidate.bounds.min + candidate.bounds.max) * 0.5F;
-            auto size = candidate.bounds.size() * _def.occluder_scale();
-            BoundingBox occluder{ center - size * 0.5F, center + size * 0.5F };
+            auto const center = (candidate.bounds.min + candidate.bounds.max) * 0.5F;
+            auto const size = candidate.bounds.size() * _def.occluder_scale();
+            BoundingBox const occluder{center - size * 0.5F, center + size * 0.5F};
             auto occluderResult = submitBox(encoder, viewId, candidate.entity, occluder, occluderState);
             if (!occluderResult)
             {
@@ -274,7 +274,7 @@ namespace darmok
             return renderResult;
         }
         encoder.setState(state);
-        auto prog = _prog->getHandle();
+        auto const prog = _prog->getHandle();
         if (query)
         {
             encoder.submit(viewId, prog, query.value());
@@ -288,7 +288,7 @@ namespace darmok
 
     OcclusionCuller::QueryData& OcclusionCuller::getQuery(Entity entity) noexcept
     {
-        auto itr = _queries.find(entity);
+        auto const itr = _queries.find(entity);
         if (itr != _queries.end())
         {
             return itr->second;
@@ -327,7 +327,7 @@ namespace darmok
     bool OcclusionCuller::shouldEntityBeCulled(Entity entity) noexcept
     {
         // only hide entities that have been reported as occluded for a few frames in a row
-        auto itr = _queries.find(entity);
+        auto const itr = _queries.find(entity);
         return itr != _queries.end() && itr->second.invisibleFrames >= _def.hide_delay();
     }
 
@@ -365,7 +365,7 @@ namespace darmok
     void FrustumCuller::updateCulled() noexcept
     {
         auto& scene = _scene.value();
-        auto entities = _cam->getEntities(CullingUtils::getEntityFilter());
+        auto const entities = _cam->getEntities(CullingUtils::getEntityFilter());
         const Frustum camFrust{ _cam->getViewProjectionMatrix() };
         _culled.clear();
         for (auto entity : entities)
@@ -420,11 +420,11 @@ namespace darmok
         uint8_t debugColor = 0;
         MeshData meshData;
 
-        auto mainCam = _mainCam ? _mainCam : _cam;
+        auto const mainCam = _mainCam ? _mainCam : _cam;
         if (mainCam)
         {
             const Frustum frust{ mainCam->getViewProjectionMatrix() };
-            for (auto& plane : frust.getPlanes())
+            for(auto const& plane : frust.getPlanes())
             {
                 meshData += MeshData{plane, Mesh::Definition::FillOutline};
                 auto renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, false);
@@ -439,7 +439,7 @@ namespace darmok
         if (_cam && _scene)
         {
             auto& scene = _scene.value();
-            auto entities = _cam->getEntities(CullingUtils::getEntityFilter());
+            auto const entities = _cam->getEntities(CullingUtils::getEntityFilter());
             for (auto entity : entities)
             {
                 if (auto bbox = CullingUtils::getEntityBounds(scene, entity))

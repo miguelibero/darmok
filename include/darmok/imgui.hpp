@@ -42,18 +42,18 @@ namespace darmok
 	class DARMOK_EXPORT ImguiAppComponent final : public ITypeAppComponent<ImguiAppComponent>
     {
     public:
-		ImguiAppComponent(IImguiRenderer& renderer, float fontSize = 18.0f) noexcept;
-		~ImguiAppComponent();
+      ImguiAppComponent(IImguiRenderer& renderer, float fontSize = 18.0F) noexcept;
+      ~ImguiAppComponent();
 
-		expected<void, std::string> init(App& app) noexcept override;
-		expected<void, std::string> shutdown() noexcept override;
-		expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept override;
-		expected<void, std::string> render() noexcept override;
-		expected<void, std::string> update(float dt) noexcept override;
-		ImGuiContext* getContext() noexcept;
-		bool getInputEnabled() const noexcept;
-		ImguiAppComponent& setInputEnabled(bool enabled) noexcept;
-		expected<void, std::string> updateFonts() noexcept;
+      expected<void, std::string> init(App& app) noexcept override;
+      expected<void, std::string> shutdown() noexcept override;
+      expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept override;
+      expected<void, std::string> render() noexcept override;
+      expected<void, std::string> update(float dt) noexcept override;
+      ImGuiContext* getContext() noexcept;
+      [[nodiscard]] bool getInputEnabled() const noexcept;
+      ImguiAppComponent& setInputEnabled(bool enabled) noexcept;
+      expected<void, std::string> updateFonts() noexcept;
 
 	private:
 		std::unique_ptr<ImguiAppComponentImpl> _impl;

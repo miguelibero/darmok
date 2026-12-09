@@ -72,7 +72,7 @@ namespace darmok
         static std::string getTypeName(ShaderType type) noexcept;
 
         static std::filesystem::path getDefaultOutputFile(const CompilerConfig& config, const CompilerOperation& op) noexcept;
-        expected<std::vector<CompilerOperation>, std::string> prepareCompilerOperations(const CompilerConfig& config, const DataView& shader, const std::filesystem::path& baseOutputPath = "") const noexcept;
+        [[nodiscard]] expected<std::vector<CompilerOperation>, std::string> prepareCompilerOperations(const CompilerConfig& config, const DataView& shader, const std::filesystem::path& baseOutputPath = "") const noexcept;
         static std::vector<CompilerOperation> getCompilerOperations(const CompilerConfig& config, const Defines& defines, const std::filesystem::path& baseOutputPath = "") noexcept;
     
         static expected<std::reference_wrapper<protobuf::Shader>, std::string> getShader(protobuf::Program& def, ShaderType shaderType, const CompilerOperation& op) noexcept;
@@ -89,8 +89,7 @@ namespace darmok
         size_t getDefines(std::istream& in, Defines& defines, std::unordered_set<std::filesystem::path>& checkedPaths) const noexcept;
         static std::optional<std::string> readDefine(const std::string& line) noexcept;
         size_t getDependencies(std::istream& in, Dependencies& deps, std::unordered_set<std::filesystem::path>& checkedPaths) const noexcept;
-        std::optional<std::filesystem::path> readDependency(const std::string& line) const noexcept;
-        
+        [[nodiscard]] std::optional<std::filesystem::path> readDependency(const std::string& line) const noexcept;
 
         static const std::vector<bgfx::RendererType::Enum> _renderers;
 

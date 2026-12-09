@@ -42,7 +42,7 @@ namespace darmok
             }
 
             input.seekg(0, std::ios::end);
-            auto size = input.tellg();
+            auto const size = input.tellg();
             std::string str(size, '\0');
             if (size > 0)
             {
@@ -219,7 +219,7 @@ namespace darmok
             _thread.request_stop();
             _thread.join();
         }
-        std::lock_guard lock{ _mutex };
+        std::lock_guard const lock{_mutex};
         clearSpinner();
         _buffer.pubsync();
     }
@@ -238,10 +238,10 @@ namespace darmok
     {
         static constexpr std::array<std::string_view, 8> unicodeFrames{ "\u28FE", "\u28FD", "\u28FB", "\u28BF", "\u287F", "\u28DF", "\u28EF", "\u28F7" };
         static constexpr std::array<std::string_view, 4> asciiFrames{ "|", "/", "-", "\\" };
-        std::lock_guard lock{ _mutex };
-        auto frame = useUnicode()
-            ? unicodeFrames[_frame++ % unicodeFrames.size()]
-            : asciiFrames[_frame++ % asciiFrames.size()];
+        std::lock_guard const lock{_mutex};
+        auto const frame = useUnicode()
+                               ? unicodeFrames[_frame++ % unicodeFrames.size()]
+                               : asciiFrames[_frame++ % asciiFrames.size()];
         _buffer.sputc('\r');
         _buffer.sputn(frame.data(), frame.size());
         _buffer.sputc(' ');
@@ -255,21 +255,21 @@ namespace darmok
         {
             return 0;
         }
-        std::lock_guard lock{ _mutex };
+        std::lock_guard const lock{_mutex};
         clearSpinner();
         return _buffer.sputc(static_cast<char>(ch));
     }
 
     std::streamsize SpinnerBuffer::xsputn(const char* s, std::streamsize n)
     {
-        std::lock_guard lock{ _mutex };
+        std::lock_guard const lock{_mutex};
         clearSpinner();
         return _buffer.sputn(s, n);
     }
 
     int SpinnerBuffer::sync()
     {
-        std::lock_guard lock{ _mutex };
+        std::lock_guard const lock{_mutex};
         return _buffer.pubsync();
     }
 

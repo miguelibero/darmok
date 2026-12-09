@@ -28,10 +28,10 @@ namespace darmok
 
     LuaRmluiCanvasDelegate::~LuaRmluiCanvasDelegate()
     {
-        sol::safe_function shutdown = _env["shutdown"];
+        sol::safe_function const shutdown = _env["shutdown"];
         if (shutdown)
         {
-            auto result = shutdown();
+            auto const result = shutdown();
             if (!result.valid())
             {
                 LuaUtils::logError("running shutdown", result);
@@ -47,9 +47,9 @@ namespace darmok
     void LuaRmluiCanvasDelegate::update(float deltaTime)
     {
         static const std::string updateFunc = "update";
-        if (sol::safe_function update = _env[updateFunc])
+        if(sol::safe_function const update = _env[updateFunc])
         {
-            auto result = update(deltaTime);
+            auto const result = update(deltaTime);
             if (LuaUtils::checkResult<bool>(result, "running rmlui canvas update"))
             {
                 _lua[updateFunc] = nullptr;
@@ -64,8 +64,8 @@ namespace darmok
         env["element"] = std::ref(element);
         env["document"] = element.GetOwnerDocument();
 
-        auto result = _lua.safe_script(value, env, sol::script_pass_on_error);
-        auto logDesc = "running rmlui event " + ev.GetType() + " on element " + element.GetAddress();
+        auto const result = _lua.safe_script(value, env, sol::script_pass_on_error);
+        auto const logDesc = "running rmlui event " + ev.GetType() + " on element " + element.GetAddress();
         LuaUtils::checkResult(result, logDesc);
     }
 
@@ -78,13 +78,13 @@ namespace darmok
         auto logDesc = "running rmlui script " + std::string(sourcePath);
         if (sourceLine >= 0)
         {
-            auto sourceLineStr = std::to_string(sourceLine);
+            auto const sourceLineStr = std::to_string(sourceLine);
             buffer += ":" + sourceLineStr;
             logDesc += ":" + sourceLineStr;
         }
 
         buffer += "\n" + std::string(content);
-        auto result = _lua.safe_script(buffer, _env, sol::script_pass_on_error);
+        auto const result = _lua.safe_script(buffer, _env, sol::script_pass_on_error);
         LuaUtils::checkResult(result, logDesc);
 
         return true;
@@ -108,7 +108,7 @@ namespace darmok
     sol::environment LuaRmluiCanvas::getEnvironment(const RmluiCanvas& canvas) noexcept
     {
         static const entt::id_type type = entt::type_hash<LuaRmluiCanvasDelegate>::value();
-        if (auto dlg = canvas.getDelegate())
+        if(auto const dlg = canvas.getDelegate())
         {
             if (dlg->getRmluiCanvasDelegateType() == type)
             {
@@ -162,7 +162,7 @@ namespace darmok
 
     OptionalRef<Rml::ElementDocument>::std_t LuaRmluiCanvas::loadDocument(RmluiCanvas& canvas, const std::string& name)
     {
-        if (auto doc = canvas.getContext().LoadDocument(name))
+        if(auto* doc = canvas.getContext().LoadDocument(name))
         {
             return *doc;
         }
@@ -171,7 +171,7 @@ namespace darmok
 
     OptionalRef<Rml::ElementDocument>::std_t LuaRmluiCanvas::getDocument(RmluiCanvas& canvas, const std::string& name)
     {
-        if (auto doc = canvas.getContext().GetDocument(name))
+        if(auto* doc = canvas.getContext().GetDocument(name))
         {
             return *doc;
         }
@@ -235,16 +235,16 @@ namespace darmok
 
     Rml::DataModelConstructor LuaRmluiCanvas::createDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table)
     {
-        auto lua = table.lua_state();
+        auto* lua = table.lua_state();
 
         auto construct = canvas.createDataModel(name);
         auto scalarDefPtr = Rml::MakeUnique<LuaRmluiVariableDefinition>(table, Rml::DataVariableType::Scalar);
         auto structDefPtr = Rml::MakeUnique<LuaRmluiVariableDefinition>(table, Rml::DataVariableType::Struct);
         auto arrayDefPtr = Rml::MakeUnique<LuaRmluiVariableDefinition>(table, Rml::DataVariableType::Array);
-        auto scalarDef = scalarDefPtr.get();
-        auto structDef = structDefPtr.get();
-        auto arrayDef = arrayDefPtr.get();
-        auto typeReg = construct.GetDataTypeRegister();
+        auto* scalarDef = scalarDefPtr.get();
+        auto* structDef = structDefPtr.get();
+        auto* arrayDef = arrayDefPtr.get();
+        auto* typeReg = construct.GetDataTypeRegister();
         typeReg->RegisterDefinition(Rml::FamilyId(1), std::move(scalarDefPtr));
         typeReg->RegisterDefinition(Rml::FamilyId(2), std::move(structDefPtr));
         typeReg->RegisterDefinition(Rml::FamilyId(3), std::move(arrayDefPtr));
@@ -252,10 +252,10 @@ namespace darmok
         for (auto& [key, val] : table)
         {
             auto strkey = key.as<std::string>();
-            auto type = val.get_type();
+            auto const type = val.get_type();
             if (type == sol::type::function)
             {
-                auto func = val.as<sol::protected_function>();
+                auto const func = val.as<sol::protected_function>();
 
                 construct.BindEventCallback(strkey, [func, lua](Rml::DataModelHandle handle, Rml::Event& ev, const Rml::VariantList& variants)
                 {
@@ -274,7 +274,7 @@ namespace darmok
                 {
                     def = LuaUtils::isArray(val) ? arrayDef : structDef;
                 }
-                auto ptr = def->getKeyPointer({ strkey });
+                auto* ptr = def->getKeyPointer({strkey});
                 construct.BindCustomDataVariable(strkey, Rml::DataVariable(def.ptr(), ptr));
             }
         }
@@ -334,7 +334,7 @@ namespace darmok
                 {
                     std::vector<sol::object> args;
                     LuaRmluiUtils::getVariantList(func.lua_state(), args, variants);
-                    sol::object obj = func(sol::as_args(args));
+                    sol::object const obj = func(sol::as_args(args));
                     Rml::Variant r;
                     LuaRmluiUtils::setVariant(r, obj);
                     return r;

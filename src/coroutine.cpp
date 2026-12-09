@@ -79,35 +79,34 @@ namespace darmok
 			if (!_started)
 			{
 				_started = true;
-				auto token = _stop.getToken();
-				_task = _func(token, *this);
+                auto const token = _stop.getToken();
+                _task = _func(token, *this);
 				if (_home)
 				{
 					_task.setHomeQueue(*_home);
 				}
-				scheduleFrame(_task.getHandle(), 0.f);
-			}
+                scheduleFrame(_task.getHandle(), 0.F);
+            }
 			if (!_task.valid() || _task.done())
 			{
 				return {};
 			}
 			// the waiters scheduled while resuming wait for the next frame
 			std::vector<std::coroutine_handle<>> ready;
-			std::erase_if(_waiters, [&ready, dt](Waiter& waiter)
-			{
-				if (waiter.remaining > 0.f)
+            std::erase_if(_waiters, [&ready, dt](Waiter& waiter)
+                          {
+				if (waiter.remaining > 0.F)
 				{
 					waiter.remaining -= dt;
 				}
-				if (waiter.remaining > 0.f)
+				if (waiter.remaining > 0.F)
 				{
 					return false;
 				}
 				ready.push_back(waiter.handle);
-				return true;
-			});
-			for (auto handle : ready)
-			{
+				return true; });
+            for(auto const handle : ready)
+            {
 				handle.resume();
 				// a stopped or finished task destroys the frames of the rest of the waiters
 				if (_task.stopped() || _task.done())

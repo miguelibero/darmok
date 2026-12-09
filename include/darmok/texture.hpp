@@ -86,8 +86,8 @@ namespace darmok
 	{
 	public:
 		ImageTextureSourceLoader(IDataLoader& dataLoader) noexcept;
-		bool supports(const std::filesystem::path& path) const noexcept;
-		ImageTextureSourceLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
+        [[nodiscard]] bool supports(const std::filesystem::path& path) const noexcept;
+        ImageTextureSourceLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
 		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
 	private:
 		uint64_t _loadFlags;
@@ -100,14 +100,14 @@ namespace darmok
 	{
 	public:
 		ImageTextureDefinitionLoader(IImageLoader& imgLoader) noexcept;
-		bool supports(const std::filesystem::path& path) const noexcept;
-		ImageTextureDefinitionLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
+        [[nodiscard]] bool supports(const std::filesystem::path& path) const noexcept;
+        ImageTextureDefinitionLoader& setLoadFlags(uint64_t flags = defaultTextureLoadFlags) noexcept;
 		[[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
 	private:
-		Result create(const IImageLoader::Result& imgResult) const noexcept;
+      [[nodiscard]] Result create(const IImageLoader::Result& imgResult) const noexcept;
 
-		IImageLoader& _imgLoader;
-		uint64_t _loadFlags;
+      IImageLoader& _imgLoader;
+      uint64_t _loadFlags;
 	};
 
 	class DARMOK_EXPORT Texture final
@@ -202,7 +202,7 @@ namespace darmok
 	{
 	public:
         TextureFileImporter(OptionalRef<bx::AllocatorI> alloc = {});
-        const std::string& getName() const noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 	private:

@@ -10,15 +10,15 @@ namespace darmok
     {
         uint32_t reverseBits(uint32_t bits)
         {
-            bits = (bits << 16u) | (bits >> 16u);
-            bits = ((bits & 0x55555555u) << 1u) |
-                   ((bits & 0xAAAAAAAAu) >> 1u);
-            bits = ((bits & 0x33333333u) << 2u) |
-                   ((bits & 0xCCCCCCCCu) >> 2u);
-            bits = ((bits & 0x0F0F0F0Fu) << 4u) |
-                   ((bits & 0xF0F0F0F0u) >> 4u);
-            bits = ((bits & 0x00FF00FFu) << 8u) |
-                   ((bits & 0xFF00FF00u) >> 8u);
+            bits = (bits << 16U) | (bits >> 16U);
+            bits = ((bits & 0x55555555U) << 1U) |
+                   ((bits & 0xAAAAAAAAU) >> 1U);
+            bits = ((bits & 0x33333333U) << 2U) |
+                   ((bits & 0xCCCCCCCCU) >> 2U);
+            bits = ((bits & 0x0F0F0F0FU) << 4U) |
+                   ((bits & 0xF0F0F0F0U) >> 4U);
+            bits = ((bits & 0x00FF00FFU) << 8U) |
+                   ((bits & 0xFF00FF00U) >> 8U);
 
             return bits;
         }
@@ -26,7 +26,7 @@ namespace darmok
         float radicalInverseVdC(uint32_t bits)
         {
             return static_cast<float>(reverseBits(bits)) *
-                   2.3283064365386963e-10f;
+                   2.3283064365386963e-10F;
         }
 
         glm::vec2 hammersley(uint32_t i, uint32_t sampleCount)
@@ -44,7 +44,7 @@ namespace darmok
             glm::vec3& B)
         {
             const glm::vec3 up =
-                std::abs(N.y) < 0.999f
+                std::abs(N.y) < 0.999F
                     ? glm::vec3(0, 1, 0)
                     : glm::vec3(1, 0, 0);
 
@@ -55,31 +55,30 @@ namespace darmok
         glm::vec3 importanceSampleGgx(
             glm::vec2 Xi,
             float alpha,
-            glm::vec3 N = glm::vec3(0.0f, 0.0f, 1.0f)
-        )
+            glm::vec3 N = glm::vec3(0.0F, 0.0F, 1.0F))
         {
             const float alpha2 =
                 alpha * alpha;
 
             const float phi =
-                2.0f *
+                2.0F *
                 glm::pi<float>() *
                 Xi.x;
 
             const float cosTheta =
                 std::sqrt(
-                    (1.0f - Xi.y) /
-                    (1.0f +
-                     (alpha2 - 1.0f) * Xi.y));
+                    (1.0F - Xi.y) /
+                    (1.0F +
+                     (alpha2 - 1.0F) * Xi.y));
 
             const float sinTheta =
                 std::sqrt(
                     std::max(
-                        0.0f,
-                        1.0f -
+                        0.0F,
+                        1.0F -
                             cosTheta * cosTheta));
 
-            glm::vec3 H{
+            glm::vec3 const H{
                 std::cos(phi) * sinTheta,
                 std::sin(phi) * sinTheta,
                 cosTheta};
@@ -104,18 +103,18 @@ namespace darmok
 
             const float lambdaV =
                 NoL * std::sqrt(
-                          NoV * NoV * (1.0f - alpha2) +
+                          NoV * NoV * (1.0F - alpha2) +
                           alpha2);
 
             const float lambdaL =
                 NoV * std::sqrt(
-                          NoL * NoL * (1.0f - alpha2) +
+                          NoL * NoL * (1.0F - alpha2) +
                           alpha2);
 
-            return 0.5f /
+            return 0.5F /
                    std::max(
                        lambdaV + lambdaL,
-                       1e-6f);
+                       1e-6F);
         }
 
         float fresnelSchlick(
@@ -123,9 +122,9 @@ namespace darmok
             float F0)
         {
             const float f =
-                std::pow(1.0f - VoH, 5.0f);
+                std::pow(1.0F - VoH, 5.0F);
 
-            return F0 + (1.0f - F0) * f;
+            return F0 + (1.0F - F0) * f;
         }
 
         float integrateDirectionalAlbedo(
@@ -137,15 +136,15 @@ namespace darmok
             const float sinThetaV =
                 std::sqrt(
                     std::max(
-                        0.0f,
-                        1.0f - NoV * NoV));
+                        0.0F,
+                        1.0F - NoV * NoV));
 
             const glm::vec3 V{
                 sinThetaV,
-                0.0f,
+                0.0F,
                 NoV};
 
-            float result = 0.0f;
+            float result = 0.0F;
 
             for(uint32_t i = 0; i < sampleCount; ++i)
             {
@@ -160,34 +159,34 @@ namespace darmok
                 const float VoH =
                     std::max(
                         glm::dot(V, H),
-                        0.0f);
+                        0.0F);
 
-                if(VoH <= 0.0f)
+                if(VoH <= 0.0F)
                 {
                     continue;
                 }
 
                 const glm::vec3 L =
                     glm::normalize(
-                        2.0f * VoH * H - V);
+                        2.0F * VoH * H - V);
 
                 const float NoL =
-                    std::max(L.z, 0.0f);
+                    std::max(L.z, 0.0F);
 
-                if(NoL <= 0.0f)
+                if(NoL <= 0.0F)
                 {
                     continue;
                 }
 
                 const float NoH =
-                    std::max(H.z, 0.0f);
+                    std::max(H.z, 0.0F);
 
                 const float alpha2 =
                     alpha * alpha;
 
                 const float denominator =
-                    NoH * NoH * (alpha2 - 1.0f) +
-                    1.0f;
+                    NoH * NoH * (alpha2 - 1.0F) +
+                    1.0F;
 
                 const float D =
                     alpha2 /
@@ -207,15 +206,15 @@ namespace darmok
                 const float pdf =
                     D * NoH /
                     std::max(
-                        4.0f * VoH,
-                        1e-6f);
+                        4.0F * VoH,
+                        1e-6F);
 
                 const float weight =
                     F *
                     Vterm *
                     D *
                     NoL /
-                    std::max(pdf, 1e-6f);
+                    std::max(pdf, 1e-6F);
 
                 result += weight;
             }
@@ -229,20 +228,20 @@ namespace darmok
             float alpha)
         {
             const float k =
-                alpha / 2.0f;
+                alpha / 2.0F;
 
             return NoV /
-                   (NoV * (1.0f - k) + k);
+                   (NoV * (1.0F - k) + k);
         }
 
         glm::vec3 cosineSampleHemisphere(
             glm::vec2 xi)
         {
             const float phi =
-                2.0f * glm::pi<float>() * xi.x;
+                2.0F * glm::pi<float>() * xi.x;
 
             const float cosTheta =
-                std::sqrt(1.0f - xi.y);
+                std::sqrt(1.0F - xi.y);
 
             const float sinTheta =
                 std::sqrt(xi.y);
@@ -259,14 +258,14 @@ namespace darmok
 
             const float u =
                 std::atan2(dir.z, dir.x) /
-                    (2.0f * glm::pi<float>()) +
-                0.5f;
+                    (2.0F * glm::pi<float>()) +
+                0.5F;
 
             // v=0 is the top of the image (sky), v=1 is the bottom (ground);
             // matches Math::equirectangularUV convention
             const float v =
-                0.5f -
-                std::asin(glm::clamp(dir.y, -1.0f, 1.0f)) /
+                0.5F -
+                std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) /
                     glm::pi<float>();
 
             return {u, v};
@@ -281,7 +280,7 @@ namespace darmok
 
             uv.x -= std::floor(uv.x);
 
-            uv.y = glm::clamp(uv.y, 0.0f, 1.0f);
+            uv.y = glm::clamp(uv.y, 0.0F, 1.0F);
 
             // extent(0) = width, extent(1) = height; raw data is row-major from bimg
             const auto width = pixels.size().x;
@@ -325,7 +324,7 @@ namespace darmok
 
             buildBasis(N, T, B);
 
-            glm::vec3 result{0.0f};
+            glm::vec3 result{0.0F};
 
             for(uint32_t i = 0; i < sampleCount; ++i)
             {
@@ -345,7 +344,7 @@ namespace darmok
                         N * local.z);
 
                 const float NoL =
-                    std::max(glm::dot(N, L), 0.0f);
+                    std::max(glm::dot(N, L), 0.0F);
 
                 result +=
                     sampleEquirectangular(
@@ -376,16 +375,16 @@ namespace darmok
             const float sinThetaV =
                 std::sqrt(
                     std::max(
-                        0.0f,
-                        1.0f - NoV * NoV));
+                        0.0F,
+                        1.0F - NoV * NoV));
 
             const glm::vec3 V{
                 sinThetaV,
-                0.0f,
+                0.0F,
                 NoV};
 
-            float A = 0.0f;
-            float B = 0.0f;
+            float A = 0.0F;
+            float B = 0.0F;
 
             for(uint32_t i = 0; i < sampleCount; ++i)
             {
@@ -400,20 +399,20 @@ namespace darmok
                 const float VoH =
                     std::max(
                         glm::dot(V, H),
-                        0.0f);
+                        0.0F);
 
                 const glm::vec3 L =
                     glm::normalize(
-                        2.0f * VoH * H - V);
+                        2.0F * VoH * H - V);
 
                 const float NoL =
-                    std::max(L.z, 0.0f);
+                    std::max(L.z, 0.0F);
 
-                if(NoL <= 0.0f)
+                if(NoL <= 0.0F)
                     continue;
 
                 const float NoH =
-                    std::max(H.z, 0.0f);
+                    std::max(H.z, 0.0F);
 
                 const float G =
                     geometrySmith(
@@ -425,19 +424,19 @@ namespace darmok
                     (G * VoH) /
                     std::max(
                         NoH * NoV,
-                        1e-6f);
+                        1e-6F);
 
                 const float Fc =
                     std::pow(
-                        1.0f - VoH,
-                        5.0f);
+                        1.0F - VoH,
+                        5.0F);
 
-                A += (1.0f - Fc) * GVis;
+                A += (1.0F - Fc) * GVis;
                 B += Fc * GVis;
             }
 
             const float invSampleCount =
-                1.0f / static_cast<float>(sampleCount);
+                1.0F / static_cast<float>(sampleCount);
 
             return {
                 A * invSampleCount,
@@ -450,8 +449,8 @@ namespace darmok
             float alpha,
             uint32_t sampleCount)
         {
-            glm::vec3 result{0.0f};
-            float totalWeight = 0.0f;
+            glm::vec3 result{0.0F};
+            float totalWeight = 0.0F;
 
             for(uint32_t i = 0; i < sampleCount; ++i)
             {
@@ -468,7 +467,7 @@ namespace darmok
 
                 const glm::vec3 L =
                     glm::normalize(
-                        2.0f *
+                        2.0F *
                             glm::dot(R, H) *
                             H -
                         R);
@@ -476,9 +475,9 @@ namespace darmok
                 const float NoL =
                     std::max(
                         glm::dot(R, L),
-                        0.0f);
+                        0.0F);
 
-                if(NoL <= 0.0f)
+                if(NoL <= 0.0F)
                     continue;
 
                 result +=
@@ -490,9 +489,9 @@ namespace darmok
                 totalWeight += NoL;
             }
 
-            return totalWeight > 0.0f
+            return totalWeight > 0.0F
                        ? result / totalWeight
-                       : glm::vec3(0.0f);
+                       : glm::vec3(0.0F);
         }
 
         // RG16F = 2 half-floats per pixel. Use uint32_t for the length type so
@@ -527,7 +526,7 @@ namespace darmok
                     std::max(
                         static_cast<float>(y) /
                             static_cast<float>(size - 1),
-                        0.001f);
+                        0.001F);
 
                 for(uint16_t x = 0; x < size; ++x)
                 {
@@ -536,14 +535,14 @@ namespace darmok
                         std::max(
                             static_cast<float>(x) /
                                 static_cast<float>(size - 1),
-                            0.001f);
+                            0.001F);
 
                     // F0 = 1
                     const float E1 =
                         integrateDirectionalAlbedo(
                             NoV,
                             alpha,
-                            1.0f,
+                            1.0F,
                             sampleCount);
 
                     // F0 = 0
@@ -551,7 +550,7 @@ namespace darmok
                         integrateDirectionalAlbedo(
                             NoV,
                             alpha,
-                            0.0f,
+                            0.0F,
                             sampleCount);
 
                     pixels(x, y) = {
@@ -587,7 +586,7 @@ namespace darmok
                         std::max(
                             static_cast<float>(x) /
                                 static_cast<float>(size - 1),
-                            0.001f);
+                            0.001F);
 
                     const glm::vec2 result =
                         integrateBrdf(
@@ -616,16 +615,16 @@ namespace darmok
                 {
                     for(uint32_t x = 0; x < size; ++x)
                     {
-                        glm::vec3 N =
+                        glm::vec3 const N =
                             Math::cubeDirection(face, x, y, size);
 
-                        glm::vec3 irradiance =
+                        glm::vec3 const irradiance =
                             integrateIrradiance(
                                 source,
                                 N,
                                 sampleCount);
 
-                        result[face][y][x] = glm::vec4{irradiance, 1.0f};
+                        result[face][y][x] = glm::vec4{irradiance, 1.0F};
                     }
                 }
             }
@@ -648,7 +647,7 @@ namespace darmok
         Definition createEnvironmentPrefilteredDefinition(const PixelArray2d& source, uint16_t size, uint32_t sampleCount)
         {
             // mipCount x 6 faces × width × height × RGBA
-            auto mipCount = Image::getMipCountForSize(size);
+            auto const mipCount = Image::getMipCountForSize(size);
             std::vector<PixelArray2d::value_type> result;
 
             for(uint32_t mipNum = 0; mipNum < mipCount; ++mipNum)
@@ -657,12 +656,12 @@ namespace darmok
                 mipSize = std::max(uint32_t{1}, mipSize);
                 PixelArray3d mip{6, mipSize, mipSize};
 
-                float roughness =
+                float const roughness =
                     mipCount > 1
                         ? float(mipNum) / float(mipCount - 1)
-                        : 0.0f;
+                        : 0.0F;
 
-                auto alpha = roughness * roughness;
+                auto const alpha = roughness * roughness;
 
                 for(uint32_t face = 0; face < 6; ++face)
                 {
@@ -670,15 +669,15 @@ namespace darmok
                     {
                         for(uint32_t x = 0; x < mipSize; ++x)
                         {
-                            glm::vec3 N =
+                            glm::vec3 const N =
                                 Math::cubeDirection(
                                     face,
                                     x,
                                     y,
                                     mipSize);
 
-                            glm::vec3 prefilteredColor(0.0f);
-                            float totalWeight = 0.0f;
+                            glm::vec3 prefilteredColor(0.0F);
+                            float totalWeight = 0.0F;
 
                             for(uint32_t i = 0;
                                 i < sampleCount;
@@ -693,24 +692,24 @@ namespace darmok
                                 Xi.y =
                                     radicalInverseVdC(i);
 
-                                glm::vec3 H =
+                                glm::vec3 const H =
                                     importanceSampleGgx(
                                         Xi,
                                         alpha,
                                         N);
 
-                                glm::vec3 L =
+                                glm::vec3 const L =
                                     glm::normalize(
                                         glm::reflect(-N, H));
 
-                                float NoL =
+                                float const NoL =
                                     glm::max(
                                         glm::dot(N, L),
-                                        0.0f);
+                                        0.0F);
 
-                                if(NoL > 0.0f)
+                                if(NoL > 0.0F)
                                 {
-                                    glm::vec3 radiance =
+                                    glm::vec3 const radiance =
                                         sampleEquirectangular(
                                             source,
                                             L);
@@ -722,12 +721,12 @@ namespace darmok
                                 }
                             }
 
-                            if(totalWeight > 0.0f)
+                            if(totalWeight > 0.0F)
                             {
                                 prefilteredColor /= totalWeight;
                             }
 
-                            mip[face][y][x] = glm::vec4(prefilteredColor, 1.0f);
+                            mip[face][y][x] = glm::vec4(prefilteredColor, 1.0F);
                         }
                     }
                 }
@@ -740,7 +739,7 @@ namespace darmok
             Definition def;
             auto& config = *def.mutable_config();
 
-            DataView dataView{result.data(), result.size() * sizeof(PixelArray2d::value_type)};
+            DataView const dataView{result.data(), result.size() * sizeof(PixelArray2d::value_type)};
 
             def.set_data(dataView.stringView());
             config.mutable_size()->set_x(size);
@@ -776,7 +775,7 @@ namespace darmok
 
     Task<expected<GeneratedTexturesFileImporter::Effect, std::string>> GeneratedTexturesFileImporter::prepare(std::stop_token, const Input& input) noexcept
     {
-        auto& json = input.config;
+        const auto& json = input.config;
         Effect effect;
         // the importer is reused for every file
         _textures.clear();
@@ -808,7 +807,7 @@ namespace darmok
         _outputFormat = OutputFormat::Binary;
         if(itr != json.end())
         {
-            std::string val{*itr};
+            std::string const val{*itr};
             auto format = protobuf::getFormat(val);
             if (!format)
             {
@@ -873,13 +872,13 @@ namespace darmok
         Effect effect;
         // the importer is reused for every file
         _textures.clear();
-        auto& json = input.config;
+        const auto& json = input.config;
         if(json.is_null())
         {
             co_return effect;
         }
 
-        auto addOutput = [&](std::filesystem::path path)
+        auto const addOutput = [&](std::filesystem::path path)
         {
             auto str = path.string();
             StringUtils::replace(str, "{name}", input.path.stem().string());
@@ -906,7 +905,7 @@ namespace darmok
         itr = json.find("outputFormat");
         if(itr != json.end())
         {
-            std::string val{*itr};
+            std::string const val{*itr};
             auto format = protobuf::getFormat(val);
             if (!format)
             {
@@ -942,7 +941,7 @@ namespace darmok
             co_return unexpected{std::format("Failed to convert image mip to array: {}", arrayResult.error())};
         }
 
-        auto pixels = std::move(arrayResult).value();
+        auto const pixels = std::move(arrayResult).value();
 
         size_t i = 0;
         for (auto& [texType, texConfig] : _textures)

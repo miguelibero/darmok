@@ -141,9 +141,9 @@ namespace darmok
 		glm::mat4 changeProjDepth(const glm::mat4& proj, float near = defaultPerspNear, float far = defaultPerspFar) noexcept;
 
 		bool almostEqualAngle(float a, float b, float threshold = 0.01F) noexcept;
-		glm::quat quatLookAt(const glm::vec3& direction, const glm::vec3& up = glm::vec3(0.0f, 1.0f, 0.0f), float threshold = 0.01F) noexcept;
-	
-		glm::vec3 getAlongNormal(const glm::vec3& normal) noexcept;
+        glm::quat quatLookAt(const glm::vec3& direction, const glm::vec3& up = glm::vec3(0.0F, 1.0F, 0.0F), float threshold = 0.01F) noexcept;
+
+        glm::vec3 getAlongNormal(const glm::vec3& normal) noexcept;
         glm::vec3 cubeDirection(
             uint32_t face,
             uint32_t x,

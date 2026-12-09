@@ -68,8 +68,8 @@ namespace darmok
         AssimpSceneDefinitionLoader(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader = nullptr) noexcept;
         ~AssimpSceneDefinitionLoader() noexcept;
         AssimpSceneDefinitionLoader& setConfig(const Config& config) noexcept;
-        bool supports(const std::filesystem::path& path) const noexcept;
-		Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
+        [[nodiscard]] bool supports(const std::filesystem::path& path) const noexcept;
+        Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
         [[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
     private:
         std::unique_ptr<AssimpSceneDefinitionLoaderImpl> _impl;
@@ -83,8 +83,8 @@ namespace darmok
         using Config = FileImportConfig;
         AssimpSceneFileImporter(bx::AllocatorI& alloc) noexcept;
         ~AssimpSceneFileImporter() noexcept;
-        
-        const std::string& getName() const noexcept override;
+
+        [[nodiscard]] const std::string& getName() const noexcept override;
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 

@@ -31,14 +31,14 @@ namespace darmok
 		LuaEntityDefinition(EntityId entity, const std::weak_ptr<Scene>& scene);
 		static void bind(sol::state_view& lua) noexcept;
 
-		const EntityId& getReal() const noexcept;
-		std::shared_ptr<Scene> getScene();
+        [[nodiscard]] const EntityId& getReal() const noexcept;
+        std::shared_ptr<Scene> getScene();
 
 		template<typename T>
 		std::shared_ptr<T> getComponent() noexcept
 		{
-			if (auto scene = _scene.lock())
-			{
+            if(auto const scene = _scene.lock())
+            {
 				auto result = ConstSceneDefinitionWrapper{ *scene }.getComponent<T>(_entity);
 				return result ? std::make_shared<T>(std::move(*result)) : nullptr;
 			}
@@ -65,9 +65,9 @@ namespace darmok
 
 		static void bind(sol::state_view& lua) noexcept;
 
-		const std::shared_ptr<Scene>& getReal() const noexcept;
+        [[nodiscard]] const std::shared_ptr<Scene>& getReal() const noexcept;
 
-		template<typename T>
+        template<typename T>
 		std::shared_ptr<T> getAsset(std::string_view path) noexcept
 		{
 			auto result = SceneDefinitionWrapper{ *_scene }.getAsset<T>(path);

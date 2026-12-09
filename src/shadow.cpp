@@ -75,7 +75,7 @@ namespace darmok
         {
             return;
         }
-        auto viewId = _viewId.value();
+        auto const viewId = _viewId.value();
         std::string name = "Shadow light ";
         if (_lightEntity == entt::null)
         {
@@ -89,13 +89,13 @@ namespace darmok
                 name += " part " + std::to_string(_part);
             }
         }
-        if (auto cam = _renderer->getCamera())
+        if(auto const cam = _renderer->getCamera())
         {
             name = cam->getViewName(name);
         }
         bgfx::setViewName(viewId, name.c_str());
 
-        auto size = _renderer->getDefinition().map_size();
+        auto const size = _renderer->getDefinition().map_size();
         bgfx::setViewRect(viewId, 0, 0, size, size);
         bgfx::setViewFrameBuffer(viewId, _fb);
         bgfx::setViewClear(viewId, BGFX_CLEAR_DEPTH);
@@ -107,20 +107,20 @@ namespace darmok
         {
             return;
         }
-        auto viewId = _viewId.value();
+        auto const viewId = _viewId.value();
         encoder.touch(viewId);
 
         if (_lightEntity == entt::null || !_renderer || !_renderer->isEnabled())
         {
             return;
         }
-        auto scene = _renderer->getScene();
+        auto const scene = _renderer->getScene();
         if (!scene)
         {
             return;
         }
 
-        auto lightTrans = scene->getComponent<const Transform>(_lightEntity);
+        auto const lightTrans = scene->getComponent<const Transform>(_lightEntity);
         auto view = _renderer->getLightViewMatrix(lightTrans);
         glm::mat4 proj(1.F);
 
@@ -128,11 +128,11 @@ namespace darmok
         {
             proj = _renderer->getDirLightProjMatrix(lightTrans, _part);
         }
-        else if (auto spotLight = scene->getComponent<SpotLight>(_lightEntity))
+        else if(auto const spotLight = scene->getComponent<SpotLight>(_lightEntity))
         {
             proj = _renderer->getSpotLightProjMatrix(spotLight.value());
         }
-        else if (auto pointLight = scene->getComponent<PointLight>(_lightEntity))
+        else if(auto const pointLight = scene->getComponent<PointLight>(_lightEntity))
         {
             proj = _renderer->getPointLightProjMatrix(pointLight.value(), _part);
         }
@@ -149,17 +149,17 @@ namespace darmok
             | BGFX_STATE_CULL_CW
             ;
 
-        auto scene = _renderer->getScene();
-        auto cam = _renderer->getCamera();
+        auto const scene = _renderer->getScene();
+        auto const cam = _renderer->getCamera();
 
-        auto entities = cam->getEntities<Renderable>();
-        for (auto entity : entities)
+        auto const entities = cam->getEntities<Renderable>();
+        for(auto const entity : entities)
         {
             if (entity == _lightEntity)
             {
                 continue;
             }
-            auto renderable = scene->getComponent<const Renderable>(entity);
+            auto const renderable = scene->getComponent<const Renderable>(entity);
             if (!renderable->valid())
             {
                 continue;
@@ -176,7 +176,7 @@ namespace darmok
 
             auto prog = _renderer->getProgramHandle();
 
-            if (auto material = renderable->getMaterial())
+            if(auto const material = renderable->getMaterial())
             {
                 prog = _renderer->getProgramHandle(*material);
                 if(materials)
@@ -231,15 +231,27 @@ namespace darmok
 		_scene = scene;
 		_app = app;
 
-        auto caps = bgfx::getCaps();
-        const float sy = caps->originBottomLeft ? 0.5f : -0.5f;
-        const float sz = caps->homogeneousDepth ? 0.5f : 1.0f;
-        const float tz = caps->homogeneousDepth ? 0.5f : 0.0f;
+        const auto* caps = bgfx::getCaps();
+        const float sy = caps->originBottomLeft ? 0.5F : -0.5F;
+        const float sz = caps->homogeneousDepth ? 0.5F : 1.0F;
+        const float tz = caps->homogeneousDepth ? 0.5F : 0.0F;
         _crop = {
-            0.5f, 0.0f, 0.0f, 0.0f,
-            0.0f,   sy, 0.0f, 0.0f,
-            0.0f, 0.0f, sz,   0.0f,
-            0.5f, 0.5f, tz,   1.0f,
+            0.5F,
+            0.0F,
+            0.0F,
+            0.0F,
+            0.0F,
+            sy,
+            0.0F,
+            0.0F,
+            0.0F,
+            0.0F,
+            sz,
+            0.0F,
+            0.5F,
+            0.5F,
+            tz,
+            1.0F,
         };
 
         auto progResult = Program::loadStaticMem(darmok_program_shadow);
@@ -265,7 +277,7 @@ namespace darmok
 
     expected<void, std::string> ShadowRenderer::doLoad() noexcept
     {
-        glm::uvec2 size{ _def.map_size() };
+        glm::uvec2 const size{_def.map_size()};
         if (!_tex || _tex->getSize() != size)
         {
             Texture::Config texConfig;
@@ -350,7 +362,7 @@ namespace darmok
         _spotAmount = 0;
         _pointAmount = 0;
 
-        auto configurePasses = [this, &passIdx](Entity entity, size_t passAmount) -> bool
+        auto const configurePasses = [this, &passIdx](Entity entity, size_t passAmount) -> bool
         {
             if (passAmount > _passes.size() || passIdx > _passes.size() - passAmount)
             {
@@ -364,9 +376,9 @@ namespace darmok
             return true;
         };
 
-        for (auto entity : _cam->getEntities<DirectionalLight>())
+        for(auto const entity : _cam->getEntities<DirectionalLight>())
         {
-            auto light = _scene->getComponent<const DirectionalLight>(entity);
+            auto const light = _scene->getComponent<const DirectionalLight>(entity);
             if (light->getShadowType() == LightDefinition::NoShadow)
             {
                 continue;
@@ -377,9 +389,9 @@ namespace darmok
             }
             ++_dirAmount;
         }
-        for (auto entity : _cam->getEntities<PointLight>())
+        for(auto const entity : _cam->getEntities<PointLight>())
         {
-            auto light = _scene->getComponent<const PointLight>(entity);
+            auto const light = _scene->getComponent<const PointLight>(entity);
             if (light->getShadowType() == LightDefinition::NoShadow)
             {
                 continue;
@@ -390,9 +402,9 @@ namespace darmok
             }
             ++_pointAmount;
         }
-        for(auto entity : _cam->getEntities<SpotLight>())
+        for(auto const entity : _cam->getEntities<SpotLight>())
         {
-            auto light = _scene->getComponent<const SpotLight>(entity);
+            auto const light = _scene->getComponent<const SpotLight>(entity);
             if(light->getShadowType() == LightDefinition::NoShadow)
             {
                 continue;
@@ -416,19 +428,19 @@ namespace darmok
             return;
         }
 
-        auto view = _cam->getViewMatrix();
-        Frustum frust{ _cam->getProjectionInverse(), true };
+        auto const view = _cam->getViewMatrix();
+        Frustum const frust{_cam->getProjectionInverse(), true};
 
-        auto step = 1.F / float(_def.cascade_amount());
-        auto easing = _def.cascade_easing();
-        auto cascSliceDistri = [step, easing](int casc)
+        auto const step = 1.F / float(_def.cascade_amount());
+        auto const easing = _def.cascade_easing();
+        auto const cascSliceDistri = [step, easing](int casc)
         {
-            float v = step * casc;
+            float const v = step * casc;
             return Easing::apply(easing, v, 0.F, 1.F);
         };
 
         _camProjs.clear();
-        auto margin = _def.cascade_margin();
+        auto const margin = _def.cascade_margin();
         for (auto casc = 0; casc < _def.cascade_amount(); ++casc)
         {
             auto nearFactor = cascSliceDistri(casc);
@@ -436,7 +448,7 @@ namespace darmok
             nearFactor = std::max(nearFactor - margin, 0.F);
             farFactor = std::min(farFactor + margin, 1.F);
 
-            auto cascFrust = frust.getSlice(nearFactor, farFactor);
+            auto const cascFrust = frust.getSlice(nearFactor, farFactor);
             auto cascProj = cascFrust.getAlignedProjectionMatrix();
             cascProj *= view;
             _camProjs.emplace_back(cascProj);
@@ -457,25 +469,25 @@ namespace darmok
 
     uint32_t ShadowRenderer::getDirectionalLightShadowMapIndex(entt::entity entity) const
     {
-        auto itr = _dirShadowMapIndices.find(entity);
+        auto const itr = _dirShadowMapIndices.find(entity);
         return itr == _dirShadowMapIndices.end() ? 0 : itr->second;
     }
 
     uint32_t ShadowRenderer::getPointLightShadowMapIndex(entt::entity entity) const
     {
-        auto itr = _pointShadowMapIndices.find(entity);
+        auto const itr = _pointShadowMapIndices.find(entity);
         return itr == _pointShadowMapIndices.end() ? 0 : itr->second;
     }
 
     uint32_t ShadowRenderer::getSpotLightShadowMapIndex(entt::entity entity) const
     {
-        auto itr = _spotShadowMapIndices.find(entity);
+        auto const itr = _spotShadowMapIndices.find(entity);
         return itr == _spotShadowMapIndices.end() ? 0 : itr->second;
     }
 
     void ShadowRenderer::updateBuffers() noexcept
     {
-        auto amount = static_cast<uint32_t>(getShadowMapAmount());
+        auto const amount = static_cast<uint32_t>(getShadowMapAmount());
         VertexDataWriter transWriter{_shadowTransLayout, amount };
 
         uint32_t index = 0;
@@ -484,8 +496,7 @@ namespace darmok
         _pointShadowMapIndices.clear();
         _spotShadowMapIndices.clear();
 
-        auto addElement = [&transWriter, &index]
-            (Entity entity, const glm::mat4& mtx, ShadowLightType lightType, ShadowType shadowType)
+        auto const addElement = [&transWriter, &index](Entity entity, const glm::mat4& mtx, ShadowLightType lightType, ShadowType shadowType)
         {
             // not sure why but the shader reads the data by rows
             // TODO: try to set trans buffer type to mat4
@@ -498,53 +509,53 @@ namespace darmok
             ++index;
         };
 
-        for(auto entity : _cam->getEntities<DirectionalLight>())
+        for(auto const entity : _cam->getEntities<DirectionalLight>())
         {
-            auto light = _scene->getComponent<const DirectionalLight>(entity);
-            auto shadowType = light->getShadowType();
+            auto const light = _scene->getComponent<const DirectionalLight>(entity);
+            auto const shadowType = light->getShadowType();
             if(shadowType == LightDefinition::NoShadow)
             {
                 continue;
             }
             _dirShadowMapIndices[entity] = index;
-            auto lightTrans = _scene->getComponent<const Transform>(entity);
+            auto const lightTrans = _scene->getComponent<const Transform>(entity);
             for(auto casc = 0; casc < _def.cascade_amount(); ++casc)
             {
-                auto mtx = getDirLightMapMatrix(lightTrans, casc);
+                auto const mtx = getDirLightMapMatrix(lightTrans, casc);
                 addElement(entity, mtx, ShadowLightType::Dir, shadowType);
             }
         }
-        for(auto entity : _cam->getEntities<PointLight>())
+        for(auto const entity : _cam->getEntities<PointLight>())
         {
-            auto light = _scene->getComponent<const PointLight>(entity);
-            auto shadowType = light->getShadowType();
+            auto const light = _scene->getComponent<const PointLight>(entity);
+            auto const shadowType = light->getShadowType();
             if(shadowType == LightDefinition::NoShadow)
             {
                 continue;
             }
             _pointShadowMapIndices[entity] = index;
-            auto lightTrans = _scene->getComponent<const Transform>(entity);
+            auto const lightTrans = _scene->getComponent<const Transform>(entity);
             for(auto face = 0; face < _pointLightFaceAmount; ++face)
             {
-                auto mtx = getPointLightMapMatrix(light.value(), lightTrans, face);
+                auto const mtx = getPointLightMapMatrix(light.value(), lightTrans, face);
                 addElement(entity, mtx, ShadowLightType::Point, shadowType);
             }
         }
-        for (auto entity : _cam->getEntities<SpotLight>())
+        for(auto const entity : _cam->getEntities<SpotLight>())
         {
-            auto light = _scene->getComponent<const SpotLight>(entity);
-            auto shadowType = light->getShadowType();
+            auto const light = _scene->getComponent<const SpotLight>(entity);
+            auto const shadowType = light->getShadowType();
             if (shadowType == LightDefinition::NoShadow)
             {
                 continue;
             }
             _spotShadowMapIndices[entity] = index;
-            auto lightTrans = _scene->getComponent<const Transform>(entity);
-            auto mtx = getSpotLightMapMatrix(light.value(), lightTrans);
+            auto const lightTrans = _scene->getComponent<const Transform>(entity);
+            auto const mtx = getSpotLightMapMatrix(light.value(), lightTrans);
             addElement(entity, mtx, ShadowLightType::Spot, shadowType);
         }
 
-        auto data = transWriter.finish();
+        auto const data = transWriter.finish();
         if (!data.empty())
         {
             bgfx::update(_shadowTransBuffer, 0, data.copyMem());
@@ -606,7 +617,7 @@ namespace darmok
         {
             return lightTrans->getWorldInverse();
         }
-        return glm::mat4{ 1.f };
+        return glm::mat4{1.F};
     }
 
     // https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps
@@ -616,7 +627,7 @@ namespace darmok
     {
         if (_camProjs.empty())
         {
-            return glm::mat4{ 1.f };
+            return glm::mat4{1.F};
         }
         return _camProjs[cascade % _camProjs.size()];
     }
@@ -628,33 +639,33 @@ namespace darmok
         {
             mtx *= lightTrans->getWorldMatrix();
         }
-        auto frust = Frustum{ mtx };
-        auto center = frust.getCenter();
+        auto const frust = Frustum{mtx};
+        auto const center = frust.getCenter();
 
-        float radius = 0.f;
-        for (auto& corner : frust.corners)
+        float radius = 0.F;
+        for(auto const& corner : frust.corners)
         {
             radius = glm::max(radius, glm::distance(center, corner));
         }
 
-        auto snapSize = float(_def.map_size());
-        auto texelSize = (2.f * radius) / snapSize;
-        auto snappedX = glm::round(center.x / texelSize) * texelSize;
-        auto snappedY = glm::round(center.y / texelSize) * texelSize;
+        auto const snapSize = float(_def.map_size());
+        auto const texelSize = (2.F * radius) / snapSize;
+        auto const snappedX = glm::round(center.x / texelSize) * texelSize;
+        auto const snappedY = glm::round(center.y / texelSize) * texelSize;
 
         auto bb = frust.getBoundingBox();
         bb.min.x = snappedX - radius;
         bb.max.x = snappedX + radius;
         bb.min.y = snappedY - radius;
         bb.max.y = snappedY + radius;
-        bb.min.z -= radius * 2.f;
+        bb.min.z -= radius * 2.F;
         return bb.getOrtho();
     }
 
     glm::mat4 ShadowRenderer::getDirLightMatrix(const OptionalRef<const Transform>& lightTrans, uint8_t cascade) const noexcept
     {
-        auto proj = getDirLightProjMatrix(lightTrans, cascade);
-        auto view = getLightViewMatrix(lightTrans);
+        auto const proj = getDirLightProjMatrix(lightTrans, cascade);
+        auto const view = getLightViewMatrix(lightTrans);
         return proj * view;
     }
 
@@ -665,14 +676,14 @@ namespace darmok
 
     glm::mat4 ShadowRenderer::getSpotLightMatrix(const SpotLight& light, const OptionalRef<const Transform>& lightTrans) const noexcept
     {
-        auto proj = getSpotLightProjMatrix(light);
-        auto view = getLightViewMatrix(lightTrans);
+        auto const proj = getSpotLightProjMatrix(light);
+        auto const view = getLightViewMatrix(lightTrans);
         return proj * view;
     }
 
     glm::mat4 ShadowRenderer::getSpotLightProjMatrix(const SpotLight& light) const noexcept
     {
-        return Math::perspective(light.getConeAngle() * 2.f, 1.f, _def.near_plane(), light.getRange());
+        return Math::perspective(light.getConeAngle() * 2.F, 1.F, _def.near_plane(), light.getRange());
     }
 
     glm::mat4 ShadowRenderer::getSpotLightMapMatrix(const SpotLight& light, const OptionalRef<const Transform>& lightTrans) const noexcept
@@ -682,23 +693,22 @@ namespace darmok
 
     glm::mat4 ShadowRenderer::getPointLightMatrix(const PointLight& light, const OptionalRef<const Transform>& lightTrans, uint8_t face) const noexcept
     {
-        auto proj = getPointLightProjMatrix(light, face);
-        auto view = getLightViewMatrix(lightTrans);
+        auto const proj = getPointLightProjMatrix(light, face);
+        auto const view = getLightViewMatrix(lightTrans);
         return proj * view;
     }
 
     glm::mat4 ShadowRenderer::getPointLightProjMatrix(const PointLight& light, uint8_t face) const noexcept
     {
-        static const std::array<glm::quat, _pointLightFaceAmount> rots
-        {
-            glm::vec3{0.f, 0.f, 0.f},
-            glm::vec3{0.f, glm::pi<float>(), 0.f},
-            glm::vec3{0.f, glm::half_pi<float>(), 0.f},
-            glm::vec3{0.f, -glm::half_pi<float>(), 0.f},
-            glm::vec3{glm::half_pi<float>(), 0.f, 0.f},
-            glm::vec3{-glm::half_pi<float>(), 0.f, 0.f},
+        static const std::array<glm::quat, _pointLightFaceAmount> rots{
+            glm::vec3{0.F, 0.F, 0.F},
+            glm::vec3{0.F, glm::pi<float>(), 0.F},
+            glm::vec3{0.F, glm::half_pi<float>(), 0.F},
+            glm::vec3{0.F, -glm::half_pi<float>(), 0.F},
+            glm::vec3{glm::half_pi<float>(), 0.F, 0.F},
+            glm::vec3{-glm::half_pi<float>(), 0.F, 0.F},
         };
-        auto proj = Math::perspective(glm::half_pi<float>(), 1.f, _def.near_plane(), light.getRange());
+        auto proj = Math::perspective(glm::half_pi<float>(), 1.F, _def.near_plane(), light.getRange());
         proj *= glm::mat4_cast(rots[face]);
         return proj;
     }
@@ -719,8 +729,8 @@ namespace darmok
 
     expected<void, std::string> ShadowRenderer::render() noexcept
     {
-        auto materials = _app->getComponent<MaterialAppComponent>();
-        auto encoder = bgfx::begin();
+        auto const materials = _app->getComponent<MaterialAppComponent>();
+        auto* encoder = bgfx::begin();
         for (auto& pass : _passes)
         {
             pass.render(*encoder, materials);
@@ -741,7 +751,7 @@ namespace darmok
         encoder.setBuffer(RenderSamplers::SHADOW_TRANS, _shadowTransBuffer, bgfx::Access::Read);
         encoder.setTexture(RenderSamplers::SHADOW_MAP, _shadowMapUniform, getTextureHandle());
 
-        auto texelSize = 1.f / _def.map_size();
+        auto const texelSize = 1.F / _def.map_size();
         auto shadowData = glm::vec4{ texelSize, _def.cascade_amount(), _def.bias(), _def.normal_bias()};
         encoder.setUniform(_shadowData1Uniform, glm::value_ptr(shadowData));
         shadowData = glm::vec4{ _dirAmount, _spotAmount, _pointAmount, getShadowMapAmount()};
@@ -783,8 +793,8 @@ namespace darmok
         {
             return unexpected<std::string>{"renderer not initialized"};
         }
-        auto mainCam = _mainCam ? _mainCam : _cam;
-        auto renderer = mainCam->getComponent<ShadowRenderer>();
+        auto const mainCam = _mainCam ? _mainCam : _cam;
+        auto const renderer = mainCam->getComponent<ShadowRenderer>();
         if (!renderer)
         {
             return {};
@@ -793,11 +803,11 @@ namespace darmok
         meshData.type = Mesh::Definition::Transient;
         uint8_t debugColor = 0;
 
-        auto cascadeAmount = renderer->getDefinition().cascade_amount();
+        auto const cascadeAmount = renderer->getDefinition().cascade_amount();
 
         for (uint8_t casc = 0; casc < cascadeAmount; ++casc)
         {
-            auto cascProjView = renderer->getCameraProjMatrix(casc);
+            auto const cascProjView = renderer->getCameraProjMatrix(casc);
             meshData += MeshData{ Frustum{cascProjView}, Mesh::Definition::FillOutline };
         }
         auto renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, true);
@@ -807,14 +817,14 @@ namespace darmok
         }
         ++debugColor;
 
-        auto entities = mainCam->getEntities<DirectionalLight>();
-        for (auto entity : entities)
+        auto const entities = mainCam->getEntities<DirectionalLight>();
+        for(auto const entity : entities)
         {
             meshData.clear();
-            auto lightTrans = _scene->getComponent<const Transform>(entity);
+            auto const lightTrans = _scene->getComponent<const Transform>(entity);
             for (auto casc = 0; casc < cascadeAmount; ++casc)
             {
-                auto mtx = renderer->getDirLightMatrix(lightTrans, casc);
+                auto const mtx = renderer->getDirLightMatrix(lightTrans, casc);
                 meshData += MeshData{ Frustum{mtx}, Mesh::Definition::FillOutline };
             }
 
@@ -823,7 +833,7 @@ namespace darmok
             {
                 lightPos = lightTrans->getWorldPosition();
             }
-            meshData += MeshData{ Sphere{0.01f, lightPos}, 8 };
+            meshData += MeshData{Sphere{0.01F, lightPos}, 8};
 
             renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, true);
             if (!renderResult)

@@ -20,13 +20,13 @@ namespace darmok
 		void shutdown() noexcept;
 		void afterUpdate() noexcept;
 
-		bool getKey(KeyboardKey key) const noexcept;
-		bool getModifier(KeyboardModifier mod) const noexcept;
-		const KeyboardKeys& getKeys() const noexcept;
-		const KeyboardModifiers& getModifiers() const noexcept;
-		std::u32string_view getUpdateChars() const noexcept;
+        [[nodiscard]] bool getKey(KeyboardKey key) const noexcept;
+        [[nodiscard]] bool getModifier(KeyboardModifier mod) const noexcept;
+        [[nodiscard]] const KeyboardKeys& getKeys() const noexcept;
+        [[nodiscard]] const KeyboardModifiers& getModifiers() const noexcept;
+        [[nodiscard]] std::u32string_view getUpdateChars() const noexcept;
 
-		void addListener(IKeyboardListener& listener) noexcept;
+        void addListener(IKeyboardListener& listener) noexcept;
 		void addListener(std::unique_ptr<IKeyboardListener> listener) noexcept;
 		bool removeListener(const IKeyboardListener& listener) noexcept;
 		size_t removeListeners(const IKeyboardListenerFilter& filter) noexcept;
@@ -76,14 +76,14 @@ namespace darmok
 		void shutdown() noexcept;
 		void afterUpdate(float deltaTime) noexcept;
 
-		bool getButton(MouseButton button) const noexcept;
-		bool getActive() const noexcept;
-		const glm::vec2& getPosition() const noexcept;
-		const glm::vec2& getVelocity() const noexcept;
-		const glm::vec2& getScroll() const noexcept;
-		const MouseButtons& getButtons() const noexcept;
+        [[nodiscard]] bool getButton(MouseButton button) const noexcept;
+        [[nodiscard]] bool getActive() const noexcept;
+        [[nodiscard]] const glm::vec2& getPosition() const noexcept;
+        [[nodiscard]] const glm::vec2& getVelocity() const noexcept;
+        [[nodiscard]] const glm::vec2& getScroll() const noexcept;
+        [[nodiscard]] const MouseButtons& getButtons() const noexcept;
 
-		void addListener(IMouseListener& listener) noexcept;
+        void addListener(IMouseListener& listener) noexcept;
 		void addListener(std::unique_ptr<IMouseListener> listener) noexcept;
 		bool removeListener(const IMouseListener& listener) noexcept;
 		size_t removeListeners(const IMouseListenerFilter& filter) noexcept;
@@ -128,14 +128,14 @@ namespace darmok
 
 		void shutdown() noexcept;
 
-		const glm::vec3& getStick(GamepadStick stick) const noexcept;
-		const GamepadSticks& getSticks() const noexcept;
-		bool getStickDir(GamepadStick stick, InputDirType dir) const noexcept;
-		bool getButton(GamepadButton button) const noexcept;
-		const GamepadButtons& getButtons() const noexcept;
-		bool isConnected() const noexcept;
+        [[nodiscard]] const glm::vec3& getStick(GamepadStick stick) const noexcept;
+        [[nodiscard]] const GamepadSticks& getSticks() const noexcept;
+        [[nodiscard]] bool getStickDir(GamepadStick stick, InputDirType dir) const noexcept;
+        [[nodiscard]] bool getButton(GamepadButton button) const noexcept;
+        [[nodiscard]] const GamepadButtons& getButtons() const noexcept;
+        [[nodiscard]] bool isConnected() const noexcept;
 
-		void addListener(IGamepadListener& listener) noexcept;
+        void addListener(IGamepadListener& listener) noexcept;
 		void addListener(std::unique_ptr<IGamepadListener> listener) noexcept;
 		bool removeListener(const IGamepadListener& listener) noexcept;
 		size_t removeListeners(const IGamepadListenerFilter& filter) noexcept;
@@ -183,30 +183,30 @@ namespace darmok
 
 		Keyboard& getKeyboard() noexcept;
 		Mouse& getMouse() noexcept;
-		const Keyboard& getKeyboard() const noexcept;
-		const Mouse& getMouse() const noexcept;
+        [[nodiscard]] const Keyboard& getKeyboard() const noexcept;
+        [[nodiscard]] const Mouse& getMouse() const noexcept;
 
-		std::vector<uint32_t> getGamepadNums() const noexcept;
-		Gamepad& getGamepad(uint32_t num) noexcept;
+        [[nodiscard]] std::vector<uint32_t> getGamepadNums() const noexcept;
+        Gamepad& getGamepad(uint32_t num) noexcept;
 		OptionalRef<Gamepad> getConnectedGamepad() noexcept;
-		OptionalRef<const Gamepad> getGamepad(uint32_t num) const noexcept;
-		OptionalRef<const Gamepad> getConnectedGamepad() const noexcept;
+        [[nodiscard]] OptionalRef<const Gamepad> getGamepad(uint32_t num) const noexcept;
+        [[nodiscard]] OptionalRef<const Gamepad> getConnectedGamepad() const noexcept;
 
-		void addListener(const std::string& tag, const InputEvents& evs, IInputEventListener& listener) noexcept;
+        void addListener(const std::string& tag, const InputEvents& evs, IInputEventListener& listener) noexcept;
 		void addListener(const std::string& tag, const InputEvents& evs, std::unique_ptr<IInputEventListener>&& listener) noexcept;
 		bool removeListener(const std::string& tag, const IInputEventListener& listener) noexcept;
 		bool removeListener(const IInputEventListener& listener) noexcept;
 		size_t removeListeners(const IInputEventListenerFilter& filter) noexcept;
 
-		bool checkEvent(const InputEvent& ev) const noexcept;
-		bool checkEvents(const InputEvents& evs) const noexcept;
+        [[nodiscard]] bool checkEvent(const InputEvent& ev) const noexcept;
+        [[nodiscard]] bool checkEvents(const InputEvents& evs) const noexcept;
 
-		using Sensitivity = InputSensitivity;
+        using Sensitivity = InputSensitivity;
 		using Dirs = InputDirs;
 		using Dir = InputDir;
-		float getAxis(const Dirs& neg, const Dirs& pos, const Sensitivity& sensi) const noexcept;
+        [[nodiscard]] float getAxis(const Dirs& neg, const Dirs& pos, const Sensitivity& sensi) const noexcept;
 
-		void afterUpdate(float deltaTime) noexcept;
+        void afterUpdate(float deltaTime) noexcept;
 
 		expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept override;
 		expected<void, std::string> onMouseButton(MouseButton button, bool down) noexcept override;
@@ -243,8 +243,8 @@ namespace darmok
 
 		static const std::string _dirTypePrefix;
 
-		float getDir(const Dir& dir, const Sensitivity& sensi) const noexcept;
-	};
+        [[nodiscard]] float getDir(const Dir& dir, const Sensitivity& sensi) const noexcept;
+    };
 
 #pragma endregion Input
 

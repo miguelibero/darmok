@@ -133,18 +133,18 @@ namespace darmok
 
         struct TaskFinalAwaiter final
         {
-            bool await_ready() const noexcept
+            [[nodiscard]] bool await_ready() const noexcept
             {
                 return false;
             }
 
-            template<typename Promise>
-            std::coroutine_handle<> await_suspend(std::coroutine_handle<Promise> handle) const noexcept
+            template <typename Promise>
+            [[nodiscard]] [[nodiscard]] [[nodiscard]] std::coroutine_handle<> await_suspend(std::coroutine_handle<Promise> handle) const noexcept
             {
-                auto& promise = handle.promise();
+                auto const& promise = handle.promise();
                 if (auto continuation = promise.getContinuation())
                 {
-                    if (auto parent = promise.getParent())
+                    if(auto const parent = promise.getParent())
                     {
                         return parent->continueWith(continuation, true);
                     }
@@ -347,7 +347,7 @@ namespace darmok
             {
             }
 
-            bool await_ready() const noexcept
+            [[nodiscard]] bool await_ready() const noexcept
             {
                 return !_task.valid() || _task.done();
             }
@@ -493,15 +493,15 @@ namespace darmok
         {
             struct promise_type
             {
-                TaskRoot get_return_object() const noexcept
+                [[nodiscard]] TaskRoot get_return_object() const noexcept
                 {
                     return {};
                 }
-                std::suspend_never initial_suspend() const noexcept
+                [[nodiscard]] std::suspend_never initial_suspend() const noexcept
                 {
                     return {};
                 }
-                std::suspend_never final_suspend() const noexcept
+                [[nodiscard]] std::suspend_never final_suspend() const noexcept
                 {
                     return {};
                 }
@@ -539,11 +539,11 @@ namespace darmok
             template<typename P>
             static ResumeTarget of(std::coroutine_handle<P> handle)
             {
-                auto promise = promiseOf(handle);
+                auto const promise = promiseOf(handle);
                 return ResumeTarget{ handle, promise, promise ? promise->getAlive() : nullptr };
             }
 
-            bool isAlive() const noexcept
+            [[nodiscard]] bool isAlive() const noexcept
             {
                 return !alive || alive->load();
             }
@@ -566,7 +566,7 @@ namespace darmok
             {
             }
 
-            bool await_ready() const noexcept
+            [[nodiscard]] bool await_ready() const noexcept
             {
                 return !_task.valid();
             }
@@ -737,7 +737,7 @@ namespace darmok
             {
             }
 
-            bool await_ready() const noexcept
+            [[nodiscard]] bool await_ready() const noexcept
             {
                 return false;
             }
@@ -760,7 +760,7 @@ namespace darmok
         template<typename State, typename T, typename Complete>
         TaskRoot runWhenChild(State& state, Task<T> task, Complete complete)
         {
-            if (auto promise = state.getPromise(); promise && task.valid())
+            if(auto const promise = state.getPromise(); promise && task.valid())
             {
                 auto& childPromise = task.getHandle().promise();
                 childPromise.inheritHome(*promise);
@@ -832,7 +832,7 @@ namespace darmok
                 _results[index].emplace(std::forward<V>(value));
             }
 
-            bool parentStopped() const noexcept
+            [[nodiscard]] bool parentStopped() const noexcept
             {
                 return this->_anyStopped && !this->_hasException;
             }
@@ -877,7 +877,7 @@ namespace darmok
                 std::get<I>(_results).emplace(std::forward<V>(value));
             }
 
-            bool parentStopped() const noexcept
+            [[nodiscard]] bool parentStopped() const noexcept
             {
                 return this->_anyStopped && !this->_hasException;
             }
@@ -1172,7 +1172,7 @@ namespace darmok
         {
         }
 
-        bool await_ready() const noexcept
+        [[nodiscard]] bool await_ready() const noexcept
         {
             return _queue.empty();
         }
@@ -1180,7 +1180,7 @@ namespace darmok
         template<typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
-            auto target = TaskDetail::ResumeTarget::of(handle);
+            auto const target = TaskDetail::ResumeTarget::of(handle);
             _queue->enqueueCall([target]() { target.resume(false); });
         }
 
@@ -1209,7 +1209,7 @@ namespace darmok
         {
         }
 
-        bool await_ready() const noexcept
+        [[nodiscard]] bool await_ready() const noexcept
         {
             return _queue.empty();
         }
@@ -1217,7 +1217,7 @@ namespace darmok
         template<typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
-            auto target = TaskDetail::ResumeTarget::of(handle);
+            auto const target = TaskDetail::ResumeTarget::of(handle);
             _queue->enqueueCall([this, target]()
             {
                 if (!target.isAlive())
@@ -1305,7 +1305,7 @@ namespace darmok
     public:
         [[nodiscard]] bool isPending(const Arg& arg) const
         {
-            std::lock_guard lock{ _mutex };
+            std::lock_guard const lock{_mutex};
             return _waiters.contains(arg);
         }
 
@@ -1318,7 +1318,7 @@ namespace darmok
             {
             }
 
-            bool await_ready() const
+            [[nodiscard]] bool await_ready() const
             {
                 return !_observer.isPending(_arg);
             }
@@ -1326,8 +1326,8 @@ namespace darmok
             template<typename P>
             bool await_suspend(std::coroutine_handle<P> handle)
             {
-                std::lock_guard lock{ _observer._mutex };
-                auto itr = _observer._waiters.find(_arg);
+                std::lock_guard const lock{_observer._mutex};
+                auto const itr = _observer._waiters.find(_arg);
                 if (itr == _observer._waiters.end())
                 {
                     return false;
@@ -1357,7 +1357,7 @@ namespace darmok
                 : _loads{ loads }
                 , _arg{ arg }
             {
-                std::lock_guard lock{ _loads._mutex };
+                std::lock_guard const lock{_loads._mutex};
                 _owner = _loads._waiters.emplace(_arg, Waiters{}).second;
             }
 
@@ -1372,8 +1372,8 @@ namespace darmok
                 }
                 Waiters waiters;
                 {
-                    std::lock_guard lock{ _loads._mutex };
-                    auto itr = _loads._waiters.find(_arg);
+                    std::lock_guard const lock{_loads._mutex};
+                    auto const itr = _loads._waiters.find(_arg);
                     if (itr == _loads._waiters.end())
                     {
                         return;
@@ -1381,7 +1381,7 @@ namespace darmok
                     waiters = std::move(itr->second);
                     _loads._waiters.erase(itr);
                 }
-                for (auto& target : waiters)
+                for(auto const& target : waiters)
                 {
                     target.resume();
                 }

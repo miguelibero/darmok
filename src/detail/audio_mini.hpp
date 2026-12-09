@@ -27,8 +27,8 @@ namespace darmok
 
 		static expected<MiniaudioDecoder, std::string> create(DataView data) noexcept;
 
-		expected<float, std::string> getDuration() const noexcept;
-		operator ma_decoder* () noexcept;
+        [[nodiscard]] expected<float, std::string> getDuration() const noexcept;
+        operator ma_decoder* () noexcept;
 	private:
 		MiniaudioDecoder(std::unique_ptr<ma_decoder> decoder) noexcept;
 		bool uninit() noexcept;
@@ -40,8 +40,9 @@ namespace darmok
 	public:
 		static expected<SoundImpl, std::string> create(Data data) noexcept;
 		DataView getData() noexcept;
-		float getDuration() const noexcept;
-	private:
+        [[nodiscard]] float getDuration() const noexcept;
+
+      private:
 		Data _data;
 		MiniaudioDecoder _decoder;
 		float _duration;
@@ -53,8 +54,9 @@ namespace darmok
 	public:
 		static expected<MusicImpl, std::string> create(Data data) noexcept;
 		DataView getData() noexcept;
-		float getDuration() const noexcept;
-	private:
+        [[nodiscard]] float getDuration() const noexcept;
+
+      private:
 		Data _data;
 		MiniaudioDecoder _decoder;
 		float _duration;
@@ -72,8 +74,8 @@ namespace darmok
 		MiniaudioSoundGroup& operator=(MiniaudioSoundGroup&& other) noexcept;
 
 		operator ma_sound_group*() noexcept;
-		float getVolume() const noexcept;
-		void setVolume(float val) noexcept;
+        [[nodiscard]] float getVolume() const noexcept;
+        void setVolume(float val) noexcept;
 	private:
 		MiniaudioSoundGroup(std::unique_ptr<ma_sound_group> group) noexcept;
 		bool uninit() noexcept;
@@ -92,9 +94,9 @@ namespace darmok
 
 		expected<void, std::string> start() noexcept;
 		expected<void, std::string> stop() noexcept;
-		bool atEnd() const noexcept;
-		bool isPlaying() const noexcept;
-		void setPosition(const glm::vec3& pos) noexcept;
+        [[nodiscard]] bool atEnd() const noexcept;
+        [[nodiscard]] bool isPlaying() const noexcept;
+        void setPosition(const glm::vec3& pos) noexcept;
 		void setLooping(bool val) noexcept;
 	private:
 		std::unique_ptr<ma_sound> _sound;

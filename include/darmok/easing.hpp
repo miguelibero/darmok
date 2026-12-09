@@ -214,31 +214,31 @@ namespace darmok
         static constexpr T bounceOut(float position, T start, T end)
         {
             T c = end - start;
-            if (position < (1 / 2.75f))
+            if(position < (1 / 2.75F))
             {
-                return static_cast<T>(c * (7.5625f * position * position) + start);
+                return static_cast<T>(c * (7.5625F * position * position) + start);
             }
-            else if (position < (2.0f / 2.75f))
+            else if(position < (2.0F / 2.75F))
             {
-                float postFix = position -= (1.5f / 2.75f);
-                return static_cast<T>(c * (7.5625f * (postFix) * position + .75f) + start);
+                float const postFix = position -= (1.5F / 2.75F);
+                return static_cast<T>(c * (7.5625F * (postFix)*position + .75f) + start);
             }
-            else if (position < (2.5f / 2.75f))
+            else if(position < (2.5F / 2.75F))
             {
-                float postFix = position -= (2.25f / 2.75f);
-                return static_cast<T>(c * (7.5625f * (postFix) * position + .9375f) + start);
+                float const postFix = position -= (2.25F / 2.75F);
+                return static_cast<T>(c * (7.5625F * (postFix)*position + .9375f) + start);
             }
             else
             {
-                float postFix = position -= (2.625f / 2.75f);
-                return static_cast<T>(c * (7.5625f * (postFix) * position + .984375f) + start);
+                float const postFix = position -= (2.625F / 2.75F);
+                return static_cast<T>(c * (7.5625F * (postFix)*position + .984375f) + start);
             }
         }
 
         template<typename T>
         static constexpr T bounceInOut(float position, T start, T end)
         {
-            if (position < 0.5f)
+            if(position < 0.5F)
             {
                 return static_cast<T>(bounceIn(position * 2, T(), (end - start)) * .5f + start);
             }
@@ -248,59 +248,59 @@ namespace darmok
         template<typename T>
         static constexpr T elasticIn(float position, T start, T end)
         {
-            if (position <= 0.00001f)
+            if(position <= 0.00001F)
             {
                 return start;
             }
-            if (position >= 0.999f)
+            if(position >= 0.999F)
             {
                 return end;
             }
-            float p = .3f;
-            auto a = end - start;
-            float s = p / 4;
-            float postFix = a * std::powf(2, 10 * (position -= 1));
+            float const p = .3f;
+            auto const a = end - start;
+            float const s = p / 4;
+            float const postFix = a * std::powf(2, 10 * (position -= 1));
             return static_cast<T>(-(postFix * std::sinf((position - s) * glm::two_pi<float>() / p)) + start);
         }
 
         template<typename T>
         static constexpr T elasticOut(float position, T start, T end)
         {
-            if (position <= 0.00001f)
+            if(position <= 0.00001F)
             {
                 return start;
             }
-            if (position >= 0.999f)
+            if(position >= 0.999F)
             {
                 return end;
             }
-            float p = .3f;
-            auto a = end - start;
-            float s = p / 4;
+            float const p = .3f;
+            auto const a = end - start;
+            float const s = p / 4;
             return static_cast<T>(a * std::powf(2, -10 * position) * std::sinf((position - s) * glm::two_pi<float>() / p) + end);
         }
 
         template<typename T>
         static constexpr T elasticInOut(float position, T start, T end)
         {
-            if (position <= 0.00001f)
+            if(position <= 0.00001F)
             {
                 return start;
             }
-            if (position >= 0.999f)
+            if(position >= 0.999F)
             {
                 return end;
             }
             position *= 2;
-            float p = (.3f * 1.5f);
-            auto a = end - start;
-            float s = p / 4;
+            float const p = (.3f * 1.5F);
+            auto const a = end - start;
+            float const s = p / 4;
             float postFix;
 
             if (position < 1)
             {
                 postFix = a * std::powf(2, 10 * (position -= 1));
-                return static_cast<T>(-0.5f * (postFix * std::sinf((position - s) * glm::two_pi<float>() / p)) + start);
+                return static_cast<T>(-0.5F * (postFix * std::sinf((position - s) * glm::two_pi<float>() / p)) + start);
             }
             postFix = a * std::powf(2, -10 * (position -= 1));
             return static_cast<T>(postFix * std::sinf((position - s) * glm::two_pi<float>() / p) * .5f + end);
@@ -309,15 +309,15 @@ namespace darmok
         template<typename T>
         static constexpr T backIn(float position, T start, T end)
         {
-            float s = 1.70158f;
-            float postFix = position;
+            float const s = 1.70158F;
+            float const postFix = position;
             return static_cast<T>((end - start) * (postFix) * position * ((s + 1) * position - s) + start);
         }
 
         template<typename T>
         static constexpr T backOut(float position, T start, T end)
         {
-            float s = 1.70158f;
+            float const s = 1.70158F;
             position -= 1;
             return static_cast<T>((end - start) * ((position) * position * ((s + 1) * position + s) + 1) + start);
         }
@@ -325,17 +325,17 @@ namespace darmok
         template<typename T>
         static constexpr T backInOut(float position, T start, T end)
         {
-            float s = 1.70158f;
+            float s = 1.70158F;
             float t = position;
-            auto b = start;
-            auto c = end - start;
-            float d = 1;
-            s *= (1.525f);
+            auto const b = start;
+            auto const c = end - start;
+            float const d = 1;
+            s *= (1.525F);
             if ((t /= d / 2) < 1)
             {
                 return static_cast<T>(c / 2 * (t * t * (((s) + 1) * t - s)) + b);
             }
-            float postFix = t -= 2;
+            float const postFix = t -= 2;
             return static_cast<T>(c / 2 * ((postFix) * t * (((s) + 1) * t + s) + 2) + b);
         }
 

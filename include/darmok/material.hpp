@@ -169,7 +169,7 @@ namespace darmok
         expected<void, std::string> load(const Definition& def, ITextureLoader& texLoader) noexcept;
 
         [[nodiscard]] static Definition createDefinition() noexcept;
-        uint64_t getRenderState() const noexcept;
+        [[nodiscard]] uint64_t getRenderState() const noexcept;
         void renderBind(bgfx::Encoder& encoder, OptionalRef<const RenderConfig> config = nullptr) const noexcept;
         void shadowRenderBind(bgfx::Encoder& encoder, OptionalRef<const RenderConfig> config = nullptr) const noexcept;
 

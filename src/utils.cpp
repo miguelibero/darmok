@@ -16,18 +16,18 @@
 
 namespace darmok
 {
-	std::optional<std::string> checkError(bx::Error& err) noexcept
+std::optional<std::string> checkError(bx::Error const& err) noexcept
+{
+    if(err.isOk())
     {
-        if (err.isOk())
-        {
-            return std::nullopt;
-        }
-        auto& msg = err.getMessage();
-        std::stringstream ss;
-        ss << std::string_view(msg.getCPtr(), msg.getLength());
-        ss << "( " << err.get().code << ")";
-        return ss.str();
-	}
+        return std::nullopt;
+    }
+    const auto& msg = err.getMessage();
+    std::stringstream ss;
+    ss << std::string_view(msg.getCPtr(), msg.getLength());
+    ss << "( " << err.get().code << ")";
+    return ss.str();
+}
 
     RandomGenerator::RandomGenerator(uint32_t seed) noexcept
         : _seed{ seed }
@@ -37,9 +37,9 @@ namespace darmok
     uint32_t RandomGenerator::hash(uint32_t input) noexcept
     {
         // PGC hash
-        uint32_t state = input * 747796405u + 2891336453u;
-        uint32_t word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
-        return (word >> 22u) ^ word;
+        uint32_t const state = input * 747796405U + 2891336453U;
+        uint32_t const word = ((state >> ((state >> 28U) + 4U)) ^ state) * 277803737U;
+        return (word >> 22U) ^ word;
     }
 
     namespace Exec
@@ -49,7 +49,7 @@ namespace darmok
             std::ostringstream oss;
 
             bool needsQuotes = false;
-            for (char c : arg)
+            for(char const c : arg)
             {
                 if (c == ' ' || c == '\t' || c == '"' || c == '\\')
                 {
@@ -61,7 +61,7 @@ namespace darmok
             if (needsQuotes)
             {
                 oss << '"';
-                for (char c : arg)
+                for(char const c : arg)
                 {
                     if (c == '"' || c == '\\')
                     {
@@ -85,12 +85,12 @@ namespace darmok
             for (const auto& arg : args)
             {
                 std::string strArg;
-                if (auto path = std::get_if<std::filesystem::path>(&arg))
+                if(const auto* path = std::get_if<std::filesystem::path>(&arg))
                 {
                     strArg = path->string();
                     std::ranges::replace(strArg, '\\', '/');
                 }
-                else if (auto constChar = std::get_if<const char*>(&arg))
+                else if(const auto* constChar = std::get_if<const char*>(&arg))
                 {
                     strArg = *constChar;
                 }
@@ -105,7 +105,7 @@ namespace darmok
 
         Result run(const std::vector<Arg>& args, const std::filesystem::path& path)
         {
-            auto cmd = argsToString(args);
+            auto const cmd = argsToString(args);
             std::ostringstream out;
             std::ostringstream err;
             TinyProcessLib::Process process{ cmd, path.string(),
@@ -118,7 +118,7 @@ namespace darmok
                     err.write(bytes, n);
                 }
             };
-            auto code = process.get_exit_status();
+            auto const code = process.get_exit_status();
             return Result{
                 .out = out.str(),
                 .err = err.str(),
@@ -129,7 +129,7 @@ namespace darmok
 
     std::filesystem::path getTempPath(std::string_view prefix) noexcept
     {
-        auto filename = std::string{ prefix } + "XXXXXX";
+        auto const filename = std::string{prefix} + "XXXXXX";
         auto path = (std::filesystem::temp_directory_path() / filename).string();
         std::vector<char> data;
         data.insert(data.end(), path.begin(), path.end());
@@ -138,7 +138,7 @@ namespace darmok
         _mktemp_s(&data.front(), data.size());
 #else
         // mkstemp creates the file and keeps it open, we only need the name
-        if (auto fd = mkstemp(&data.front()); fd >= 0)
+        if(auto const fd = mkstemp(&data.front()); fd >= 0)
         {
             close(fd);
         }

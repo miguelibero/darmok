@@ -28,7 +28,7 @@ namespace darmok::physics3d
     {
     public:
         LuaCollisionListener(const sol::table& table) noexcept;
-        sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const noexcept;
 
         expected<void, std::string> onCollisionEnter(PhysicsBody& body1, PhysicsBody& body2, const Collision& collision) noexcept override;
         expected<void, std::string> onCollisionStay(PhysicsBody& body1, PhysicsBody& body2, const Collision& collision) noexcept override;
@@ -55,7 +55,7 @@ namespace darmok::physics3d
     {
     public:
         LuaPhysicsUpdater(const sol::object& obj) noexcept;
-        const LuaDelegate& getDelegate() const noexcept;
+        [[nodiscard]] const LuaDelegate& getDelegate() const noexcept;
 
         expected<void, std::string> fixedUpdate(float fixedDeltaTime) noexcept override;
     private:

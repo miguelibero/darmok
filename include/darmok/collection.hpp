@@ -23,8 +23,8 @@ namespace darmok
         {
             auto elms = std::ranges::to<std::vector<T>>(set);
             std::vector<std::unordered_set<T>> combs;
-            size_t n = elms.size();
-            size_t size = std::pow(2, n);
+            size_t const n = elms.size();
+            size_t const size = std::pow(2, n);
 
             for (size_t i = 0; i < size; ++i)
             {
@@ -317,12 +317,12 @@ namespace darmok
             }) > 0;
         }
 
-        OwnRefCollection<T> copy() const noexcept
+        [[nodiscard]] OwnRefCollection<T> copy() const noexcept
         {
             return OwnRefCollection<T>(*this);
         }
 
-        size_t size() const noexcept override
+        [[nodiscard]] size_t size() const noexcept override
         {
             return _elms.size();
         }

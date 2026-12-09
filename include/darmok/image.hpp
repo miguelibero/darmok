@@ -136,7 +136,7 @@ namespace darmok
         BaseImageFileImporter(OptionalRef<bx::AllocatorI> alloc = {});
 
 		expected<void, std::string> prepare(const Input& input) noexcept;
-        FileImportDependencies getDependencies() const noexcept;
+        [[nodiscard]] FileImportDependencies getDependencies() const noexcept;
         expected<Image, std::string> operator()(const Input& input) noexcept;
 
     private:
@@ -152,9 +152,9 @@ namespace darmok
 	{
 	public:
         ImageFileImporter(OptionalRef<bx::AllocatorI> alloc = {}) noexcept;
-		const std::string& getName() const noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
 
-		Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
+        Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
 		Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 
 	private:

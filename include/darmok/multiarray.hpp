@@ -46,7 +46,7 @@ namespace darmok
             return _size[0] * _strides[0];
         }
 
-        size_t numElements() const noexcept
+        [[nodiscard]] size_t numElements() const noexcept
         {
             size_t result = 1;
 
@@ -105,22 +105,22 @@ namespace darmok
             return _data + numElements();
         }
 
-        const_iterator begin() const noexcept
+        [[nodiscard]] const_iterator begin() const noexcept
         {
             return _data;
         }
 
-        const_iterator end() const noexcept
+        [[nodiscard]] const_iterator end() const noexcept
         {
             return _data + numElements();
         }
 
-        const_iterator cbegin() const noexcept
+        [[nodiscard]] const_iterator cbegin() const noexcept
         {
             return begin();
         }
 
-        const_iterator cend() const noexcept
+        [[nodiscard]] const_iterator cend() const noexcept
         {
             return end();
         }
@@ -262,13 +262,13 @@ namespace darmok
         explicit MultiArray(DataView dataView, const size_type& size)
             : MultiArray(size)
         {
-            auto ms = std::min(memsize(), dataView.size());
+            auto const ms = std::min(memsize(), dataView.size());
             std::memcpy(data(), dataView.ptr(), ms);
         }
 
         static expected<MultiArray<value_type, dimension_num, length_type>, std::string> load(DataView data, const size_type& size)
         {
-            auto elmsize = sizeof(T);
+            auto const elmsize = sizeof(T);
             if(data.size() != size.x * size.y * elmsize)
             {
                 return unexpected{"data size does not match expected size"};

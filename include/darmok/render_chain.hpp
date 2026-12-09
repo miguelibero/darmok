@@ -38,16 +38,17 @@ namespace darmok
 
         static expected<FrameBuffer, std::string> load(const glm::uvec2& size, bool depth = true) noexcept;
 
-        const std::shared_ptr<Texture>& getTexture() const noexcept;
-        const std::shared_ptr<Texture>& getDepthTexture() const noexcept;
-        FrameBufferHandle getHandle() const noexcept;
+        [[nodiscard]] const std::shared_ptr<Texture>& getTexture() const noexcept;
+        [[nodiscard]] const std::shared_ptr<Texture>& getDepthTexture() const noexcept;
+        [[nodiscard]] FrameBufferHandle getHandle() const noexcept;
         void configureView(bgfx::ViewId viewId) const noexcept;
-        glm::uvec2 getSize() const noexcept;
+        [[nodiscard]] glm::uvec2 getSize() const noexcept;
         void reset() noexcept;
         operator bool() const noexcept;
-        bool valid() const noexcept;
-        uint16_t idx() const noexcept;
-    private:
+        [[nodiscard]] bool valid() const noexcept;
+        [[nodiscard]] uint16_t idx() const noexcept;
+
+      private:
         FrameBufferOwnedHandle _handle;
         std::shared_ptr<Texture> _colorTex;
         std::shared_ptr<Texture> _depthTex;
@@ -74,9 +75,15 @@ namespace darmok
     {
     public:
         virtual ~IRenderChainDelegate() = default;
-        virtual Viewport getRenderChainViewport() const noexcept = 0;
-        virtual OptionalRef<RenderChain> getRenderChainParent() const noexcept { return nullptr; }
-        virtual std::string getRenderChainViewName(const std::string& baseName) const noexcept { return baseName; }
+        [[nodiscard]] virtual Viewport getRenderChainViewport() const noexcept = 0;
+        [[nodiscard]] virtual OptionalRef<RenderChain> getRenderChainParent() const noexcept
+        {
+            return nullptr;
+        }
+        [[nodiscard]] virtual std::string getRenderChainViewName(const std::string& baseName) const noexcept
+        {
+            return baseName;
+        }
         virtual void onRenderChainChanged() noexcept { }
     };
 
@@ -95,15 +102,15 @@ namespace darmok
 
         bool updateViewport() noexcept;
 
-        std::string getViewName(const std::string& baseName) const noexcept;
+        [[nodiscard]] std::string getViewName(const std::string& baseName) const noexcept;
         OptionalRef<FrameBuffer> getInput() noexcept;
-        OptionalRef<const FrameBuffer> getInput() const noexcept;
+        [[nodiscard]] OptionalRef<const FrameBuffer> getInput() const noexcept;
 
         void configureView(bgfx::ViewId viewId, const std::string& name, OptionalRef<const FrameBuffer> writeBuffer = nullptr) const noexcept;
 
         expected<bool, std::string> setOutputSize(const glm::uvec2& size) noexcept;
         expected<void, std::string> setOutput(const std::shared_ptr<FrameBuffer>& fb) noexcept;
-        std::shared_ptr<FrameBuffer> getOutput() const noexcept;
+        [[nodiscard]] std::shared_ptr<FrameBuffer> getOutput() const noexcept;
 
         expected<void, std::string> addStep(std::unique_ptr<IRenderChainStep>&& step) noexcept;
 
@@ -128,9 +135,10 @@ namespace darmok
         }
 
         expected<bool, std::string> removeStep(const IRenderChainStep& step) noexcept;
-        bool empty() const noexcept;
-        bool valid() const noexcept;
-    private:
+        [[nodiscard]] bool empty() const noexcept;
+        [[nodiscard]] bool valid() const noexcept;
+
+      private:
         OptionalRef<IRenderChainDelegate> _delegateRef;
         std::unique_ptr<IRenderChainDelegate> _delegatePtr;
         bool _running;
@@ -139,12 +147,12 @@ namespace darmok
         std::shared_ptr<FrameBuffer> _output;
         std::optional<bgfx::ViewId> _viewId;
 
-        OptionalRef<FrameBuffer> getReadBuffer(size_t i) const noexcept;
-        OptionalRef<FrameBuffer> getWriteBuffer(size_t i) const noexcept;
+        [[nodiscard]] OptionalRef<FrameBuffer> getReadBuffer(size_t i) const noexcept;
+        [[nodiscard]] OptionalRef<FrameBuffer> getWriteBuffer(size_t i) const noexcept;
         expected<std::reference_wrapper<FrameBuffer>, std::string> addBuffer() noexcept;
         expected<void, std::string> updateStep(size_t i) noexcept;
         OptionalRef<IRenderChainDelegate> getDelegate() noexcept;
-        OptionalRef<const IRenderChainDelegate> getDelegate() const noexcept;
+        [[nodiscard]] OptionalRef<const IRenderChainDelegate> getDelegate() const noexcept;
     };
 
     class Program;

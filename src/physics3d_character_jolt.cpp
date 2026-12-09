@@ -74,7 +74,7 @@ namespace darmok::physics3d
 
     bool CharacterControllerImpl::isGrounded() const noexcept
     {
-        auto state = getGroundState();
+        auto const state = getGroundState();
         return state == GroundState::Grounded;
     }
 
@@ -98,7 +98,7 @@ namespace darmok::physics3d
 
     void CharacterControllerImpl::setPosition(const glm::vec3& pos) noexcept
     {
-        auto rb = getPhysicsBody();
+        auto const rb = getPhysicsBody();
         if (rb && rb->isEnabled())
         {
             rb->setPosition(pos);
@@ -111,7 +111,7 @@ namespace darmok::physics3d
 
     void CharacterControllerImpl::setLinearVelocity(const glm::vec3& velocity) noexcept
     {
-        auto rb = getPhysicsBody();
+        auto const rb = getPhysicsBody();
         if (rb && rb->isEnabled())
         {
             rb->setLinearVelocity(velocity);
@@ -142,7 +142,7 @@ namespace darmok::physics3d
 
     void CharacterControllerImpl::setRotation(const glm::quat& rot) noexcept
     {
-        auto rb = getPhysicsBody();
+        auto const rb = getPhysicsBody();
         if (rb && rb->isEnabled())
         {
             rb->setRotation(rot);
@@ -208,13 +208,13 @@ namespace darmok::physics3d
         {
             return nullptr;
         }
-        auto scene = _system->getScene();
+        auto const scene = _system->getScene();
         if (!scene)
         {
             return nullptr;
         }
         // the component address can change when the storage grows, so use the stored entity
-        auto entity = _entity != entt::null ? _entity : scene->getEntity(_ctrl.value());
+        auto const entity = _entity != entt::null ? _entity : scene->getEntity(_ctrl.value());
         return scene->getComponent<PhysicsBody>(entity);
     }
 
@@ -225,7 +225,7 @@ namespace darmok::physics3d
             return;
         }
 
-        auto body = getSystemImpl().getPhysicsBody(body2);
+        auto const body = getSystemImpl().getPhysicsBody(body2);
         if (!body)
         {
             return;
@@ -247,7 +247,7 @@ namespace darmok::physics3d
         {
             return true;
         }
-        auto body = getSystemImpl().getPhysicsBody(inContact.mBodyB);
+        auto const body = getSystemImpl().getPhysicsBody(inContact.mBodyB);
         if (!body)
         {
             return true;
@@ -267,13 +267,13 @@ namespace darmok::physics3d
         {
             return;
         }
-        auto body = getSystemImpl().getPhysicsBody(inContact.mBodyB);
+        auto const body = getSystemImpl().getPhysicsBody(inContact.mBodyB);
         if (!body)
         {
             return;
         }
-        
-        Contact contact{ convert<glm::vec3>(inContact.mPosition), convert<glm::vec3>(inContact.mContactNormal) };
+
+        Contact const contact{convert<glm::vec3>(inContact.mPosition), convert<glm::vec3>(inContact.mContactNormal)};
         CharacterContactSettings darmokSettings
         {
             ioSettings.mCanPushCharacter, ioSettings.mCanReceiveImpulses
@@ -293,12 +293,12 @@ namespace darmok::physics3d
         {
             return;
         }
-        auto body = getSystemImpl().getPhysicsBody(bodyID2);
+        auto const body = getSystemImpl().getPhysicsBody(bodyID2);
         if (!body)
         {
             return;
         }
-        Contact contact{ convert<glm::vec3>(contactPosition), convert<glm::vec3>(contactNormal), convert<glm::vec3>(contactVelocity) };
+        Contact const contact{convert<glm::vec3>(contactPosition), convert<glm::vec3>(contactNormal), convert<glm::vec3>(contactVelocity)};
         glm::vec3 charVel = convert<glm::vec3>(characterVelocity);
         auto result = _delegate->onContactSolve(_ctrl.value(), body.value(), contact, charVel);
         if (!result)
@@ -318,7 +318,7 @@ namespace darmok::physics3d
         {
             return unexpected<std::string>{"uninitialized"};
         }
-        auto joltSystem = getSystemImpl().getJolt();
+        auto const joltSystem = getSystemImpl().getJolt();
         if (!joltSystem)
         {
             return unexpected<std::string>{"missing jolt system"};
@@ -328,7 +328,7 @@ namespace darmok::physics3d
         {
             return unexpected{ std::move(transResult).error() };
         }
-        auto joltTrans = std::move(transResult).value();
+        auto const joltTrans = std::move(transResult).value();
         auto convertResult = JoltUtils::convert(convert<PhysicsShape>(_def.shape()), joltTrans.scale);
         if (!convertResult)
         {
@@ -346,7 +346,7 @@ namespace darmok::physics3d
         settings->mSupportingVolume = convert<JPH::Plane>(convert<Plane>(_def.supporting_plane()));
         settings->mUp = convert<JPH::Vec3>(darmok::convert<glm::vec3>(_def.up()));
 
-        auto userData = (uint64_t)_ctrl.ptr();
+        auto const userData = (uint64_t)_ctrl.ptr();
         _jolt = new JPH::CharacterVirtual(settings, joltTrans.position, joltTrans.rotation, userData, joltSystem.ptr());
         _jolt->SetListener(this);
         return {};
@@ -377,7 +377,7 @@ namespace darmok::physics3d
             return unexpected<std::string>{"missing jolt controller"};
         }
 
-        auto joltSystem = getSystemImpl().getJolt();
+        auto const joltSystem = getSystemImpl().getJolt();
         if (!joltSystem)
         {
             return unexpected<std::string>{"missing jolt system"};
@@ -385,17 +385,17 @@ namespace darmok::physics3d
 
         JPH::IgnoreMultipleBodiesFilter bodyFilter;
 
-        auto rb = getPhysicsBody();
+        auto const rb = getPhysicsBody();
         if (rb)
         {
-             auto& bodyId = rb->getImpl().getBodyId();
-             bodyFilter.IgnoreBody(bodyId);
+            const auto& bodyId = rb->getImpl().getBodyId();
+            bodyFilter.IgnoreBody(bodyId);
         }
-        JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
+        JPH::CharacterVirtual::ExtendedUpdateSettings const updateSettings;
 
-        auto layer = _def.layer();
+        auto const layer = _def.layer();
 
-        auto gravity = -_jolt->GetUp() * joltSystem->GetGravity().Length();
+        auto const gravity = -_jolt->GetUp() * joltSystem->GetGravity().Length();
         _jolt->ExtendedUpdate(deltaTime, gravity, updateSettings,
             joltSystem->GetDefaultBroadPhaseLayerFilter(layer),
             joltSystem->GetDefaultLayerFilter(layer),
@@ -406,7 +406,7 @@ namespace darmok::physics3d
         if (rb && rb->isEnabled())
         {
             auto& iface = joltSystem->GetBodyInterface();
-            auto& bodyId = rb->getImpl().getBodyId();
+            const auto& bodyId = rb->getImpl().getBodyId();
             iface.SetPositionAndRotation(bodyId, _jolt->GetPosition(), _jolt->GetRotation(), JPH::EActivation::Activate);
             iface.SetLinearVelocity(bodyId, _jolt->GetLinearVelocity());
         }
@@ -463,7 +463,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> CharacterController::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
-        auto entity = context.getScene().getEntity(*this);
+        auto const entity = context.getScene().getEntity(*this);
         return _impl->load(def, entity);
     }
 
@@ -500,12 +500,12 @@ namespace darmok::physics3d
         def.mutable_up()->set_y(1.0F);
         def.set_max_slope_angle(glm::radians(50.F));
 
-        def.set_max_strength(100.0f);
+        def.set_max_strength(100.0F);
         def.set_back_face_mode(Definition::CollideWithBackFaces);
-        def.set_padding(0.02f);
-        def.set_penetration_recovery_speed(1.0f);
-        def.set_predictive_contact_distance(0.1f);
-		return def;
+        def.set_padding(0.02F);
+        def.set_penetration_recovery_speed(1.0F);
+        def.set_predictive_contact_distance(0.1F);
+        return def;
     }
 
     CharacterController& CharacterController::setLinearVelocity(const glm::vec3& velocity) noexcept

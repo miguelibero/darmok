@@ -29,9 +29,9 @@ namespace darmok
 
         virtual ~IFont() = default;
 
-        virtual std::optional<Glyph> getGlyph(char32_t chr) const noexcept = 0;
-        virtual std::shared_ptr<Texture> getTexture() const noexcept = 0;
-        virtual float getLineSize() const noexcept = 0;
+        [[nodiscard]] virtual std::optional<Glyph> getGlyph(char32_t chr) const noexcept = 0;
+        [[nodiscard]] virtual std::shared_ptr<Texture> getTexture() const noexcept = 0;
+        [[nodiscard]] virtual float getLineSize() const noexcept = 0;
         // distance field range in texels, 0 for regular (non distance field) fonts
         [[nodiscard]] virtual float getDistanceFieldRange() const noexcept
         {
@@ -131,10 +131,11 @@ namespace darmok
     {
     public:
         TextureAtlasFont(const std::shared_ptr<TextureAtlas>& atlas) noexcept;
-        std::optional<Glyph> getGlyph(char32_t chr) const noexcept override;
-        float getLineSize() const noexcept override;
-        std::shared_ptr<Texture> getTexture() const noexcept override;
-    private:
+        [[nodiscard]] std::optional<Glyph> getGlyph(char32_t chr) const noexcept override;
+        [[nodiscard]] float getLineSize() const noexcept override;
+        [[nodiscard]] std::shared_ptr<Texture> getTexture() const noexcept override;
+
+      private:
         std::shared_ptr<TextureAtlas> _atlas;
     };
 

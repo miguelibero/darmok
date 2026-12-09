@@ -54,7 +54,7 @@ namespace darmok
         *cfg.mutable_size() = convert<protobuf::Uvec2>(size);
         cfg.set_type(Texture::Definition::Texture2D);
 
-        auto loadTexture = [&](Texture::Format format)
+        auto const loadTexture = [&](Texture::Format format)
         {
             cfg.set_format(format);
             return Texture::load(cfg, BGFX_TEXTURE_RT);
@@ -193,8 +193,8 @@ namespace darmok
         {
             return unexpected<std::string>{ "camera not set" };
         }
-        auto vp = _cam->getCombinedViewport();
-        auto size = vp.origin + vp.size;
+        auto const vp = _cam->getCombinedViewport();
+        auto const size = vp.origin + vp.size;
         if(_gbuffer && size == _gbuffer->getSize())
         {
             return {};
@@ -229,11 +229,11 @@ namespace darmok
 
         _viewId = viewId;
 
-        uint16_t clearFlags = BGFX_CLEAR_DEPTH | BGFX_CLEAR_STENCIL;
+        uint16_t const clearFlags = BGFX_CLEAR_DEPTH | BGFX_CLEAR_STENCIL;
         bgfx::setViewName(viewId, _cam->getViewName("Deferred Geometry").c_str());
         bgfx::setViewClear(viewId, clearFlags, 1.F, 0U);
 
-        auto vp = _cam->getCombinedViewport();
+        auto const vp = _cam->getCombinedViewport();
         vp.configureView(viewId);
         if (_gbuffer)
         {
@@ -302,7 +302,7 @@ namespace darmok
 
         encoder.touch(viewId);
 
-        CameraRenderContext ctx{viewId, encoder};
+        CameraRenderContext const ctx{viewId, encoder};
 
         _cam->setViewTransform(viewId);
 
@@ -311,12 +311,12 @@ namespace darmok
         {
             defines.insert("SKINNING_ENABLED");
         }
-        auto prog = _geoProg->getHandle(defines);
+        auto const prog = _geoProg->getHandle(defines);
 
         std::vector<std::string> errors;
-        for(auto entity : _cam->getEntities<Renderable>())
+        for(auto const entity : _cam->getEntities<Renderable>())
         {
-            auto renderable = _scene->getComponent<const Renderable>(entity);
+            auto const renderable = _scene->getComponent<const Renderable>(entity);
             if(!renderable->valid())
             {
                 continue;
@@ -325,7 +325,7 @@ namespace darmok
             {
                 continue;
             }
-            auto material = renderable->getMaterial();
+            auto const material = renderable->getMaterial();
             if(material && material->opacityType == Material::Definition::Transparent)
             {
                 output.transparentEntities.push_back(entity);
@@ -384,7 +384,7 @@ namespace darmok
             }
         }
 
-        CameraRenderContext ctx{viewId, encoder};
+        CameraRenderContext const ctx{viewId, encoder};
         auto result = _cam->beforeRenderLight(ctx);
         if(!result)
         {

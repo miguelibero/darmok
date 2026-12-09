@@ -78,8 +78,8 @@ namespace darmok
 
         sol::object getPointerObject(void* ptr) const noexcept;
         OptionalRef<const AbsTableKey> getPointerKey(void* ptr) const noexcept;
-        sol::object getTableValue(const AbsTableKey& key) const noexcept;
-        sol::object nilObject() const noexcept;
+        [[nodiscard]] sol::object getTableValue(const AbsTableKey& key) const noexcept;
+        [[nodiscard]] sol::object nilObject() const noexcept;
     };
 
     class LuaRmluiEvent final

@@ -18,7 +18,7 @@ namespace darmok
 
     std::optional<std::string> LuaRmluiElement::getProperty(Rml::Element& elm, const std::string& name) noexcept
     {
-        if (auto prop = elm.GetProperty(name))
+        if(const auto* prop = elm.GetProperty(name))
         {
             return prop->ToString();
         }
@@ -27,15 +27,15 @@ namespace darmok
 
     bool LuaRmluiElement::hasAttribute(const Rml::Element& elm, const std::string& name) noexcept
     {
-        auto& attrs = elm.GetAttributes();
-        auto itr = attrs.find(name);
+        const auto& attrs = elm.GetAttributes();
+        auto const itr = attrs.find(name);
         return itr != attrs.end();
     }
 
     sol::object LuaRmluiElement::getAttribute(const Rml::Element& elm, const std::string& name, sol::this_state ts) noexcept
     {
-        auto& attrs = elm.GetAttributes();
-        auto itr = attrs.find(name);
+        const auto& attrs = elm.GetAttributes();
+        auto const itr = attrs.find(name);
         if (itr == attrs.end())
         {
             return sol::nil;
@@ -146,19 +146,19 @@ namespace darmok
 
     void LuaRmluiElement::setOffset1(Rml::Element& elm, const VarLuaTable<glm::vec2>& offset)
     {
-        auto rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
+        auto const rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
         elm.SetOffset(rmlOffset, nullptr);
     }
 
     void LuaRmluiElement::setOffset2(Rml::Element& elm, const VarLuaTable<glm::vec2>& offset, Rml::Element& parent)
     {
-        auto rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
+        auto const rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
         elm.SetOffset(rmlOffset, &parent);
     }
 
     void LuaRmluiElement::setOffset3(Rml::Element& elm, const VarLuaTable<glm::vec2>& offset, Rml::Element& parent, bool fixed)
     {
-        auto rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
+        auto const rmlOffset = convert<Rml::Vector2f>(LuaGlm::tableGet(offset));
         elm.SetOffset(rmlOffset, &parent, fixed);
     }
 

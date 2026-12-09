@@ -32,10 +32,11 @@ namespace darmok
     public:
         Skeleton(std::unique_ptr<SkeletonImpl> impl) noexcept;
         ~Skeleton() noexcept;
-        std::string toString() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
         SkeletonImpl& getImpl();
-        const SkeletonImpl& getImpl() const;
-    private:
+        [[nodiscard]] const SkeletonImpl& getImpl() const;
+
+      private:
         std::unique_ptr<SkeletonImpl> _impl;
     };
 
@@ -47,11 +48,12 @@ namespace darmok
         SkeletalAnimation(std::unique_ptr<SkeletalAnimationImpl> impl) noexcept;
         ~SkeletalAnimation() noexcept;
         SkeletalAnimationImpl& getImpl();
-        const SkeletalAnimationImpl& getImpl() const;
-        std::string toString() const noexcept;
-        std::string_view getName() const noexcept;
-        float getDuration() const noexcept;
-    private:
+        [[nodiscard]] const SkeletalAnimationImpl& getImpl() const;
+        [[nodiscard]] std::string toString() const noexcept;
+        [[nodiscard]] std::string_view getName() const noexcept;
+        [[nodiscard]] float getDuration() const noexcept;
+
+      private:
         std::unique_ptr<SkeletalAnimationImpl> _impl;
     };
 
@@ -63,9 +65,9 @@ namespace darmok
     public:
         using Definition = protobuf::SkeletalAnimatorState;
         virtual ~ISkeletalAnimatorState() = default;
-        virtual float getNormalizedTime() const = 0;
-        virtual float getDuration() const = 0;
-        virtual std::string_view getName() const = 0;
+        [[nodiscard]] virtual float getNormalizedTime() const = 0;
+        [[nodiscard]] virtual float getDuration() const = 0;
+        [[nodiscard]] virtual std::string_view getName() const = 0;
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimatorTransition
@@ -73,10 +75,10 @@ namespace darmok
     public:
         using Definition = protobuf::SkeletalAnimatorTransition;
         virtual ~ISkeletalAnimatorTransition() = default;
-        virtual float getNormalizedTime() const = 0;
-        virtual float getDuration() const = 0;
-        virtual const ISkeletalAnimatorState& getCurrentState() const = 0;
-        virtual const ISkeletalAnimatorState& getPreviousState() const = 0;
+        [[nodiscard]] virtual float getNormalizedTime() const = 0;
+        [[nodiscard]] virtual float getDuration() const = 0;
+        [[nodiscard]] virtual const ISkeletalAnimatorState& getCurrentState() const = 0;
+        [[nodiscard]] virtual const ISkeletalAnimatorState& getPreviousState() const = 0;
     };
 
     using SkeletalAnimationMap = std::unordered_map<std::string, std::shared_ptr<SkeletalAnimation>>;
@@ -100,7 +102,10 @@ namespace darmok
     {
     public:
         virtual ~ISkeletalAnimatorListener() = default;
-        virtual entt::id_type getSkeletalAnimatorListenerType() const noexcept { return 0; };
+        [[nodiscard]] virtual entt::id_type getSkeletalAnimatorListenerType() const noexcept
+        {
+            return 0;
+        };
         virtual void onAnimatorDestroyed(SkeletalAnimator& animator) {};
         virtual void onAnimatorStateLooped(SkeletalAnimator& animator, std::string_view state) {};
         virtual void onAnimatorStateFinished(SkeletalAnimator& animator, std::string_view state) {};
@@ -113,10 +118,10 @@ namespace darmok
     class DARMOK_EXPORT BX_NO_VTABLE ITypeSkeletalAnimatorListener : public ISkeletalAnimatorListener
     {
     public:
-        entt::id_type getSkeletalAnimatorListenerType() const noexcept override
-        {
-            return entt::type_hash<T>::value();
-        }
+      [[nodiscard]] entt::id_type getSkeletalAnimatorListenerType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimatorListenerFilter
@@ -272,23 +277,23 @@ namespace darmok
         size_t removeListeners(const ISkeletalAnimatorListenerFilter& filter) noexcept;
 
         SkeletalAnimator& setPlaybackSpeed(float speed) noexcept;
-        float getPlaybackSpeed() const noexcept;
+        [[nodiscard]] float getPlaybackSpeed() const noexcept;
 
         SkeletalAnimator& setBlendPosition(const glm::vec2& value) noexcept;
-        const glm::vec2& getBlendPosition() const noexcept;
+        [[nodiscard]] const glm::vec2& getBlendPosition() const noexcept;
 
-        const Definition& getDefinition() const noexcept;
-        OptionalRef<const ISkeletalAnimatorState> getCurrentState() const noexcept;
-        OptionalRef<const ISkeletalAnimatorTransition> getCurrentTransition() const noexcept;
-        float getStateDuration(const std::string& name) const noexcept;
+        [[nodiscard]] const Definition& getDefinition() const noexcept;
+        [[nodiscard]] OptionalRef<const ISkeletalAnimatorState> getCurrentState() const noexcept;
+        [[nodiscard]] OptionalRef<const ISkeletalAnimatorTransition> getCurrentTransition() const noexcept;
+        [[nodiscard]] float getStateDuration(const std::string& name) const noexcept;
 
         bool play(std::string_view name, float speedFactor = 1.F) noexcept;
         void stop() noexcept;
         void pause() noexcept;
         PlaybackState getPlaybackState() noexcept;
-        
-        glm::mat4 getJointModelMatrix(const std::string& node) const noexcept;
-        std::unordered_map<std::string, glm::mat4> getJointModelMatrixes(const glm::vec3& dir = {1, 0, 0}) const noexcept;
+
+        [[nodiscard]] glm::mat4 getJointModelMatrix(const std::string& node) const noexcept;
+        [[nodiscard]] std::unordered_map<std::string, glm::mat4> getJointModelMatrixes(const glm::vec3& dir = {1, 0, 0}) const noexcept;
 
         expected<void, std::string> update(float deltaTime) noexcept;
 
@@ -347,7 +352,7 @@ namespace darmok
         std::vector<glm::mat4> _skinning;
         OptionalRef<Scene> _scene;
         OptionalRef<Camera> _cam;
-        OptionalRef<SkeletalAnimator> getAnimator(Entity entity) const noexcept;
+        [[nodiscard]] OptionalRef<SkeletalAnimator> getAnimator(Entity entity) const noexcept;
     };
 
     class SkeletalAnimatorDefinitionFileImporter final : public ProtobufFileImporter<ISkeletalAnimatorDefinitionLoader>
@@ -373,7 +378,7 @@ namespace darmok
         Armature(const Definition& def) noexcept;
         Armature(const std::vector<ArmatureJoint>& joints) noexcept;
         Armature(std::vector<ArmatureJoint>&& joints) noexcept;
-        const std::vector<ArmatureJoint>& getJoints() const noexcept;
+        [[nodiscard]] const std::vector<ArmatureJoint>& getJoints() const noexcept;
 
         static Definition createDefinition() noexcept;
 
@@ -392,7 +397,7 @@ namespace darmok
     {
     public:
         Skinnable(const std::shared_ptr<Armature>& armature = nullptr) noexcept;
-        std::shared_ptr<Armature> getArmature() const noexcept;
+        [[nodiscard]] std::shared_ptr<Armature> getArmature() const noexcept;
         void setArmature(const std::shared_ptr<Armature>& armature) noexcept;
 
         using Definition = protobuf::Skinnable;

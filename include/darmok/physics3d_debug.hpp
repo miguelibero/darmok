@@ -34,7 +34,7 @@ namespace darmok::physics3d
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> afterRender(const RenderContext& ctx) noexcept override;
 
-        bool isEnabled() const noexcept;
+        [[nodiscard]] bool isEnabled() const noexcept;
         PhysicsDebugRenderer& setEnabled(bool enabled) noexcept;
 
 		static Definition createDefinition() noexcept;

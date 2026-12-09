@@ -55,8 +55,8 @@ namespace darmok
         SkeletalAnimator::AnimationMap animsMap;
         for (auto& [key, val] : anims)
         {
-            auto name = key.as<std::string>();
-            auto anim = val.as<std::shared_ptr<SkeletalAnimation>>();
+            auto const name = key.as<std::string>();
+            auto const anim = val.as<std::shared_ptr<SkeletalAnimation>>();
             animsMap[name] = anim;
         }
         return entity.addComponent<SkeletalAnimator>(skel, animsMap, def);
@@ -89,7 +89,7 @@ namespace darmok
 
     std::string LuaSkeletalAnimator::getCurrentStateName(const SkeletalAnimator& animator) noexcept
     {
-        if (auto state = animator.getCurrentState())
+        if(auto const state = animator.getCurrentState())
         {
             return std::string(state->getName());
         }

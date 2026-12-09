@@ -32,22 +32,22 @@ namespace darmok
 
         expected<void, std::string> addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept;
         expected<bool, std::string> removeSceneComponent(entt::id_type type) noexcept;
-        bool hasSceneComponent(entt::id_type type) const noexcept;
+        [[nodiscard]] bool hasSceneComponent(entt::id_type type) const noexcept;
         OptionalRef<ISceneComponent> getSceneComponent(entt::id_type type) noexcept;
-        OptionalRef<const ISceneComponent> getSceneComponent(entt::id_type type) const noexcept;
+        [[nodiscard]] OptionalRef<const ISceneComponent> getSceneComponent(entt::id_type type) const noexcept;
         SceneComponentRefs getSceneComponents() noexcept;
-        ConstSceneComponentRefs getSceneComponents() const noexcept;
+        [[nodiscard]] ConstSceneComponentRefs getSceneComponents() const noexcept;
 
-        entt::id_type getId() const noexcept;
+        [[nodiscard]] entt::id_type getId() const noexcept;
         void setName(const std::string& name) noexcept;
-        const std::string& getName() const noexcept;
-        std::string toString() const noexcept;
-        std::string getDescName() const noexcept;
+        [[nodiscard]] const std::string& getName() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
+        [[nodiscard]] std::string getDescName() const noexcept;
 
         void setPaused(bool paused) noexcept;
-        bool isPaused() const noexcept;
+        [[nodiscard]] bool isPaused() const noexcept;
 
-        std::vector<Entity> getRootEntities() const noexcept;
+        [[nodiscard]] std::vector<Entity> getRootEntities() const noexcept;
 
         void destroyEntities() noexcept;
         void destroyEntities(const EntityFilter& filter);
@@ -58,15 +58,15 @@ namespace darmok
         void destroyEntitiesImmediate(const EntityFilter& filter) noexcept;
 
         EntityRegistry& getRegistry() noexcept;
-        const EntityRegistry& getRegistry() const noexcept;
+        [[nodiscard]] const EntityRegistry& getRegistry() const noexcept;
         bool removeComponent(Entity entity, entt::id_type typeId) noexcept;
 
         RenderChain& getRenderChain() noexcept;
-        const RenderChain& getRenderChain() const noexcept;
+        [[nodiscard]] const RenderChain& getRenderChain() const noexcept;
 
-        const std::optional<Viewport>& getViewport() const noexcept;
+        [[nodiscard]] const std::optional<Viewport>& getViewport() const noexcept;
         void setViewport(const std::optional<Viewport>& vport) noexcept;
-        Viewport getCurrentViewport() const noexcept;
+        [[nodiscard]] Viewport getCurrentViewport() const noexcept;
 
         expected<void, std::string> init(App& app) noexcept;
         expected<void, std::string> update(float deltaTime) noexcept;
@@ -75,8 +75,9 @@ namespace darmok
         expected<void, std::string> shutdown() noexcept;
 
         void setUpdateFilter(const EntityFilter& filter) noexcept;
-        const EntityFilter& getUpdateFilter() const noexcept;
-    private:
+        [[nodiscard]] const EntityFilter& getUpdateFilter() const noexcept;
+
+      private:
         using Components = std::vector<std::shared_ptr<ISceneComponent>>;
 
         std::unordered_set<Entity> _pendingDestroy;
@@ -92,14 +93,14 @@ namespace darmok
         std::optional<Viewport> _viewport;
         EntityFilter _updateFilter;
 
-        Components copySceneComponents() const noexcept;
+        [[nodiscard]] Components copySceneComponents() const noexcept;
         Components::iterator findSceneComponent(entt::id_type type) noexcept;
-        Components::const_iterator findSceneComponent(entt::id_type type) const noexcept;
+        [[nodiscard]] Components::const_iterator findSceneComponent(entt::id_type type) const noexcept;
 
         expected<void, std::string> onCameraConstructed(EntityRegistry& registry, Entity entity) noexcept;
         expected<void, std::string> onCameraDestroyed(EntityRegistry& registry, Entity entity) noexcept;
 
-        Viewport getRenderChainViewport() const noexcept override;
+        [[nodiscard]] Viewport getRenderChainViewport() const noexcept override;
         void onRenderChainChanged() noexcept override;
         void destroyPendingEntities() noexcept;
     };

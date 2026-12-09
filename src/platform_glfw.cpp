@@ -41,8 +41,8 @@ namespace darmok
 
 	void RequestVideoModeInfoCmd::process(PlatformEventQueue& events, const WindowFrameSize& frame) noexcept
 	{
-		auto info = PlatformImpl::getVideoModeInfo(frame);
-		events.post<VideoModeInfoEvent>(info);
+        auto const info = PlatformImpl::getVideoModeInfo(frame);
+        events.post<VideoModeInfoEvent>(info);
 	}
 
 	ChangeWindowVideoModeCmd::ChangeWindowVideoModeCmd(VideoMode mode) noexcept
@@ -58,8 +58,8 @@ namespace darmok
 			return glfwGetPrimaryMonitor();
 		}
 		int monCount = 0;
-		auto monitors = glfwGetMonitors(&monCount);
-		if (_mode.monitor >= monCount)
+        auto* monitors = glfwGetMonitors(&monCount);
+        if (_mode.monitor >= monCount)
 		{
 			return unexpected<std::string>("invalid monitor");
 		}
@@ -74,15 +74,15 @@ namespace darmok
 			events.post<WindowErrorEvent>(expMonitor.error());
 			return;
 		}
-		auto monitor = expMonitor.value();
-		auto refreshRate = _mode.refreshRate == 0 ? GLFW_DONT_CARE : _mode.refreshRate;
+        auto* monitor = expMonitor.value();
+        auto const refreshRate = _mode.refreshRate == 0 ? GLFW_DONT_CARE : _mode.refreshRate;
 
-		// is there a better way of doing this?
+        // is there a better way of doing this?
 		// need to reset to normal window to get the default video mode
 		PlatformImpl::resetWindowMonitor(win, frame.topLeft);
-		auto defMode = glfwGetVideoMode(monitor);
+        const auto* defMode = glfwGetVideoMode(monitor);
 
-		if (_mode.size.x == 0 || _mode.size.y == 0)
+        if (_mode.size.x == 0 || _mode.size.y == 0)
 		{
 			_mode.size.x = defMode->width;
 			_mode.size.y = defMode->height;
@@ -92,9 +92,9 @@ namespace darmok
 		{
 			case WindowScreenMode::Normal:
 			{
-				auto workArea = PlatformImpl::getMonitorWorkarea(monitor);
-				auto winSize = frame.topLeft + _mode.size + frame.botRight;
-				if (workArea.size.x < winSize.x || workArea.size.y < winSize.y)
+                auto const workArea = PlatformImpl::getMonitorWorkarea(monitor);
+                auto const winSize = frame.topLeft + _mode.size + frame.botRight;
+                if (workArea.size.x < winSize.x || workArea.size.y < winSize.y)
 				{
 					events.post<WindowErrorEvent>("window would not fit in workarea");
 					_mode.size = workArea.size - frame.topLeft - frame.botRight;
@@ -153,8 +153,8 @@ namespace darmok
 
 		if (!_mode.complete())
 		{
-			auto fmode = PlatformImpl::getVideoMode(win, monitor);
-			_mode.monitor = fmode.monitor;
+            auto const fmode = PlatformImpl::getVideoMode(win, monitor);
+            _mode.monitor = fmode.monitor;
 			_mode.refreshRate = fmode.refreshRate;
 			_mode.depth = fmode.depth;
 		}
@@ -185,8 +185,8 @@ namespace darmok
 		default:
 			return;
 		}
-		auto old = glfwGetInputMode(glfw, GLFW_CURSOR);
-		if (old == v)
+        auto const old = glfwGetInputMode(glfw, GLFW_CURSOR);
+        if (old == v)
 		{
 			return;
 		}
@@ -219,8 +219,8 @@ namespace darmok
 	{
 		std::vector<const char*> cfilters;
 		cfilters.reserve(_options.filters.size());
-		for (auto& f : _options.filters)
-		{
+        for(auto const& f : _options.filters)
+        {
 			cfilters.push_back(f.c_str());
 		}
 
@@ -258,8 +258,8 @@ namespace darmok
 		FileDialogResult result;
 		if (tfdResult)
 		{
-			for (auto& part : StringUtils::split('|', tfdResult))
-			{
+            for(auto const& part : StringUtils::split('|', tfdResult))
+            {
 				result.push_back(part);
 			}
 		}
@@ -352,18 +352,14 @@ namespace darmok
 		if (fsize.x == 0 || fsize.y == 0)
 		{
 			monitor = glfwGetPrimaryMonitor();
-			auto mode = glfwGetVideoMode(monitor);
-			fsize.x = mode->width;
+            const auto* mode = glfwGetVideoMode(monitor);
+            fsize.x = mode->width;
 			fsize.y = mode->height;
 		}
 
-		auto window = glfwCreateWindow(
-			fsize.x
-			, fsize.y
-			, title
-			, monitor
-			, nullptr);
-		if (!window)
+        auto* window = glfwCreateWindow(
+            fsize.x, fsize.y, title, monitor, nullptr);
+        if (!window)
 		{
 			return window;
 		}
@@ -594,9 +590,9 @@ namespace darmok
 
 	void PlatformImpl::updateGamepad(uint8_t num) noexcept
 	{
-		int id = GLFW_JOYSTICK_1 + num;
+        int const id = GLFW_JOYSTICK_1 + num;
 
-		int numAxes, numButtons = 0;
+        int numAxes, numButtons = 0;
 		const float* axes = nullptr;
 		const unsigned char* buttons = nullptr;
 		GLFWgamepadstate state;
@@ -631,11 +627,11 @@ namespace darmok
 				{
 					value = -value;
 				}
-				auto idx = glm::vec3::length_type(config->index);
-				stickValues[config->stick][idx] = value;
+                auto const idx = glm::vec3::length_type(config->index);
+                stickValues[config->stick][idx] = value;
 			}
-			for (auto& elm : stickValues)
-			{
+            for(auto const& elm : stickValues)
+            {
 				_events.post<GamepadStickEvent>(num, elm.first, elm.second);
 			}
 		}
@@ -643,9 +639,9 @@ namespace darmok
 		{
 			for (int i = 0; i < numButtons; ++i)
 			{
-				auto button = translateGamepadButton(i);
-				auto down = buttons[i] == GLFW_PRESS;
-				if (_gamepadButtons[num][button] != down)
+                auto const button = translateGamepadButton(i);
+                auto const down = buttons[i] == GLFW_PRESS;
+                if (_gamepadButtons[num][button] != down)
 				{
 					_gamepadButtons[num][button] = down;
 					_events.post<GamepadButtonEvent>(num, button, down);
@@ -677,8 +673,8 @@ namespace darmok
 
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
-		auto winSize = glm::uvec2{ DARMOK_DEFAULT_WIDTH, DARMOK_DEFAULT_HEIGHT };
-		_window = createWindow(winSize, winTitle.c_str());
+        auto const winSize = glm::uvec2{DARMOK_DEFAULT_WIDTH, DARMOK_DEFAULT_HEIGHT};
+        _window = createWindow(winSize, winTitle.c_str());
 
 		if (!_window)
 		{
@@ -718,8 +714,8 @@ namespace darmok
 			glfwWaitEventsTimeout(0.016);
 			updateGamepads();
 
-			std::lock_guard cmdsLock{ _cmdsMutex };
-			while (!_cmds.empty())
+            std::lock_guard const cmdsLock{_cmdsMutex};
+            while (!_cmds.empty())
 			{
 				std::unique_ptr<PlatformCmd> cmd = std::move(_cmds.front());
 				_cmds.pop();
@@ -746,14 +742,14 @@ namespace darmok
 		{
 			return;
 		}
-		auto mods2 = translateKeyModifiers(mods);
-		auto key2 = translateKey(key);
-		if (key2 == Keyboard::Definition::KeyNone)
+        auto const mods2 = translateKeyModifiers(mods);
+        auto const key2 = translateKey(key);
+        if (key2 == Keyboard::Definition::KeyNone)
 		{
 			return;
 		}
-		bool down = (action == GLFW_PRESS || action == GLFW_REPEAT);
-		_events.post<KeyboardKeyEvent>(key2, mods2, down);
+        bool const down = (action == GLFW_PRESS || action == GLFW_REPEAT);
+        _events.post<KeyboardKeyEvent>(key2, mods2, down);
 	}
 
 	void PlatformImpl::charCallback(GLFWwindow* window, uint32_t chr) noexcept
@@ -780,8 +776,8 @@ namespace darmok
 	void PlatformImpl::mouseButtonCallback(GLFWwindow* window, int32_t button, int32_t action, int32_t mods) noexcept
 	{
 		BX_UNUSED(window, mods);
-		bool down = action == GLFW_PRESS;
-		_events.post<MouseButtonEvent>(
+        bool const down = action == GLFW_PRESS;
+        _events.post<MouseButtonEvent>(
 			translateMouseButton(button)
 			, down
 		);
@@ -803,8 +799,8 @@ namespace darmok
 		{
 			return;
 		}
-		glm::uvec2 size(width, height);
-		_events.post<WindowPixelSizeEvent>(size);
+        glm::uvec2 const size(width, height);
+        _events.post<WindowPixelSizeEvent>(size);
 	}
 
 	void PlatformImpl::joystickCallback(int jid, int action) noexcept
@@ -871,8 +867,8 @@ namespace darmok
 
 	void PlatformImpl::pushCmd(std::unique_ptr<PlatformCmd>&& cmd) noexcept
 	{
-		std::lock_guard cmdsLock{ _cmdsMutex };
-		_cmds.push(std::move(cmd));
+        std::lock_guard const cmdsLock{_cmdsMutex};
+        _cmds.push(std::move(cmd));
 	}
 
 	Viewport PlatformImpl::getMonitorWorkarea(GLFWmonitor* mon) noexcept
@@ -902,8 +898,8 @@ namespace darmok
 		else
 		{
 			int monitorCount = 0;
-			auto monitors = glfwGetMonitors(&monitorCount);
-			for (int i = 0; i < monitorCount; i++)
+            auto* monitors = glfwGetMonitors(&monitorCount);
+            for (int i = 0; i < monitorCount; i++)
 			{
 				if (monitors[i] == mon)
 				{
@@ -912,8 +908,8 @@ namespace darmok
 				}
 			}
 		}
-		auto glfwMode = glfwGetVideoMode(mon);
-		auto size = glm::uvec2(glfwMode->width, glfwMode->height);
+        const auto* glfwMode = glfwGetVideoMode(mon);
+        auto size = glm::uvec2(glfwMode->width, glfwMode->height);
 		auto screenMode = WindowScreenMode::Fullscreen;
 		if (win)
 		{
@@ -948,23 +944,23 @@ namespace darmok
 	{
 		int monitorCount;
 		VideoModeInfo info;
-		auto monitors = glfwGetMonitors(&monitorCount);
+        auto* monitors = glfwGetMonitors(&monitorCount);
 
-		for (int i = 0; i < monitorCount; i++)
+        for (int i = 0; i < monitorCount; i++)
 		{
-			auto glfwMon = monitors[i];
-			auto& mon = info.monitors.emplace_back();
+            auto* glfwMon = monitors[i];
+            auto& mon = info.monitors.emplace_back();
 			mon.name = glfwGetMonitorName(glfwMon);
 			mon.workarea = getMonitorWorkarea(glfwMon);
 			int modeCount = 0;
-			auto glfwModes = glfwGetVideoModes(glfwMon, &modeCount);
-			auto monSize = mon.workarea.size - mon.workarea.origin;
-			auto defMode = getVideoMode(nullptr, glfwMon);
+            const auto* glfwModes = glfwGetVideoModes(glfwMon, &modeCount);
+            auto const monSize = mon.workarea.size - mon.workarea.origin;
+            auto const defMode = getVideoMode(nullptr, glfwMon);
 
-			for (int j = 0; j < modeCount; j++)
+            for (int j = 0; j < modeCount; j++)
 			{
-				auto glfwMode = glfwModes[j];
-				auto& mode = info.modes.emplace_back(WindowScreenMode::Fullscreen);
+                auto const glfwMode = glfwModes[j];
+                auto& mode = info.modes.emplace_back(WindowScreenMode::Fullscreen);
 				mode.size.x = glfwMode.width;
 				mode.size.y = glfwMode.height;
 				mode.depth.r = glfwMode.redBits;
@@ -973,14 +969,14 @@ namespace darmok
 				mode.refreshRate = glfwMode.refreshRate;
 				mode.monitor = i;
 
-				auto winSize = frame.topLeft + mode.size + frame.botRight;
-				if (winSize.x <= monSize.x && winSize.y <= monSize.y)
+                auto const winSize = frame.topLeft + mode.size + frame.botRight;
+                if (winSize.x <= monSize.x && winSize.y <= monSize.y)
 				{
 					auto winMode = defMode;
 					winMode.size = mode.size;
 					winMode.screenMode = WindowScreenMode::Normal;
-					auto itr = std::ranges::find(info.modes, winMode);
-					if (itr == info.modes.end())
+                    auto const itr = std::ranges::find(info.modes, winMode);
+                    if (itr == info.modes.end())
 					{
 						info.modes.push_back(winMode);
 					}
@@ -1003,9 +999,9 @@ namespace darmok
 	int32_t MainThreadEntry::threadFunc(bx::Thread* thread, void* userData)
 	{
 		BX_UNUSED(thread);
-		auto self = (MainThreadEntry*)userData;
-		auto result = (*self->runnable)();
-		self->finished = true;
+        auto* self = (MainThreadEntry*)userData;
+        auto const result = (*self->runnable)();
+        self->finished = true;
 		return result;
 	}
 

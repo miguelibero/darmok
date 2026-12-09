@@ -56,11 +56,11 @@ namespace darmok
 		uint32_t getDebugShotFrames() noexcept
 		{
 			uint32_t frames = defaultDebugShotFrames;
-			if (auto value = get(debugShotFramesVar))
-			{
-				std::string_view str{ value };
-				auto result = std::from_chars(str.data(), str.data() + str.size(), frames);
-				if (result.ec != std::errc{})
+            if(const auto* value = get(debugShotFramesVar))
+            {
+                std::string_view const str{value};
+                auto const result = std::from_chars(str.data(), str.data() + str.size(), frames);
+                if (result.ec != std::errc{})
 				{
 					frames = defaultDebugShotFrames;
 				}
@@ -75,8 +75,8 @@ namespace darmok
 		// returns true when the debug screenshot was saved and the app should quit
 		bool updateDebugShot() noexcept
 		{
-			auto path = getDebugShotPath();
-			if (!path)
+            const auto* path = getDebugShotPath();
+            if (!path)
 			{
 				return false;
 			}
@@ -92,8 +92,8 @@ namespace darmok
 
 		std::optional<bgfx::RendererType::Enum> getRendererType() noexcept
 		{
-			auto value = get(rendererVar);
-			if (!value)
+            const auto* value = get(rendererVar);
+            if (!value)
 			{
 				return std::nullopt;
 			}
@@ -361,9 +361,9 @@ namespace darmok
 
 	float AppImpl::updateTimePassed() noexcept
 	{
-		auto now = bx::getHPCounter();
-		auto timePassed = float(now - _lastUpdate) / float(bx::getHPFrequency());
-		_lastUpdate = bx::getHPCounter();
+        auto const now = bx::getHPCounter();
+        auto const timePassed = float(now - _lastUpdate) / float(bx::getHPFrequency());
+        _lastUpdate = bx::getHPCounter();
 		return timePassed;
 	}
 
@@ -479,8 +479,8 @@ namespace darmok
 			return bgfxResult;
 		}
 
-		auto maxEncoders = bgfx::getCaps()->limits.maxEncoders;
-		_taskExecutor.emplace(maxEncoders > 1 ? maxEncoders - 1 : 1);
+        auto const maxEncoders = bgfx::getCaps()->limits.maxEncoders;
+        _taskExecutor.emplace(maxEncoders > 1 ? maxEncoders - 1 : 1);
 
 		_workerQueue.emplace(_taskExecutor.value());
 		_assets.getImpl().setWorkCallQueue(_workerQueue.value());
@@ -700,8 +700,8 @@ namespace darmok
 	{
 		bgfx::reset(_renderSize.x, _renderSize.y, _activeResetFlags);
 
-		auto numViews = bgfx::getCaps()->limits.maxViews;
-		for (bgfx::ViewId i = 0; i < numViews; ++i)
+        auto const numViews = bgfx::getCaps()->limits.maxViews;
+        for (bgfx::ViewId i = 0; i < numViews; ++i)
 		{
 			bgfx::resetView(i);
 		}
@@ -809,8 +809,8 @@ namespace darmok
 		if (renderer != bgfx::RendererType::Count)
 		{
 			const auto& renderers = getSupportedRenderers();
-			auto itr = std::find(renderers.begin(), renderers.end(), renderer);
-			if (itr == renderers.end())
+            auto const itr = std::find(renderers.begin(), renderers.end(), renderer);
+            if (itr == renderers.end())
 			{
 				return unexpected<std::string>{ "renderer not supported" };
 			}
@@ -829,10 +829,10 @@ namespace darmok
 
 	expected<void, std::string> AppImpl::setNextRenderer() noexcept
 	{
-		auto renderer = bgfx::getCaps()->rendererType;
-		const auto& renderers = getSupportedRenderers();
-		auto itr = std::ranges::find(renderers, renderer);
-		size_t i = 0;
+        auto const renderer = bgfx::getCaps()->rendererType;
+        const auto& renderers = getSupportedRenderers();
+        auto const itr = std::ranges::find(renderers, renderer);
+        size_t i = 0;
 		if (itr != renderers.end())
 		{
 			i = std::distance(renderers.begin(), itr);
@@ -910,8 +910,8 @@ namespace darmok
 		if ((key == Keyboard::Definition::KeyPrint && modifiers.empty())
 			|| (key == Keyboard::Definition::KeyP && modifiers == ctrl))
 		{
-			auto filePath = "temp/screenshot-" + getTimeSuffix();
-			bgfx::requestScreenShot(BGFX_INVALID_HANDLE, filePath.c_str());
+            auto const filePath = "temp/screenshot-" + getTimeSuffix();
+            bgfx::requestScreenShot(BGFX_INVALID_HANDLE, filePath.c_str());
 			return {};
 		}
 		if (key == Keyboard::Definition::KeyPrint && modifiers == ctrl)
@@ -946,10 +946,10 @@ namespace darmok
 			return;
 		}
 		static const std::filesystem::path basePath = "temp";
-		auto suffix = getTimeSuffix();
-		{
-			auto filePath = basePath / ("taskflow-" + suffix + ".json");
-			std::ofstream out(filePath);
+        auto const suffix = getTimeSuffix();
+        {
+            auto const filePath = basePath / ("taskflow-" + suffix + ".json");
+            std::ofstream out(filePath);
 			out << "[";
 			_taskObserver->dump(out);
 			_taskObserver.reset();
@@ -959,8 +959,8 @@ namespace darmok
 
 	bool AppImpl::toggleDebugFlag(uint32_t flag) noexcept
 	{
-		auto value = !getDebugFlag(flag);
-		setDebugFlag(flag, value);
+        auto const value = !getDebugFlag(flag);
+        setDebugFlag(flag, value);
 		return value;
 	}
 
@@ -980,8 +980,8 @@ namespace darmok
 
 	bool AppImpl::toggleResetFlag(uint32_t flag) noexcept
 	{
-		auto value = !getResetFlag(flag);
-		setResetFlag(flag, value);
+        auto const value = !getResetFlag(flag);
+        setResetFlag(flag, value);
 		return value;
 	}
 
@@ -1028,8 +1028,8 @@ namespace darmok
 
 	expected<void, std::string> AppImpl::addComponent(std::unique_ptr<IAppComponent> component) noexcept
 	{
-		if (auto type = component->getAppComponentType())
-		{
+        if(auto const type = component->getAppComponentType())
+        {
 			removeComponent(type);
 		}
 		if (_running)
@@ -1058,9 +1058,9 @@ namespace darmok
 
 	bool AppImpl::removeComponent(entt::id_type type) noexcept
 	{
-		auto itr = findComponent(type);
-		auto found = itr != _components.end();
-		if (found)
+        auto const itr = findComponent(type);
+        auto const found = itr != _components.end();
+        if (found)
 		{
 			_components.erase(itr);
 		}
@@ -1069,14 +1069,14 @@ namespace darmok
 
 	bool AppImpl::hasComponent(entt::id_type type) const noexcept
 	{
-		auto itr = findComponent(type);
-		return itr != _components.end();
+        auto const itr = findComponent(type);
+        return itr != _components.end();
 	}
 
 	OptionalRef<IAppComponent> AppImpl::getComponent(entt::id_type type) noexcept
 	{
-		auto itr = findComponent(type);
-		if (itr == _components.end())
+        auto const itr = findComponent(type);
+        if (itr == _components.end())
 		{
 			return nullptr;
 		}
@@ -1085,8 +1085,8 @@ namespace darmok
 
 	OptionalRef<const IAppComponent> AppImpl::getComponent(entt::id_type type) const noexcept
 	{
-		auto itr = findComponent(type);
-		if (itr == _components.end())
+        auto const itr = findComponent(type);
+        if (itr == _components.end())
 		{
 			return nullptr;
 		}
@@ -1187,8 +1187,8 @@ namespace darmok
 
 	expected<AppRunResult, std::string> App::run() noexcept
 	{
-		auto processResult = _impl->processEvents();
-		if (processResult != AppRunResult::Continue)
+        auto const processResult = _impl->processEvents();
+        if (processResult != AppRunResult::Continue)
 		{
 			return processResult;
 		}
@@ -1208,8 +1208,8 @@ namespace darmok
 			errors.push_back(std::move(result).error());
 		}
 
-		auto debugShotDone = AppEnvDetail::updateDebugShot();
-		bgfx::frame();
+        auto const debugShotDone = AppEnvDetail::updateDebugShot();
+        bgfx::frame();
 		if (debugShotDone)
 		{
 			quit();
@@ -1448,8 +1448,8 @@ namespace darmok
 	uint32_t BgfxCallbacks::cacheReadSize(uint64_t resId) noexcept
 	{
 		const std::lock_guard lock(_cacheMutex);
-		auto itr = _cache.find(resId);
-		if (itr == _cache.end())
+        auto const itr = _cache.find(resId);
+        if (itr == _cache.end())
 		{
 			return 0;
 		}
@@ -1459,13 +1459,13 @@ namespace darmok
 	bool BgfxCallbacks::cacheRead(uint64_t resId, void* dataPtr, uint32_t size) noexcept
 	{
 		const std::lock_guard lock(_cacheMutex);
-		auto itr = _cache.find(resId);
-		if (itr == _cache.end())
+        auto const itr = _cache.find(resId);
+        if (itr == _cache.end())
 		{
 			return false;
 		}
-		auto& data = itr->second;
-		if (data.size() < size)
+        auto const& data = itr->second;
+        if (data.size() < size)
 		{
 			size = static_cast<uint32_t>(data.size());
 		}
@@ -1491,16 +1491,16 @@ namespace darmok
 	) noexcept
 	{
 		std::filesystem::path path(filePath);
-		auto ext = path.extension().string();
-		if (ext.empty())
+        auto const ext = path.extension().string();
+        if (ext.empty())
 		{
 			path += ".png";
 		}
 		bx::FileWriter writer;
 		if (bx::open(&writer, path.string().c_str()))
 		{
-			auto format = bimg::TextureFormat::BGRA8;
-			bx::Error err;
+            auto const format = bimg::TextureFormat::BGRA8;
+            bx::Error err;
 			bimg::imageWritePng(&writer, width, height, pitch, data, format, yflip, &err);
 			bx::close(&writer);
 			if (!err.isOk())

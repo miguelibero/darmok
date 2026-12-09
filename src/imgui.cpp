@@ -38,9 +38,9 @@ namespace darmok
 
 		static uint16_t convertUint16(float v) noexcept
 		{
-			v = bx::max(v, 0.0f);
-			v = bx::min(v, 65535.0f);
-			return static_cast<uint16_t>(v);
+            v = bx::max(v, 0.0F);
+            v = bx::min(v, 65535.0F);
+            return static_cast<uint16_t>(v);
 		}
 	};
 
@@ -72,16 +72,16 @@ namespace darmok
 	{
 		uint8_t* data;
 		int width, height, bytesPerPixel = 0;
-		ImGuiIO& iio = ImGui::GetIO();
-		iio.Fonts->GetTexDataAsRGBA32(&data, &width, &height, &bytesPerPixel);
+        ImGuiIO const& iio = ImGui::GetIO();
+        iio.Fonts->GetTexDataAsRGBA32(&data, &width, &height, &bytesPerPixel);
 
 		Texture::Config config;
 		config.set_format(Texture::Definition::BGRA8);
 		config.set_type(Texture::Definition::Texture2D);
 		*config.mutable_size() = convert<protobuf::Uvec2>(glm::uvec2{ width, height });
-		DataView dataView{ data, static_cast<size_t>(width * height * bytesPerPixel) };
+        DataView const dataView{data, static_cast<size_t>(width * height * bytesPerPixel)};
 
-		auto texResult = Texture::load(dataView, config);
+        auto texResult = Texture::load(dataView, config);
 		if(!texResult)
 		{
 			return unexpected{ std::move(texResult).error() };
@@ -107,8 +107,8 @@ namespace darmok
 		{
 			return result;
 		}
-		auto encoder = bgfx::begin();
-		auto frameResult = endFrame(*encoder);
+        auto* encoder = bgfx::begin();
+        auto frameResult = endFrame(*encoder);
 		bgfx::end(encoder);
 		ImGui::SetCurrentContext(nullptr);
 		return frameResult;
@@ -150,19 +150,19 @@ namespace darmok
 		{
 			return unexpected<std::string>{"missing view id"};
 		}
-		auto clipPos = ImguiUtils::convert(drawData->DisplayPos); // (0,0) unless using multi-viewports
-		auto size = ImguiUtils::convert(drawData->DisplaySize);
-		auto clipScale = ImguiUtils::convert(drawData->FramebufferScale);  // (1,1) unless using retina display which are often (2,2)
-		auto clipSize = size / clipScale;
+        auto const clipPos = ImguiUtils::convert(drawData->DisplayPos); // (0,0) unless using multi-viewports
+        auto const size = ImguiUtils::convert(drawData->DisplaySize);
+        auto const clipScale = ImguiUtils::convert(drawData->FramebufferScale); // (1,1) unless using retina display which are often (2,2)
+        auto const clipSize = size / clipScale;
 
-		// Avoid rendering when minimized, scale coordinates for retina displays (screen coordinates != framebuffer coordinates)
+        // Avoid rendering when minimized, scale coordinates for retina displays (screen coordinates != framebuffer coordinates)
 		if (clipSize.x <= 0 || clipSize.y <= 0)
 		{
 			return {};
 		}
 
-		auto viewId = _viewId.value();
-		{
+        auto const viewId = _viewId.value();
+        {
 			auto ortho = Math::ortho(clipPos.x, clipPos.x + clipSize.x, clipPos.y + clipSize.y, clipPos.y);
 			bgfx::setViewTransform(viewId, nullptr, glm::value_ptr(ortho));
 			bgfx::setViewRect(viewId, 0, 0,
@@ -171,29 +171,29 @@ namespace darmok
 			);
 		}
 
-		auto& layout = _program->getVertexLayout();
-		std::vector<std::string> errors;
+        const auto& layout = _program->getVertexLayout();
+        std::vector<std::string> errors;
 
 		// Render command lists
 		for (int32_t ii = 0, num = drawData->CmdListsCount; ii < num; ++ii)
 		{
 			const ImDrawList* drawList = drawData->CmdLists[ii];
 
-			auto numVertices = static_cast<uint32_t>(drawList->VtxBuffer.size());
-			auto numIndices = static_cast<uint32_t>(drawList->IdxBuffer.size());
+            auto const numVertices = static_cast<uint32_t>(drawList->VtxBuffer.size());
+            auto const numIndices = static_cast<uint32_t>(drawList->IdxBuffer.size());
 
-			const DataView vertData{ &drawList->VtxBuffer.front(), numVertices * sizeof(ImDrawVert) };
+            const DataView vertData{ &drawList->VtxBuffer.front(), numVertices * sizeof(ImDrawVert) };
 			const DataView idxData{ &drawList->IdxBuffer.front(), numIndices * sizeof(ImDrawIdx) };
-			MeshConfig config{ .type = Mesh::Definition::Transient };
-			auto meshResult = Mesh::load(layout, vertData, idxData, config);
+            MeshConfig const config{.type = Mesh::Definition::Transient};
+            auto meshResult = Mesh::load(layout, vertData, idxData, config);
 			if(!meshResult)
 			{
 				errors.push_back(std::move(meshResult).error());
 				break;
 			}
-			auto mesh = std::move(meshResult).value();
+            auto const mesh = std::move(meshResult).value();
 
-			for (const ImDrawCmd* cmd = drawList->CmdBuffer.begin(), *cmdEnd = drawList->CmdBuffer.end(); cmd != cmdEnd; ++cmd)
+            for (const ImDrawCmd* cmd = drawList->CmdBuffer.begin(), *cmdEnd = drawList->CmdBuffer.end(); cmd != cmdEnd; ++cmd)
 			{
 				if (cmd->UserCallback)
 				{
@@ -218,8 +218,8 @@ namespace darmok
 							: BGFX_STATE_NONE
 							;
 						tex = texData.handle;
-						auto mipEnabled = 0 != texData.mip;
-						if (mipEnabled)
+                        auto const mipEnabled = 0 != texData.mip;
+                        if (mipEnabled)
 						{
 							program = _program->getHandle({ "LOD_ENABLED" });
 							const float lodEnabled[4] = { float(texData.mip), mipEnabled ? 1.0F : 0.0F, 0.0F, 0.0F };
@@ -231,12 +231,9 @@ namespace darmok
 						state |= BGFX_STATE_BLEND_ALPHA;
 					}
 
-					auto clipRect = ImguiUtils::convert(cmd->ClipRect);
-					if (clipRect.x < clipSize.x
-						&& clipRect.y < clipSize.y
-						&& clipRect.z >= 0.0f
-						&& clipRect.w >= 0.0f)
-					{
+                    auto const clipRect = ImguiUtils::convert(cmd->ClipRect);
+                    if(clipRect.x < clipSize.x && clipRect.y < clipSize.y && clipRect.z >= 0.0F && clipRect.w >= 0.0F)
+                    {
 						encoder.setScissor(
 							ImguiUtils::convertUint16(clipRect.x),
 							ImguiUtils::convertUint16(clipRect.y),
@@ -301,15 +298,16 @@ namespace darmok
 		};
 		static bool first = true;
 
-		auto addRange = [](KeyboardKey start, KeyboardKey end, ImGuiKey imguiStart) {
+        auto const addRange = [](KeyboardKey start, KeyboardKey end, ImGuiKey imguiStart)
+        {
 			auto j = toUnderlying(imguiStart);
 			for (auto i = toUnderlying(start); i <= toUnderlying(end); i++)
 			{
 				map[(KeyboardKey)i] = (ImGuiKey)j++;
 			}
-		};
+        };
 
-		if (first)
+        if (first)
 		{
 			addRange(Keyboard::Definition::KeyF1, Keyboard::Definition::KeyF12, ImGuiKey_F1);
 			addRange(Keyboard::Definition::KeyNumPad0, Keyboard::Definition::KeyNumPad9, ImGuiKey_Keypad0);
@@ -350,8 +348,8 @@ namespace darmok
 		{
 			return std::malloc(size);
 		}
-		auto alloc = static_cast<bx::AllocatorI*>(userData);
-		return bx::alloc(alloc, size);
+        auto* alloc = static_cast<bx::AllocatorI*>(userData);
+        return bx::alloc(alloc, size);
 	}
 
 	void ImguiAppComponentImpl::memFree(void* ptr, void* userData) noexcept
@@ -360,8 +358,8 @@ namespace darmok
 		{
 			return std::free(ptr);
 		}
-		auto alloc = static_cast<bx::AllocatorI*>(userData);
-		bx::free(alloc, ptr);
+        auto* alloc = static_cast<bx::AllocatorI*>(userData);
+        bx::free(alloc, ptr);
 	}
 
 	inline bool ImguiAppComponentImpl::checkAvailTransientBuffers(uint32_t numVertices, const bgfx::VertexLayout& layout, uint32_t numIndices) noexcept
@@ -391,16 +389,16 @@ namespace darmok
 
 		auto& imio = ImGui::GetIO();
 
-		imio.DeltaTime = 1.0f / 60.0f;
-		imio.IniFilename = NULL;
+        imio.DeltaTime = 1.0F / 60.0F;
+        imio.IniFilename = NULL;
 
 		ImGuiStyle& style = ImGui::GetStyle();
 		ImGui::StyleColorsDark(&style);
 
-		style.FrameRounding = 4.0f;
-		style.WindowBorderSize = 0.0f;
+        style.FrameRounding = 4.0F;
+        style.WindowBorderSize = 0.0F;
 
-		imio.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
+        imio.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
 
 		imio.ConfigFlags |= 0
 			| ImGuiConfigFlags_NavEnableGamepad
@@ -497,40 +495,40 @@ namespace darmok
 		ImGuiIO& io = ImGui::GetIO();
 		io.DeltaTime = dt;
 
-		for (auto& chr : input.getImpl().getKeyboard().getUpdateChars())
-		{
+        for(const auto& chr : input.getImpl().getKeyboard().getUpdateChars())
+        {
 			io.AddInputCharacter(chr);
 		}
 
-		auto& win = _app->getWindow();
-		io.DisplaySize = ImguiUtils::convert(win.getPixelSize());
+        auto const& win = _app->getWindow();
+        io.DisplaySize = ImguiUtils::convert(win.getPixelSize());
 		io.DisplayFramebufferScale = ImguiUtils::convert(win.getFramebufferScale());
 
-		auto& mouse = input.getMouse();
-		auto pos = mouse.getPosition();
-		io.AddMousePosEvent(pos.x, pos.y);
+        auto const& mouse = input.getMouse();
+        auto const pos = mouse.getPosition();
+        io.AddMousePosEvent(pos.x, pos.y);
 
 		io.AddMouseButtonEvent(ImGuiMouseButton_Left, mouse.getButton(Mouse::Definition::ButtonLeft));
 		io.AddMouseButtonEvent(ImGuiMouseButton_Right, mouse.getButton(Mouse::Definition::ButtonRight));
 		io.AddMouseButtonEvent(ImGuiMouseButton_Middle, mouse.getButton(Mouse::Definition::ButtonMiddle));
-		
-		auto& scroll = mouse.getScroll();
-		io.AddMouseWheelEvent(scroll.x, scroll.y);
 
-		auto& keyb = input.getKeyboard();
-		io.AddKeyEvent(ImGuiMod_Shift, keyb.getModifier(Keyboard::Definition::ModifierShift));
+        const auto& scroll = mouse.getScroll();
+        io.AddMouseWheelEvent(scroll.x, scroll.y);
+
+        auto const& keyb = input.getKeyboard();
+        io.AddKeyEvent(ImGuiMod_Shift, keyb.getModifier(Keyboard::Definition::ModifierShift));
 		io.AddKeyEvent(ImGuiMod_Ctrl, keyb.getModifier(Keyboard::Definition::ModifierCtrl));
 		io.AddKeyEvent(ImGuiMod_Alt, keyb.getModifier(Keyboard::Definition::ModifierAlt));
 		io.AddKeyEvent(ImGuiMod_Super, keyb.getModifier(Keyboard::Definition::ModifierMeta));
-		for (auto& elm : getKeyboardMap())
-		{
+        for(const auto& elm : getKeyboardMap())
+        {
 			io.AddKeyEvent(elm.second, keyb.getKey(elm.first));
 		}
-		for (auto& gamepadNum : input.getImpl().getGamepadNums())
-		{
-			auto& gamepad = input.getGamepad(gamepadNum);
-			for (auto& elm : getGamepadMap())
-			{
+        for(auto const& gamepadNum : input.getImpl().getGamepadNums())
+        {
+            auto const& gamepad = input.getGamepad(gamepadNum);
+            for(const auto& elm : getGamepadMap())
+            {
 				io.AddKeyEvent(elm.second, gamepad.getButton(elm.first));
 			}
 		}

@@ -42,7 +42,7 @@ namespace darmok
 
     expected<Mesh, std::string> RenderableSkeleton::createBoneMesh(const std::optional<bgfx::VertexLayout>& layout) noexcept
     {
-        bgfx::VertexLayout flayout = layout ? *layout : MeshData::getDefaultVertexLayout();
+        bgfx::VertexLayout const flayout = layout ? *layout : MeshData::getDefaultVertexLayout();
         const Line line{ glm::vec3{0}, glm::vec3{1, 0, 0} };
         return MeshData{ line, Mesh::Definition::Bone }.createMesh(flayout);
     }
@@ -77,7 +77,7 @@ namespace darmok
             return;
         }
 
-        auto entity = scene.getEntity(*this);
+        auto const entity = scene.getEntity(*this);
         if (entity == entt::null)
         {
             return;
@@ -87,20 +87,20 @@ namespace darmok
 
         for (const auto& [name, mtx] : boneMatrixes)
         {
-            auto itr = _boneTransforms.find(name);
+            auto const itr = _boneTransforms.find(name);
             if (itr != _boneTransforms.end())
             {
                 itr->second->setLocalMatrix(mtx);
                 continue;
             }
 
-            auto boneEntity = scene.createEntity();
+            auto const boneEntity = scene.createEntity();
             scene.addComponent<Renderable>(boneEntity, _boneMesh, _material);
             auto& boneTrans = scene.addComponent<Transform>(boneEntity, mtx, trans);
             boneTrans.setName(name);
             _boneTransforms.emplace(name, boneTrans);
 
-            auto textEntity = scene.createEntity();
+            auto const textEntity = scene.createEntity();
             auto& textTrans = scene.addComponent<Transform>(textEntity);
             textTrans.setParent(boneTrans);
             textTrans.setScale(glm::vec3(5.F));
@@ -119,7 +119,7 @@ namespace darmok
 
     DataSkeletalAnimatorDefinitionLoader::Result DataSkeletalAnimatorDefinitionLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
     {
-        auto format = protobuf::getPathFormat(path);
+        auto const format = protobuf::getPathFormat(path);
         auto res = std::make_shared<Resource>(SkeletalAnimator::createDefinition());
 
 		expected<void, std::string> result;
@@ -157,9 +157,9 @@ namespace darmok
         {
             return unexpected<std::string>{"scene not loaded"};
         }
-        auto entities = _scene->getUpdateEntities<SkeletalAnimator>();
+        auto const entities = _scene->getUpdateEntities<SkeletalAnimator>();
         std::vector<OptionalRef<RenderableSkeleton>> skeletons;
-        for (auto entity : entities)
+        for(auto const entity : entities)
         {
             auto& anim = _scene->getComponent<SkeletalAnimator>(entity).value();
             auto updateResult = anim.update(deltaTime);
@@ -168,9 +168,9 @@ namespace darmok
                 return updateResult;
             }
             skeletons.clear();
-            auto matrixes = anim.getJointModelMatrixes();
+            auto const matrixes = anim.getJointModelMatrixes();
             _scene->getComponentsInChildren<RenderableSkeleton>(entity, skeletons);
-            for (auto& skel : skeletons)
+            for(auto const& skel : skeletons)
             {
                 skel->update(_scene.value(), matrixes);
             }
@@ -217,27 +217,27 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimationRenderComponent::beforeRenderEntity(Entity entity, const RenderContext& ctx) noexcept
     {
-        auto skinnable = _scene->getComponent<Skinnable>(entity);
+        auto const skinnable = _scene->getComponent<Skinnable>(entity);
         if (!skinnable)
         {
             return {};
         }
-        auto animator = getAnimator(entity);
+        auto const animator = getAnimator(entity);
         if (!animator)
         {
             return {};
         }
 
-        auto armature = skinnable->getArmature();
+        auto const armature = skinnable->getArmature();
         _skinning.clear();
         _skinning.push_back(glm::mat4{ 1 });
         if (armature)
         {
-            auto& joints = armature->getJoints();
+            const auto& joints = armature->getJoints();
             _skinning.reserve(joints.size() + 1);
-            for (auto& joint : joints)
+            for(const auto& joint : joints)
             {
-                auto model = animator->getJointModelMatrix(joint.name);
+                auto const model = animator->getJointModelMatrix(joint.name);
                 _skinning.push_back(model * joint.inverseBindPose);
             }
         }
@@ -282,7 +282,7 @@ namespace darmok
         itr = json.find("easing");
         if (itr != json.end())
         {
-            auto val = itr->get<std::string>();
+            auto const val = itr->get<std::string>();
             auto easing = StringUtils::readEnum<protobuf::Easing::Type>(val);
             if (!easing)
             {
@@ -304,24 +304,24 @@ namespace darmok
         parts.reserve(_def->animations_size());
         if (_def->blend() == SkeletalAnimator::StateDefinition::Directional)
         {
-            auto lenAnim = glm::length(animPos);
-            auto len = glm::length(pos);
-            for (auto& anim : _def->animations())
+            auto const lenAnim = glm::length(animPos);
+            auto const len = glm::length(pos);
+            for(const auto& anim : _def->animations())
             {
-                auto blendPos = convert<glm::vec2>(anim.blend_position());
-                auto lenAnim2 = glm::length(blendPos);
-                auto p = lenAnim + lenAnim2;
-                glm::vec2 a{ (len - lenAnim) * p, glm::angle(pos, animPos) };
-                glm::vec2 b{ (lenAnim2 - lenAnim) * p, glm::angle(blendPos, animPos) };
+                auto const blendPos = convert<glm::vec2>(anim.blend_position());
+                auto const lenAnim2 = glm::length(blendPos);
+                auto const p = lenAnim + lenAnim2;
+                glm::vec2 const a{(len - lenAnim) * p, glm::angle(pos, animPos)};
+                glm::vec2 const b{(lenAnim2 - lenAnim) * p, glm::angle(blendPos, animPos)};
                 parts.emplace_back(a, b);
             }
         }
         else
         {
-            auto a = pos - animPos;
-            for (auto& anim : _def->animations())
+            auto const a = pos - animPos;
+            for(const auto& anim : _def->animations())
             {
-                auto b = convert<glm::vec2>(anim.blend_position()) - animPos;
+                auto const b = convert<glm::vec2>(anim.blend_position()) - animPos;
                 parts.emplace_back(a, b);
             }
         }
@@ -329,7 +329,7 @@ namespace darmok
         auto w = bx::kFloatLargest;
         for (auto& [a, b] : parts)
         {
-            auto f = 1.F - (glm::dot(a, b) / glm::length2(b));
+            auto const f = 1.F - (glm::dot(a, b) / glm::length2(b));
             if (f < w)
             {
                 w = f;
@@ -349,9 +349,9 @@ namespace darmok
         std::vector<float> weights;
         weights.reserve(_def->animations_size());
 
-        for (auto& anim : _def->animations())
+        for(const auto& anim : _def->animations())
         {
-            auto w = calcBlendWeight(pos, convert<glm::vec2>(anim.blend_position()));
+            auto const w = calcBlendWeight(pos, convert<glm::vec2>(anim.blend_position()));
             weights.push_back(w);
         }
 
@@ -380,7 +380,7 @@ namespace darmok
         auto itr = json.find("elements");
         if (itr != json.end())
         {
-            for (auto& elm : *itr)
+            for(const auto& elm : *itr)
             {
                 auto& anim = *_def->add_animations();
                 auto result = SkeletalAnimatorAnimationDefinitionWrapper{ anim }.read(elm);
@@ -449,7 +449,7 @@ namespace darmok
         }
         else
         {
-            _def->set_speed(1.f);
+            _def->set_speed(1.F);
         }
         return {};
     }
@@ -476,7 +476,7 @@ namespace darmok
         auto itr = json.find("value");
         if (itr != json.end())
         {
-            auto vec = itr->get<glm::vec2>();
+            auto const vec = itr->get<glm::vec2>();
             *_def->mutable_blend_position() = convert<protobuf::Vec2>(vec);
         }
         itr = json.find("animation");
@@ -514,7 +514,7 @@ namespace darmok
         {
             return result;
         }
-        auto itr = json.find("offset");
+        auto const itr = json.find("offset");
         if (itr != json.end())
         {
             _def->set_offset(itr->get<float>());
@@ -530,9 +530,9 @@ namespace darmok
     ConstSkeletalAnimatorDefinitionWrapper::AnimationMap ConstSkeletalAnimatorDefinitionWrapper::loadAnimations(ISkeletalAnimationLoader& loader) const noexcept
     {
         AnimationMap anims;
-        auto getAnimationPath = [this](const auto& key) -> std::filesystem::path
+        auto const getAnimationPath = [this](const auto& key) -> std::filesystem::path
         {
-            auto& pattern = _def->animation_pattern();
+            const auto& pattern = _def->animation_pattern();
             if (pattern.empty())
             {
                 return std::string{ key };
@@ -541,11 +541,11 @@ namespace darmok
             StringUtils::replace(v, "*", key);
             return v;
         };
-        for (auto& state : _def->states())
+        for(const auto& state : _def->states())
         {
-            for (auto& anim : state.animations())
+            for(const auto& anim : state.animations())
             {
-                auto& name = anim.name();
+                const auto& name = anim.name();
                 auto result = loader.load(getAnimationPath(name));
                 if (result)
                 {
@@ -558,8 +558,9 @@ namespace darmok
 
     OptionalRef<const ConstSkeletalAnimatorDefinitionWrapper::StateDefinition> ConstSkeletalAnimatorDefinitionWrapper::getState(std::string_view name) const noexcept
     {
-        auto itr = std::ranges::find_if(_def->states(),
-            [name](auto& stateDef) { return stateDef.name() == name; });
+        auto const itr = std::ranges::find_if(_def->states(),
+                                              [name](auto& stateDef)
+                                              { return stateDef.name() == name; });
         if (itr == _def->states().end())
         {
             return nullptr;
@@ -569,7 +570,7 @@ namespace darmok
 
     OptionalRef<const ConstSkeletalAnimatorDefinitionWrapper::TransitionDefinition> ConstSkeletalAnimatorDefinitionWrapper::getTransition(std::string_view src, std::string_view dst) const noexcept
     {
-        auto& ts = _def->transitions();
+        const auto& ts = _def->transitions();
         auto itr = std::ranges::find_if(ts, [&](auto& trans) { return trans.src_state() == src && trans.dst_state() == dst; });
 		if (itr != ts.end())
 		{
@@ -602,7 +603,7 @@ namespace darmok
     std::pair<std::string_view, std::string_view> SkeletalAnimatorDefinitionWrapper::parseTransitionKey(std::string_view key) noexcept
     {
         const char sep = '>';
-        auto pos = key.find(sep);
+        auto const pos = key.find(sep);
         if (pos == std::string::npos)
         {
             return { {}, key };
@@ -620,7 +621,7 @@ namespace darmok
         itr = json.find("states");
         if (itr != json.end())
         {
-            for (auto& [jsonKey, jsonVal] : itr->items())
+            for(const auto& [jsonKey, jsonVal] : itr->items())
             {
                 auto& state = *_def->add_states();
                 state.set_name(jsonKey);
@@ -634,7 +635,7 @@ namespace darmok
         itr = json.find("transitions");
         if (itr != json.end())
         {
-            for (auto& [jsonKey, jsonVal] : itr->items())
+            for(const auto& [jsonKey, jsonVal] : itr->items())
             {
                 auto [src, dst] = parseTransitionKey(jsonKey);
                 auto& trans = *_def->add_transitions();
@@ -659,7 +660,7 @@ namespace darmok
     Armature::Armature(const Definition& def) noexcept
     {
         _joints.reserve(def.joints_size());
-        for (auto& joint : def.joints())
+        for(const auto& joint : def.joints())
         {
             _joints.emplace_back(joint.name(), convert<glm::mat4>(joint.inverse_bind_pose()));
         }

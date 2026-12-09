@@ -90,18 +90,16 @@ namespace darmok::StringUtils
 
 	std::string_view trimLeft(std::string_view str) noexcept
 	{
-		auto itr = std::ranges::find_if(str, [](unsigned char ch) {
-			return !std::isspace(ch);
-			});
-		return { itr, str.end() };
+        const auto* itr = std::ranges::find_if(str, [](unsigned char ch)
+                                               { return !std::isspace(ch); });
+        return { itr, str.end() };
 	}
 
 	std::string_view trimRight(std::string_view str) noexcept
 	{
-		auto itr = std::find_if(str.rbegin(), str.rend(), [](unsigned char ch) {
-			return !std::isspace(ch);
-			});
-		return { str.begin(), itr.base() };
+        auto const itr = std::find_if(str.rbegin(), str.rend(), [](unsigned char ch)
+                                      { return !std::isspace(ch); });
+        return { str.begin(), itr.base() };
 	}
 
 	std::string_view trim(std::string_view str) noexcept
@@ -120,8 +118,9 @@ namespace darmok::StringUtils
 		// that would be overwritten by the first character
 		std::ostringstream regex;
 		regex << '^';
-		for (char c : glob) {
-			switch (c) {
+        for(char const c : glob)
+        {
+            switch (c) {
 			case '*': regex << ".*"; break;
 			case '?': regex << '.'; break;
 			case '.': case '+': case '(': case ')': case '[': case ']':
@@ -130,8 +129,8 @@ namespace darmok::StringUtils
 				break;
 			default: regex << c; break;
 			}
-		}
-		regex << '$';
+        }
+        regex << '$';
 		return regex.str();
 	}
 
@@ -216,8 +215,8 @@ namespace darmok::StringUtils
 		}
 		try
 		{
-			auto itr = str.begin();
-			return utf8::next(itr, str.end());
+            const auto* itr = str.begin();
+            return utf8::next(itr, str.end());
 		}
 		catch (const std::exception& ex)
 		{
@@ -231,8 +230,8 @@ namespace darmok::StringUtils
 		result.reserve(str.size() + 5);
 		for (size_t i = 0; i < str.size(); ++i)
 		{
-			auto chr = str[i];
-			if (i > 0 && std::isupper(chr) && std::islower(str[i - 1]))
+            auto const chr = str[i];
+            if (i > 0 && std::isupper(chr) && std::islower(str[i - 1]))
 			{
 				result += ' ';
 			}

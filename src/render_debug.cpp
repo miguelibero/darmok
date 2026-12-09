@@ -19,8 +19,8 @@ namespace darmok
         _hasTexturesUniform = {"u_hasTextures", bgfx::UniformType::Vec4 };
         _colorUniform = { "u_baseColorFactor", bgfx::UniformType::Vec4 };
 
-        Image img{ Colors::white(), app.getAssets().getAllocator() };
-		auto texResult = Texture::load(img);
+        Image const img{Colors::white(), app.getAssets().getAllocator()};
+        auto texResult = Texture::load(img);
 		if (!texResult)
         {
             return unexpected{ std::move(texResult).error() };
@@ -70,7 +70,7 @@ namespace darmok
 
     expected<void, std::string> DebugRenderer::renderMesh(MeshData& meshData, bgfx::ViewId viewId, bgfx::Encoder& encoder, uint8_t debugColor, bool lines) noexcept
     {
-        auto color = Colors::debug(debugColor);
+        auto const color = Colors::debug(debugColor);
         auto meshResult = meshData.createMesh(_prog->getVertexLayout());
         if(!meshResult)
         {

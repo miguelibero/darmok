@@ -112,7 +112,7 @@ namespace darmok
 
         expected<void, std::string> update(const aiAnimation& assimpAnim, RawAnimation& anim) noexcept;
         void update(const std::string& boneName, float tickPerSecond, const aiNodeAnim& assimpTrack, RawAnimation::JointTrack& track) noexcept;
-        bool isBone(const aiNode& node) const noexcept;
+        [[nodiscard]] bool isBone(const aiNode& node) const noexcept;
         bool logInfo(const aiAnimation& assimpAnim, const std::string& prefix = "") noexcept;
     };
 
@@ -184,14 +184,15 @@ namespace darmok
         using Effect = FileImportEffect;
         using Config = FileImportConfig;
 
-        AssimpSkeletonFileImporterImpl(size_t bufferSize = 4096) noexcept;        
-        const std::string& getName() const noexcept;
+        AssimpSkeletonFileImporterImpl(size_t bufferSize = 4096) noexcept;
+        [[nodiscard]] const std::string& getName() const noexcept;
 
         expected<Effect, std::string> prepare(const Input& input) noexcept;
         expected<void, std::string> operator()(const Input& input, Config& config) noexcept;
 
-        expected<OzzSkeleton, std::string> read(const std::filesystem::path& path, const nlohmann::json& config) const noexcept;
-    private:
+        [[nodiscard]] expected<OzzSkeleton, std::string> read(const std::filesystem::path& path, const nlohmann::json& config) const noexcept;
+
+      private:
         size_t _bufferSize;
         AssimpLoader _assimpLoader;
     };
@@ -207,7 +208,7 @@ namespace darmok
         using OptimizationSettings = AssimpOzzAnimationConverter::OptimizationSettings;
 
         AssimpSkeletalAnimationFileImporterImpl(size_t bufferSize = 4096) noexcept;
-        const std::string& getName() const noexcept;
+        [[nodiscard]] const std::string& getName() const noexcept;
 
         expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept;
         expected<Effect, std::string> prepare(const Input& input) noexcept;

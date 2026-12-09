@@ -27,7 +27,7 @@ namespace darmok
     public:
         AssimpSkeletonFileImporter() noexcept;
         ~AssimpSkeletonFileImporter() noexcept;
-        const std::string& getName() const noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
 
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
@@ -42,7 +42,7 @@ namespace darmok
     public:
         AssimpSkeletalAnimationFileImporter() noexcept;
         ~AssimpSkeletalAnimationFileImporter() noexcept;
-        const std::string& getName() const noexcept override;
+        [[nodiscard]] const std::string& getName() const noexcept override;
 
         expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept override;
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;

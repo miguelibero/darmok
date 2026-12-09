@@ -16,11 +16,11 @@ namespace darmok
 {
 	namespace AttribUtils
 	{
-		size_t getDisabledGroups(const AttribDefines& defines, AttribGroups& disabledGroups) noexcept
-		{
-			size_t count = 0;
-			return count;
-		}
+    size_t getDisabledGroups(const AttribDefines& defines, AttribGroups const& disabledGroups) noexcept
+    {
+        size_t const count = 0;
+        return count;
+    }
 
 		[[nodiscard]] AttribGroup getGroup(bgfx::Attrib::Enum attrib) noexcept
 		{
@@ -66,8 +66,8 @@ namespace darmok
 
 		bool inGroups(bgfx::Attrib::Enum attrib, const AttribGroups& groups) noexcept
 		{
-			for (auto& group : groups)
-			{
+            for(const auto& group : groups)
+            {
 				if (inGroup(attrib, group))
 				{
 					return true;
@@ -83,8 +83,8 @@ namespace darmok
 				return std::nullopt;
 			}
 			int v = 0;
-			auto r = std::from_chars(name.data() + prefix.size(), name.data() + name.size(), v);
-			if (r.ec != std::errc{})
+            auto const r = std::from_chars(name.data() + prefix.size(), name.data() + name.size(), v);
+            if (r.ec != std::errc{})
 			{
 				return std::nullopt;
 			}
@@ -93,8 +93,8 @@ namespace darmok
 
 		bgfx::Attrib::Enum getBgfx(const std::string_view name) noexcept
 		{
-			auto sname = StringUtils::toLower(name);
-			if (sname == "position" || sname == "pos")
+            auto const sname = StringUtils::toLower(name);
+            if (sname == "position" || sname == "pos")
 			{
 				return bgfx::Attrib::Position;
 			}
@@ -142,8 +142,8 @@ namespace darmok
 
 		bgfx::AttribType::Enum getBgfxType(const std::string_view name) noexcept
 		{
-			auto sname = StringUtils::toLower(name);
-			if (sname == "u8" || sname == "uint8")
+            auto const sname = StringUtils::toLower(name);
+            if (sname == "u8" || sname == "uint8")
 			{
 				return bgfx::AttribType::Uint8;
 			}
@@ -187,13 +187,13 @@ namespace darmok
 			}
 			if (val >= bgfx::Attrib::Color0 && val <= bgfx::Attrib::Color3)
 			{
-				auto i = toUnderlying(val) - toUnderlying(bgfx::Attrib::Color0);
-				return std::string("color") + std::to_string(i);
+                auto const i = toUnderlying(val) - toUnderlying(bgfx::Attrib::Color0);
+                return std::string("color") + std::to_string(i);
 			}
 			if (val >= bgfx::Attrib::TexCoord0 && val <= bgfx::Attrib::TexCoord7)
 			{
-				auto i = toUnderlying(val) - toUnderlying(bgfx::Attrib::TexCoord0);
-				return std::string("texcoord") + std::to_string(i);
+                auto const i = toUnderlying(val) - toUnderlying(bgfx::Attrib::TexCoord0);
+                return std::string("texcoord") + std::to_string(i);
 			}
 			return "";
 		}
@@ -226,9 +226,9 @@ namespace darmok
 
 	void ConstVertexAttributeWrapper::addToBgfx(bgfx::VertexLayout& layout) noexcept
 	{
-		auto bgfx = static_cast<bgfx::Attrib::Enum>(_def.bgfx());
-        auto bgfxType = static_cast<bgfx::AttribType::Enum>(_def.bgfx_type());
-		layout.add(bgfx, _def.num(), bgfxType, _def.normalize(), _def.as_int());
+        auto const bgfx = static_cast<bgfx::Attrib::Enum>(_def.bgfx());
+        auto const bgfxType = static_cast<bgfx::AttribType::Enum>(_def.bgfx_type());
+        layout.add(bgfx, _def.num(), bgfxType, _def.normalize(), _def.as_int());
 	}
 
 	VertexAttributeWrapper::VertexAttributeWrapper(Definition& def)
@@ -239,8 +239,8 @@ namespace darmok
 
 	expected<void, std::string> VertexAttributeWrapper::read(const std::string& key) noexcept
 	{
-		auto bgfx = AttribUtils::getBgfx(key);
-		if (bgfx == bgfx::Attrib::Count)
+        auto const bgfx = AttribUtils::getBgfx(key);
+        if (bgfx == bgfx::Attrib::Count)
 		{
 			return unexpected<std::string>("invalid key: " + key);
 		}
@@ -248,8 +248,8 @@ namespace darmok
 		_def.set_num(3);
 		_def.set_bgfx_type(protobuf::Bgfx::Float);
 
-		auto group = AttribUtils::getGroup(bgfx);
-		if (group == AttribGroup::Color)
+        auto const group = AttribUtils::getGroup(bgfx);
+        if (group == AttribGroup::Color)
 		{
 			_def.set_num(4);
 			_def.set_bgfx_type(protobuf::Bgfx::Uint8);
@@ -268,17 +268,17 @@ namespace darmok
 
 	expected<void, std::string>VertexAttributeWrapper::read(const std::string& key, const nlohmann::json& json) noexcept
 	{
-		auto bgfx = AttribUtils::getBgfx(key);
-		if (bgfx == bgfx::Attrib::Count)
+        auto const bgfx = AttribUtils::getBgfx(key);
+        if (bgfx == bgfx::Attrib::Count)
 		{
 			return unexpected<std::string>("invalid key: " + key);
 		}
 		_def.set_bgfx(protobuf::Bgfx::Attrib(bgfx));
 		if (json.contains("type"))
 		{
-			auto typeStr = json["type"].get<std::string_view>();
-			auto bgfxType = AttribUtils::getBgfxType(typeStr);
-			if (bgfxType == bgfx::AttribType::Count)
+            auto const typeStr = json["type"].get<std::string_view>();
+            auto const bgfxType = AttribUtils::getBgfxType(typeStr);
+            if (bgfxType == bgfx::AttribType::Count)
 			{
 				return unexpected<std::string>("invalid type: " + key);
 			}
@@ -306,8 +306,8 @@ namespace darmok
 
 	expected<void, std::string> FragmentAttributeWrapper::read(const std::string& key) noexcept
 	{
-		auto bgfx = AttribUtils::getBgfx(key);
-		if (bgfx == bgfx::Attrib::Count)
+        auto const bgfx = AttribUtils::getBgfx(key);
+        if (bgfx == bgfx::Attrib::Count)
 		{
 			_def.set_name(key);
 		}
@@ -316,12 +316,12 @@ namespace darmok
 			_def.set_name(AttribUtils::getBgfxName(bgfx));
 		}
 		_def.set_bgfx(protobuf::Bgfx::Attrib(bgfx));
-		auto group = AttribUtils::getGroup(bgfx);
-		if (group == AttribGroup::Color)
+        auto const group = AttribUtils::getGroup(bgfx);
+        if (group == AttribGroup::Color)
 		{
 			_def.set_num(4);
-			auto def = _def.mutable_default_value();
-			def->set_x(1);
+            auto* def = _def.mutable_default_value();
+            def->set_x(1);
 			def->set_y(1);
 			def->set_z(1);
 			def->set_w(1);
@@ -329,15 +329,15 @@ namespace darmok
 		else if (group == AttribGroup::Texture)
 		{
 			_def.set_num(2);
-			auto def = _def.mutable_default_value();
-			def->set_x(0);
+            auto* def = _def.mutable_default_value();
+            def->set_x(0);
 			def->set_y(0);
 		}
 		else if (bgfx == bgfx::Attrib::Indices)
 		{
 			_def.set_num(4);
-			auto def = _def.mutable_default_value();
-			def->set_x(-1);
+            auto* def = _def.mutable_default_value();
+            def->set_x(-1);
 			def->set_y(-1);
 			def->set_z(-1);
 			def->set_w(-1);
@@ -345,8 +345,8 @@ namespace darmok
 		else if (bgfx == bgfx::Attrib::Weight)
 		{
 			_def.set_num(4);
-			auto def = _def.mutable_default_value();
-			def->set_x(1);
+            auto* def = _def.mutable_default_value();
+            def->set_x(1);
 			def->set_y(0);
 			def->set_z(0);
 			def->set_w(0);
@@ -354,32 +354,32 @@ namespace darmok
 		else if (bgfx == bgfx::Attrib::Normal)
 		{
 			_def.set_num(3);
-			auto def = _def.mutable_default_value();
-			def->set_x(0);
+            auto* def = _def.mutable_default_value();
+            def->set_x(0);
 			def->set_y(0);
 			def->set_z(1);
 		}
 		else if (bgfx == bgfx::Attrib::Tangent)
 		{
 			_def.set_num(3);
-			auto def = _def.mutable_default_value();
-			def->set_x(1);
+            auto* def = _def.mutable_default_value();
+            def->set_x(1);
 			def->set_y(0);
 			def->set_z(0);
 		}
 		else if (bgfx == bgfx::Attrib::Bitangent)
 		{
 			_def.set_num(3);
-			auto def = _def.mutable_default_value();
-			def->set_x(0);
+            auto* def = _def.mutable_default_value();
+            def->set_x(0);
 			def->set_y(1);
 			def->set_z(0);
 		}
 		else
 		{
 			_def.set_num(3);
-			auto def = _def.mutable_default_value();
-			def->set_x(0);
+            auto* def = _def.mutable_default_value();
+            def->set_x(0);
 			def->set_y(0);
 			def->set_z(0);
 		}
@@ -393,36 +393,36 @@ namespace darmok
 		{
 			return result;
 		}
-		auto type = json.type();
+        auto const type = json.type();
 
-		auto setDefaultArray = [this](const nlohmann::json& json)
-			{
-				auto def = _def.mutable_default_value();
-                auto size = static_cast<uint32_t>(json.size());
-				if (0 < size)
-				{
-					def->set_x(json[0]);
-				}
-				if (1 < size)
-				{
-					def->set_y(json[1]);
-				}
-				if (2 < size)
-				{
-					def->set_z(json[2]);
-				}
-				if (3 < size)
-				{
-					def->set_w(json[3]);
-				}
-				_def.set_num(size);
-				return size;
-			};
+        auto const setDefaultArray = [this](const nlohmann::json& json)
+        {
+            auto* def = _def.mutable_default_value();
+            auto const size = static_cast<uint32_t>(json.size());
+            if(0 < size)
+            {
+                def->set_x(json[0]);
+            }
+            if(1 < size)
+            {
+                def->set_y(json[1]);
+            }
+            if(2 < size)
+            {
+                def->set_z(json[2]);
+            }
+            if(3 < size)
+            {
+                def->set_w(json[3]);
+            }
+            _def.set_num(size);
+            return size;
+        };
 
-		if (type == nlohmann::json::value_t::array)
+        if (type == nlohmann::json::value_t::array)
 		{
-			auto defaultValue = json.get<std::vector<float>>();
-			setDefaultArray(defaultValue);
+            auto const defaultValue = json.get<std::vector<float>>();
+            setDefaultArray(defaultValue);
 			return {};
 		}
 		if (type != nlohmann::json::value_t::object)
@@ -432,8 +432,8 @@ namespace darmok
 		}
 		if (json.contains("default"))
 		{
-			auto defaultValue = json["default"].get<std::vector<float>>();
-			setDefaultArray(defaultValue);
+            auto const defaultValue = json["default"].get<std::vector<float>>();
+            setDefaultArray(defaultValue);
 		}
 		if (json.contains("num"))
 		{
@@ -451,10 +451,10 @@ namespace darmok
 	{
 		bgfx::VertexLayout bgfxLayout;
 		bgfxLayout.begin();
-		for (auto& attib : _def.attributes())
-		{
-			auto bgfx = static_cast<bgfx::Attrib::Enum>(attib.bgfx());
-			if (AttribUtils::inGroups(bgfx, disabledGroups))
+        for(const auto& attib : _def.attributes())
+        {
+            auto const bgfx = static_cast<bgfx::Attrib::Enum>(attib.bgfx());
+            if (AttribUtils::inGroups(bgfx, disabledGroups))
 			{
 				continue;
 			}
@@ -487,8 +487,8 @@ namespace darmok
 			{
 				continue;
 			}
-			auto offset = bgfxLayout.getOffset(bgfxAttrib);
-			bgfx::AttribType::Enum bgfxAttribType;
+            auto const offset = bgfxLayout.getOffset(bgfxAttrib);
+            bgfx::AttribType::Enum bgfxAttribType;
 			uint8_t num;
 			bool normalize, asInt;
 			bgfxLayout.decode(bgfxAttrib, num, bgfxAttribType, normalize, asInt);
@@ -507,11 +507,11 @@ namespace darmok
 
 	expected<void, std::string> VertexLayoutWrapper::read(const nlohmann::ordered_json& json) noexcept
 	{
-		auto type = json.type();
-		if (type == nlohmann::json::value_t::object)
+        auto const type = json.type();
+        if (type == nlohmann::json::value_t::object)
 		{
-			for (auto& elm : json.items())
-			{
+            for(const auto& elm : json.items())
+            {
 				auto& attrib = *_def.add_attributes();
 				VertexAttributeWrapper wrapper{ attrib };
 				auto result = wrapper.read(elm.key(), elm.value());
@@ -526,8 +526,8 @@ namespace darmok
 		{
 			return {};
 		}
-		for (auto& elm : json)
-		{
+        for(const auto& elm : json)
+        {
 			auto& attrib = *_def.add_attributes();
 			VertexAttributeWrapper wrapper{ attrib };
 
@@ -560,14 +560,15 @@ namespace darmok
 	{
 		for (auto i = bgfx::Attrib::TexCoord0; i < bgfx::Attrib::TexCoord7; i = (bgfx::Attrib::Enum)(i + 1))
 		{
-			auto itr1 = std::ranges::find(used, i);
-			if (itr1 != used.end())
+            auto const itr1 = std::ranges::find(used, i);
+            if (itr1 != used.end())
 			{
 				continue;
 			}
-			auto& attributes = _def.attributes();
-            auto itr2 = std::ranges::find_if(attributes, [i](auto& elm) { return elm.bgfx() == static_cast<uint32_t>(i); });
-			if (itr2 == attributes.end())
+            const auto& attributes = _def.attributes();
+            auto const itr2 = std::ranges::find_if(attributes, [i](auto& elm)
+                                                   { return elm.bgfx() == static_cast<uint32_t>(i); });
+            if (itr2 == attributes.end())
 			{
 				return i;
 			}
@@ -583,11 +584,11 @@ namespace darmok
 
 	expected<void, std::string> FragmentLayoutWrapper::read(const nlohmann::ordered_json& json) noexcept
 	{
-		auto type = json.type();
-		if (type == nlohmann::json::value_t::object)
+        auto const type = json.type();
+        if (type == nlohmann::json::value_t::object)
 		{
-			for (auto& elm : json.items())
-			{
+            for(const auto& elm : json.items())
+            {
 				auto& attrib = *_def.add_attributes();
 				FragmentAttributeWrapper wrapper{ attrib };
 				auto result = wrapper.read(elm.key(), elm.value());
@@ -602,11 +603,11 @@ namespace darmok
 		{
 			return unexpected<std::string>{"invalid json type"};
 		}
-		for (auto& elm : json)
-		{
+        for(const auto& elm : json)
+        {
 			auto& attrib = *_def.add_attributes();
-			auto type = elm.type();
-			FragmentAttributeWrapper wrapper{ attrib };
+            auto const type = elm.type();
+            FragmentAttributeWrapper wrapper{ attrib };
 			if (type == nlohmann::json::value_t::object)
 			{
 				auto result = wrapper.read(elm["name"], elm);
@@ -644,8 +645,8 @@ namespace darmok
 	{
 		static const std::string instrEnd = ";";
 		std::vector<bgfx::Attrib::Enum> usedTypes;
-		for (auto& attrib : _def.fragment().attributes())
-		{
+        for(const auto& attrib : _def.fragment().attributes())
+        {
 			auto bgfxAttrib = bgfx::Attrib::Enum(attrib.bgfx());
 			if (AttribUtils::inGroups(bgfxAttrib, disabledGroups))
 			{
@@ -661,9 +662,9 @@ namespace darmok
 			out << " : " << getBgfxTypeName(bgfxAttrib);
 			if (attrib.has_default_value())
 			{
-				auto& def = attrib.default_value();
-				auto size = attrib.num();
-				if (size == 1)
+                const auto& def = attrib.default_value();
+                auto const size = attrib.num();
+                if (size == 1)
 				{
 					out << " = " << def.x();
 				}
@@ -688,10 +689,10 @@ namespace darmok
 			out << instrEnd << std::endl;
 		}
 		out << std::endl;
-		for (auto& attrib : _def.vertex().attributes())
-		{
-			auto bgfxAttrib = bgfx::Attrib::Enum(attrib.bgfx());
-			if (AttribUtils::inGroups(bgfxAttrib, disabledGroups))
+        for(const auto& attrib : _def.vertex().attributes())
+        {
+            auto const bgfxAttrib = bgfx::Attrib::Enum(attrib.bgfx());
+            if (AttribUtils::inGroups(bgfxAttrib, disabledGroups))
 			{
 				continue;
 			}
@@ -754,8 +755,8 @@ namespace darmok
 		constexpr std::string_view vertexJsonKey = "vertex";
 		constexpr std::string_view fragmentJsonKey = "fragment";
 
-		for (auto& elm : json.items())
-		{
+        for(const auto& elm : json.items())
+        {
 			if (elm.key().starts_with(vertexJsonKey))
 			{
 				VertexLayoutWrapper wrapper{ *_def.mutable_vertex() };

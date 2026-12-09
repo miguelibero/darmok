@@ -5,8 +5,8 @@ namespace darmok
 {
     DataViewStreamBuffer::DataViewStreamBuffer(const DataView& data) noexcept
     {
-        auto base = (char*)data.ptr();
-        auto size = data.size();
+        auto* base = (char*)data.ptr();
+        auto const size = data.size();
         setg(base, base, base + size);
         setp(base, base + size);
     }
@@ -22,8 +22,8 @@ namespace darmok
         : _data{ data }
         , _overflowSizeFactor{ overflowSizeFactor }
     {
-        auto base = (char*)data.ptr();
-        auto size = data.size();
+        auto* base = (char*)data.ptr();
+        auto const size = data.size();
         setg(base, base, base + size);
         setp(base, base + size);
     }
@@ -88,11 +88,11 @@ namespace darmok
     {
         if (ch != EOF)
         {
-            auto oldSize = int(pptr() - pbase());
-			auto dataSize = _data.size();
+            auto const oldSize = int(pptr() - pbase());
+            auto const dataSize = _data.size();
             _data.resize((dataSize ? dataSize : 1) * _overflowSizeFactor);
-            auto base = (char*)_data.ptr();
-            auto size = _data.size();
+            auto* base = (char*)_data.ptr();
+            auto const size = _data.size();
             setp(base, base + size);
             pbump(oldSize);
             *pptr() = static_cast<char>(ch);

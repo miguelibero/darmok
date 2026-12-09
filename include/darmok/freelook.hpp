@@ -21,7 +21,10 @@ namespace darmok
     {
     public:
         virtual ~IFreelookListener() = default;
-        virtual entt::id_type getFreelookListenerType() const noexcept { return 0; };
+        [[nodiscard]] virtual entt::id_type getFreelookListenerType() const noexcept
+        {
+            return 0;
+        };
         virtual expected<void, std::string> onFreelookEnable(bool enabled) noexcept = 0;
     };
 
@@ -29,10 +32,10 @@ namespace darmok
     class DARMOK_EXPORT BX_NO_VTABLE ITypeFreelookListener : public IFreelookListener
     {
     public:
-        entt::id_type getFreelookListenerType() const noexcept override
-        {
-            return entt::type_hash<T>::value();
-        }
+      [[nodiscard]] entt::id_type getFreelookListenerType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE IFreelookListenerFilter

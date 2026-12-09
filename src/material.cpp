@@ -25,9 +25,9 @@ namespace darmok
 
 	std::optional<std::string> ConstMaterialDefinitionWrapper::getTexturePath(TextureType textureType) noexcept
 	{
-		auto& textures = _def.textures();
-        auto itr = std::ranges::find(textures, textureType, &Material::TextureDefinition::type);
-		if (itr != textures.end())
+        const auto& textures = _def.textures();
+        auto const itr = std::ranges::find(textures, textureType, &Material::TextureDefinition::type);
+        if (itr != textures.end())
 		{
 			return itr->texture_path();
 		}
@@ -36,12 +36,13 @@ namespace darmok
 
 	std::optional<std::string> ConstMaterialDefinitionWrapper::getTexturePath(const TextureUniformKey& uniformKey) noexcept
 	{
-		auto& textures = _def.textures();
-		auto itr = std::ranges::find_if(textures,
-			[uniformKey](const Material::TextureDefinition& tex) {
-				return tex.has_uniform() && tex.uniform().SerializeAsString() == uniformKey.SerializeAsString();
-			});
-		if (itr != textures.end())
+        const auto& textures = _def.textures();
+        auto const itr = std::ranges::find_if(textures,
+                                              [uniformKey](const Material::TextureDefinition& tex)
+                                              {
+                                                  return tex.has_uniform() && tex.uniform().SerializeAsString() == uniformKey.SerializeAsString();
+                                              });
+        if (itr != textures.end())
 		{
 			return itr->texture_path();
 		}
@@ -82,8 +83,8 @@ namespace darmok
 			});
 		if (itr == textures.end())
 		{
-			auto texDef = textures.Add();
-			texDef->set_type(textureType);
+            auto* texDef = textures.Add();
+            texDef->set_type(textureType);
 			itr = textures.end() - 1;
 		}
 		return setTexturePath(textures, itr, texturePath);
@@ -98,8 +99,8 @@ namespace darmok
 			});
 		if (itr == textures.end())
 		{
-			auto texDef = textures.Add();
-			*texDef->mutable_uniform() = uniformKey;
+            auto* texDef = textures.Add();
+            *texDef->mutable_uniform() = uniformKey;
 			itr = textures.end() - 1;
 		}
 		return setTexturePath(textures, itr, texturePath);
@@ -124,15 +125,15 @@ namespace darmok
 		textures.reserve(def.textures_size());
 		uniformTextures.clear();
 		uniformTextures.reserve(def.textures_size());
-		for (auto& defTex : def.textures())
-		{
+        for(const auto& defTex : def.textures())
+        {
 			auto loadResult = texLoader.load(defTex.texture_path());
 			if (!loadResult)
 			{
 				return unexpected{ "failed to load texture: " + loadResult.error() };
 			}
-			auto tex = loadResult.value();
-			if (defTex.has_type())
+            auto const tex = loadResult.value();
+            if (defTex.has_type())
 			{
 				textures[defTex.type()] = tex;
 			}
@@ -160,8 +161,8 @@ namespace darmok
 
 		uniformValues.clear();
 		uniformValues.reserve(def.uniform_values_size());
-		for (auto& [key, defVal] : def.uniform_values())
-		{
+        for(const auto& [key, defVal] : def.uniform_values())
+        {
 			uniformValues.emplace(key, defVal);
 		}
 
@@ -173,9 +174,9 @@ namespace darmok
 		Definition def;
 		*def.mutable_base_color() = convert<protobuf::Color>(Colors::white());
 		def.set_opacity_type(Material::Definition::Opaque);
-		def.set_shininess(32.0f);
-		def.set_alpha_cutoff(0.5f);
-		def.set_depth_test(Material::Definition::DepthLess);
+        def.set_shininess(32.0F);
+        def.set_alpha_cutoff(0.5F);
+        def.set_depth_test(Material::Definition::DepthLess);
 		return def;
 	}
 
@@ -221,7 +222,7 @@ namespace darmok
             state |= BGFX_STATE_PT_LINES;
             state |= BGFX_STATE_LINEAA;
         }
-        auto opa = opacityType;
+        auto const opa = opacityType;
         // mask materials are cut out in the shader, they stay opaque
         if(opa == Material::Definition::Transparent)
         {
@@ -245,7 +246,7 @@ namespace darmok
         {
             defConfig = RenderConfig::createDefault();
         }
-        auto& config = optConfig ? *optConfig : *defConfig;
+        const auto& config = optConfig ? *optConfig : *defConfig;
         glm::vec4 hasTextures{0};
         hasTextures.y = opacityType == Material::Definition::Mask ? alphaCutoff : 0.F;
         encoder.setUniform(config.hasTexturesUniform, glm::value_ptr(hasTextures));
@@ -258,8 +259,8 @@ namespace darmok
 		{
 			defConfig = RenderConfig::createDefault();
 		}
-		auto& config = optConfig ? *optConfig : *defConfig;
-		glm::vec4 hasTextures{ 0 };
+        const auto& config = optConfig ? *optConfig : *defConfig;
+        glm::vec4 hasTextures{ 0 };
 		uint8_t maxTextureMips = 0;
 
 		for (const auto& [type, key] : config.textureUniformKeys)
@@ -290,10 +291,10 @@ namespace darmok
 			}
 		}
 
-		for (auto& fixedConfig : config.fixedTextures)
-		{
-			auto tex = fixedConfig.texture ? fixedConfig.texture : config.defaultTexture;
-			encoder.setTexture(fixedConfig.stage, fixedConfig.uniform, tex->getHandle());
+        for(const auto& fixedConfig : config.fixedTextures)
+        {
+            auto const tex = fixedConfig.texture ? fixedConfig.texture : config.defaultTexture;
+            encoder.setTexture(fixedConfig.stage, fixedConfig.uniform, tex->getHandle());
 		}
 		auto val = Colors::normalize(baseColor);
 		encoder.setUniform(config.baseColorUniform, glm::value_ptr(val));
@@ -351,14 +352,14 @@ namespace darmok
     expected<std::shared_ptr<Texture>, std::string> MaterialRenderConfig::addDefaultColorCubemap(TextureType type, const Color& color, OptionalRef<bx::AllocatorI> alloc)
     {
         PixelArray3d pixels{6, 1, 1};
-        auto v = Colors::normalize(color);
+        auto const v = Colors::normalize(color);
         for(auto side = 0; side < 6; ++side)
         {
             pixels[side][0][0] = v;
         }
 
         bx::DefaultAllocator defAlloc;
-        Image img{pixels, alloc ? *alloc : defAlloc};
+        Image const img{pixels, alloc ? *alloc : defAlloc};
 
         auto texResult = Texture::load(img);
         if (!texResult)
@@ -377,18 +378,18 @@ namespace darmok
 
         for(const auto& [type, key] : textureUniformKeys)
         {
-            auto itr = defaultTextures.find(type);
+            auto const itr = defaultTextures.find(type);
             if(itr == defaultTextures.end())
             {
                 continue;
             }
-            auto tex = itr->second;
+            auto const tex = itr->second;
             maxTextureMips = std::max(maxTextureMips, tex->getMipsCount());
             uniformHandles.configure(encoder, key, tex->getHandle());
         }
-        for(auto& fixedConfig : fixedTextures)
+        for(const auto& fixedConfig : fixedTextures)
         {
-            auto tex = fixedConfig.texture ? fixedConfig.texture : defaultTexture;
+            auto const tex = fixedConfig.texture ? fixedConfig.texture : defaultTexture;
             encoder.setTexture(fixedConfig.stage, fixedConfig.uniform, tex->getHandle());
         }
         auto val = Colors::normalize(Colors::white());

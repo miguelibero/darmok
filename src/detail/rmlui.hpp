@@ -227,7 +227,7 @@ namespace darmok
         bgfx::ViewId _baseViewId = 0;
 
         OptionalRef<Layer> getCurrentLayer() noexcept;
-        OptionalRef<const Layer> getCurrentLayer() const noexcept;
+        [[nodiscard]] OptionalRef<const Layer> getCurrentLayer() const noexcept;
 
         static std::unique_ptr<Texture> bakeGradientTexture(
             const std::vector<GradientStop>& stops, bool repeating) noexcept;
@@ -247,8 +247,8 @@ namespace darmok
 		void update(float deltaTime) noexcept;
 		double GetElapsedTime() override;
 
-		const std::string& getMouseCursor() const noexcept;
-		void SetMouseCursor(const Rml::String& name) noexcept override;
+        [[nodiscard]] const std::string& getMouseCursor() const noexcept;
+        void SetMouseCursor(const Rml::String& name) noexcept override;
 	private:
 		double _elapsedTime;
 		std::string _mouseCursor;
@@ -304,39 +304,39 @@ namespace darmok
         expected<void, std::string> afterRender(const CameraRenderContext& ctx) noexcept;
 
 		void setCamera(const OptionalRef<Camera>& camera) noexcept;
-		const OptionalRef<Camera>& getCamera() const noexcept;
-		OptionalRef<Camera> getCurrentCamera() const noexcept;
-		OptionalRef<Texture> getFrameTexture() const noexcept;
+        [[nodiscard]] const OptionalRef<Camera>& getCamera() const noexcept;
+        [[nodiscard]] OptionalRef<Camera> getCurrentCamera() const noexcept;
+        [[nodiscard]] OptionalRef<Texture> getFrameTexture() const noexcept;
 
-		const std::string& getName() const noexcept;
+        [[nodiscard]] const std::string& getName() const noexcept;
 
-		void setVisible(bool visible) noexcept;
-		bool isVisible() const noexcept;
+        void setVisible(bool visible) noexcept;
+        [[nodiscard]] bool isVisible() const noexcept;
 
-		void setMousePositionMode(MousePositionMode mode) noexcept;
-		MousePositionMode getMousePositionMode() const noexcept;
+        void setMousePositionMode(MousePositionMode mode) noexcept;
+        [[nodiscard]] MousePositionMode getMousePositionMode() const noexcept;
 
-		const std::optional<glm::uvec2>& getSize() const noexcept;
-		void setSize(const std::optional<glm::uvec2>& vp) noexcept;
-		glm::uvec2 getCurrentSize() const noexcept;
+        [[nodiscard]] const std::optional<glm::uvec2>& getSize() const noexcept;
+        void setSize(const std::optional<glm::uvec2>& vp) noexcept;
+        [[nodiscard]] glm::uvec2 getCurrentSize() const noexcept;
 
-		const glm::vec3& getOffset() const noexcept;
-		void setOffset(const glm::vec3& offset) noexcept;
+        [[nodiscard]] const glm::vec3& getOffset() const noexcept;
+        void setOffset(const glm::vec3& offset) noexcept;
 
 		Rml::Context& getContext();
-		const Rml::Context& getContext() const;
+        [[nodiscard]] const Rml::Context& getContext() const;
 
-		bool isInputEnabled() const noexcept;
-		void setInputEnabled(bool enabled) noexcept;
+        [[nodiscard]] bool isInputEnabled() const noexcept;
+        void setInputEnabled(bool enabled) noexcept;
 
 		void setScrollBehavior(Rml::ScrollBehavior behaviour, float speedFactor) noexcept;
 
 		void applyViewportMousePositionDelta(const glm::vec2& delta) noexcept;
 		void setViewportMousePosition(const glm::vec2& position) noexcept;
-		glm::vec2 getViewportMousePosition() const noexcept;
+        [[nodiscard]] glm::vec2 getViewportMousePosition() const noexcept;
 
-		const glm::vec2& getMousePosition() const noexcept;
-		void setMousePosition(const glm::vec2& position) noexcept;
+        [[nodiscard]] const glm::vec2& getMousePosition() const noexcept;
+        void setMousePosition(const glm::vec2& position) noexcept;
 
 		void processKey(Rml::Input::KeyIdentifier key, int state, bool down) noexcept;
 		void processTextInput(const Rml::String& text) noexcept;
@@ -344,27 +344,27 @@ namespace darmok
 		void processMouseWheel(const Rml::Vector2f& val, int keyState) noexcept;
 		void processMouseButton(int num, int keyState, bool down) noexcept;
 
-		OptionalRef<const Rml::Sprite> getMouseCursorSprite() const noexcept;
+        [[nodiscard]] OptionalRef<const Rml::Sprite> getMouseCursorSprite() const noexcept;
 
-		void setDelegate(IRmluiCanvasDelegate& dlg) noexcept;
+        void setDelegate(IRmluiCanvasDelegate& dlg) noexcept;
 		void setDelegate(std::unique_ptr<IRmluiCanvasDelegate>&& dlg) noexcept;
-		OptionalRef<IRmluiCanvasDelegate> getDelegate() const noexcept;
+        [[nodiscard]] OptionalRef<IRmluiCanvasDelegate> getDelegate() const noexcept;
 
-		bool onCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element);
+        bool onCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element);
 		bool loadScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine);
 
-		glm::mat4 getRenderMatrix() const noexcept;
-		std::optional<float> getForcedDepth() const noexcept;
+        [[nodiscard]] glm::mat4 getRenderMatrix() const noexcept;
+        [[nodiscard]] std::optional<float> getForcedDepth() const noexcept;
 
-		Rml::DataModelConstructor createDataModel(const std::string& name);
+        Rml::DataModelConstructor createDataModel(const std::string& name);
 		Rml::DataModelConstructor getDataModel(const std::string& name) noexcept;
 		bool removeDataModel(const std::string& name) noexcept;
 		Rml::DataTypeRegister& getDefaultDataTypeRegister();
-		
-		uint64_t getDefaultTextureFlags() const noexcept;
-		void setDefaultTextureFlags(uint64_t flags) noexcept;
-		uint64_t getTextureFlags(const std::string& source) const noexcept;
-		void setTextureFlags(const std::string& source, uint64_t flags) noexcept;
+
+        [[nodiscard]] uint64_t getDefaultTextureFlags() const noexcept;
+        void setDefaultTextureFlags(uint64_t flags) noexcept;
+        [[nodiscard]] uint64_t getTextureFlags(const std::string& source) const noexcept;
+        void setTextureFlags(const std::string& source, uint64_t flags) noexcept;
 
         void configureView(bgfx::ViewId viewId) const noexcept;
 
@@ -395,13 +395,13 @@ namespace darmok
 		bool updateCurrentSize() noexcept;
 		void updateDefaultCamera() noexcept;
 
-		glm::mat4 getModelMatrix() const noexcept;
-		glm::mat4 getProjectionMatrix() const noexcept;
-		OptionalRef<Transform> getTransform() const noexcept;
-		void doShutdown() noexcept;
-        std::string getViewName() const noexcept;
-        glm::mat4 getDefaultProjectionMatrix() const noexcept;
-	};
+        [[nodiscard]] glm::mat4 getModelMatrix() const noexcept;
+        [[nodiscard]] glm::mat4 getProjectionMatrix() const noexcept;
+        [[nodiscard]] OptionalRef<Transform> getTransform() const noexcept;
+        void doShutdown() noexcept;
+        [[nodiscard]] std::string getViewName() const noexcept;
+        [[nodiscard]] glm::mat4 getDefaultProjectionMatrix() const noexcept;
+    };
 
 	class Transform;
 
@@ -413,8 +413,9 @@ namespace darmok
 		void remove() noexcept;
 		void ProcessEvent(Rml::Event& event) override;
 		Rml::Element& getElement() noexcept;
-		const std::string& getValue() const noexcept;
-	private:
+        [[nodiscard]] const std::string& getValue() const noexcept;
+
+      private:
 		std::string _value;
 		Rml::Element& _element;
 		static const std::string _eventAttrPrefix;
@@ -478,11 +479,11 @@ namespace darmok
 		expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept;
 
 		RmluiSystemInterface& getRmluiSystem() noexcept;
-		const OptionalRef<Scene>& getScene() const noexcept;
+        [[nodiscard]] const OptionalRef<Scene>& getScene() const noexcept;
 
-		int getKeyModifierState() const noexcept;
+        [[nodiscard]] int getKeyModifierState() const noexcept;
 
-		void onCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element);
+        void onCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element);
 		bool loadScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine);
 
 		void recycleRender(std::unique_ptr<RmluiRenderInterface>&& render) noexcept;

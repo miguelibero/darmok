@@ -30,7 +30,10 @@ namespace darmok
     public:
         using RenderContext = CameraRenderContext;
         virtual ~ICameraComponent() = default;
-        virtual std::optional<entt::type_info> getCameraComponentType() const noexcept { return std::nullopt; }
+        [[nodiscard]] virtual std::optional<entt::type_info> getCameraComponentType() const noexcept
+        {
+            return std::nullopt;
+        }
         virtual expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept { return {}; }
         virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
         virtual expected<void, std::string> render() noexcept { return {}; }
@@ -49,10 +52,10 @@ namespace darmok
     class DARMOK_EXPORT BX_NO_VTABLE ITypeCameraComponent : public ICameraComponent
     {
     public:
-        std::optional<entt::type_info> getCameraComponentType() const noexcept override
-        {
-            return entt::type_id<T>();
-        }
+      [[nodiscard]] std::optional<entt::type_info> getCameraComponentType() const noexcept override
+      {
+          return entt::type_id<T>();
+      }
     };
 
     struct Material;
@@ -67,14 +70,14 @@ namespace darmok
         Renderable(const std::shared_ptr<Mesh>& mesh, const std::shared_ptr<Texture>& texture) noexcept;
         Renderable(const std::shared_ptr<Mesh>& mesh, const Color& color) noexcept;
         Renderable(const std::shared_ptr<Material>& material) noexcept;
-        std::shared_ptr<Mesh> getMesh() const noexcept;
+        [[nodiscard]] std::shared_ptr<Mesh> getMesh() const noexcept;
         Renderable& setMesh(const std::shared_ptr<Mesh>& mesh) noexcept;
-        std::shared_ptr<Material> getMaterial() const noexcept;
+        [[nodiscard]] std::shared_ptr<Material> getMaterial() const noexcept;
         Renderable& setMaterial(const std::shared_ptr<Material>& material) noexcept;
-        bool isEnabled() const noexcept;
+        [[nodiscard]] bool isEnabled() const noexcept;
         Renderable& setEnabled(bool enabled) noexcept;
 
-        bool valid() const noexcept;
+        [[nodiscard]] bool valid() const noexcept;
         expected<void, std::string> render(bgfx::Encoder& encoder) const noexcept;
 
         using Definition = protobuf::Renderable;

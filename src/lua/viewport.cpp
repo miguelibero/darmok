@@ -6,22 +6,22 @@ namespace darmok
 {
     Viewport LuaViewport::tableGet(const VarViewport& vp) noexcept
     {
-        auto v1 = std::get_if<Viewport>(&vp);
+        const auto* v1 = std::get_if<Viewport>(&vp);
         if (v1 != nullptr)
         {
             return *v1;
         }
-        auto v2 = std::get_if<glm::uvec4>(&vp);
+        const auto* v2 = std::get_if<glm::uvec4>(&vp);
         if (v2 != nullptr)
         {
             return *v2;
         }
-        auto v3 = std::get_if<glm::uvec2>(&vp);
+        const auto* v3 = std::get_if<glm::uvec2>(&vp);
         if (v3 != nullptr)
         {
             return *v3;
         }
-        auto v4 = std::get<sol::table>(vp);
+        auto const v4 = std::get<sol::table>(vp);
         if (v4.size() == 4)
         {
             glm::uvec4 vec;

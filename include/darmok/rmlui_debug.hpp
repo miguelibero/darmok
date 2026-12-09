@@ -20,9 +20,9 @@ namespace darmok
 
 		void toggle() noexcept;
 
-		bool isEnabled() const noexcept;
+        [[nodiscard]] bool isEnabled() const noexcept;
 
-		expected<void, std::string> init(App& app) noexcept override;
+        expected<void, std::string> init(App& app) noexcept override;
 		expected<void, std::string> shutdown() noexcept override;
 
 		static Definition createDefinition() noexcept;

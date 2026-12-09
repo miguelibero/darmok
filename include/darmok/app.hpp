@@ -90,8 +90,11 @@ namespace darmok
 		virtual expected<void, std::string> init() noexcept { return {}; }
 		virtual expected<void, std::string> earlyShutdown() noexcept { return {}; }
 		virtual expected<void, std::string> shutdown() noexcept { return {}; }
-		virtual expected<void, std::string> render() const noexcept { return {}; }
-		virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
+        [[nodiscard]] virtual expected<void, std::string> render() const noexcept
+        {
+            return {};
+        }
+        virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
 		virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; }
 	};
 
@@ -106,18 +109,21 @@ namespace darmok
 	{
 	public:
 		virtual ~IAppUpdater() = default;
-		virtual entt::id_type getAppUpdaterType() const noexcept { return 0; };
-		virtual expected<void, std::string> update(float deltaTime) noexcept = 0;
+        [[nodiscard]] virtual entt::id_type getAppUpdaterType() const noexcept
+        {
+            return 0;
+        };
+        virtual expected<void, std::string> update(float deltaTime) noexcept = 0;
 	};
 
 	template<typename T>
 	class DARMOK_EXPORT BX_NO_VTABLE ITypeAppUpdater : public IAppUpdater
 	{
 	public:
-		entt::id_type getAppUpdaterType() const noexcept override
-		{
-			return entt::type_hash<T>::value();
-		}
+      [[nodiscard]] entt::id_type getAppUpdaterType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE IAppUpdaterFilter
@@ -131,8 +137,11 @@ namespace darmok
 	{
 	public:
 		virtual ~IAppComponent() = default;
-		virtual entt::id_type getAppComponentType() const noexcept { return 0; };
-		virtual expected<void, std::string> init(App& app) noexcept { return {}; }
+        [[nodiscard]] virtual entt::id_type getAppComponentType() const noexcept
+        {
+            return 0;
+        };
+        virtual expected<void, std::string> init(App& app) noexcept { return {}; }
 		virtual expected<void, std::string> shutdown() noexcept { return {}; }
 		virtual expected<void, std::string> render() noexcept { return {}; }
 		virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
@@ -143,10 +152,10 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITypeAppComponent : public IAppComponent
 	{
 	public:
-		entt::id_type getAppComponentType() const noexcept override
-		{
-			return entt::type_hash<T>::value();
-		}
+      [[nodiscard]] entt::id_type getAppComponentType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
 	};
 
 	class DARMOK_EXPORT App final
@@ -201,9 +210,9 @@ namespace darmok
 		void setUpdateConfig(const AppUpdateConfig& config) noexcept;
 
 		void setPaused(bool paused) noexcept;
-		bool isPaused() const noexcept;
+        [[nodiscard]] bool isPaused() const noexcept;
 
-		bool setAssetsBasePath(const std::filesystem::path& path) noexcept;
+        bool setAssetsBasePath(const std::filesystem::path& path) noexcept;
 		bool addAssetsRootPath(const std::filesystem::path& path) noexcept;
 		bool removeAssetsRootPath(const std::filesystem::path& path) noexcept;
 		void setAssetAbsolutePathsAllowed(bool allowed) noexcept;
@@ -243,8 +252,8 @@ namespace darmok
 		template<typename T>
 		[[nodiscard]] OptionalRef<T> getComponent() noexcept
 		{
-			auto ref = getComponent(entt::type_hash<T>::value());
-			if (ref)
+            auto const ref = getComponent(entt::type_hash<T>::value());
+            if (ref)
 			{
 				return (T*)ref.ptr();
 			}
@@ -285,8 +294,8 @@ namespace darmok
 		template<typename T, typename... A>
 		expected<std::reference_wrapper<T>, std::string> getOrAddComponent(A&&... args) noexcept
 		{
-			if (auto comp = getComponent<T>())
-			{
+            if(auto const comp = getComponent<T>())
+            {
 				return comp.value();
 			}
 			return addComponent<T>(std::forward<A>(args)...);
@@ -300,9 +309,9 @@ namespace darmok
 		}
 
 	protected:
-		expected<void, std::string> render() const noexcept;
+      [[nodiscard]] expected<void, std::string> render() const noexcept;
 
-	private:
+    private:
 		std::unique_ptr<AppImpl> _impl;
 	};
 

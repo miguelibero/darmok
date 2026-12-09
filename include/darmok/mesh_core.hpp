@@ -41,10 +41,10 @@ namespace darmok
 		Type type = Definition::Static;
         bool index32 = false;
 
-        uint16_t getFlags() const noexcept;
-        size_t getIndexSize() const noexcept;
+        [[nodiscard]] uint16_t getFlags() const noexcept;
+        [[nodiscard]] size_t getIndexSize() const noexcept;
 
-		static MeshConfig fromDefinition(const Definition& def) noexcept;
+        static MeshConfig fromDefinition(const Definition& def) noexcept;
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE IMeshDefinitionLoader : public ILoader<protobuf::Mesh>
@@ -246,9 +246,9 @@ namespace darmok
         using Face = std::array<Index, 3>;
         [[nodiscard]] std::vector<Face> getFaces() const noexcept;
 
-        BoundingBox getBounds() const noexcept;
+        [[nodiscard]] BoundingBox getBounds() const noexcept;
 
-        bool empty() const noexcept;
+        [[nodiscard]] bool empty() const noexcept;
         void clear() noexcept;
 
         MeshData& setName(std::string_view name) noexcept;

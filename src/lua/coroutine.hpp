@@ -27,8 +27,8 @@ namespace darmok
 	public:
 		virtual ~ILuaYieldInstruction() = default;
 		virtual void update(float deltaTime) {};
-		virtual bool finished() const = 0;
-		// values given back to lua when the coroutine resumes, so yield() can return them
+        [[nodiscard]] virtual bool finished() const = 0;
+        // values given back to lua when the coroutine resumes, so yield() can return them
 		virtual std::vector<sol::object> resumeValues(sol::state_view lua) { return {}; }
 	};
 
@@ -52,17 +52,18 @@ namespace darmok
 			}
 		}
 
-		bool finished() const noexcept override
-		{
+        [[nodiscard]] bool finished() const noexcept override
+        {
 			return !_future.valid() || _future.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
 		}
 
 		std::vector<sol::object> resumeValues(sol::state_view lua) override
 		{
-			auto error = [&lua](const std::string& msg) -> std::vector<sol::object> {
+            auto const error = [&lua](const std::string& msg) -> std::vector<sol::object>
+            {
 				return { sol::make_object(lua, sol::lua_nil), sol::make_object(lua, msg) };
-			};
-			if (!_future.valid())
+            };
+            if (!_future.valid())
 			{
 				return error("already consumed");
 			}
@@ -105,8 +106,9 @@ namespace darmok
 	public:
 		LuaCombinedYieldInstruction(const std::vector<std::shared_ptr<ILuaYieldInstruction>>& instructions) noexcept;
 		void update(float deltaTime) override;
-		bool finished() const noexcept override;
-	private:
+        [[nodiscard]] bool finished() const noexcept override;
+
+      private:
 		std::vector<std::shared_ptr<ILuaYieldInstruction>> _instructions;
 	};
 
@@ -115,9 +117,9 @@ namespace darmok
 	public:
 		LuaWaitForSeconds(float secs) noexcept;
 		void update(float deltaTime) noexcept override;
-		bool finished() const noexcept override;
+        [[nodiscard]] bool finished() const noexcept override;
 
-		static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua) noexcept;
 	private:
 		float _secs;
 	};
@@ -129,9 +131,9 @@ namespace darmok
 	public:
 		LuaMoveTowards(Transform& trans, const glm::vec3& position, float speed = 1.F) noexcept;
 		void update(float deltaTime) noexcept override;
-		bool finished() const noexcept override;
+        [[nodiscard]] bool finished() const noexcept override;
 
-		static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua) noexcept;
 	private:
 		std::reference_wrapper<Transform> _trans;
 		glm::vec3 _position;
@@ -143,9 +145,9 @@ namespace darmok
 	public:
 		LuaRotateTowards(Transform& trans, const glm::quat& rotation, float speed = 1.F) noexcept;
 		void update(float deltaTime) noexcept override;
-		bool finished() const noexcept override;
+        [[nodiscard]] bool finished() const noexcept override;
 
-		static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua) noexcept;
 
 	private:
 		std::reference_wrapper<Transform> _trans;
@@ -158,9 +160,9 @@ namespace darmok
 	public:
 		LuaEasePosition(Transform& trans, const glm::vec3& position, float duration = 1.F, EasingType easing = EasingDefinition::Linear) noexcept;
 		void update(float deltaTime) noexcept override;
-		bool finished() const noexcept override;
+        [[nodiscard]] bool finished() const noexcept override;
 
-		static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua) noexcept;
 	private:
 		std::reference_wrapper<Transform> _trans;
 		glm::vec3 _startPosition;
@@ -177,9 +179,9 @@ namespace darmok
 		LuaEaseRotation(Transform& trans, float angle, const glm::vec3& axis, float duration = 1.F, EasingType easing = EasingDefinition::Linear) noexcept;
 		
 		void update(float deltaTime) noexcept override;
-		bool finished() const noexcept override;
+        [[nodiscard]] bool finished() const noexcept override;
 
-		static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua) noexcept;
 	private:
 		std::reference_wrapper<Transform> _trans;
 		glm::quat _startRotation;
@@ -198,9 +200,9 @@ namespace darmok
 	public:
 		LuaEaseScale(Transform& trans, const glm::vec3& scale, float duration = 1.F, EasingType easing = EasingDefinition::Linear) noexcept;
 		void update(float deltaTime) noexcept override;
-		bool finished() const noexcept override;
+        [[nodiscard]] bool finished() const noexcept override;
 
-		static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua) noexcept;
 	private:
 		std::reference_wrapper<Transform> _trans;
 		glm::vec3 _startScale;
@@ -217,9 +219,9 @@ namespace darmok
 	public:
 		LuaPlayAnimation(SkeletalAnimator& animator, const std::string& name) noexcept;
 		~LuaPlayAnimation() noexcept;
-		bool finished() const noexcept override;
+        [[nodiscard]] bool finished() const noexcept override;
 
-		static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua) noexcept;
 	private:
 		OptionalRef<SkeletalAnimator> _animator;
 		std::string _name;
@@ -250,9 +252,10 @@ namespace darmok
 	{
 	public:
 		LuaCoroutine(std::shared_ptr<LuaCoroutineState> state) noexcept;
-		bool finished() const noexcept override;
-		const std::shared_ptr<LuaCoroutineState>& getState() const noexcept;
-	private:
+        [[nodiscard]] bool finished() const noexcept override;
+        [[nodiscard]] const std::shared_ptr<LuaCoroutineState>& getState() const noexcept;
+
+      private:
 		std::shared_ptr<LuaCoroutineState> _state;
 	};
 

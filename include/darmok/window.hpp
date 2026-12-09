@@ -28,11 +28,11 @@ namespace darmok
 		uint16_t refreshRate = 0;
 		int monitor = -1;
 
-		std::string toShortString() const noexcept;
-		std::string toString() const noexcept;
-		bool complete() const noexcept;
+        [[nodiscard]] std::string toShortString() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
+        [[nodiscard]] bool complete() const noexcept;
 
-		bool operator==(const VideoMode& other) const noexcept;
+        bool operator==(const VideoMode& other) const noexcept;
 		bool operator!=(const VideoMode& other) const noexcept;
 	};
 
@@ -53,8 +53,11 @@ namespace darmok
 	{
 	public:
 		virtual ~IWindowListener() = default;
-		virtual entt::id_type getWindowListenerType() const noexcept { return 0; };
-		virtual expected<void, std::string> onWindowSize(const glm::uvec2& size) noexcept { return {}; };
+        [[nodiscard]] virtual entt::id_type getWindowListenerType() const noexcept
+        {
+            return 0;
+        };
+        virtual expected<void, std::string> onWindowSize(const glm::uvec2& size) noexcept { return {}; };
 		virtual expected<void, std::string> onWindowPixelSize(const glm::uvec2& size) noexcept { return {}; };
 		virtual expected<void, std::string> onWindowPhase(WindowPhase phase) noexcept { return {}; };
 		virtual expected<void, std::string> onWindowVideoMode(const VideoMode& mode) noexcept { return {}; };
@@ -67,10 +70,10 @@ namespace darmok
 	class DARMOK_EXPORT BX_NO_VTABLE ITypeWindowListener : public IWindowListener
 	{
 	public:
-		entt::id_type getWindowListenerType() const noexcept override
-		{
-			return entt::type_hash<T>::value();
-		}
+      [[nodiscard]] entt::id_type getWindowListenerType() const noexcept override
+      {
+          return entt::type_hash<T>::value();
+      }
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE IWindowListenerFilter

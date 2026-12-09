@@ -44,8 +44,8 @@ namespace darmok
 
 	void LuaInput::addListener(Input& input, const std::string& tag, const sol::object& evObj, const sol::object& listenerObj)
 	{
-		auto evs = readEvents(evObj);
-		if (evs.empty())
+        auto const evs = readEvents(evObj);
+        if (evs.empty())
 		{
 			throw sol::error{ "could not parse events" };
 		}
@@ -78,8 +78,8 @@ namespace darmok
 
 	bool LuaInput::checkEvents(const Input& input, const sol::table& evs) noexcept
 	{
-		auto size = evs.size();
-		for(auto i = 1; i <= size; ++i)
+        auto const size = evs.size();
+        for(auto i = 1; i <= size; ++i)
 		{
 			if(checkEvent(input, evs[i]))
 			{
@@ -91,9 +91,9 @@ namespace darmok
 
 	float LuaInput::getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj) noexcept
 	{
-		auto neg = readDirs(negObj);
-		auto pos = readDirs(posObj);
-		return input.getAxis(neg, pos);
+        auto const neg = readDirs(negObj);
+        auto const pos = readDirs(posObj);
+        return input.getAxis(neg, pos);
 	}
 
 	InputEvents LuaInput::readEvents(const sol::object& val) noexcept
@@ -102,8 +102,8 @@ namespace darmok
 		if (val.get_type() == sol::type::table)
 		{
 			auto tab = val.as<sol::table>();
-			auto size = tab.size();
-			for (auto i = 1; i <= size; ++i)
+            auto const size = tab.size();
+            for (auto i = 1; i <= size; ++i)
 			{
 				auto ev = readEvent(tab[i]);
 				if (ev)
@@ -204,8 +204,8 @@ namespace darmok
 		if (val.get_type() == sol::type::table)
 		{
 			auto tab = val.as<sol::table>();
-			auto size = tab.size();
-			for(auto i = 1; i <= size; ++i)
+            auto const size = tab.size();
+            for(auto i = 1; i <= size; ++i)
 			{
 				auto dir = readDir(tab[i]);
 				if (dir)

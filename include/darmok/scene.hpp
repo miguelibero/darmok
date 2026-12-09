@@ -27,7 +27,10 @@ namespace darmok
     {
     public:
         virtual ~ISceneComponent() = default;
-        virtual std::optional<entt::type_info> getSceneComponentType() const noexcept { return std::nullopt; }
+        [[nodiscard]] virtual std::optional<entt::type_info> getSceneComponentType() const noexcept
+        {
+            return std::nullopt;
+        }
         virtual expected<void, std::string> init(Scene& scene, App& app) noexcept { return {}; }
         virtual expected<void, std::string> shutdown() noexcept { return {}; }
         virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
@@ -39,10 +42,10 @@ namespace darmok
     class DARMOK_EXPORT BX_NO_VTABLE ITypeSceneComponent : public ISceneComponent
     {
     public:
-        std::optional<entt::type_info> getSceneComponentType() const noexcept override
-        {
-            return entt::type_id<T>();
-        }
+      [[nodiscard]] std::optional<entt::type_info> getSceneComponentType() const noexcept override
+      {
+          return entt::type_id<T>();
+      }
     };
 
     class App;
@@ -69,35 +72,35 @@ namespace darmok
         ~Scene() noexcept;
 
         SceneImpl& getImpl() noexcept;
-        const SceneImpl& getImpl() const noexcept;
+        [[nodiscard]] const SceneImpl& getImpl() const noexcept;
 
-        entt::id_type getId() const noexcept;
+        [[nodiscard]] entt::id_type getId() const noexcept;
         Scene& setName(const std::string& name) noexcept;
-        const std::string& getName() const noexcept;
-        std::string toString() const noexcept;
+        [[nodiscard]] const std::string& getName() const noexcept;
+        [[nodiscard]] std::string toString() const noexcept;
 
         Scene& setPaused(bool paused) noexcept;
-        bool isPaused() const noexcept;
+        [[nodiscard]] bool isPaused() const noexcept;
 
         RenderChain& getRenderChain() noexcept;
-        const RenderChain& getRenderChain() const noexcept;
+        [[nodiscard]] const RenderChain& getRenderChain() const noexcept;
 
-        const std::optional<Viewport>& getViewport() const noexcept;
+        [[nodiscard]] const std::optional<Viewport>& getViewport() const noexcept;
         Scene& setViewport(const std::optional<Viewport>& vp) noexcept;
-        Viewport getCurrentViewport() const noexcept;
+        [[nodiscard]] Viewport getCurrentViewport() const noexcept;
 
         expected<void, std::string> addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept;
         expected<bool, std::string> removeSceneComponent(entt::id_type type) noexcept;
-        bool hasSceneComponent(entt::id_type type) const noexcept;
+        [[nodiscard]] bool hasSceneComponent(entt::id_type type) const noexcept;
         OptionalRef<ISceneComponent> getSceneComponent(entt::id_type type) noexcept;
-        OptionalRef<const ISceneComponent> getSceneComponent(entt::id_type type) const noexcept;
+        [[nodiscard]] OptionalRef<const ISceneComponent> getSceneComponent(entt::id_type type) const noexcept;
         SceneComponentRefs getSceneComponents() noexcept;
-        ConstSceneComponentRefs getSceneComponents() const noexcept;
+        [[nodiscard]] ConstSceneComponentRefs getSceneComponents() const noexcept;
 
         template<typename T>
         OptionalRef<T> getSceneComponent() noexcept
         {
-            auto ref = getSceneComponent(entt::type_hash<T>::value());
+            auto const ref = getSceneComponent(entt::type_hash<T>::value());
             if (ref)
             {
                 return (T*)ref.ptr();
@@ -105,8 +108,8 @@ namespace darmok
             return nullptr;
         }
 
-        template<typename T>
-        OptionalRef<const T> getSceneComponent() const noexcept
+        template <typename T>
+        [[nodiscard]] OptionalRef<const T> getSceneComponent() const noexcept
         {
             auto ref = getSceneComponent(entt::type_hash<T>::value());
             if (ref)
@@ -139,7 +142,7 @@ namespace darmok
         template<typename T, typename... A>
         expected<std::reference_wrapper<T>, std::string> getOrAddSceneComponent(A&&... args) noexcept
         {
-            if (auto comp = getSceneComponent<T>())
+            if(auto const comp = getSceneComponent<T>())
             {
                 return comp.value();
             }
@@ -159,12 +162,12 @@ namespace darmok
             return removeSceneComponent(entt::type_hash<T>::value());
         }
 
-        Entity createEntity() noexcept;            
-        bool isValidEntity(Entity entity) const noexcept;
+        Entity createEntity() noexcept;
+        [[nodiscard]] bool isValidEntity(Entity entity) const noexcept;
 
         Entity getEntity(entt::id_type type, const void* ptr) const noexcept;
-        const void* getComponent(Entity entity, entt::id_type type) const noexcept;
-        std::unordered_map<entt::type_info, const void*> getComponents(Entity entity) const noexcept;
+        [[nodiscard]] const void* getComponent(Entity entity, entt::id_type type) const noexcept;
+        [[nodiscard]] std::unordered_map<entt::type_info, const void*> getComponents(Entity entity) const noexcept;
         std::unordered_map<entt::type_info, void*> getComponents(Entity entity) noexcept;
 
         void destroyEntity(Entity entity, bool destroyChildren = true) noexcept;
@@ -175,8 +178,8 @@ namespace darmok
         void destroyEntitiesImmediate() noexcept;
         void destroyEntitiesImmediate(const EntityFilter& filter) noexcept;
 
-        template<typename T>
-        auto getComponents() const noexcept
+        template <typename T>
+        [[nodiscard]] auto getComponents() const noexcept
         {
             return getRegistry().view<T>();
         }
@@ -187,32 +190,32 @@ namespace darmok
             return getRegistry().view<T>();
         }
 
-        EntityView getEntities() const noexcept;
-        EntityView getEntities(entt::id_type typeId) const noexcept;
-        EntityView getEntities(const EntityFilter& filter, entt::id_type typeId = 0) const noexcept;
+        [[nodiscard]] EntityView getEntities() const noexcept;
+        [[nodiscard]] EntityView getEntities(entt::id_type typeId) const noexcept;
+        [[nodiscard]] EntityView getEntities(const EntityFilter& filter, entt::id_type typeId = 0) const noexcept;
 
-        template<typename T>
-        EntityView getEntities(const EntityFilter& filter) const noexcept
+        template <typename T>
+        [[nodiscard]] EntityView getEntities(const EntityFilter& filter) const noexcept
         {
             return getEntities(filter, entt::type_hash<T>::value());
         }
 
-        template<typename T>
-        EntityView getEntities() const noexcept
+        template <typename T>
+        [[nodiscard]] EntityView getEntities() const noexcept
         {
             return getEntities(entt::type_hash<T>::value());
         }
 
-        template<typename T>
-        EntityView getUpdateEntities() const noexcept
+        template <typename T>
+        [[nodiscard]] EntityView getUpdateEntities() const noexcept
         {
             return getEntities<T>(getUpdateFilter());
         }
 
-        bool isEntityAlive(Entity entity) const noexcept;
+        [[nodiscard]] bool isEntityAlive(Entity entity) const noexcept;
 
-        template<typename T>
-        bool hasComponent(Entity entity) const noexcept
+        template <typename T>
+        [[nodiscard]] bool hasComponent(Entity entity) const noexcept
         {
             return hasComponent(entity, entt::type_hash<T>::value());
         }
@@ -226,9 +229,9 @@ namespace darmok
             });
         }
 
-        template<typename T>
-		Entity getEntity(const T& component) const noexcept
-		{
+        template <typename T>
+        [[nodiscard]] Entity getEntity(const T& component) const noexcept
+        {
             return getEntity(entt::type_hash<T>::value(), &component);
 		}
 
@@ -280,12 +283,12 @@ namespace darmok
         }
 
         bool removeComponent(Entity entity, entt::id_type typeId) noexcept;
-        bool hasComponent(Entity entity, entt::id_type typeId) const noexcept;
+        [[nodiscard]] bool hasComponent(Entity entity, entt::id_type typeId) const noexcept;
 
         template<typename C>
         bool forEachEntity(const C& callback)
         {
-            for (auto& entity : getComponents<Entity>())
+            for(const auto& entity : getComponents<Entity>())
             {
                 if (callback(entity))
                 {
@@ -295,7 +298,7 @@ namespace darmok
             return false;
         }
 
-        std::vector<Entity> getRootEntities() const noexcept;
+        [[nodiscard]] std::vector<Entity> getRootEntities() const noexcept;
 
         template<typename C>
         bool forEachParent(Entity entity, const C& callback)
@@ -304,7 +307,7 @@ namespace darmok
             {
                 return false;
             }
-            auto optTrans = getComponent<Transform>(entity);
+            auto const optTrans = getComponent<Transform>(entity);
             if (!optTrans)
             {
                 return false;
@@ -314,7 +317,7 @@ namespace darmok
             {
                 return true;
             }
-            auto parent = getTransformParent(trans);
+            auto const parent = getTransformParent(trans);
             if (!parent)
             {
                 return false;
@@ -343,7 +346,7 @@ namespace darmok
             {
                 return false;
             }
-            auto optTrans = getComponent<Transform>(entity);
+            auto const optTrans = getComponent<Transform>(entity);
             if (!optTrans)
             {
                 return false;
@@ -353,7 +356,7 @@ namespace darmok
             {
                 return true;
             }
-            for (auto& child : getTransformChildren(trans))
+            for(const auto& child : getTransformChildren(trans))
             {
                 entity = getEntity(child.get());
                 if (forEachChild(entity, callback))
@@ -389,13 +392,13 @@ namespace darmok
         template<typename T, typename C>
         void getComponentsInChildren(Entity entity, C& container) noexcept
         {
-            forEachChild(entity, [&container, this](auto entity, auto& trans) {
-                if (auto comp = getComponent<T>(entity))
+            forEachChild(entity, [&container, this](auto entity, auto& trans)
+                         {
+                if (auto const comp = getComponent<T>(entity))
                 {
                     container.emplace_back(comp.value());
                 }
-                return false;
-            });
+                return false; });
         }
 
         template<typename T>
@@ -447,15 +450,15 @@ namespace darmok
         }
 
         Scene& setUpdateFilter(const EntityFilter& filter) noexcept;
-        const EntityFilter& getUpdateFilter() const noexcept;       
+        [[nodiscard]] const EntityFilter& getUpdateFilter() const noexcept;
 
-    private:
+      private:
         std::unique_ptr<SceneImpl> _impl;
 
         friend class SceneLoaderImpl;
 
         EntityRegistry& getRegistry() noexcept;
-        const EntityRegistry& getRegistry() const noexcept;
+        [[nodiscard]] const EntityRegistry& getRegistry() const noexcept;
 
         static OptionalRef<Transform> getTransformParent(const Transform& trans) noexcept;
         static TransformChildren getTransformChildren(const Transform& trans) noexcept;
@@ -467,12 +470,12 @@ class DARMOK_EXPORT SceneAppComponent final : public ITypeAppComponent<SceneAppC
         using Scenes = std::vector<std::shared_ptr<Scene>>;
 
         SceneAppComponent(const std::shared_ptr<Scene>& scene = nullptr) noexcept;
-        std::shared_ptr<Scene> getScene(size_t i = 0) const noexcept;
+        [[nodiscard]] std::shared_ptr<Scene> getScene(size_t i = 0) const noexcept;
         expected<void, std::string> setScene(const std::shared_ptr<Scene>& scene, size_t i = 0) noexcept;
         std::shared_ptr<Scene> addScene() noexcept;
         expected<void, std::string> addScene(const std::shared_ptr<Scene>& scene) noexcept;
-        const Scenes& getScenes() const noexcept;
-        bool isPaused() const noexcept;
+        [[nodiscard]] const Scenes& getScenes() const noexcept;
+        [[nodiscard]] bool isPaused() const noexcept;
         SceneAppComponent& setPaused(bool paused) noexcept;
 
         expected<void, std::string> init(App& app) noexcept override;

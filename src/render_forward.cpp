@@ -93,15 +93,15 @@ namespace darmok
         {
             return unexpected<std::string>{"view not initialized"};
         }
-        auto entitiesView = _cam->getEntities<Renderable>();
+        auto const entitiesView = _cam->getEntities<Renderable>();
         std::vector<Entity> entities;
         // TODO: check why the constructor of the vector is not working with the view
-        for(auto entity : entitiesView)
+        for(auto const entity : entitiesView)
         {
             entities.push_back(entity);
         }
         auto& encoder = *bgfx::begin();
-        RenderContext ctx{*_viewId, encoder};
+        RenderContext const ctx{*_viewId, encoder};
         auto result = render(entities, ctx);
         bgfx::end(&encoder);
         return result;
@@ -127,12 +127,12 @@ namespace darmok
         {
             defines.insert("SKINNING_ENABLED");
         }
-        auto prog = _prog->getHandle(defines);
-		std::vector<std::string> errors;
-		for (auto entity : entities)
-		{
-			auto renderable = _scene->getComponent<const Renderable>(entity);
-			if (!renderable->valid())
+        auto const prog = _prog->getHandle(defines);
+        std::vector<std::string> errors;
+        for(auto const entity : entities)
+        {
+            auto const renderable = _scene->getComponent<const Renderable>(entity);
+            if (!renderable->valid())
 			{
 				continue;
 			}
@@ -146,7 +146,7 @@ namespace darmok
 				errors.push_back(std::move(result).error());
 				continue;
 			}
-            auto material = renderable->getMaterial();
+            auto const material = renderable->getMaterial();
             if (material && material->shadingModel != Material::Definition::Unlit)
             {
                 auto lightResult = _cam->beforeRenderLight(ctx);
@@ -160,7 +160,7 @@ namespace darmok
 			{
 				continue;
 			}
-            ProgramDefines defines;
+            ProgramDefines const defines;
             if (material)
             {
                 _materials->renderBind(ctx.encoder, *material);

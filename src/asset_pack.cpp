@@ -135,15 +135,15 @@ namespace darmok
 
 	expected<void, std::string> AssetPack::removeAsset(const std::filesystem::path& path)
 	{
-		auto& assets = _def->assets();
-		auto itr = assets.find(path.string());
-		if (itr == assets.end())
+        const auto& assets = _def->assets();
+        auto const itr = assets.find(path.string());
+        if (itr == assets.end())
 		{
 			return unexpected{ std::format("asset pack path \"{}\" not found", path.string()) };
 		}
-		auto& asset = itr->second;
-		auto typeId = protobuf::getTypeId(asset);
-		if (typeId == protobuf::getTypeId<Mesh::Source>())
+        const auto& asset = itr->second;
+        auto const typeId = protobuf::getTypeId(asset);
+        if (typeId == protobuf::getTypeId<Mesh::Source>())
 		{
 			_meshDefFromSrcLoader.releaseCache(path);
 			_meshLoader.releaseCache(path);
@@ -164,14 +164,14 @@ namespace darmok
 
 	expected<void, std::string> AssetPack::reloadAsset(const std::filesystem::path& path)
 	{
-		auto& assets = _def->assets();
-		auto itr = assets.find(path.string());
-		if (itr == assets.end())
+        const auto& assets = _def->assets();
+        auto const itr = assets.find(path.string());
+        if (itr == assets.end())
 		{
 			return unexpected{ std::format("asset pack path \"{}\" not found", path.string()) };
 		}
-		auto& asset = itr->second;
-		auto typeId = protobuf::getTypeId(asset);
+        const auto& asset = itr->second;
+        auto typeId = protobuf::getTypeId(asset);
 		if (typeId == protobuf::getTypeId<Texture::Source>())
 		{
 			auto result = _texDefFromSrcLoader.reload(path);

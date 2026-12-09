@@ -30,16 +30,16 @@ namespace darmok
 
 	void LuaCombinedYieldInstruction::update(float deltaTime)
 	{
-		for (auto& instr : _instructions)
-		{
+        for(auto const& instr : _instructions)
+        {
 			instr->update(deltaTime);
 		}
 	}
 
 	bool LuaCombinedYieldInstruction::finished() const noexcept
 	{
-		for (auto& instr : _instructions)
-		{
+        for(const auto& instr : _instructions)
+        {
 			if (!instr->finished())
 			{
 				return false;
@@ -152,9 +152,9 @@ namespace darmok
 			_normalizedTime = 1.F;
 			return;
 		}
-		auto f = Easing::apply(_easing, _normalizedTime, 0.F, 1.F);
-		auto pos = Math::lerp(_startPosition, _endPosition, f);
-		_trans.get().setPosition(pos);
+        auto const f = Easing::apply(_easing, _normalizedTime, 0.F, 1.F);
+        auto const pos = Math::lerp(_startPosition, _endPosition, f);
+        _trans.get().setPosition(pos);
 	}
 
 	bool LuaEasePosition::finished() const noexcept
@@ -209,9 +209,9 @@ namespace darmok
 			_normalizedTime = 1.F;
 			return;
 		}
-		auto f = Easing::apply(_easing, _normalizedTime, 0.F, 1.F);
+        auto const f = Easing::apply(_easing, _normalizedTime, 0.F, 1.F);
 
-		glm::quat rot;
+        glm::quat rot;
 		if (_angle != 0.F)
 		{
 			rot = _startRotation * glm::angleAxis(_angle * f, _axis);
@@ -268,9 +268,9 @@ namespace darmok
 			_normalizedTime = 1.F;
 			return;
 		}
-		auto f = Easing::apply(_easing, _normalizedTime, 0.F, 1.F);
-		auto scale = Math::lerp(_startScale, _endScale, f);
-		_trans.get().setScale(scale);
+        auto const f = Easing::apply(_easing, _normalizedTime, 0.F, 1.F);
+        auto const scale = Math::lerp(_startScale, _endScale, f);
+        _trans.get().setScale(scale);
 	}
 
 	bool LuaEaseScale::finished() const noexcept
@@ -298,8 +298,8 @@ namespace darmok
 		, _finished{ false }
 	{
 		_animator->addListener(*this);
-		auto state = _animator->getCurrentState();
-		if (!state || state->getName() != _name)
+        auto const state = _animator->getCurrentState();
+        if (!state || state->getName() != _name)
 		{
 			if (!_animator->play(_name))
 			{
@@ -368,8 +368,8 @@ namespace darmok
 
 	expected<void, std::string> LuaCoroutineRunner::shutdown() noexcept
 	{
-		for (auto& state : _running)
-		{
+        for(auto const& state : _running)
+        {
 			removeUpdater(*state);
 		}
 		_running.clear();
@@ -412,8 +412,8 @@ namespace darmok
 			{
 				break;
 			}
-			auto instr = readYieldInstruction(result.value());
-			if (!instr)
+            auto const instr = readYieldInstruction(result.value());
+            if (!instr)
 			{
 				// plain yield, continue next frame
 				co_await updater.nextFrame();
@@ -423,8 +423,8 @@ namespace darmok
 				// same order as before: update first, then check if finished
 				do
 				{
-					auto dt = co_await updater.nextFrame();
-					instr->update(dt);
+                    auto const dt = co_await updater.nextFrame();
+                    instr->update(dt);
 				}
 				while (!instr->finished());
 				resumeValues = instr->resumeValues(sol::state_view{ coroutine.lua_state() });
@@ -435,8 +435,8 @@ namespace darmok
 
 	LuaCoroutine LuaCoroutineRunner::startCoroutine(const sol::function& func) noexcept
 	{
-		auto state = std::make_shared<LuaCoroutineState>();
-		state->bundle = std::make_shared<LuaBundledCoroutine>(func);
+        auto const state = std::make_shared<LuaCoroutineState>();
+        state->bundle = std::make_shared<LuaBundledCoroutine>(func);
 		if (!_app)
 		{
 			state->finished = true;
@@ -452,8 +452,8 @@ namespace darmok
 
 	bool LuaCoroutineRunner::stopCoroutine(const LuaCoroutine& coroutine) noexcept
 	{
-		auto& state = coroutine.getState();
-		if (!state || state->finished)
+        const auto& state = coroutine.getState();
+        if (!state || state->finished)
 		{
 			return false;
 		}
@@ -482,17 +482,17 @@ namespace darmok
 
 	std::shared_ptr<ILuaYieldInstruction> LuaCoroutineRunner::readYieldInstruction(const sol::object& obj) noexcept
 	{
-		auto type = obj.get_type();
-		if (type == sol::type::table)
+        auto const type = obj.get_type();
+        if (type == sol::type::table)
 		{
 			auto table = obj.as<sol::table>();
-			size_t count = table.size();
-			std::vector<std::shared_ptr<ILuaYieldInstruction>> instructions;
+            size_t const count = table.size();
+            std::vector<std::shared_ptr<ILuaYieldInstruction>> instructions;
 			instructions.reserve(count);
 			for (size_t i = 1; i <= count; ++i)
 			{
-				if (auto instr = readYieldInstruction(table[i]))
-				{
+                if(auto const instr = readYieldInstruction(table[i]))
+                {
 					instructions.push_back(instr);
 				}
 			}

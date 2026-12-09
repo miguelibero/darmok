@@ -118,7 +118,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
 
 #### Upcoming
 
-* move main thread to taskflow
 * frame limiting
 * more renderer features
     * bloom
