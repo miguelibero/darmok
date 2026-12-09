@@ -311,6 +311,12 @@ namespace darmok
 		return _coroutineStop.get_token();
 	}
 
+	Task<expected<void, std::string>> AppImpl::runVoidCoroutine(std::stop_token stop, std::function<Task<void>(std::stop_token)> func)
+	{
+		co_await func(stop);
+		co_return expected<void, std::string>{};
+	}
+
 	ICallQueue& AppImpl::getMainCallQueue() noexcept
 	{
 		return _mainQueue;
@@ -1261,6 +1267,22 @@ namespace darmok
 	FrameCoroutine& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, FrameCoroutine&)> func) noexcept
 	{
 		return addUpdater<FrameCoroutine>(std::move(func), getMainCallQueue(), _impl->getCoroutineStopToken());
+	}
+
+	FrameCoroutine& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept
+	{
+		return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
+		{
+			return func(stop);
+		});
+	}
+
+	FrameCoroutine& App::startCoroutine(std::function<Task<void>(std::stop_token)> func) noexcept
+	{
+		return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
+		{
+			return AppImpl::runVoidCoroutine(stop, func);
+		});
 	}
 
 	void App::addUpdater(IAppUpdater& updater) noexcept

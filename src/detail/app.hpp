@@ -158,6 +158,8 @@ namespace darmok
 		[[nodiscard]] const Platform& getPlatform() const noexcept;
 		[[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
 		[[nodiscard]] std::stop_token getCoroutineStopToken() const noexcept;
+		// runs a task that returns nothing as a coroutine result
+		[[nodiscard]] static Task<expected<void, std::string>> runVoidCoroutine(std::stop_token stop, std::function<Task<void>(std::stop_token)> func);
 		[[nodiscard]] ICallQueue& getWorkerCallQueue();
 		[[nodiscard]] tf::Executor& getTaskExecutor();
 		[[nodiscard]] const tf::Executor& getTaskExecutor() const;
