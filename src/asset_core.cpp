@@ -1254,7 +1254,7 @@ namespace darmok
         {
             co_return effect;
         }
-        if (input.config.is_null() && (!input.dirConfig.is_object() || input.dirConfig["all"] != true))
+        if (input.config.is_null() && (!input.dirConfig.is_object() || input.dirConfig.value("all", false) != true))
         {
             co_return effect;
         }

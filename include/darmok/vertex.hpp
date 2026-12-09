@@ -112,7 +112,7 @@ namespace darmok
         template<typename Iter, typename Filter>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, Iter begin, Iter end, Filter filter) noexcept
         {
-            if (_layout.has(attr))
+            if (_layout.has(attr) && begin != end)
             {
                 for (uint32_t i = 0; i < _size; i++)
                 {

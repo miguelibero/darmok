@@ -490,21 +490,28 @@ namespace darmok
         {
             return 0.f;
         }
-        int f = 1;
+        // whole seconds have no fractional digits, and the scale is limited to keep the lcm in range
+        constexpr int maxDecimalPlaces = 4;
+        long long f = 1;
         for (const auto& anim : _animationStates)
         {
             auto d = anim.getDuration();
-            int decimalPlaces = std::ceil(-std::log10(d - std::floor(d)));
-            f = std::max(f, (int)std::pow(10, decimalPlaces));
+            auto frac = d - std::floor(d);
+            if (frac <= 0.F)
+            {
+                continue;
+            }
+            auto decimalPlaces = std::clamp(static_cast<int>(std::ceil(-std::log10(frac))), 0, maxDecimalPlaces);
+            f = std::max(f, static_cast<long long>(std::pow(10, decimalPlaces)));
         }
 
-        std::vector<int> scaled;
+        std::vector<long long> scaled;
         for (const auto& anim : _animationStates)
         {
-            scaled.push_back(static_cast<int>(std::round(anim.getDuration() * f)));
+            scaled.push_back(static_cast<long long>(std::round(anim.getDuration() * f)));
         }
 
-        int d = scaled[0];
+        long long d = scaled[0];
         for (size_t i = 1; i < scaled.size(); ++i)
         {
             d = std::lcm(d, scaled[i]);
@@ -696,7 +703,7 @@ namespace darmok
         auto result = _currentState.update(currentStateDeltaTime, blendPosition);
         if (!result)
         {
-            return {};
+            return result;
         }
         _normalizedTime += deltaTime / getDuration();
         ConstSkeletalAnimatorTweenDefinitionWrapper tween{ _def.tween() };
@@ -1001,7 +1008,8 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorImpl::update(float deltaTime) noexcept
     {
-        deltaTime *= _speed;
+        // a paused animator keeps its pose, time does not advance
+        deltaTime = _paused ? 0.F : deltaTime * _speed;
         ozz::animation::LocalToModelJob ltm;
 
         if (_transition)

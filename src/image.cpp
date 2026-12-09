@@ -403,7 +403,7 @@ namespace darmok
 			{
 				for (size_t x = 0; x < size.x; x++)
 				{
-					auto pix = row.view(x, elmSize);
+					auto pix = row.view(x * elmSize, elmSize);
 					std::memcpy(&rowPtr[x * bpp], pix.ptr(), elmSize);
 				}
 			}

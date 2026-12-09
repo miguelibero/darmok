@@ -88,18 +88,29 @@ namespace darmok
         template<typename Callback>
         bool regexReplace(std::string& str, const std::regex& pattern, Callback&& callback)
         {
-            auto strItr = str.cbegin();
+            // the search continues after every match, replaced or not
+            size_t offset = 0;
             auto changed = false;
             std::smatch match;
-            while (std::regex_search(strItr, str.cend(), match, pattern))
+            while (offset <= str.size() && std::regex_search(str.cbegin() + offset, str.cend(), match, pattern))
             {
+                const size_t pos = offset + static_cast<size_t>(match.position(0));
+                const size_t len = static_cast<size_t>(match.length(0));
                 std::string repl;
                 if (callback(match, repl))
                 {
-                    auto pos = match.position(0);
-                    str.replace(pos, match.length(0), repl);
-                    strItr = str.cbegin() + pos + repl.length();
+                    str.replace(pos, len, repl);
+                    offset = pos + repl.length();
                     changed = true;
+                }
+                else
+                {
+                    offset = pos + len;
+                }
+                if (len == 0)
+                {
+                    // an empty match must not stop the search from advancing
+                    ++offset;
                 }
             }
             return changed;

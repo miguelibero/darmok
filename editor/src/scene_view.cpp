@@ -90,8 +90,9 @@ namespace darmok::editor
             return {};
         }
 
+        // Q selects the grab mode, W is translate, like most scene editors
         static const InputEvents grabEvents = {
-            Keyboard::createInputEvent(Keyboard::Definition::KeyW)
+            Keyboard::createInputEvent(Keyboard::Definition::KeyQ)
         };
         static const InputEvents translateEvents = {
             Keyboard::createInputEvent(Keyboard::Definition::KeyW)

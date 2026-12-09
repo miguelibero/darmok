@@ -214,8 +214,29 @@ namespace darmok
 
     bool LuaRmluiVariableDefinition::Set(void* ptr, const Rml::Variant& variant) noexcept
     {
-        auto obj = getPointerObject(ptr);
-        return LuaRmluiUtils::getVariant(obj, variant);
+        // convert the value and write it to the table, a copy of the object would be lost
+        auto key = getPointerKey(ptr);
+        if (!key || key->empty())
+        {
+            return false;
+        }
+        auto obj = nilObject();
+        if (!LuaRmluiUtils::getVariant(obj, variant))
+        {
+            return false;
+        }
+        sol::table tab{ _table };
+        for (size_t i = 0; i + 1 < key->size(); ++i)
+        {
+            sol::object elm = tab[(*key)[i]];
+            if (elm.get_type() != sol::type::table)
+            {
+                return false;
+            }
+            tab = elm;
+        }
+        tab[key->back()] = obj;
+        return true;
     }
 
     int LuaRmluiVariableDefinition::Size(void* ptr) noexcept
@@ -261,8 +282,11 @@ namespace darmok
         for (auto& elm : params)
         {
             std::string key = elm.first;
-            sol::object val = tab[key];
-            LuaRmluiUtils::getVariant(val, elm.second);
+            sol::object val = sol::make_object(ts.L, sol::lua_nil);
+            if (LuaRmluiUtils::getVariant(val, elm.second))
+            {
+                tab[key] = val;
+            }
         }
         return tab;
     }
@@ -565,7 +589,19 @@ namespace darmok
 
     void LuaRmluiEventListener::ProcessEvent(Rml::Event& event) noexcept
     {
-        _delegate(event);
+        // a lua error in a listener must not terminate the app from this noexcept function
+        try
+        {
+            _delegate(event);
+        }
+        catch (const sol::error& err)
+        {
+            LuaUtils::logError("running rmlui event listener", err);
+        }
+        catch (const std::exception& ex)
+        {
+            LuaUtils::logError("running rmlui event listener", sol::error{ ex.what() });
+        }
     }
     void LuaRmluiEventListener::OnDetach(Rml::Element* element) noexcept
     {

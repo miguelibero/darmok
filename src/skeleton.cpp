@@ -638,6 +638,8 @@ namespace darmok
             {
                 auto [src, dst] = parseTransitionKey(jsonKey);
                 auto& trans = *_def->add_transitions();
+                trans.set_src_state(std::string{ src });
+                trans.set_dst_state(std::string{ dst });
                 auto result = SkeletalAnimatorTransitionDefinitionWrapper{ trans }.read(jsonVal);
                 if (!result)
                 {

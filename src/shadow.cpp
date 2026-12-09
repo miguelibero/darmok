@@ -352,7 +352,7 @@ namespace darmok
 
         auto configurePasses = [this, &passIdx](Entity entity, size_t passAmount) -> bool
         {
-            if (passIdx > _passes.size() - passAmount)
+            if (passAmount > _passes.size() || passIdx > _passes.size() - passAmount)
             {
                 return false;
             }

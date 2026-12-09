@@ -548,7 +548,7 @@ namespace darmok
         {
             return 0;
         }
-        Rml::CompiledFilterHandle handle = static_cast<Rml::CompiledFilterHandle>(_filters.size() + 1);
+        Rml::CompiledFilterHandle handle = _nextFilterHandle++;
         FilterData data;
         data.type = FilterData::Type::MaskImage;
         data.framebuffer = std::move(layer->framebuffer);  // transfer ownership to keep texture alive past PopLayer
@@ -627,7 +627,7 @@ namespace darmok
             return 0;
         }
 
-        Rml::CompiledShaderHandle handle = static_cast<Rml::CompiledShaderHandle>(_shaders.size() + 1);
+        Rml::CompiledShaderHandle handle = _nextShaderHandle++;
         _shaders.emplace(handle, std::move(data));
         return handle;
     }

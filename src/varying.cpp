@@ -82,9 +82,9 @@ namespace darmok
 			{
 				return std::nullopt;
 			}
-			int v;
+			int v = 0;
 			auto r = std::from_chars(name.data() + prefix.size(), name.data() + name.size(), v);
-			if (r.ptr == nullptr)
+			if (r.ec != std::errc{})
 			{
 				return std::nullopt;
 			}
@@ -423,6 +423,7 @@ namespace darmok
 		{
 			auto defaultValue = json.get<std::vector<float>>();
 			setDefaultArray(defaultValue);
+			return {};
 		}
 		if (type != nlohmann::json::value_t::object)
 		{
@@ -664,7 +665,7 @@ namespace darmok
 				auto size = attrib.num();
 				if (size == 1)
 				{
-					out << def.x();
+					out << " = " << def.x();
 				}
 				else if (size > 0)
 				{
