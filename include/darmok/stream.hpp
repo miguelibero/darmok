@@ -62,6 +62,8 @@ namespace darmok
     private:
         void clearSpinner() noexcept;
         void draw() noexcept;
+        static bool useUnicode() noexcept;
+        static void enableAnsiEscapes() noexcept;
 
         std::streambuf& _buffer;
         std::mutex _mutex;

@@ -10,7 +10,15 @@
 #include <string_view>
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
 #include <io.h>
+#include <cstdlib>
 #else
 #include <unistd.h>
 #endif
@@ -152,6 +160,36 @@ namespace darmok
     {
     }
 
+    // Braille frames need a UTF-8 console and a font with braille glyphs.
+    // The legacy Windows console (cmd.exe/conhost) has neither, so fall
+    // back to ASCII there. Windows Terminal sets WT_SESSION.
+    bool SpinnerBuffer::useUnicode() noexcept
+    {
+#ifdef _WIN32
+        static const bool value = std::getenv("WT_SESSION") != nullptr;
+        return value;
+#else
+        return true;
+#endif
+    }
+
+    // The clear sequence needs ANSI escape processing, which is off by
+    // default on the legacy Windows console.
+    void SpinnerBuffer::enableAnsiEscapes() noexcept
+    {
+#ifdef _WIN32
+        for (auto id : { STD_OUTPUT_HANDLE, STD_ERROR_HANDLE })
+        {
+            auto handle = GetStdHandle(id);
+            DWORD mode = 0;
+            if (handle != INVALID_HANDLE_VALUE && GetConsoleMode(handle, &mode))
+            {
+                SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+            }
+        }
+#endif
+    }
+
     SpinnerBuffer::SpinnerBuffer(std::streambuf& buffer, bool enabled) noexcept
         : _buffer{ buffer }
     {
@@ -159,6 +197,7 @@ namespace darmok
         {
             return;
         }
+        enableAnsiEscapes();
         _thread = std::jthread([this](std::stop_token stop)
         {
             using namespace std::chrono_literals;
@@ -197,9 +236,12 @@ namespace darmok
 
     void SpinnerBuffer::draw() noexcept
     {
-        static constexpr std::array<std::string_view, 8> frames{ "\u28FE", "\u28FD", "\u28FB", "\u28BF", "\u287F", "\u28DF", "\u28EF", "\u28F7" };
+        static constexpr std::array<std::string_view, 8> unicodeFrames{ "\u28FE", "\u28FD", "\u28FB", "\u28BF", "\u287F", "\u28DF", "\u28EF", "\u28F7" };
+        static constexpr std::array<std::string_view, 4> asciiFrames{ "|", "/", "-", "\\" };
         std::lock_guard lock{ _mutex };
-        auto frame = frames[_frame++ % frames.size()];
+        auto frame = useUnicode()
+            ? unicodeFrames[_frame++ % unicodeFrames.size()]
+            : asciiFrames[_frame++ % asciiFrames.size()];
         _buffer.sputc('\r');
         _buffer.sputn(frame.data(), frame.size());
         _buffer.sputc(' ');
