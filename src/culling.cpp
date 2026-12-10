@@ -180,7 +180,7 @@ namespace darmok
         {
             return {};
         }
-        if (!(bgfx::getCaps()->supported & BGFX_CAPS_OCCLUSION_QUERY))
+        if((bgfx::getCaps()->supported & BGFX_CAPS_OCCLUSION_QUERY) == 0u)
         {
             return unexpected<std::string>{ "occlusion queries are not supported by the renderer" };
         }
@@ -227,7 +227,7 @@ namespace darmok
                     world = trans->getWorldMatrix();
                 }
                 auto const center = glm::vec3{view * world * glm::vec4{((bounds->min + bounds->max) * 0.5F), 1.F}};
-                candidates.push_back({ entity, bounds.value(), center.z });
+                candidates.push_back({.entity = entity, .bounds = bounds.value(), .depth = center.z});
             }
         }
         std::ranges::sort(candidates, [](auto& a, auto& b) { return a.depth < b.depth; });
@@ -304,7 +304,7 @@ namespace darmok
             handle = bgfx::createOcclusionQuery();
         }
         // new queries have no valid result yet
-        return _queries.emplace(entity, QueryData{ handle, _def.grace_period(), 0 }).first->second;
+        return _queries.emplace(entity, QueryData{.handle = handle, .graceFrames = _def.grace_period(), .invisibleFrames = 0}).first->second;
     }
 
     void OcclusionCuller::updateQueryState(QueryData& query) noexcept

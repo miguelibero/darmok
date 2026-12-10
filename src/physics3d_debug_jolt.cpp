@@ -334,7 +334,7 @@ namespace darmok::physics3d
 
     void JoltPhysicsDebugRenderer::DrawGeometry(JPH::RMat44Arg modelMatrix, const JPH::AABox& worldSpaceBounds, float inLODScaleSq, JPH::ColorArg modelColor, const GeometryRef& geometry, ECullMode cullMode, ECastShadow castShadow, EDrawMode drawMode) noexcept
     {
-        if (!geometry || geometry->mLODs.empty())
+        if((geometry == nullptr) || geometry->mLODs.empty())
         {
             return;
         }

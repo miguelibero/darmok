@@ -133,7 +133,7 @@ namespace darmok
             err = errno;
         }
 #endif
-        if (err)
+        if(err != 0)
         {
             std::string const error = strerror(err);
             return unexpected<std::string>{ "failed to open file: " + error };
@@ -475,7 +475,7 @@ namespace darmok
             err = errno;
         }
 #endif
-        if (err)
+        if(err != 0)
         {
             return unexpected{ strerror(err) };
         }
@@ -613,7 +613,7 @@ namespace darmok
     }
     bool FileDataLoader::removeRootPath(const std::filesystem::path& path) noexcept
     {
-        return _rootPaths.erase(path);
+        return _rootPaths.erase(path) != 0u;
     }
 
     bool FileDataLoader::getAbsolutePathsAllowed() const noexcept

@@ -926,7 +926,7 @@ namespace darmok
         if (itr == typeComps.end())
         {
             addError("Could not find component type");
-            return { entt::null, nullptr };
+            return {.entityId = entt::null, .any = nullptr};
         }
         const auto& comps = itr->second.components();
         auto itr2 = comps.begin();
@@ -937,9 +937,9 @@ namespace darmok
         if (itr2 == comps.end())
         {
             addError("Could not find component");
-            return { entt::null, nullptr };
+            return {.entityId = entt::null, .any = nullptr};
         }
-        return { itr2->first, &itr2->second };
+        return {.entityId = itr2->first, .any = &itr2->second};
     }
 
     void SceneLoaderImpl::addLoad(LoadFunction&& func)

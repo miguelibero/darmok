@@ -801,7 +801,7 @@ namespace darmok
     }
 
     ProgramFileImporterImpl::ProgramFileImporterImpl(size_t defaultBufferSize) noexcept
-        : _defaultConfig{ defaultBufferSize }
+        : _defaultConfig{.bufferSize = defaultBufferSize}
     {
     }
 

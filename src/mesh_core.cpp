@@ -416,34 +416,33 @@ namespace darmok
 
 	MeshData::MeshData(const Cube& cube, FillType type) noexcept
 	{
-		const static std::vector<Vertex> basicVertices = {
-			{ { 1,  1,  1 }, { 0, 0 }, {  0,  0,  1 }, {  1,  0,  0 } },
-			{ { 0,  1,  1 }, { 1, 0 }, {  0,  0,  1 }, {  1,  0,  0 } },
-			{ { 0,  0,  1 }, { 1, 1 }, {  0,  0,  1 }, {  1,  0,  0 } },
-			{ { 1,  0,  1 }, { 0, 1 }, {  0,  0,  1 }, {  1,  0,  0 } },
-			{ { 1,  1,  0 }, { 0, 0 }, {  0,  0, -1 }, { -1,  0,  0 } },
-			{ { 1,  0,  0 }, { 1, 0 }, {  0,  0, -1 }, { -1,  0,  0 } },
-			{ { 0,  0,  0 }, { 1, 1 }, {  0,  0, -1 }, { -1,  0,  0 } },
-			{ { 0,  1,  0 }, { 0, 1 }, {  0,  0, -1 }, { -1,  0,  0 } },
-			{ { 1,  1,  1 }, { 0, 0 }, {  0,  1,  0 }, {  0,  0,  1 } },
-			{ { 1,  1,  0 }, { 1, 0 }, {  0,  1,  0 }, {  0,  0,  1 } },
-			{ { 0,  1,  0 }, { 1, 1 }, {  0,  1,  0 }, {  0,  0,  1 } },
-			{ { 0,  1,  1 }, { 0, 1 }, {  0,  1,  0 }, {  0,  0,  1 } },
-			{ { 1,  0,  1 }, { 0, 0 }, {  0, -1,  0 }, {  0,  0, -1 } },
-			{ { 0,  0,  1 }, { 1, 0 }, {  0, -1,  0 }, {  0,  0, -1 } },
-			{ { 0,  0,  0 }, { 1, 1 }, {  0, -1,  0 }, {  0,  0, -1 } },
-			{ { 1,  0,  0 }, { 0, 1 }, {  0, -1,  0 }, {  0,  0, -1 } },
-			{ { 1,  1,  1 }, { 0, 0 }, {  1,  0,  0 }, {  0,  1,  0 } },
-			{ { 1,  0,  1 }, { 1, 0 }, {  1,  0,  0 }, {  0,  1,  0 } },
-			{ { 1,  0,  0 }, { 1, 1 }, {  1,  0,  0 }, {  0,  1,  0 } },
-			{ { 1,  1,  0 }, { 0, 1 }, {  1,  0,  0 }, {  0,  1,  0 } },
-			{ { 0,  1,  1 }, { 0, 0 }, { -1,  0,  0 }, {  0, -1,  0 } },
-			{ { 0,  1,  0 }, { 1, 0 }, { -1,  0,  0 }, {  0, -1,  0 } },
-			{ { 0,  0,  0 }, { 1, 1 }, { -1,  0,  0 }, {  0, -1,  0 } },
-			{ { 0,  0,  1 }, { 0, 1 }, { -1,  0,  0 }, {  0, -1,  0 } }
-		};
+        const static std::vector<Vertex> basicVertices = {
+            {.position = {1, 1, 1}, .texCoord = {0, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+            {.position = {0, 1, 1}, .texCoord = {1, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+            {.position = {0, 0, 1}, .texCoord = {1, 1}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+            {.position = {1, 0, 1}, .texCoord = {0, 1}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+            {.position = {1, 1, 0}, .texCoord = {0, 0}, .normal = {0, 0, -1}, .tangent = {-1, 0, 0}},
+            {.position = {1, 0, 0}, .texCoord = {1, 0}, .normal = {0, 0, -1}, .tangent = {-1, 0, 0}},
+            {.position = {0, 0, 0}, .texCoord = {1, 1}, .normal = {0, 0, -1}, .tangent = {-1, 0, 0}},
+            {.position = {0, 1, 0}, .texCoord = {0, 1}, .normal = {0, 0, -1}, .tangent = {-1, 0, 0}},
+            {.position = {1, 1, 1}, .texCoord = {0, 0}, .normal = {0, 1, 0}, .tangent = {0, 0, 1}},
+            {.position = {1, 1, 0}, .texCoord = {1, 0}, .normal = {0, 1, 0}, .tangent = {0, 0, 1}},
+            {.position = {0, 1, 0}, .texCoord = {1, 1}, .normal = {0, 1, 0}, .tangent = {0, 0, 1}},
+            {.position = {0, 1, 1}, .texCoord = {0, 1}, .normal = {0, 1, 0}, .tangent = {0, 0, 1}},
+            {.position = {1, 0, 1}, .texCoord = {0, 0}, .normal = {0, -1, 0}, .tangent = {0, 0, -1}},
+            {.position = {0, 0, 1}, .texCoord = {1, 0}, .normal = {0, -1, 0}, .tangent = {0, 0, -1}},
+            {.position = {0, 0, 0}, .texCoord = {1, 1}, .normal = {0, -1, 0}, .tangent = {0, 0, -1}},
+            {.position = {1, 0, 0}, .texCoord = {0, 1}, .normal = {0, -1, 0}, .tangent = {0, 0, -1}},
+            {.position = {1, 1, 1}, .texCoord = {0, 0}, .normal = {1, 0, 0}, .tangent = {0, 1, 0}},
+            {.position = {1, 0, 1}, .texCoord = {1, 0}, .normal = {1, 0, 0}, .tangent = {0, 1, 0}},
+            {.position = {1, 0, 0}, .texCoord = {1, 1}, .normal = {1, 0, 0}, .tangent = {0, 1, 0}},
+            {.position = {1, 1, 0}, .texCoord = {0, 1}, .normal = {1, 0, 0}, .tangent = {0, 1, 0}},
+            {.position = {0, 1, 1}, .texCoord = {0, 0}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}},
+            {.position = {0, 1, 0}, .texCoord = {1, 0}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}},
+            {.position = {0, 0, 0}, .texCoord = {1, 1}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}},
+            {.position = {0, 0, 1}, .texCoord = {0, 1}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}}};
 
-		vertices = basicVertices;
+        vertices = basicVertices;
 		indices = _cuboidTriangleIndices;
 
 		if (type == Mesh::Definition::FillOutline)
@@ -472,13 +471,12 @@ namespace darmok
 
 	void MeshData::setupBasicRectangle() noexcept
 	{
-		static const std::vector<MeshData::Vertex> basicVertices = {
-			{ {  0.5F,  0.5F, 0 }, { 1, 0 }, { 0, 0, 1 }, { 1, 0, 0} },
-			{ {  0.5F, -0.5F, 0 }, { 1, 1 }, { 0, 0, 1 }, { 1, 0, 0} },
-			{ { -0.5F, -0.5F, 0 }, { 0, 1 }, { 0, 0, 1 }, { 1, 0, 0} },
-			{ { -0.5F,  0.5F, 0 }, { 0, 0 }, { 0, 0, 1 }, { 1, 0, 0} }
-		};
-		static const std::vector<Index> basicIndices = { 0, 2, 1, 2, 0, 3 };
+        static const std::vector<MeshData::Vertex> basicVertices = {
+            {.position = {0.5F, 0.5F, 0}, .texCoord = {1, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+            {.position = {0.5F, -0.5F, 0}, .texCoord = {1, 1}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+            {.position = {-0.5F, -0.5F, 0}, .texCoord = {0, 1}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+            {.position = {-0.5F, 0.5F, 0}, .texCoord = {0, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}}};
+        static const std::vector<Index> basicIndices = { 0, 2, 1, 2, 0, 3 };
 		vertices = basicVertices;
 		indices = basicIndices;
 	}
@@ -558,34 +556,33 @@ namespace darmok
 
 	MeshData::MeshData(const Frustum& frust, FillType type) noexcept
 	{
-		vertices = {
-			{ frust.getCorner(Frustum::CornerType::FarTopRight),		{ 0, 0 } },
-			{ frust.getCorner(Frustum::CornerType::FarTopLeft),			{ 1, 0 } },
-			{ frust.getCorner(Frustum::CornerType::FarBottomLeft),		{ 1, 1 } },
-			{ frust.getCorner(Frustum::CornerType::FarBottomRight),		{ 0, 1 } },
-			{ frust.getCorner(Frustum::CornerType::NearTopRight),		{ 0, 0 } },
-			{ frust.getCorner(Frustum::CornerType::NearBottomRight),	{ 1, 0 } },
-			{ frust.getCorner(Frustum::CornerType::NearBottomLeft),		{ 1, 1 } },
-			{ frust.getCorner(Frustum::CornerType::NearTopLeft),		{ 0, 1 } },
-			{ frust.getCorner(Frustum::CornerType::FarTopRight),		{ 0, 0 } },
-			{ frust.getCorner(Frustum::CornerType::NearTopRight),		{ 1, 0 } },
-			{ frust.getCorner(Frustum::CornerType::NearTopLeft),		{ 1, 1 } },
-			{ frust.getCorner(Frustum::CornerType::FarTopLeft),			{ 0, 1 } },
-			{ frust.getCorner(Frustum::CornerType::FarBottomRight),		{ 0, 0 } },
-			{ frust.getCorner(Frustum::CornerType::FarBottomLeft),		{ 1, 0 } },
-			{ frust.getCorner(Frustum::CornerType::NearBottomLeft),		{ 1, 1 } },
-			{ frust.getCorner(Frustum::CornerType::NearBottomRight),	{ 0, 1 } },
-			{ frust.getCorner(Frustum::CornerType::FarTopRight),		{ 0, 0 } },
-			{ frust.getCorner(Frustum::CornerType::FarBottomRight),		{ 1, 0 } },
-			{ frust.getCorner(Frustum::CornerType::NearBottomRight),	{ 1, 1 } },
-			{ frust.getCorner(Frustum::CornerType::NearTopRight),		{ 0, 1 } },
-			{ frust.getCorner(Frustum::CornerType::FarTopLeft),			{ 0, 0 } },
-			{ frust.getCorner(Frustum::CornerType::NearTopLeft),		{ 1, 0 } },
-			{ frust.getCorner(Frustum::CornerType::NearBottomLeft),		{ 1, 1 } },
-			{ frust.getCorner(Frustum::CornerType::FarBottomLeft),		{ 0, 1 } }
-		};
+        vertices = {
+            {.position = frust.getCorner(Frustum::CornerType::FarTopRight), .texCoord = {0, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::FarTopLeft), .texCoord = {1, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::FarBottomLeft), .texCoord = {1, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::FarBottomRight), .texCoord = {0, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::NearTopRight), .texCoord = {0, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::NearBottomRight), .texCoord = {1, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::NearBottomLeft), .texCoord = {1, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::NearTopLeft), .texCoord = {0, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::FarTopRight), .texCoord = {0, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::NearTopRight), .texCoord = {1, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::NearTopLeft), .texCoord = {1, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::FarTopLeft), .texCoord = {0, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::FarBottomRight), .texCoord = {0, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::FarBottomLeft), .texCoord = {1, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::NearBottomLeft), .texCoord = {1, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::NearBottomRight), .texCoord = {0, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::FarTopRight), .texCoord = {0, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::FarBottomRight), .texCoord = {1, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::NearBottomRight), .texCoord = {1, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::NearTopRight), .texCoord = {0, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::FarTopLeft), .texCoord = {0, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::NearTopLeft), .texCoord = {1, 0}},
+            {.position = frust.getCorner(Frustum::CornerType::NearBottomLeft), .texCoord = {1, 1}},
+            {.position = frust.getCorner(Frustum::CornerType::FarBottomLeft), .texCoord = {0, 1}}};
 
-		indices = _cuboidTriangleIndices;
+        indices = _cuboidTriangleIndices;
 
 		if (type == Mesh::Definition::FillOutline)
 		{
@@ -858,19 +855,34 @@ namespace darmok
             static const std::vector<glm::vec2> tex = {
                 {0.F, 0.F}, {.1f, .1f}, {.1f, -.1f}, {-.1f, -.1f}, {-.1f, .1f}, {0.F, 0.F}};
             vertices = {
-				{
-					{ pos[0], tex[0] }, { pos[1], tex[1] }, { pos[2], tex[1] }, 
-					{ pos[5], tex[0] }, { pos[2], tex[2] }, { pos[1], tex[2] }, 
-					{ pos[0], tex[0] }, { pos[2], tex[3] }, { pos[3], tex[3] }, 
-					{ pos[5], tex[0] }, { pos[3], tex[4] }, { pos[2], tex[4] }, 
-					{ pos[0], tex[2] }, { pos[3], tex[2] }, { pos[4], tex[5] }, 
-					{ pos[5], tex[3] }, { pos[4], tex[3] }, { pos[3], tex[5] }, 
-					{ pos[0], tex[4] }, { pos[4], tex[4] }, { pos[1], tex[5] }, 
-					{ pos[5], tex[1] }, { pos[1], tex[1] }, { pos[4], tex[5] }, 
-				}
-			};
+                {
+                    {.position = pos[0], .texCoord = tex[0]},
+                    {.position = pos[1], .texCoord = tex[1]},
+                    {.position = pos[2], .texCoord = tex[1]},
+                    {.position = pos[5], .texCoord = tex[0]},
+                    {.position = pos[2], .texCoord = tex[2]},
+                    {.position = pos[1], .texCoord = tex[2]},
+                    {.position = pos[0], .texCoord = tex[0]},
+                    {.position = pos[2], .texCoord = tex[3]},
+                    {.position = pos[3], .texCoord = tex[3]},
+                    {.position = pos[5], .texCoord = tex[0]},
+                    {.position = pos[3], .texCoord = tex[4]},
+                    {.position = pos[2], .texCoord = tex[4]},
+                    {.position = pos[0], .texCoord = tex[2]},
+                    {.position = pos[3], .texCoord = tex[2]},
+                    {.position = pos[4], .texCoord = tex[5]},
+                    {.position = pos[5], .texCoord = tex[3]},
+                    {.position = pos[4], .texCoord = tex[3]},
+                    {.position = pos[3], .texCoord = tex[5]},
+                    {.position = pos[0], .texCoord = tex[4]},
+                    {.position = pos[4], .texCoord = tex[4]},
+                    {.position = pos[1], .texCoord = tex[5]},
+                    {.position = pos[5], .texCoord = tex[1]},
+                    {.position = pos[1], .texCoord = tex[1]},
+                    {.position = pos[4], .texCoord = tex[5]},
+                }};
 
-			*this *= line.getTransform();
+            *this *= line.getTransform();
 			calcNormals();
 			calcTangents();
 		}
@@ -879,14 +891,11 @@ namespace darmok
 	MeshData::MeshData(const Triangle& tri) noexcept
 	{
 		auto n = tri.getNormal();
-		vertices = {
-			{ 
-				{ tri.vertices[0], { 0, 0 }, n },
-				{ tri.vertices[1], { 1, 0 }, n },
-				{ tri.vertices[2], { 1, 1 }, n }
-			}
-		};
-		calcTangents();
+        vertices = {
+            {{.position = tri.vertices[0], .texCoord = {0, 0}, .normal = n},
+             {.position = tri.vertices[1], .texCoord = {1, 0}, .normal = n},
+             {.position = tri.vertices[2], .texCoord = {1, 1}, .normal = n}}};
+        calcTangents();
 	}
 
 	MeshData::MeshData(const Polygon& poly) noexcept
@@ -941,13 +950,13 @@ namespace darmok
         vertices.reserve((lod * 2) + 3);
 		indices.reserve(lod * 6);
 
-        vertices.push_back({glm::vec3{0.0F, cone.height * 0.5F, 0.0F},
-                            glm::vec2{0.5F, 1.0F},
-                            glm::vec3{0.0F, 1.0F, 0.0F}});
+        vertices.push_back({.position = glm::vec3{0.0F, cone.height * 0.5F, 0.0F},
+                            .texCoord = glm::vec2{0.5F, 1.0F},
+                            .normal = glm::vec3{0.0F, 1.0F, 0.0F}});
 
-        vertices.push_back({glm::vec3{0.0F, -cone.height * 0.5F, 0.0F},
-                            glm::vec2{0.5F, 0.5F},
-                            glm::vec3{0.0F, -1.0F, 0.0F}});
+        vertices.push_back({.position = glm::vec3{0.0F, -cone.height * 0.5F, 0.0F},
+                            .texCoord = glm::vec2{0.5F, 0.5F},
+                            .normal = glm::vec3{0.0F, -1.0F, 0.0F}});
 
         uint32_t startIndex = 2;
 
@@ -960,9 +969,9 @@ namespace darmok
             glm::vec3 const normal = glm::normalize(glm::vec3{pos.x, coneRatio, pos.z});
             glm::vec2 const uv{static_cast<float>(i) / lod, 0.0F};
 
-            vertices.push_back({ pos, uv, normal });
+            vertices.push_back({.position = pos, .texCoord = uv, .normal = normal});
 
-			indices.push_back(apexIndex);
+            indices.push_back(apexIndex);
 			indices.push_back(startIndex + i);
 			indices.push_back(startIndex + i + 1);
 		}
@@ -980,9 +989,9 @@ namespace darmok
             glm::vec2 const uv{
                 (pos.x / (2.0F * cone.radius)) + 0.5F,
                 (pos.z / (2.0F * cone.radius)) + 0.5F};
-            vertices.push_back({ pos, uv, baseNormal });
+            vertices.push_back({.position = pos, .texCoord = uv, .normal = baseNormal});
 
-			indices.push_back(baseCenterIndex);
+            indices.push_back(baseCenterIndex);
 			indices.push_back(startIndex + (i + 1) % lod);
 			indices.push_back(startIndex + i);
 		}

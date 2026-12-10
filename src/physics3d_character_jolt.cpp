@@ -44,7 +44,7 @@ namespace darmok::physics3d
             return;
         }
         _ctrl = ctrl;
-        if (_jolt)
+        if(_jolt != nullptr)
         {
             _jolt->SetUserData(reinterpret_cast<uint64_t>(&ctrl));
         }
@@ -80,7 +80,7 @@ namespace darmok::physics3d
 
     GroundState CharacterControllerImpl::getGroundState() const noexcept
     {
-        if (!_jolt)
+        if(_jolt == nullptr)
         {
             return GroundState::NotSupported;
         }
@@ -89,7 +89,7 @@ namespace darmok::physics3d
 
     glm::vec3 CharacterControllerImpl::getPosition() const noexcept
     {
-        if (!_jolt)
+        if(_jolt == nullptr)
         {
             return glm::vec3(0);
         }
@@ -103,7 +103,7 @@ namespace darmok::physics3d
         {
             rb->setPosition(pos);
         }
-        if (_jolt)
+        if(_jolt != nullptr)
         {
             _jolt->SetPosition(convert<JPH::Vec3>(pos));
         }
@@ -116,7 +116,7 @@ namespace darmok::physics3d
         {
             rb->setLinearVelocity(velocity);
         }
-        if (_jolt)
+        if(_jolt != nullptr)
         {
             _jolt->SetLinearVelocity(convert<JPH::Vec3>(velocity));
         }
@@ -124,7 +124,7 @@ namespace darmok::physics3d
 
     glm::vec3 CharacterControllerImpl::getLinearVelocity() const noexcept
     {
-        if (!_jolt)
+        if(_jolt == nullptr)
         {
             return glm::vec3(0);
         }
@@ -133,7 +133,7 @@ namespace darmok::physics3d
 
     glm::quat CharacterControllerImpl::getRotation() const noexcept
     {
-        if (!_jolt)
+        if(_jolt == nullptr)
         {
             return glm::vec3(0);
         }
@@ -147,7 +147,7 @@ namespace darmok::physics3d
         {
             rb->setRotation(rot);
         }
-        if (_jolt)
+        if(_jolt != nullptr)
         {
             _jolt->SetRotation(convert<JPH::Quat>(rot));
         }
@@ -155,7 +155,7 @@ namespace darmok::physics3d
 
     glm::vec3 CharacterControllerImpl::getGroundVelocity() const noexcept
     {
-        if (!_jolt)
+        if(_jolt == nullptr)
         {
             return glm::vec3(0);
         }
@@ -164,7 +164,7 @@ namespace darmok::physics3d
 
     glm::vec3 CharacterControllerImpl::getGroundNormal() const noexcept
     {
-        if (!_jolt)
+        if(_jolt == nullptr)
         {
             return glm::vec3(0);
         }
@@ -173,7 +173,7 @@ namespace darmok::physics3d
 
     glm::vec3 CharacterControllerImpl::getGroundPosition() const noexcept
     {
-        if (!_jolt)
+        if(_jolt == nullptr)
         {
             return glm::vec3(0);
         }
@@ -273,11 +273,9 @@ namespace darmok::physics3d
             return;
         }
 
-        Contact const contact{convert<glm::vec3>(inContact.mPosition), convert<glm::vec3>(inContact.mContactNormal)};
-        CharacterContactSettings darmokSettings
-        {
-            ioSettings.mCanPushCharacter, ioSettings.mCanReceiveImpulses
-        };
+        Contact const contact{.position = convert<glm::vec3>(inContact.mPosition), .normal = convert<glm::vec3>(inContact.mContactNormal)};
+        CharacterContactSettings darmokSettings{
+            .canPushCharacter = ioSettings.mCanPushCharacter, .canReceiveImpulses = ioSettings.mCanReceiveImpulses};
         auto result = _delegate->onContactAdded(_ctrl.value(), body.value(), contact, darmokSettings);
         if (!result)
         {
@@ -298,7 +296,7 @@ namespace darmok::physics3d
         {
             return;
         }
-        Contact const contact{convert<glm::vec3>(contactPosition), convert<glm::vec3>(contactNormal), convert<glm::vec3>(contactVelocity)};
+        Contact const contact{.position = convert<glm::vec3>(contactPosition), .normal = convert<glm::vec3>(contactNormal), .velocity = convert<glm::vec3>(contactVelocity)};
         glm::vec3 charVel = convert<glm::vec3>(characterVelocity);
         auto result = _delegate->onContactSolve(_ctrl.value(), body.value(), contact, charVel);
         if (!result)
@@ -310,7 +308,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> CharacterControllerImpl::tryCreateCharacter(Transform& trans) noexcept
     {
-        if (_jolt)
+        if(_jolt != nullptr)
         {
             return {};
         }
@@ -372,7 +370,7 @@ namespace darmok::physics3d
         {
             return createResult;
         }
-        if (!_jolt)
+        if(_jolt == nullptr)
         {
             return unexpected<std::string>{"missing jolt controller"};
         }

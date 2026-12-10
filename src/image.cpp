@@ -178,8 +178,8 @@ namespace darmok
 
 	Image::~Image() noexcept
 	{
-		if (_container)
-		{
+        if(_container != nullptr)
+        {
 			bimg::imageFree(_container);
 		}
 	}
@@ -192,8 +192,8 @@ namespace darmok
 
 	Image& Image::operator=(Image&& other) noexcept
 	{
-		if (_container)
-		{
+        if(_container != nullptr)
+        {
 			bimg::imageFree(_container);
 		}
 		_container = other._container;
@@ -203,8 +203,8 @@ namespace darmok
 
 	DataView Image::getData() const noexcept
 	{
-		if (!_container)
-		{
+        if(_container == nullptr)
+        {
 			return {};
 		}
 		return DataView{ _container->m_data
@@ -246,8 +246,8 @@ namespace darmok
 
 	expected<void, std::string> Image::encode(ImageEncoding encoding, bx::WriterI& writer) const noexcept
 	{
-		if (!_container)
-		{
+        if(_container == nullptr)
+        {
 			return unexpected{ "image is empty" };
 		}
         auto const size = getSize();
@@ -375,7 +375,7 @@ namespace darmok
 
 	expected<void, std::string> Image::update(const glm::uvec2& pos, const glm::uvec2& size, DataView data, size_t elmOffset, size_t elmSize) noexcept
 	{
-        if(!_container)
+        if(_container == nullptr)
         {
             return unexpected{"image is empty"};
         }
@@ -420,7 +420,7 @@ namespace darmok
 
     expected<bimg::ImageMip, std::string> Image::getMip(uint16_t side, uint8_t lod) const noexcept
     {
-        if (!_container)
+        if(_container == nullptr)
         {
             return unexpected{"image is empty"};
         }
@@ -440,7 +440,7 @@ namespace darmok
 
     expected<Image, std::string> Image::convertFormat(bimg::TextureFormat::Enum format) const noexcept
     {
-        if(!_container)
+        if(_container == nullptr)
         {
             return unexpected{"image is empty"};
         }
@@ -448,7 +448,7 @@ namespace darmok
             _container->m_allocator,
             format,
             *_container);
-        if(!converted)
+        if(converted == nullptr)
         {
             return unexpected{"failed to convert image"};
         }
@@ -486,7 +486,7 @@ namespace darmok
 
     expected<PixelArray3d, std::string> Image::getCubemapPixels(uint8_t lod) const noexcept
     {
-        if(!_container)
+        if(_container == nullptr)
         {
             return unexpected{"image is empty"};
         }
@@ -645,7 +645,7 @@ namespace darmok
 
     expected<Image, std::string> Image::generateMips() const noexcept
     {
-        if(!_container)
+        if(_container == nullptr)
         {
             return unexpected{"image is empty"};
         }
@@ -675,7 +675,7 @@ namespace darmok
             srcContainer->m_cubeMap,
             true);
 
-        if(!container)
+        if(container == nullptr)
         {
             return unexpected{"failed to allocate mipmaps"};
         }
@@ -732,8 +732,8 @@ namespace darmok
 
 	glm::uvec2 Image::getSize() const noexcept
 	{
-		if (!_container)
-		{
+        if(_container == nullptr)
+        {
 			return {};
 		}
 		return glm::uvec2{ _container->m_width, _container->m_height };
@@ -741,8 +741,8 @@ namespace darmok
 
 	uint32_t Image::getDepth() const noexcept
 	{
-		if(!_container)
-		{
+        if(_container == nullptr)
+        {
 			return 0;
 		}
 		return _container->m_depth;
@@ -750,8 +750,8 @@ namespace darmok
 
 	bool Image::isCubeMap() const noexcept
 	{
-		if (!_container)
-		{
+        if(_container == nullptr)
+        {
 			return false;
 		}
 		return _container->m_cubeMap;
@@ -759,8 +759,8 @@ namespace darmok
 
 	uint8_t Image::getMipCount() const noexcept
 	{
-		if (!_container)
-		{
+        if(_container == nullptr)
+        {
 			return 0;
 		}
 		return _container->m_numMips;
@@ -768,7 +768,7 @@ namespace darmok
 
     uint8_t Image::getMaxMipCount() const noexcept
     {
-        if(!_container)
+        if(_container == nullptr)
         {
             return 0;
         }
@@ -781,8 +781,8 @@ namespace darmok
 
 	uint16_t Image::getLayerCount() const noexcept
 	{
-		if (!_container)
-		{
+        if(_container == nullptr)
+        {
 			return 0;
 		}
 		return _container->m_numLayers;
@@ -790,8 +790,8 @@ namespace darmok
 
 	bimg::TextureFormat::Enum Image::getFormat() const noexcept
 	{
-		if (!_container)
-		{
+        if(_container == nullptr)
+        {
 			return bimg::TextureFormat::Unknown;
 		}
 		return _container->m_format;
@@ -800,8 +800,8 @@ namespace darmok
 	bgfx::TextureInfo Image::getTextureInfo() const noexcept
 	{
 		bgfx::TextureInfo info;
-		if (_container)
-		{
+        if(_container != nullptr)
+        {
 			bgfx::calcTextureSize(
 				info
 				, static_cast<uint16_t>(_container->m_width)

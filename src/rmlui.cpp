@@ -150,7 +150,7 @@ namespace darmok
             return unexpected<std::string>{"missing sprite texture"};
         }
         auto const rect = convert<Rectangle>(sprite.rectangle);
-        auto const atlasElm = TextureAtlasUtils::createElement(TextureAtlasBounds{rect.size, rect.origin});
+        auto const atlasElm = TextureAtlasUtils::createElement(TextureAtlasBounds{.size = rect.size, .offset = rect.origin});
 
         TextureAtlasMeshConfig config;
         config.type = Mesh::Definition::Transient;
@@ -217,10 +217,10 @@ namespace darmok
         auto* const file = Rml::GetFileInterface();
         const auto fileHandle = file->Open(source);
 
-        if (!fileHandle)
+        if(fileHandle == 0u)
         {
             onError("LoadTexture", "empty file handle");
-            return false;
+            return 0u;
         }
 
         auto& alloc = _app.getAssets().getAllocator();
@@ -979,7 +979,7 @@ namespace darmok
         }
         auto& data = dataResult.value();
         auto const handle = (Rml::FileHandle)data.ptr();
-        _elements.emplace(handle, Element{ std::move(data), 0 });
+        _elements.emplace(handle, Element{.data = std::move(data), .position = 0});
         return handle;
         return (Rml::FileHandle)nullptr;
     }
@@ -1112,7 +1112,7 @@ namespace darmok
         std::string const baseName = _name;
         std::string name = baseName;
         int i = 0;
-        while (Rml::GetContext(name))
+        while(Rml::GetContext(name) != nullptr)
         {
             name = baseName + " " + std::to_string(++i);
         }
@@ -1500,12 +1500,12 @@ namespace darmok
             return nullptr;
         }
         auto* elm = _context->GetHoverElement();
-        if (!elm || !elm->IsVisible())
+        if((elm == nullptr) || !elm->IsVisible())
         {
             return nullptr;
         }
         const auto* style = elm->GetStyleSheet();
-        if (!style)
+        if(style == nullptr)
         {
             return nullptr;
         }
@@ -1532,7 +1532,7 @@ namespace darmok
     bool RmluiCanvasImpl::onCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element)
     {
         auto* doc = element.GetOwnerDocument();
-        if (!doc)
+        if(doc == nullptr)
         {
             return false;
         }

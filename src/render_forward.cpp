@@ -101,7 +101,7 @@ namespace darmok
             entities.push_back(entity);
         }
         auto& encoder = *bgfx::begin();
-        RenderContext const ctx{*_viewId, encoder};
+        RenderContext const ctx{.viewId = *_viewId, .encoder = encoder};
         auto result = render(entities, ctx);
         bgfx::end(&encoder);
         return result;

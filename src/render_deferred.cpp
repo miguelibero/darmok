@@ -302,7 +302,7 @@ namespace darmok
 
         encoder.touch(viewId);
 
-        CameraRenderContext const ctx{viewId, encoder};
+        CameraRenderContext const ctx{.viewId = viewId, .encoder = encoder};
 
         _cam->setViewTransform(viewId);
 
@@ -384,7 +384,7 @@ namespace darmok
             }
         }
 
-        CameraRenderContext const ctx{viewId, encoder};
+        CameraRenderContext const ctx{.viewId = viewId, .encoder = encoder};
         auto result = _cam->beforeRenderLight(ctx);
         if(!result)
         {
@@ -423,7 +423,7 @@ namespace darmok
         const std::vector<Entity>& entities) noexcept
     {
         _inTransparentPass = true;
-        auto result = _transparentRenderer.render(entities, CameraRenderContext{ viewId, encoder, true});
+        auto result = _transparentRenderer.render(entities, CameraRenderContext{.viewId = viewId, .encoder = encoder, .hasSceneDepth = true});
         _inTransparentPass = false;
         return result;
     }

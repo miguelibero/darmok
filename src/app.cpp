@@ -76,8 +76,8 @@ namespace darmok
 		bool updateDebugShot() noexcept
 		{
             const auto* path = getDebugShotPath();
-            if (!path)
-			{
+            if(path == nullptr)
+            {
 				return false;
 			}
 			static const uint32_t shotFrames = getDebugShotFrames();
@@ -93,8 +93,8 @@ namespace darmok
 		std::optional<bgfx::RendererType::Enum> getRendererType() noexcept
 		{
             const auto* value = get(rendererVar);
-            if (!value)
-			{
+            if(value == nullptr)
+            {
 				return std::nullopt;
 			}
 			auto type = magic_enum::enum_cast<bgfx::RendererType::Enum>(
@@ -243,25 +243,9 @@ namespace darmok
 		return true;
 	}
 
-	AppImpl::AppImpl(App& app, std::unique_ptr<IAppDelegateFactory>&& factory) noexcept
-		: _assets{ { _dataLoader, _allocator } }
-		, _app{ app }
-		, _delegateFactory{ std::move(factory) }
-		, _runResult{ AppRunResult::Continue }
-		, _running{ false }
-		, _paused{ false }
-		, _renderReset{ false }
-		, _debugFlags{ BGFX_DEBUG_NONE }
-		, _resetFlags{ AppEnvDetail::getDebugShotPath() ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE }
-		, _clearColor{ Colors::fromNumber(0x303030ff) }
-		, _activeResetFlags{ BGFX_RESET_NONE }
-		, _lastUpdate{ 0 }
-		, _updateConfig{ AppUpdateConfig::getDefaultConfig() }
-		, _plat{ Platform::get() }
-		, _window{ _plat }
-		, _renderSize{ 0 }
-		, _rendererType{ bgfx::RendererType::Count }
-	{
+    AppImpl::AppImpl(App& app, std::unique_ptr<IAppDelegateFactory>&& factory) noexcept
+        : _assets{{.dataLoader = _dataLoader, .allocator = _allocator}}, _app{app}, _delegateFactory{std::move(factory)}, _runResult{AppRunResult::Continue}, _running{false}, _paused{false}, _renderReset{false}, _debugFlags{BGFX_DEBUG_NONE}, _resetFlags{(AppEnvDetail::getDebugShotPath() != nullptr) ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE}, _clearColor{Colors::fromNumber(0x303030ff)}, _activeResetFlags{BGFX_RESET_NONE}, _lastUpdate{0}, _updateConfig{AppUpdateConfig::getDefaultConfig()}, _plat{Platform::get()}, _window{_plat}, _renderSize{0}, _rendererType{bgfx::RendererType::Count}
+    {
 		constexpr auto defaultAssetsPath = "assets";
 		addAssetsRootPath(defaultAssetsPath);
 	}
@@ -351,12 +335,10 @@ namespace darmok
 
 	const AppUpdateConfig& AppUpdateConfig::getDefaultConfig() noexcept
 	{
-		static const AppUpdateConfig config
-		{
-			1.0F / 30.0F,
-			10
-		};
-		return config;
+        static const AppUpdateConfig config{
+            .deltaTime = 1.0F / 30.0F,
+            .maxInstant = 10};
+        return config;
 	}
 
 	float AppImpl::updateTimePassed() noexcept

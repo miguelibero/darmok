@@ -22,8 +22,8 @@ namespace darmok
 
 		std::optional<std::string> getErrorMessage(FT_Error err) noexcept
 		{
-			if (!err)
-			{
+            if(err == 0)
+            {
 				return std::nullopt;
 			}
 #undef FTERRORS_H_
@@ -121,8 +121,8 @@ namespace darmok
 		args.flags = FT_OPEN_STREAM;
 		args.stream = &stream;
 		err = FT_Open_Face(library, &args, 0, &face);
-		if (!err)
-		{
+        if(err == 0)
+        {
 			FT_Done_Face(face);
 		}
 		FT_Done_FreeType(library);
@@ -225,8 +225,8 @@ namespace darmok
 			return unexpected<std::string>{ "empty definition" };
 		}
 
-		if (!_library)
-		{
+        if(_library == nullptr)
+        {
 			return unexpected<std::string>{ "freetype library not initialized" };
 		}
 		auto faceResult = FreetypeUtils::createFace(_library, *def);
@@ -441,8 +441,8 @@ namespace darmok
 			char32_t chr = FT_Get_First_Char(_face, &idx);
 			while (idx != 0)
 			{
-				if (chr)
-				{
+                if(chr != 0u)
+                {
 					indices.emplace(chr, idx);
 				}
 				chr = FT_Get_Next_Char(_face, chr, &idx);
@@ -537,8 +537,8 @@ namespace darmok
 			// the image update expects tightly packed rows
 			std::vector<uint8_t> packed;
 			DataView bitmapData;
-			if (bitmap.buffer && bsize.x > 0 && bsize.y > 0)
-			{
+            if((bitmap.buffer != nullptr) && bsize.x > 0 && bsize.y > 0)
+            {
 				packed.resize(static_cast<size_t>(bsize.x) * bsize.y);
 				for (uint32_t y = 0; y < bsize.y; ++y)
 				{
@@ -596,8 +596,8 @@ namespace darmok
 
 	expected<void, std::string> FreetypeFontFileImporterImpl::shutdown() noexcept
 	{
-		if (_library)
-		{
+        if(_library != nullptr)
+        {
 			// releases any face that is still alive
 			_face = nullptr;
             auto const err = FT_Done_FreeType(_library);
@@ -633,8 +633,8 @@ namespace darmok
 		{
 			return unexpected{ std::move(fileResult).error() };
 		}
-		if (!_library)
-		{
+        if(_library == nullptr)
+        {
 			auto initResult = init();
 			if(!initResult)
 			{
@@ -642,8 +642,8 @@ namespace darmok
 			}
 		}
 
-		if (_face)
-		{
+        if(_face != nullptr)
+        {
 			FT_Done_Face(_face);
 			_face = nullptr;
 		}

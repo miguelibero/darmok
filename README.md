@@ -129,7 +129,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * move lua bindings to separate library?
 
 #### In the future
-* run clang-tidy
 * more unit tests
 * performance profiling
 * prefabs

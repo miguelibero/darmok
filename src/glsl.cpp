@@ -140,7 +140,7 @@ namespace darmok
             std::vector<ArrayWrapper> wrappers;
             for (std::sregex_iterator it{ glsl.begin(), glsl.end(), arrayWrapperRegex }, end; it != end; ++it)
             {
-                wrappers.push_back({ (*it)[1].str(), (*it)[2].str(), (*it)[3].str() });
+                wrappers.push_back({.name = (*it)[1].str(), .elementType = (*it)[2].str(), .dimensions = (*it)[3].str()});
             }
             for (const auto& wrapper : wrappers)
             {

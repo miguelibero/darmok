@@ -168,7 +168,7 @@ namespace darmok
                     continue;
                 }
                 const auto* embeddedTex = scene.GetEmbeddedTexture(path.C_Str());
-                if (!embeddedTex)
+                if(embeddedTex == nullptr)
                 {
                     paths.emplace_back(path.C_Str());
                 }
@@ -258,7 +258,7 @@ namespace darmok
             const aiNode* node;
             EntityId parent;
         };
-        std::vector<Pending> pending{ { _assimpScene.mRootNode, 0 } };
+        std::vector<Pending> pending{{.node = _assimpScene.mRootNode, .parent = 0}};
         while (!pending.empty())
         {
             auto [node, parent] = pending.back();
@@ -280,7 +280,7 @@ namespace darmok
             updateNodeComponents(entity, *node);
             for (auto i = node->mNumChildren; i > 0; --i)
             {
-                pending.push_back({ node->mChildren[i - 1], entity });
+                pending.push_back({.node = node->mChildren[i - 1], .parent = entity});
             }
             co_await stopPoint();
         }
@@ -506,7 +506,7 @@ namespace darmok
 
         auto texSrc = Texture::createSource();
         const auto* assimpTex = _assimpScene.GetEmbeddedTexture(path.c_str());
-        if (assimpTex)
+        if(assimpTex != nullptr)
         {
             size_t size = 0;
             if (assimpTex->mHeight == 0)
@@ -573,16 +573,16 @@ namespace darmok
     }
 
     const std::vector<AssimpSceneDefinitionConverterImpl::AssimpMaterialTexture> AssimpSceneDefinitionConverterImpl::_materialTextures =
-    {        
-        { AI_MATKEY_BASE_COLOR_TEXTURE, Material::TextureDefinition::BaseColor },
-        { aiTextureType_DIFFUSE, 0, Material::TextureDefinition::BaseColor },
-        { aiTextureType_SPECULAR, 0, Material::TextureDefinition::Specular },
-        { AI_MATKEY_METALLIC_TEXTURE, Material::TextureDefinition::MetallicRoughness },
-        { AI_MATKEY_GLTF_PBRMETALLICROUGHNESS_METALLICROUGHNESS_TEXTURE, Material::TextureDefinition::MetallicRoughness },
-        { aiTextureType_NORMALS, 0, Material::TextureDefinition::Normal },
-        { aiTextureType_AMBIENT_OCCLUSION, 0, Material::TextureDefinition::Occlusion },
-        { aiTextureType_LIGHTMAP, 0, Material::TextureDefinition::Occlusion },
-        { aiTextureType_EMISSIVE, 0, Material::TextureDefinition::Emissive },
+        {
+            {AI_MATKEY_BASE_COLOR_TEXTURE, Material::TextureDefinition::BaseColor},
+            {.assimpType = aiTextureType_DIFFUSE, .assimpIndex = 0, .darmokType = Material::TextureDefinition::BaseColor},
+            {.assimpType = aiTextureType_SPECULAR, .assimpIndex = 0, .darmokType = Material::TextureDefinition::Specular},
+            {AI_MATKEY_METALLIC_TEXTURE, Material::TextureDefinition::MetallicRoughness},
+            {AI_MATKEY_GLTF_PBRMETALLICROUGHNESS_METALLICROUGHNESS_TEXTURE, Material::TextureDefinition::MetallicRoughness},
+            {.assimpType = aiTextureType_NORMALS, .assimpIndex = 0, .darmokType = Material::TextureDefinition::Normal},
+            {.assimpType = aiTextureType_AMBIENT_OCCLUSION, .assimpIndex = 0, .darmokType = Material::TextureDefinition::Occlusion},
+            {.assimpType = aiTextureType_LIGHTMAP, .assimpIndex = 0, .darmokType = Material::TextureDefinition::Occlusion},
+            {.assimpType = aiTextureType_EMISSIVE, .assimpIndex = 0, .darmokType = Material::TextureDefinition::Emissive},
     };
 
     void AssimpSceneDefinitionConverterImpl::updateMaterial(MaterialDefinition& matDef, const aiMaterial& assimpMat) noexcept

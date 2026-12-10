@@ -195,8 +195,8 @@ namespace darmok
 
             for (const ImDrawCmd* cmd = drawList->CmdBuffer.begin(), *cmdEnd = drawList->CmdBuffer.end(); cmd != cmdEnd; ++cmd)
 			{
-				if (cmd->UserCallback)
-				{
+                if(cmd->UserCallback != nullptr)
+                {
 					cmd->UserCallback(drawList, cmd);
 				}
 				else if (0 != cmd->ElemCount)
@@ -213,11 +213,10 @@ namespace darmok
 					if (cmd->TexRef.GetTexID() != 0)
 					{
 						const ImguiTextureData texData{ cmd->TexRef.GetTexID() };
-						state |= 0 != (texData.alphaBlend)
-							? BGFX_STATE_BLEND_ALPHA
-							: BGFX_STATE_NONE
-							;
-						tex = texData.handle;
+                        state |= 0 != static_cast<int>(texData.alphaBlend)
+                                     ? BGFX_STATE_BLEND_ALPHA
+                                     : BGFX_STATE_NONE;
+                        tex = texData.handle;
                         auto const mipEnabled = 0 != texData.mip;
                         if (mipEnabled)
 						{

@@ -379,8 +379,8 @@ namespace darmok
 
 	void LuaCoroutineRunner::removeUpdater(LuaCoroutineState& state) noexcept
 	{
-		if (_app && state.updater)
-		{
+        if(_app && (state.updater != nullptr))
+        {
 			_app->removeUpdater(*state.updater);
 		}
 		state.updater = nullptr;
@@ -460,8 +460,8 @@ namespace darmok
 		// the coroutine can stop itself, so don't destroy the task from here,
 		// ask the updater to drop it, the runner removes it in the next update
 		state->finished = true;
-		if (state->updater)
-		{
+        if(state->updater != nullptr)
+        {
 			state->updater->stop();
 		}
 		return true;

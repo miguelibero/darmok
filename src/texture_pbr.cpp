@@ -791,7 +791,7 @@ namespace darmok
         if(itr != json.end())
         {
             auto& file = _textures[TextureType::AlbedoLut];
-            file = TextureConfig{"albedo_lut.bin", 512, 2048};
+            file = TextureConfig{.outputPath = "albedo_lut.bin", .size = 512, .samples = 2048};
             file.parse(*itr);
             effect.outputs.emplace_back(file.outputPath, true);
         }
@@ -799,7 +799,7 @@ namespace darmok
         if(itr != json.end())
         {
             auto& file = _textures[TextureType::BrdfLut];
-            file = TextureConfig{"brdf_lut.bin", 256, 1024};
+            file = TextureConfig{.outputPath = "brdf_lut.bin", .size = 256, .samples = 1024};
             file.parse(*itr);
             effect.outputs.emplace_back(file.outputPath, true);
         }
@@ -889,7 +889,7 @@ namespace darmok
         if(itr != json.end())
         {
             auto& file = _textures[TextureType::Irradiance];
-            file = TextureConfig{"{name}_env_irradiance.bin", 32, 256};
+            file = TextureConfig{.outputPath = "{name}_env_irradiance.bin", .size = 32, .samples = 256};
             file.parse(*itr);
             addOutput(file.outputPath);
         }
@@ -897,7 +897,7 @@ namespace darmok
         if(itr != json.end())
         {
             auto& file = _textures[TextureType::Prefiltered];
-            file = TextureConfig{"{name}_env_prefiltered.bin", 128, 1024};
+            file = TextureConfig{.outputPath = "{name}_env_prefiltered.bin", .size = 128, .samples = 1024};
             file.parse(*itr);
             addOutput(file.outputPath);
         }
