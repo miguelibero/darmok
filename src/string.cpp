@@ -90,7 +90,7 @@ namespace darmok::StringUtils
 
 	std::string_view trimLeft(std::string_view str) noexcept
 	{
-        const auto* itr = std::ranges::find_if(str, [](unsigned char ch)
+        const auto itr = std::ranges::find_if(str, [](unsigned char ch)
                                                { return !std::isspace(ch); });
         return { itr, str.end() };
 	}
@@ -114,8 +114,6 @@ namespace darmok::StringUtils
 
 	std::string globToRegex(std::string_view glob) noexcept
 	{
-		// the stream is not initialized with the anchor since
-		// that would be overwritten by the first character
 		std::ostringstream regex;
 		regex << '^';
         for(char const c : glob)
@@ -193,7 +191,7 @@ namespace darmok::StringUtils
 		}
 	}
 
-	expected < std::string, std::string> toUtf8(char32_t chr) noexcept
+	expected<std::string, std::string> toUtf8(char32_t chr) noexcept
 	{
 		try
 		{
@@ -215,8 +213,8 @@ namespace darmok::StringUtils
 		}
 		try
 		{
-            const auto* itr = str.begin();
-            return utf8::next(itr, str.end());
+            auto itr = str.cbegin();
+            return utf8::next(itr, str.cend());
 		}
 		catch (const std::exception& ex)
 		{
