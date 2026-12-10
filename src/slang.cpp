@@ -62,7 +62,7 @@ namespace darmok
 
         constexpr uint8_t version = 11;
 
-        constexpr uint32_t composeMagic(char a, char b, char c, uint8_t ver)
+        static constexpr uint32_t composeMagic(char a, char b, char c, uint8_t ver)
         {
             return (static_cast<uint32_t>(a)) | (static_cast<uint32_t>(b) << 8) | (static_cast<uint32_t>(c) << 16) |
                    static_cast<uint32_t>(ver) << 24;
@@ -72,7 +72,7 @@ namespace darmok
         constexpr uint32_t magicFsh = composeMagic('F', 'S', 'H', version);
         constexpr uint32_t magicVsh = composeMagic('V', 'S', 'H', version);
 
-        constexpr uint32_t getMagic(SlangStage stage)
+        static constexpr uint32_t getMagic(SlangStage stage)
         {
             switch (stage) {
             case SLANG_STAGE_VERTEX:
@@ -86,7 +86,7 @@ namespace darmok
             }
         }
 
-        std::string getDiagnosticsString(slang::IBlob *diagnostics) noexcept
+        static std::string getDiagnosticsString(slang::IBlob *diagnostics) noexcept
         {
             if(diagnostics == nullptr)
             {
@@ -95,7 +95,7 @@ namespace darmok
             return {static_cast<const char *>(diagnostics->getBufferPointer()), diagnostics->getBufferSize()};
         }
 
-        expected<std::optional<protobuf::Bgfx::Attrib>, std::string> getBgfxAttrib(std::string_view semanticName, size_t semanticIndex) noexcept
+        static expected<std::optional<protobuf::Bgfx::Attrib>, std::string> getBgfxAttrib(std::string_view semanticName, size_t semanticIndex) noexcept
         {
             auto const consecutive = [semanticIndex](protobuf::Bgfx::Attrib base, int max) -> expected<std::optional<protobuf::Bgfx::Attrib>, std::string>
             {
@@ -144,7 +144,7 @@ namespace darmok
             return protobuf::Bgfx::Custom;
         }
 
-        std::optional<protobuf::Bgfx::AttribType> getBgfxAttribType(slang::TypeReflection::ScalarType scalarType) noexcept
+        static std::optional<protobuf::Bgfx::AttribType> getBgfxAttribType(slang::TypeReflection::ScalarType scalarType) noexcept
         {
             switch (scalarType)
             {
@@ -162,7 +162,7 @@ namespace darmok
             }
         }
 
-        expected<slang::TypeLayoutReflection *, std::string> getStructParamLayout(slang::EntryPointReflection &entryPoint) noexcept
+        static expected<slang::TypeLayoutReflection *, std::string> getStructParamLayout(slang::EntryPointReflection &entryPoint) noexcept
         {
             if (entryPoint.getParameterCount() == 0)
             {
@@ -180,7 +180,7 @@ namespace darmok
         constexpr std::string_view vertexNormalizeAttrName = "DarmokVertexNormalize";
         constexpr std::string_view vertexAsIntAttrName = "DarmokVertexAsInt";
 
-        expected<protobuf::VertexLayout, std::string> createVertexLayout(slang::EntryPointReflection& entryPoint) noexcept
+        static expected<protobuf::VertexLayout, std::string> createVertexLayout(slang::EntryPointReflection& entryPoint) noexcept
         {
             if (entryPoint.getStage() != SLANG_STAGE_VERTEX)
             {
@@ -247,7 +247,7 @@ namespace darmok
             return vertexLayout;
         }
 
-        expected<protobuf::FragmentLayout, std::string> createFragmentLayout(slang::EntryPointReflection &entryPoint) noexcept
+        static expected<protobuf::FragmentLayout, std::string> createFragmentLayout(slang::EntryPointReflection &entryPoint) noexcept
         {
             if (entryPoint.getStage() != SLANG_STAGE_FRAGMENT)
             {
@@ -372,7 +372,7 @@ namespace darmok
             uint16_t bufferSize = 0;
         };
 
-        expected<bgfx::UniformType::Enum, std::string> convertUniformType(slang::TypeReflection& type, bool isCompute) noexcept
+        static expected<bgfx::UniformType::Enum, std::string> convertUniformType(slang::TypeReflection& type, bool isCompute) noexcept
         {
             auto kind = type.getKind();
             switch (kind)
@@ -420,7 +420,7 @@ namespace darmok
             }
         }
 
-        TextureComponentType convertTextureComponentType(slang::TypeReflection& type) noexcept
+        static TextureComponentType convertTextureComponentType(slang::TypeReflection& type) noexcept
         {
             auto const texType = type.getResourceResultType()->getScalarType();
             switch (texType)
@@ -444,7 +444,7 @@ namespace darmok
             }
         }
 
-        TextureDimension convertTextureDimension(slang::TypeReflection& type) noexcept
+        static TextureDimension convertTextureDimension(slang::TypeReflection& type) noexcept
         {
             auto const shape = type.getResourceShape();
             switch (shape)
@@ -465,7 +465,7 @@ namespace darmok
             }
         }
 
-        ShaderType convertShaderType(SlangStage stage) noexcept
+        static ShaderType convertShaderType(SlangStage stage) noexcept
         {
             switch (stage)
             {
@@ -480,7 +480,7 @@ namespace darmok
             }
         }
 
-        bgfx::TextureFormat::Enum convertTextureFormat(SlangImageFormat format) noexcept
+        static bgfx::TextureFormat::Enum convertTextureFormat(SlangImageFormat format) noexcept
         {
             switch (format)
             {
@@ -574,7 +574,7 @@ namespace darmok
             }
         }
 
-        std::unordered_map<bgfx::Attrib::Enum, uint16_t> attribToIdMap = {
+        static std::unordered_map<bgfx::Attrib::Enum, uint16_t> attribToIdMap = {
             {bgfx::Attrib::Position, 0x0001},
             {bgfx::Attrib::Normal, 0x0002},
             {bgfx::Attrib::Tangent, 0x0003},
@@ -596,12 +596,12 @@ namespace darmok
             {bgfx::Attrib::Count, 0xFFFF},
         };
 
-        uint16_t attribToId(bgfx::Attrib::Enum attr)
+        static uint16_t attribToId(bgfx::Attrib::Enum attr)
         {
             return attribToIdMap.at(attr);
         }
 
-        uint16_t layoutParamToId(const LayoutParam& param, bgfx::RendererType::Enum renderer)
+        static uint16_t layoutParamToId(const LayoutParam& param, bgfx::RendererType::Enum renderer)
         {
             if(renderer == bgfx::RendererType::Vulkan && param.name.contains("data"))
             {
@@ -610,7 +610,7 @@ namespace darmok
             return attribToId(param.attrib);
         }
 
-        expected<std::vector<LayoutParam>, std::string> getLayoutParams(slang::VariableLayoutReflection& layout, const std::string &prefix = "") noexcept
+        static expected<std::vector<LayoutParam>, std::string> getLayoutParams(slang::VariableLayoutReflection& layout, const std::string &prefix = "") noexcept
         {
             std::vector<LayoutParam> params;
             auto *typeLayout = layout.getTypeLayout();
@@ -656,7 +656,7 @@ namespace darmok
             return params;
         }
 
-        expected<std::vector<Uniform>, std::string> getUniforms(slang::VariableLayoutReflection& param, SlangStage stage)
+        static expected<std::vector<Uniform>, std::string> getUniforms(slang::VariableLayoutReflection& param, SlangStage stage)
         {
             auto& paramType = *param.getType();
             auto const paramKind = paramType.getKind();
@@ -739,7 +739,7 @@ namespace darmok
             return uniforms;
         }
 
-        expected<UniformData, std::string> getUniforms(slang::ProgramLayout& layout, SlangStage stage) noexcept
+        static expected<UniformData, std::string> getUniforms(slang::ProgramLayout& layout, SlangStage stage) noexcept
         {
             auto& varsLayout = *layout.getGlobalParamsVarLayout();
             auto& typeLayout = *varsLayout.getTypeLayout();
@@ -764,7 +764,7 @@ namespace darmok
             return data;
         }
 
-        uint32_t hashLayoutParams(const std::vector<LayoutParam>& params) noexcept
+        static uint32_t hashLayoutParams(const std::vector<LayoutParam>& params) noexcept
         {
             uint32_t hash = 0;
             std::vector<std::string> names(params.size());
@@ -779,7 +779,7 @@ namespace darmok
             return hash;
         }
 
-        expected<protobuf::Shader, std::string> createShader(slang::IComponentType& linkedProgram, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
+        static expected<protobuf::Shader, std::string> createShader(slang::IComponentType& linkedProgram, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
         {
             protobuf::Shader shader;
 
@@ -920,7 +920,7 @@ namespace darmok
             return shader;
         }
 
-        expected<bool, std::string> updateShader(protobuf::RendererProgram& rendererProg, slang::IComponentType& linkedProgram, SlangStage stage, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
+        static expected<bool, std::string> updateShader(protobuf::RendererProgram& rendererProg, slang::IComponentType& linkedProgram, SlangStage stage, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
         {
             auto result = createShader(linkedProgram, renderer, defines);
             if (!result)
@@ -956,7 +956,7 @@ namespace darmok
             return true;
         }
 
-        std::vector<slang::CompilerOptionEntry> getSessionCompilerOptions(
+        static std::vector<slang::CompilerOptionEntry> getSessionCompilerOptions(
             bgfx::RendererType::Enum renderer, SlangStage stage,
             const SlangProgramCompilerConfig& config) noexcept
         {
@@ -1065,7 +1065,7 @@ namespace darmok
             return options;
         }
 
-        expected<void, std::string> updateVarying(protobuf::Varying& varying, slang::EntryPointReflection& entryPoint, SlangStage stage)
+        static expected<void, std::string> updateVarying(protobuf::Varying& varying, slang::EntryPointReflection& entryPoint, SlangStage stage)
         {
             if (stage == SLANG_STAGE_VERTEX)
             {

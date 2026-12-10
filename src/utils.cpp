@@ -46,14 +46,14 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
     uint32_t RandomGenerator::hash(uint32_t input) noexcept
     {
         // PGC hash
-        uint32_t const state = input * 747796405U + 2891336453U;
+        uint32_t const state = (input * 747796405U) + 2891336453U;
         uint32_t const word = ((state >> ((state >> 28U) + 4U)) ^ state) * 277803737U;
         return (word >> 22U) ^ word;
     }
 
     namespace Exec
     {
-        std::string escapeArgument(std::string_view arg) noexcept
+        static std::string escapeArgument(std::string_view arg) noexcept
         {
             std::ostringstream oss;
 

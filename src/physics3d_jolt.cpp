@@ -229,7 +229,7 @@ namespace darmok::physics3d
         return JPH::cDefaultConvexRadius;
     }
 
-    expected<JPH::Ref<JPH::Shape>, std::string> joltGetShape(JPH::ShapeSettings const& settings) noexcept
+    static expected<JPH::Ref<JPH::Shape>, std::string> joltGetShape(JPH::ShapeSettings const& settings) noexcept
     {
         auto const result = settings.Create();
         if (result.HasError())
@@ -239,7 +239,7 @@ namespace darmok::physics3d
         return result.Get();
     }
 
-    expected<JPH::ShapeRefC, std::string> joltGetOffsetShape(JPH::ShapeSettings& settings, const glm::vec3& offset) noexcept
+    static expected<JPH::ShapeRefC, std::string> joltGetOffsetShape(JPH::ShapeSettings& settings, const glm::vec3& offset) noexcept
     {
         auto shapeResult = joltGetShape(settings);
         if (!shapeResult)
@@ -596,7 +596,7 @@ namespace darmok::physics3d
 #ifdef JPH_ENABLE_ASSERTS
 
     // Callback for asserts, connect this to your own assert handler if you have one
-    bool joltAssertFailed(const char* expression, const char* message, const char* file, JPH::uint line) noexcept
+    static bool joltAssertFailed(const char* expression, const char* message, const char* file, JPH::uint line) noexcept
     {
         std::stringstream ss;
         ss << file << ":" << line << ": (" << expression << ") " << (message != nullptr ? message : "");

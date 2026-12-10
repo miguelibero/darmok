@@ -17,7 +17,7 @@ namespace darmok
     namespace LuaMathProtobufDetail
     {
         template<typename G, typename T>
-        void bindGlm(sol::usertype<T>& userType)
+        static void bindGlm(sol::usertype<T>& userType)
         {
             userType["glm"] = sol::property(
                 [](const T& self) { return convert<G>(self); },

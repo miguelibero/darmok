@@ -67,7 +67,7 @@ namespace darmok
 {
     namespace AssimpUtils
     {
-		bool match(const std::string& str, const google::protobuf::RepeatedPtrField<std::string>& regexes) noexcept
+		static bool match(const std::string& str, const google::protobuf::RepeatedPtrField<std::string>& regexes) noexcept
 		{
 			for (const auto& regex : regexes)
 			{
@@ -435,7 +435,7 @@ namespace darmok
             return (thres - cons) / lin;
         }
 
-        float const disc = lin * lin - 4 * quat * (cons - thres);
+        float const disc = (lin * lin) - (4 * quat * (cons - thres));
         if(disc < 0.0F)
         {
             return 0.0F;

@@ -782,10 +782,10 @@ namespace darmok
                     }
                 }
 
-                pixels[i * 4 + 0] = static_cast<uint8_t>(glm::clamp(color.r, 0.F, 1.F) * 255);
-                pixels[i * 4 + 1] = static_cast<uint8_t>(glm::clamp(color.g, 0.F, 1.F) * 255);
-                pixels[i * 4 + 2] = static_cast<uint8_t>(glm::clamp(color.b, 0.F, 1.F) * 255);
-                pixels[i * 4 + 3] = static_cast<uint8_t>(glm::clamp(color.a, 0.F, 1.F) * 255);
+                pixels[(i * 4) + 0] = static_cast<uint8_t>(glm::clamp(color.r, 0.F, 1.F) * 255);
+                pixels[(i * 4) + 1] = static_cast<uint8_t>(glm::clamp(color.g, 0.F, 1.F) * 255);
+                pixels[(i * 4) + 2] = static_cast<uint8_t>(glm::clamp(color.b, 0.F, 1.F) * 255);
+                pixels[(i * 4) + 3] = static_cast<uint8_t>(glm::clamp(color.a, 0.F, 1.F) * 255);
             }
         }
 

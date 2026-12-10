@@ -63,7 +63,7 @@
 
 namespace darmok
 {	
-	void luaPrint(sol::variadic_args args) noexcept
+	static void luaPrint(sol::variadic_args args) noexcept
 	{
         auto const strArgs = args | std::views::transform([](const auto& arg)
                                                           { return arg.template as<std::string>(); }) |
@@ -71,7 +71,7 @@ namespace darmok
         StreamUtils::log(StringUtils::join(", ", strArgs) + "\n");
 	}
 
-	void addLuaPackagePath(sol::state_view lua, const std::string& path, bool binary = false) noexcept
+	static void addLuaPackagePath(sol::state_view lua, const std::string& path, bool binary = false) noexcept
 	{
 		static const char sep = ';';
 		std::string fpath{ path };

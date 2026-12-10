@@ -370,7 +370,7 @@ namespace darmok
 		const float crossMin = lineSign > 0.F ? 0.F : step - crossSize;
 		const float crossMax = lineSign > 0.F ? crossSize : step;
 		const float blockCrossMin = lineSign > 0.F ? 0.F : -(lineNum - 1.F) * step;
-		const float blockCrossMax = lineSign > 0.F ? (lineNum - 1.F) * step + step : step;
+		const float blockCrossMax = lineSign > 0.F ? ((lineNum - 1.F) * step) + step : step;
 
 		const auto ori = def.orientation();
         auto const align = [ori](Definition::Orientation minEdge, Definition::Orientation maxEdge,
@@ -410,7 +410,7 @@ namespace darmok
 			const float lineMin = dirSign > 0.F ? 0.F : -line.length;
 			const float lineMax = lineMin + line.length;
 			const float alongShift = align(alongMinEdge, alongMaxEdge, alongMin, alongMax, lineMin, lineMax);
-			const float cross = lineSign * static_cast<float>(i) * step + crossShift;
+			const float cross = (lineSign * static_cast<float>(i) * step) + crossShift;
             glm::vec2 const offset = horizontal ? glm::vec2{alongShift, cross} : glm::vec2{cross, alongShift};
             line.mesh.translatePositions({ offset, 0 });
 			meshData += line.mesh;

@@ -27,7 +27,7 @@
 namespace darmok
 {
 	template<glm::length_t L, glm::qualifier Q = glm::defaultp>
-	void configLuaGlmFloatVec(sol::usertype<glm::vec<L, glm::f32, Q>>& usertype) noexcept
+	static void configLuaGlmFloatVec(sol::usertype<glm::vec<L, glm::f32, Q>>& usertype) noexcept
 	{
 		using vec = glm::vec<L, glm::f32, Q>;
 		using val = glm::f32;

@@ -43,7 +43,7 @@ namespace darmok
 {
 	namespace TextureAtlasDetail
 	{
-		std::pair<int, size_t> readInt(std::string_view str, size_t i) noexcept
+		static std::pair<int, size_t> readInt(std::string_view str, size_t i) noexcept
 		{
 			if (str.empty() || i == std::string::npos || i >= str.size())
 			{
@@ -59,7 +59,7 @@ namespace darmok
 			return { val, pos + 1 };
 		}
 
-		void convertIndicesToCounterClockWise(std::vector<int>& indices, const std::vector<glm::uvec2>& positions)
+		static void convertIndicesToCounterClockWise(std::vector<int>& indices, const std::vector<glm::uvec2>& positions)
 		{
 			// drop incomplete triangles and the ones that reference missing vertices
 			std::vector<int> valid;
@@ -86,8 +86,8 @@ namespace darmok
 				const auto& c = positions[i2];
 
 				const int area2 = 
-					static_cast<int>(b.x - a.x) * static_cast<int>(c.y - a.y)
-					- static_cast<int>(b.y - a.y) * static_cast<int>(c.x - a.x);
+					(static_cast<int>(b.x - a.x) * static_cast<int>(c.y - a.y))
+					- (static_cast<int>(b.y - a.y) * static_cast<int>(c.x - a.x));
 
 				if (area2 > 0)
 				{
@@ -96,7 +96,7 @@ namespace darmok
 			}
 		}
 
-		std::vector<int> readIndexList(std::string_view str) noexcept
+		static std::vector<int> readIndexList(std::string_view str) noexcept
 		{
 			std::vector<int> list;
 			size_t pos = 0;
@@ -113,7 +113,7 @@ namespace darmok
 			return list;
 		}
 
-		std::pair<std::optional<glm::uvec2>, size_t> readUvec2(std::string_view str, size_t pos) noexcept
+		static std::pair<std::optional<glm::uvec2>, size_t> readUvec2(std::string_view str, size_t pos) noexcept
 		{
 			auto [intVal, intPos] = readInt(str, pos);
 			if (intVal < 0)
@@ -136,7 +136,7 @@ namespace darmok
 			return { val, pos };
 		}
 
-		std::vector<glm::uvec2> readUvec2List(std::string_view data) noexcept
+		static std::vector<glm::uvec2> readUvec2List(std::string_view data) noexcept
 		{
 			std::vector<glm::uvec2> list;
 			size_t i = 0;
@@ -153,14 +153,14 @@ namespace darmok
 			return list;
 		}
 
-		std::string writeUvec2List(const std::vector<glm::uvec2>& list) noexcept
+		static std::string writeUvec2List(const std::vector<glm::uvec2>& list) noexcept
 		{
 			return StringUtils::join(" ", list.begin(), list.end(), [](auto& v) {
 				return std::to_string(v.x) + " " + std::to_string(v.y);
 			});
 		}
 
-		std::string writeIndexList(const std::vector<int>& list) noexcept
+		static std::string writeIndexList(const std::vector<int>& list) noexcept
 		{
 			return StringUtils::join(" ", list.begin(), list.end(), [](auto& v) {
 				return std::to_string(v);

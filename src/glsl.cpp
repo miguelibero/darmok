@@ -29,7 +29,7 @@ namespace darmok
             return renderer == bgfx::RendererType::OpenGL || renderer == bgfx::RendererType::OpenGLES;
         }
 
-        std::string typeToString(const spirv_cross::SPIRType& type, spirv_cross::CompilerGLSL const& compiler)
+        static std::string typeToString(const spirv_cross::SPIRType& type, spirv_cross::CompilerGLSL const& compiler)
         {
             using T = spirv_cross::SPIRType;
             std::string typeName;
@@ -84,7 +84,7 @@ namespace darmok
             return typeName;
         }
 
-        expected<std::string, std::string> stripGlslUbo(std::string glsl, spirv_cross::CompilerGLSL& compiler, const spirv_cross::SmallVector<spirv_cross::Resource>& ubos) noexcept
+        static expected<std::string, std::string> stripGlslUbo(std::string glsl, spirv_cross::CompilerGLSL& compiler, const spirv_cross::SmallVector<spirv_cross::Resource>& ubos) noexcept
         {
             static const std::regex structRegex{ R"(struct\s+(\w+)\s*\{[^}]+\}\s*;)" };
             static const std::regex uniformRegex{ R"(uniform\s+(\w+)\s+(\w+)\s*;)" };
@@ -189,7 +189,7 @@ namespace darmok
             return glsl;
         }
 
-        std::string replaceStorageBufferTypes(std::string glsl, uint32_t version)
+        static std::string replaceStorageBufferTypes(std::string glsl, uint32_t version)
         {
             if (version < 430)
             {

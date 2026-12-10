@@ -35,7 +35,7 @@ namespace darmok
 {
     namespace PbrTextureUtils
     {
-        uint32_t reverseBits(uint32_t bits)
+        static uint32_t reverseBits(uint32_t bits)
         {
             bits = (bits << 16U) | (bits >> 16U);
             bits = ((bits & 0x55555555U) << 1U) |
@@ -50,13 +50,13 @@ namespace darmok
             return bits;
         }
 
-        float radicalInverseVdC(uint32_t bits)
+        static float radicalInverseVdC(uint32_t bits)
         {
             return static_cast<float>(reverseBits(bits)) *
                    2.3283064365386963e-10F;
         }
 
-        glm::vec2 hammersley(uint32_t i, uint32_t sampleCount)
+        static glm::vec2 hammersley(uint32_t i, uint32_t sampleCount)
         {
             return {
                 static_cast<float>(i) /
@@ -65,7 +65,7 @@ namespace darmok
                 radicalInverseVdC(i)};
         }
 
-        void buildBasis(
+        static void buildBasis(
             glm::vec3 N,
             glm::vec3& T,
             glm::vec3& B)
@@ -79,7 +79,7 @@ namespace darmok
             B = glm::cross(N, T);
         }
 
-        glm::vec3 importanceSampleGgx(
+        static glm::vec3 importanceSampleGgx(
             glm::vec2 Xi,
             float alpha,
             glm::vec3 N = glm::vec3(0.0F, 0.0F, 1.0F))
@@ -96,14 +96,14 @@ namespace darmok
                 std::sqrt(
                     (1.0F - Xi.y) /
                     (1.0F +
-                     (alpha2 - 1.0F) * Xi.y));
+                     ((alpha2 - 1.0F) * Xi.y)));
 
             const float sinTheta =
                 std::sqrt(
                     std::max(
                         0.0F,
                         1.0F -
-                            cosTheta * cosTheta));
+                            (cosTheta * cosTheta)));
 
             glm::vec3 const H{
                 std::cos(phi) * sinTheta,
@@ -121,7 +121,7 @@ namespace darmok
                 N * H.z);
         }
 
-        float smithGgxCorrelated(
+        static float smithGgxCorrelated(
             float NoV,
             float NoL,
             float alpha)
@@ -130,12 +130,12 @@ namespace darmok
 
             const float lambdaV =
                 NoL * std::sqrt(
-                          NoV * NoV * (1.0F - alpha2) +
+                          (NoV * NoV * (1.0F - alpha2)) +
                           alpha2);
 
             const float lambdaL =
                 NoV * std::sqrt(
-                          NoL * NoL * (1.0F - alpha2) +
+                          (NoL * NoL * (1.0F - alpha2)) +
                           alpha2);
 
             return 0.5F /
@@ -144,17 +144,17 @@ namespace darmok
                        1e-6F);
         }
 
-        float fresnelSchlick(
+        static float fresnelSchlick(
             float VoH,
             float F0)
         {
             const float f =
                 std::pow(1.0F - VoH, 5.0F);
 
-            return F0 + (1.0F - F0) * f;
+            return F0 + ((1.0F - F0) * f);
         }
 
-        float integrateDirectionalAlbedo(
+        static float integrateDirectionalAlbedo(
             float NoV,
             float alpha,
             float F0,
@@ -164,7 +164,7 @@ namespace darmok
                 std::sqrt(
                     std::max(
                         0.0F,
-                        1.0F - NoV * NoV));
+                        1.0F - (NoV * NoV)));
 
             const glm::vec3 V{
                 sinThetaV,
@@ -212,7 +212,7 @@ namespace darmok
                     alpha * alpha;
 
                 const float denominator =
-                    NoH * NoH * (alpha2 - 1.0F) +
+                    (NoH * NoH * (alpha2 - 1.0F)) +
                     1.0F;
 
                 const float D =
@@ -250,7 +250,7 @@ namespace darmok
                    static_cast<float>(sampleCount);
         }
 
-        float geometrySchlickGgx(
+        static float geometrySchlickGgx(
             float NoV,
             float alpha)
         {
@@ -258,10 +258,10 @@ namespace darmok
                 alpha / 2.0F;
 
             return NoV /
-                   (NoV * (1.0F - k) + k);
+                   ((NoV * (1.0F - k)) + k);
         }
 
-        glm::vec3 cosineSampleHemisphere(
+        static glm::vec3 cosineSampleHemisphere(
             glm::vec2 xi)
         {
             const float phi =
@@ -279,26 +279,26 @@ namespace darmok
                 cosTheta};
         }
 
-        glm::vec2 directionToEquirectangularUv(glm::vec3 dir)
+        static glm::vec2 directionToEquirectangularUv(glm::vec3 dir)
         {
             dir = glm::normalize(dir);
 
             const float u =
-                std::atan2(dir.z, dir.x) /
-                    (2.0F * glm::pi<float>()) +
+                (std::atan2(dir.z, dir.x) /
+                    (2.0F * glm::pi<float>())) +
                 0.5F;
 
             // v=0 is the top of the image (sky), v=1 is the bottom (ground);
             // matches Math::equirectangularUV convention
             const float v =
                 0.5F -
-                std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) /
-                    glm::pi<float>();
+                (std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) /
+                    glm::pi<float>());
 
             return {u, v};
         }
 
-        glm::vec3 sampleEquirectangular(
+        static glm::vec3 sampleEquirectangular(
             const PixelArray2d& pixels,
             glm::vec3 direction)
         {
@@ -327,7 +327,7 @@ namespace darmok
 
             const auto* data = pixels.data();
             const auto fetch = [&](uint32_t px, uint32_t py) -> glm::vec3 {
-                return glm::vec3(data[py * width + px]);
+                return glm::vec3(data[(py * width) + px]);
             };
 
             const auto c00 = fetch(x0, y0);
@@ -341,7 +341,7 @@ namespace darmok
                 ty);
         }
 
-        glm::vec3 integrateIrradiance(
+        static glm::vec3 integrateIrradiance(
             const PixelArray2d& hdr,
             glm::vec3 N,
             uint32_t sampleCount)
@@ -385,7 +385,7 @@ namespace darmok
                     static_cast<float>(sampleCount));
         }
 
-        float geometrySmith(
+        static float geometrySmith(
             float NoV,
             float NoL,
             float alpha)
@@ -394,7 +394,7 @@ namespace darmok
                    geometrySchlickGgx(NoL, alpha);
         }
 
-        glm::vec2 integrateBrdf(
+        static glm::vec2 integrateBrdf(
             float NoV,
             float alpha,
             uint32_t sampleCount)
@@ -403,7 +403,7 @@ namespace darmok
                 std::sqrt(
                     std::max(
                         0.0F,
-                        1.0F - NoV * NoV));
+                        1.0F - (NoV * NoV)));
 
             const glm::vec3 V{
                 sinThetaV,
@@ -472,7 +472,7 @@ namespace darmok
                 B * invSampleCount};
         }        
 
-        glm::vec3 integratePrefilteredEnvironment(
+        static glm::vec3 integratePrefilteredEnvironment(
             const PixelArray2d& hdr,
             glm::vec3 R,
             float alpha,
@@ -529,7 +529,7 @@ namespace darmok
         // totalSize doesn't overflow (256*256=65536 > uint16_t max).
         using HalfFloatPixelArray2d = Array2d<glm::vec<2, uint16_t>, uint32_t>;
 
-        Definition createHalfFloatDefinition(const HalfFloatPixelArray2d& pixels, uint16_t size)
+        static Definition createHalfFloatDefinition(const HalfFloatPixelArray2d& pixels, uint16_t size)
         {
             Definition def;
             auto& config = *def.mutable_config();
@@ -635,7 +635,7 @@ namespace darmok
             return createHalfFloatDefinition(std::move(pixels), size);
         }
 
-        Definition createEnvironmentIrradianceDefinition(const PixelArray2d& source, uint32_t size, uint32_t sampleCount)
+        static Definition createEnvironmentIrradianceDefinition(const PixelArray2d& source, uint32_t size, uint32_t sampleCount)
         {
             // 6 faces × width × height × RGBA
             PixelArray3d result{6, size, size};
@@ -675,7 +675,7 @@ namespace darmok
             return def;
         }
 
-        Definition createEnvironmentPrefilteredDefinition(const PixelArray2d& source, uint16_t size, uint32_t sampleCount)
+        static Definition createEnvironmentPrefilteredDefinition(const PixelArray2d& source, uint16_t size, uint32_t sampleCount)
         {
             // mipCount x 6 faces × width × height × RGBA
             auto const mipCount = Image::getMipCountForSize(size);

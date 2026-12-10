@@ -239,8 +239,8 @@ namespace darmok
         uint32_t y,
         uint32_t size) noexcept
     {
-        float const a = 2.0F * (float(x) + 0.5F) / float(size) - 1.0F;
-        float const b = 2.0F * (float(y) + 0.5F) / float(size) - 1.0F;
+        float const a = (2.0F * (float(x) + 0.5F) / float(size)) - 1.0F;
+        float const b = (2.0F * (float(y) + 0.5F) / float(size)) - 1.0F;
 
         return cubeDirection(face, glm::vec2(a, b));
     }
@@ -273,7 +273,7 @@ namespace darmok
         constexpr auto pi = glm::pi<float>();
 
         return {
-            std::atan2(dir.z, dir.x) / (2.0F * pi) + 0.5F,
-            0.5F - std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) / pi};
+            (std::atan2(dir.z, dir.x) / (2.0F * pi)) + 0.5F,
+            0.5F - (std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) / pi)};
     }
 }

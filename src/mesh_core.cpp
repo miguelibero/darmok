@@ -554,8 +554,8 @@ namespace darmok
             vertices.emplace_back(
                 glm::vec3{x, y, 0.0F},
                 glm::vec2{
-                    (x / circle.radius + 1.0F) * 0.5F,
-                    (y / circle.radius + 1.0F) * 0.5F},
+                    ((x / circle.radius) + 1.0F) * 0.5F,
+                    ((y / circle.radius) + 1.0F) * 0.5F},
                 glm::vec3{0.0F, 0.0F, 1.0F});
 
             if (type == Mesh::Definition::FillTriangles)
@@ -563,7 +563,7 @@ namespace darmok
 				indices.push_back(0);
 			}
 			indices.push_back(ringOffset + i);
-			indices.push_back(ringOffset + (i + 1) % lod);
+			indices.push_back(ringOffset + ((i + 1) % lod));
 		}
 
 		translatePositions(glm::vec3{ circle.origin / circle.radius, 0 });
@@ -790,7 +790,7 @@ namespace darmok
 
                     if (j < radialSegments && i < capSegments)
 					{
-						int current = baseIndex + i * (radialSegments + 1) + j;
+						int current = baseIndex + (i * (radialSegments + 1)) + j;
 						int next = current + radialSegments + 1;
 
 						indices.push_back(current);
@@ -1021,7 +1021,7 @@ namespace darmok
             vertices.push_back({.position = pos, .texCoord = uv, .normal = baseNormal});
 
             indices.push_back(baseCenterIndex);
-			indices.push_back(startIndex + (i + 1) % lod);
+			indices.push_back(startIndex + ((i + 1) % lod));
 			indices.push_back(startIndex + i);
 		}
 
@@ -1097,8 +1097,8 @@ namespace darmok
 
 		for (int i = 0; i < lod; ++i)
 		{
-            Index const current = i * 2 + 1;
-            Index const next = ((i + 1) % lod) * 2 + 1;
+            Index const current = (i * 2) + 1;
+            Index const next = (((i + 1) % lod) * 2) + 1;
             indices.push_back(topCenterIndex);
 			indices.push_back(current);
 			indices.push_back(next);
@@ -1377,14 +1377,14 @@ namespace darmok
 		for (size_t i = 0; i < vertCount; ++i)
 		{
             auto const& v = vertices[i];
-            positions[i * 3 + 0] = v.position.x;
-			positions[i * 3 + 1] = v.position.y;
-			positions[i * 3 + 2] = v.position.z;
-			normals[i * 3 + 0] = v.normal.x;
-			normals[i * 3 + 1] = v.normal.y;
-			normals[i * 3 + 2] = v.normal.z;
-			uvs[i * 2 + 0] = v.texCoord.x;
-			uvs[i * 2 + 1] = v.texCoord.y;
+            positions[(i * 3) + 0] = v.position.x;
+			positions[(i * 3) + 1] = v.position.y;
+			positions[(i * 3) + 2] = v.position.z;
+			normals[(i * 3) + 0] = v.normal.x;
+			normals[(i * 3) + 1] = v.normal.y;
+			normals[(i * 3) + 2] = v.normal.z;
+			uvs[(i * 2) + 0] = v.texCoord.x;
+			uvs[(i * 2) + 1] = v.texCoord.y;
 		}
 
 		std::vector<float> tangents(idxCount * 4);
@@ -1401,10 +1401,10 @@ namespace darmok
 		{
             auto const vertIdx = indices.empty() ? i : static_cast<size_t>(indices[i]);
             auto& vert = vertices[vertIdx];
-            auto const tx = tangents[i * 4 + 0];
-            auto const ty = tangents[i * 4 + 1];
-            auto const tz = tangents[i * 4 + 2];
-            auto const tw = tangents[i * 4 + 3];
+            auto const tx = tangents[(i * 4) + 0];
+            auto const ty = tangents[(i * 4) + 1];
+            auto const tz = tangents[(i * 4) + 2];
+            auto const tw = tangents[(i * 4) + 3];
             vert.tangent = glm::vec3(tx, ty, tz);
 			vert.bitangent = glm::cross(vert.normal, vert.tangent) * tw;
 		}

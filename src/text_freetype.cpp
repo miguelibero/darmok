@@ -52,7 +52,7 @@ namespace darmok
 	{
 		using Definition = protobuf::FreetypeFont;
 
-		std::optional<std::string> getErrorMessage(FT_Error err) noexcept
+		static std::optional<std::string> getErrorMessage(FT_Error err) noexcept
 		{
             if(err == 0)
             {
@@ -66,7 +66,7 @@ namespace darmok
 			return "(Unknown error)";
 		}
 
-		expected<FT_Face, std::string> createFace(FT_Library library, const Definition& def) noexcept
+		static expected<FT_Face, std::string> createFace(FT_Library library, const Definition& def) noexcept
 		{
 			FT_Face face = nullptr;
             const auto& data = def.data();
@@ -91,7 +91,7 @@ namespace darmok
 			return face;
 		}
 
-		void updateDefinition(Definition& def, const nlohmann::json& json) noexcept
+		static void updateDefinition(Definition& def, const nlohmann::json& json) noexcept
 		{
 			glm::uvec2 size{ 0, 48 };
 			auto itr = json.find("fontSize");
@@ -574,7 +574,7 @@ namespace darmok
 				packed.resize(static_cast<size_t>(bsize.x) * bsize.y);
 				for (uint32_t y = 0; y < bsize.y; ++y)
 				{
-                    auto* row = bitmap.buffer + static_cast<ptrdiff_t>(y) * bitmap.pitch;
+                    auto* row = bitmap.buffer + (static_cast<ptrdiff_t>(y) * bitmap.pitch);
                     std::copy_n(row, bsize.x, packed.begin() + static_cast<size_t>(y) * bsize.x);
 				}
 				bitmapData = DataView{ packed.data(), packed.size() };
