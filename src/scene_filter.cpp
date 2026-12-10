@@ -1,10 +1,10 @@
-#include <darmok/scene_filter.hpp>
-#include <sstream>
-#include <darmok/scene_fwd.hpp>
 #include <algorithm>
 #include <cstddef>
+#include <darmok/scene_filter.hpp>
+#include <darmok/scene_fwd.hpp>
 #include <entt/core/fwd.hpp>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <variant>
@@ -12,36 +12,34 @@
 namespace darmok
 {
     EntityFilter::EntityFilter(TypeId typeId) noexcept
-        : elements{ typeId }
-        , op(Operation::And)
+        : elements{typeId}, op(Operation::And)
     {
     }
 
     EntityFilter::EntityFilter(Container elements, Operation op) noexcept
-        : elements(std::move(elements))
-        , op(op)
+        : elements(std::move(elements)), op(op)
     {
     }
 
     EntityFilter& EntityFilter::operator|=(const Element& elm) noexcept
     {
-        if (const auto* filter = std::get_if<EntityFilter>(&elm))
+        if(const auto* filter = std::get_if<EntityFilter>(&elm))
         {
-            if (filter->empty())
+            if(filter->empty())
             {
                 return *this;
             }
         }
-        if (op != Operation::Or)
+        if(op != Operation::Or)
         {
             // a negation keeps its meaning when it is combined with another element
-            if (op == Operation::Not || elements.size() > 1)
+            if(op == Operation::Not || elements.size() > 1)
             {
-                elements = { EntityFilter(*this) };
+                elements = {EntityFilter(*this)};
             }
             op = Operation::Or;
         }
-        if (auto typeId = getTypeId(elm))
+        if(auto typeId = getTypeId(elm))
         {
             elements.emplace_back(typeId.value());
         }
@@ -61,23 +59,23 @@ namespace darmok
 
     EntityFilter& EntityFilter::operator&=(const Element& elm) noexcept
     {
-        if (const auto* filter = std::get_if<EntityFilter>(&elm))
+        if(const auto* filter = std::get_if<EntityFilter>(&elm))
         {
-            if (filter->empty())
+            if(filter->empty())
             {
                 return *this;
             }
         }
-        if (op != Operation::And)
+        if(op != Operation::And)
         {
             // a negation keeps its meaning when it is combined with another element
-            if (op == Operation::Not || elements.size() > 1)
+            if(op == Operation::Not || elements.size() > 1)
             {
-                elements = { EntityFilter(*this) };
+                elements = {EntityFilter(*this)};
             }
             op = Operation::And;
         }
-        if (auto typeId = getTypeId(elm))
+        if(auto typeId = getTypeId(elm))
         {
             elements.emplace_back(typeId.value());
         }
@@ -97,11 +95,11 @@ namespace darmok
 
     bool EntityFilter::empty() const noexcept
     {
-        for (const auto& elm : elements)
+        for(const auto& elm : elements)
         {
-            if (const auto* filter = std::get_if<EntityFilter>(&elm))
+            if(const auto* filter = std::get_if<EntityFilter>(&elm))
             {
-                if (!filter->empty())
+                if(!filter->empty())
                 {
                     return false;
                 }
@@ -116,16 +114,16 @@ namespace darmok
 
     std::optional<EntityFilter::TypeId> EntityFilter::getTypeId(const Element& elm) noexcept
     {
-        if (const auto* type = std::get_if<entt::id_type>(&elm))
+        if(const auto* type = std::get_if<entt::id_type>(&elm))
         {
             return *type;
         }
         auto filter = std::get<EntityFilter>(elm);
-        if (filter.op == Operation::Not)
+        if(filter.op == Operation::Not)
         {
             return std::nullopt;
         }
-        if (filter.elements.size() != 1)
+        if(filter.elements.size() != 1)
         {
             return std::nullopt;
         }
@@ -134,9 +132,9 @@ namespace darmok
 
     EntityFilter EntityFilter::negate(const Element& elm) noexcept
     {
-        if (const auto* type = std::get_if<entt::id_type>(&elm))
+        if(const auto* type = std::get_if<entt::id_type>(&elm))
         {
-            return EntityFilter({ *type }, Operation::Not);
+            return EntityFilter({*type}, Operation::Not);
         }
         auto copy = std::get<EntityFilter>(elm);
         copy.negate();
@@ -145,13 +143,13 @@ namespace darmok
 
     EntityFilter& EntityFilter::negate() noexcept
     {
-        if (op == Operation::Not)
+        if(op == Operation::Not)
         {
             op = Operation::And;
         }
         else
         {
-            elements = { EntityFilter(*this) };
+            elements = {EntityFilter(*this)};
             op = Operation::Not;
         }
         return *this;
@@ -159,11 +157,11 @@ namespace darmok
 
     EntityFilter& EntityFilter::negateElements() noexcept
     {
-        for (auto& elm : elements)
+        for(auto& elm : elements)
         {
-            if (auto* type = std::get_if<entt::id_type>(&elm))
+            if(auto* type = std::get_if<entt::id_type>(&elm))
             {
-                elm = EntityFilter({ *type }, Operation::Not);
+                elm = EntityFilter({*type}, Operation::Not);
             }
             else
             {
@@ -177,7 +175,7 @@ namespace darmok
     {
         std::string opFront;
         std::string opBack;
-        switch (op)
+        switch(op)
         {
         case Operation::And:
             opBack = " && ";
@@ -193,10 +191,10 @@ namespace darmok
         std::stringstream stream;
         size_t i = 0;
         auto const size = elements.size();
-        for (const auto& elm : elements)
+        for(const auto& elm : elements)
         {
             stream << opFront;
-            if (const auto* typeId = std::get_if<TypeId>(&elm))
+            if(const auto* typeId = std::get_if<TypeId>(&elm))
             {
                 stream << *typeId;
             }
@@ -204,18 +202,18 @@ namespace darmok
             {
                 const auto& sub = std::get<EntityFilter>(elm);
                 auto const par = sub.elements.size() > 1;
-                if (par)
+                if(par)
                 {
                     stream << "( ";
                 }
                 stream << sub.toString();
-                if (par)
+                if(par)
                 {
                     stream << " )";
                 }
             }
             ++i;
-            if (i < size)
+            if(i < size)
             {
                 stream << opBack;
             }
@@ -226,11 +224,11 @@ namespace darmok
     EntityViewFilter::EntityViewFilter(const EntityRegistry& registry, const EntityFilter& filter) noexcept
         : _op(filter.op)
     {
-        for (const auto& elm : filter.elements)
+        for(const auto& elm : filter.elements)
         {
-            if (const auto* typeId = std::get_if<TypeId>(&elm))
+            if(const auto* typeId = std::get_if<TypeId>(&elm))
             {
-                if (const auto* set = registry.storage(*typeId))
+                if(const auto* set = registry.storage(*typeId))
                 {
                     _elements.emplace_back(*set);
                 }
@@ -249,7 +247,7 @@ namespace darmok
             }
         }
         // an or of types that do not exist matches nothing, not everything
-        if (_op == Operation::Or && _elements.empty() && !filter.elements.empty())
+        if(_op == Operation::Or && _elements.empty() && !filter.elements.empty())
         {
             _invalid = true;
         }
@@ -257,41 +255,35 @@ namespace darmok
 
     bool EntityViewFilter::valid(Entity entity) const noexcept
     {
-        if (_invalid)
+        if(_invalid)
         {
             return false;
         }
-        if (_elements.empty())
+        if(_elements.empty())
         {
             return true;
         }
-        if (_op == Operation::And)
+        if(_op == Operation::And)
         {
             return std::ranges::all_of(_elements, [entity](auto& elm)
-            {
-                return valid(entity, elm);
-            });
+                                       { return valid(entity, elm); });
         }
-        if (_op == Operation::Or)
-        {
-			return std::ranges::any_of(_elements, [entity](auto& elm)
-			{
-				return valid(entity, elm);
-			});
-        }
-        if (_op == Operation::Not)
+        if(_op == Operation::Or)
         {
             return std::ranges::any_of(_elements, [entity](auto& elm)
-            {
-                return !valid(entity, elm);
-            });
+                                       { return valid(entity, elm); });
+        }
+        if(_op == Operation::Not)
+        {
+            return std::ranges::any_of(_elements, [entity](auto& elm)
+                                       { return !valid(entity, elm); });
         }
         return false;
     }
 
     bool EntityViewFilter::valid(Entity entity, const Element& elm) noexcept
     {
-        if (const auto* setRef = std::get_if<SetRef>(&elm))
+        if(const auto* setRef = std::get_if<SetRef>(&elm))
         {
             return setRef->get().contains(entity);
         }
@@ -302,7 +294,7 @@ namespace darmok
         : _filter(registry, filter)
     {
         EntityFilter ffilter(filter);
-        if (ffilter.op == EntityFilterOperation::Not)
+        if(ffilter.op == EntityFilterOperation::Not)
         {
             ffilter.negate();
             ffilter.negateElements();
@@ -316,24 +308,24 @@ namespace darmok
         auto baseFound = false;
         for(auto const& elm : ffilter.elements)
         {
-            if (visitAll)
+            if(visitAll)
             {
                 break;
             }
-            if (auto typeId = EntityFilter::getTypeId(elm))
+            if(auto typeId = EntityFilter::getTypeId(elm))
             {
                 baseFound = true;
-                if (const auto* set = registry.storage(*typeId))
+                if(const auto* set = registry.storage(*typeId))
                 {
                     _elements.emplace_back(*set);
                 }
-                if (isAnd)
+                if(isAnd)
                 {
                     break;
                 }
             }
         }
-        if (_elements.empty() && (!baseFound || !isAnd))
+        if(_elements.empty() && (!baseFound || !isAnd))
         {
             const auto* store = registry.storage<Entity>();
             _elements.emplace_back(*store);
@@ -347,57 +339,54 @@ namespace darmok
 
     bool EntityView::empty() const noexcept
     {
-        return std::ranges::all_of(_elements, [](const auto& elm) {
-            return elm.get().empty();
-        });
+        return std::ranges::all_of(_elements, [](const auto& elm)
+                                   { return elm.get().empty(); });
     }
 
     EntityView::Iterator EntityView::begin() const
     {
         auto const adapter = EntityViewIteratorAdapter(*this);
-        if (_elements.empty())
+        if(_elements.empty())
         {
-            return { adapter, adapter.beginContItr };
+            return {adapter, adapter.beginContItr};
         }
-        return { adapter, adapter.beginContItr, adapter.beginElmItr };
+        return {adapter, adapter.beginContItr, adapter.beginElmItr};
     }
 
     EntityView::Iterator EntityView::end() const
     {
         auto const adapter = EntityViewIteratorAdapter(*this);
-        if (_elements.empty())
+        if(_elements.empty())
         {
-            return { adapter, adapter.endContItr };
+            return {adapter, adapter.endContItr};
         }
-        return { adapter, adapter.endContItr, adapter.endElmItr };
+        return {adapter, adapter.endContItr, adapter.endElmItr};
     }
 
     EntityView::ReverseIterator EntityView::rbegin() const
     {
         auto const adapter = EntityViewReverseIteratorAdapter(*this);
-        if (_elements.empty())
+        if(_elements.empty())
         {
-            return { adapter, adapter.beginContItr };
+            return {adapter, adapter.beginContItr};
         }
-        return { adapter, adapter.beginContItr, adapter.beginElmItr };
+        return {adapter, adapter.beginContItr, adapter.beginElmItr};
     }
 
     EntityView::ReverseIterator EntityView::rend() const
     {
         auto const adapter = EntityViewReverseIteratorAdapter(*this);
-        if (_elements.empty())
+        if(_elements.empty())
         {
-            return { adapter, adapter.endContItr };
+            return {adapter, adapter.endContItr};
         }
-        return { adapter, adapter.endContItr, adapter.endElmItr };
+        return {adapter, adapter.endContItr, adapter.endElmItr};
     }
 
     EntityViewIteratorAdapter::EntityViewIteratorAdapter(const EntityView& view) noexcept
-        : beginContItr(view._elements.begin())
-        , endContItr(view._elements.end())
-        , view(view)
+        : beginContItr(view._elements.begin()), endContItr(view._elements.end()), view(view)
     {
-        if (!view._elements.empty())
+        if(!view._elements.empty())
         {
             beginElmItr = view._elements.front().get().begin();
             endElmItr = view._elements.back().get().end();
@@ -415,11 +404,9 @@ namespace darmok
     }
 
     EntityViewReverseIteratorAdapter::EntityViewReverseIteratorAdapter(const EntityView& view) noexcept
-        : beginContItr(view._elements.rbegin())
-        , endContItr(view._elements.rend())
-        , view(view)
+        : beginContItr(view._elements.rbegin()), endContItr(view._elements.rend()), view(view)
     {
-        if (!view._elements.empty())
+        if(!view._elements.empty())
         {
             beginElmItr = view._elements.back().get().rbegin();
             endElmItr = view._elements.front().get().rend();
@@ -435,4 +422,4 @@ namespace darmok
     {
         return itr->get().rend();
     }
-}
+} // namespace darmok

@@ -1,16 +1,16 @@
 #pragma once
 
 #include <darmok/asset_core.hpp>
-#include <darmok/optional_ref.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
 
-#include <string>
-#include <vector>
-#include <iostream>
 #include <filesystem>
+#include <iostream>
 #include <optional>
-#include <unordered_map>
 #include <regex>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -18,7 +18,7 @@ namespace darmok
 {
     class FileImporterImpl final
     {
-    public:
+      public:
         using Input = FileImportInput;
         using Dependencies = FileImportDependencies;
         using Paths = std::vector<std::filesystem::path>;
@@ -29,7 +29,8 @@ namespace darmok
         void addTypeImporter(std::unique_ptr<IFileTypeImporter> importer) noexcept;
         Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
         Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
-	private:
+
+      private:
         std::filesystem::path _inputPath;
         std::filesystem::path _outputPath;
         std::filesystem::path _cachePath;
@@ -50,7 +51,8 @@ namespace darmok
             std::filesystem::path includeDir;
 
             bool load(const nlohmann::json& json) noexcept;
-        private:
+
+          private:
             static const std::string _headerVarPrefixKey;
             static const std::string _produceHeadersKey;
             static const std::string _headerIncludeDirKey;
@@ -79,7 +81,7 @@ namespace darmok
 
             void updateOperation(Operation& op, const std::string& importerName) const noexcept;
 
-        private:
+          private:
             static const std::string _configFileName;
             static const std::string _filesKey;
             static const std::string _importersKey;
@@ -88,7 +90,7 @@ namespace darmok
 
             void loadFile(const std::string& key, const nlohmann::json& config, const std::filesystem::path& basePath, const Paths& filePaths) noexcept;
         };
-        
+
         std::unordered_map<std::filesystem::path, DirConfig> _dirs;
 
         struct FileConfig final
@@ -101,7 +103,8 @@ namespace darmok
             static bool replaceIncludes(nlohmann::json& json, const nlohmann::json& includes) noexcept;
             static std::filesystem::path getPath(const std::filesystem::path& path) noexcept;
             static bool isPath(const std::filesystem::path& path) noexcept;
-        private:
+
+          private:
             static const std::string _configFileSuffix;
             static const std::string _importersKey;
             static const std::string _includesKey;
@@ -143,7 +146,7 @@ namespace darmok
         PathGroups getPathGroups(const Paths& paths) const noexcept;
         void produceCombinedHeader(const std::filesystem::path& path, const Paths& paths, const std::filesystem::path& includeDir) const noexcept;
         static std::time_t getUpdateTime(const std::filesystem::path& path) noexcept;
-        
+
         static std::filesystem::path normalizePath(const std::filesystem::path& path) noexcept;
         bool isCached(const std::filesystem::path& path) const noexcept;
         bool isPathCached(const std::filesystem::path& path) const noexcept;
@@ -156,13 +159,13 @@ namespace darmok
 
     class CommandLineFileImporterImpl final
     {
-    public:
+      public:
         using Config = CommandLineFileImporterConfig;
         CommandLineFileImporterImpl(BaseCommandLineFileImporter& importer) noexcept;
         int run(const CmdArgs& args) noexcept;
         static void setup(CLI::App& cli, Config& cfg, bool required) noexcept;
-    private:
-        BaseCommandLineFileImporter& _importer;
 
+      private:
+        BaseCommandLineFileImporter& _importer;
     };
-}
+} // namespace darmok

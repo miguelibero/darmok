@@ -1,26 +1,27 @@
 #pragma once
 
-#include "lua/lua.hpp"
 #include "lua/glm.hpp"
+#include "lua/lua.hpp"
 
 namespace darmok
 {
-	namespace protobuf
-	{
-		class TextureConfig;
-	}
+    namespace protobuf
+    {
+        class TextureConfig;
+    }
 
-	class LuaTexture final
-	{
-	public:
-		static void bind(sol::state_view& lua) noexcept;
-	private:
-		static protobuf::TextureConfig createSizeConfig(const VarLuaTable<glm::uvec2>& size) noexcept;
-	};	
+    class LuaTexture final
+    {
+      public:
+        static void bind(sol::state_view& lua) noexcept;
 
-	class LuaTextureAtlas final
-	{
-	public:
-		static void bind(sol::state_view& lua) noexcept;
-	};
-}
+      private:
+        static protobuf::TextureConfig createSizeConfig(const VarLuaTable<glm::uvec2>& size) noexcept;
+    };
+
+    class LuaTextureAtlas final
+    {
+      public:
+        static void bind(sol::state_view& lua) noexcept;
+    };
+} // namespace darmok

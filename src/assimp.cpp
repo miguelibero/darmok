@@ -1,25 +1,25 @@
 #include <darmok/assimp.hpp>
-#include <darmok/shape.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/shape.hpp>
 
-#include <assimp/Importer.hpp>
 #include <assimp/BaseImporter.h>
+#include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
 
-#include <glm/gtx/component_wise.hpp>
+#include <assimp/config.h>
+#include <cstddef>
+#include <cstdint>
 #include <darmok/color_fwd.hpp>
 #include <darmok/convert.hpp>
 #include <darmok/data.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/protobuf/math.pb.h>
-#include <assimp/config.h>
-#include <cstddef>
-#include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
+#include <glm/gtx/component_wise.hpp>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -36,18 +36,18 @@ namespace darmok
 
         float getIntensity(const aiColor3D& c) noexcept
         {
-            return glm::compMax(glm::vec3{ c.r, c.g, c.b });
+            return glm::compMax(glm::vec3{c.r, c.g, c.b});
         }
-    };
+    }; // namespace AssimpUtils
 
     std::string_view Converter<std::string_view, aiString>::run(const aiString& v) noexcept
     {
-        return std::string_view{ v.data, v.length };
+        return std::string_view{v.data, v.length};
     }
 
     std::string Converter<std::string, aiString>::run(const aiString& v) noexcept
     {
-        return std::string{ v.data, v.length };
+        return std::string{v.data, v.length};
     }
 
     glm::mat4 Converter<glm::mat4, aiMatrix4x4>::run(const aiMatrix4x4& v) noexcept
@@ -57,18 +57,17 @@ namespace darmok
             v.a1, v.b1, v.c1, v.d1,
             v.a2, v.b2, v.c2, v.d2,
             v.a3, v.b3, v.c3, v.d3,
-            v.a4, v.b4, v.c4, v.d4
-        };
+            v.a4, v.b4, v.c4, v.d4};
     }
 
     glm::vec3 Converter<glm::vec3, aiVector3D>::run(const aiVector3D& v) noexcept
     {
-        return glm::vec3{ v.x, v.y, v.z };
+        return glm::vec3{v.x, v.y, v.z};
     }
 
     glm::vec2 Converter<glm::vec2, aiVector2D>::run(const aiVector2D& v) noexcept
     {
-        return glm::vec2{ v.x, v.y };
+        return glm::vec2{v.x, v.y};
     }
 
     Color Converter<Color, aiColor4D>::run(const aiColor4D& v) noexcept
@@ -86,8 +85,7 @@ namespace darmok
         return {
             AssimpUtils::convertColorComp(v.r),
             AssimpUtils::convertColorComp(v.g),
-            AssimpUtils::convertColorComp(v.b)
-        };
+            AssimpUtils::convertColorComp(v.b)};
     }
 
     protobuf::Polygon Converter<protobuf::Polygon, aiMesh>::run(const aiMesh& v) noexcept
@@ -100,10 +98,10 @@ namespace darmok
         protobuf::Polygon polygon;
         auto& tris = *polygon.mutable_triangles();
         tris.Reserve(v.mNumFaces);
-        for (size_t i = 0; i < v.mNumFaces; ++i)
+        for(size_t i = 0; i < v.mNumFaces; ++i)
         {
             auto const& face = v.mFaces[i];
-            if (face.mNumIndices != 3)
+            if(face.mNumIndices != 3)
             {
                 continue;
             }
@@ -117,7 +115,7 @@ namespace darmok
 
     class AssimpLoaderImpl final
     {
-    public:
+      public:
         using Config = AssimpLoader::Config;
         using Result = AssimpLoader::Result;
         [[nodiscard]] bool supports(const std::filesystem::path& path) const noexcept;
@@ -148,13 +146,13 @@ namespace darmok
             // apply UnitScaleFactor to everything
             aiProcess_GlobalScale;
 
-        if (config.leftHanded)
+        if(config.leftHanded)
         {
             // assimp (and opengl) is right handed (+Z points towards the camera)
             // while bgfx (and darmok and directx) is left handed (+Z points away from the camera)
             flags |= aiProcess_MakeLeftHanded;
         }
-        if (config.populateArmature)
+        if(config.populateArmature)
         {
             flags |= aiProcess_PopulateArmatureData;
         }
@@ -166,42 +164,42 @@ namespace darmok
         try
         {
             Assimp::Importer importer;
-            if (!config.format.empty() && importer.GetImporter(config.format.c_str()) != nullptr)
+            if(!config.format.empty() && importer.GetImporter(config.format.c_str()) != nullptr)
             {
                 // a scene read directly with the hint importer is not owned by the importer, so it would
                 // not get the post processing, read it from memory with the format as a hint instead
                 auto dataResult = Data::fromFile(path);
-                if (!dataResult)
+                if(!dataResult)
                 {
-                    return unexpected{ dataResult.error() };
+                    return unexpected{dataResult.error()};
                 }
                 auto memConfig = config;
-                if (memConfig.basePath.empty())
+                if(memConfig.basePath.empty())
                 {
                     memConfig.basePath = path.parent_path().string();
                 }
                 return loadFromMemory(dataResult.value(), memConfig);
             }
             const aiScene* ptr = importer.ReadFile(path.string(), getImporterFlags(config));
-            if (ptr == nullptr)
+            if(ptr == nullptr)
             {
-                return unexpected{ importer.GetErrorString() };
+                return unexpected{importer.GetErrorString()};
             }
             return fixScene(importer);
         }
-        catch (const std::exception& e)
+        catch(const std::exception& e)
         {
-            return unexpected{ e.what() };
+            return unexpected{e.what()};
         }
     }
 
     AssimpLoader::Result AssimpLoaderImpl::loadFromMemory(DataView data, const Config& config) const noexcept
     {
         Assimp::Importer importer;
-        if (!config.basePath.empty())
+        if(!config.basePath.empty())
         {
             auto path = std::filesystem::path(config.basePath) / "file";
-            if (!config.format.empty())
+            if(!config.format.empty())
             {
                 path += "." + config.format;
             }
@@ -211,16 +209,16 @@ namespace darmok
         try
         {
             const auto* ptr = importer.ReadFileFromMemory(data.ptr(), data.size(), getImporterFlags(config), config.format.c_str());
-            if (ptr == nullptr)
+            if(ptr == nullptr)
             {
-                return unexpected{ importer.GetErrorString() };
+                return unexpected{importer.GetErrorString()};
             }
             return fixScene(importer);
         }
         catch(const std::exception& e)
         {
-            return unexpected{ e.what() };
-		}
+            return unexpected{e.what()};
+        }
     }
 
     std::shared_ptr<aiScene> AssimpLoaderImpl::fixScene(Assimp::Importer& importer) noexcept
@@ -232,7 +230,7 @@ namespace darmok
         scale *= importer.GetPropertyFloat(AI_CONFIG_APP_SCALE_KEY, 1.0F);
 
         // scale camera clip planes, seems to be an assimp bug
-        for (auto i = 0; std::cmp_less(i, scene->mNumCameras); ++i)
+        for(auto i = 0; std::cmp_less(i, scene->mNumCameras); ++i)
         {
             auto* cam = scene->mCameras[i];
             cam->mClipPlaneNear *= scale;
@@ -240,7 +238,7 @@ namespace darmok
         }
 
         // scale light parameters
-        for (auto i = 0; std::cmp_less(i, scene->mNumLights); ++i)
+        for(auto i = 0; std::cmp_less(i, scene->mNumLights); ++i)
         {
             auto* light = scene->mLights[i];
             light->mColorAmbient = light->mColorAmbient * scale;
@@ -279,4 +277,4 @@ namespace darmok
     {
         return _impl->loadFromMemory(data, config);
     }
-}
+} // namespace darmok

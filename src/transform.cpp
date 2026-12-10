@@ -1,28 +1,28 @@
-#include <darmok/transform.hpp>
-#include <darmok/math.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/math.hpp>
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/scene.hpp>
 #include <darmok/scene_serialize.hpp>
+#include <darmok/transform.hpp>
 
-#include <glm/ext/matrix_projection.hpp>
-#include <glm/gtx/euler_angles.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtx/matrix_decompose.hpp>
-#include <glm/gtx/rotate_vector.hpp>
-#include <glm/gtx/norm.hpp>
-#include <glm/gtx/string_cast.hpp>
+#include <cstdlib>
 #include <darmok/convert.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/scene_fwd.hpp>
-#include <cstdlib>
 #include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_projection.hpp>
 #include <glm/ext/quaternion_trigonometric.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/fwd.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/gtx/euler_angles.hpp>
+#include <glm/gtx/matrix_decompose.hpp>
+#include <glm/gtx/norm.hpp>
+#include <glm/gtx/rotate_vector.hpp>
+#include <glm/gtx/string_cast.hpp>
 #include <glm/matrix.hpp>
 #include <string>
 
@@ -31,7 +31,7 @@ using namespace entt::literals;
 namespace darmok
 {
     ConstTransformDefinitionWrapper::ConstTransformDefinitionWrapper(const Definition& def) noexcept
-        : _def{ def }
+        : _def{def}
     {
     }
 
@@ -40,13 +40,11 @@ namespace darmok
         return Math::transform(
             convert<glm::vec3>(_def.position()),
             convert<glm::quat>(_def.rotation()),
-            convert<glm::vec3>(_def.scale())
-        );
+            convert<glm::vec3>(_def.scale()));
     }
 
     TransformDefinitionWrapper::TransformDefinitionWrapper(Definition& def) noexcept
-        : ConstTransformDefinitionWrapper(def)
-        , _def{ def }
+        : ConstTransformDefinitionWrapper(def), _def{def}
     {
     }
 
@@ -89,7 +87,7 @@ namespace darmok
 
     Transform::~Transform() noexcept
     {
-        if (_parent)
+        if(_parent)
         {
             _parent->_children.erase(*this);
         }
@@ -112,7 +110,7 @@ namespace darmok
     std::string Transform::toString() const noexcept
     {
         std::string str = glm::to_string(_localMatrix);
-        if (!_name.empty())
+        if(!_name.empty())
         {
             str = _name + " " + str;
         }
@@ -152,16 +150,16 @@ namespace darmok
 
     Transform& Transform::setParent(const OptionalRef<Transform>& parent) noexcept
     {
-        if (_parent == parent)
+        if(_parent == parent)
         {
             return *this;
         }
 
-        if (_parent)
+        if(_parent)
         {
             _parent->_children.erase(*this);
         }
-        if (parent == this)
+        if(parent == this)
         {
             _parent.reset();
         }
@@ -169,7 +167,7 @@ namespace darmok
         {
             _parent = parent;
         }
-        if (_parent)
+        if(_parent)
         {
             _parent->_children.emplace(*this);
         }
@@ -204,7 +202,7 @@ namespace darmok
 
     Transform& Transform::setPosition(const glm::vec3& v) noexcept
     {
-        if (v != _position)
+        if(v != _position)
         {
             _position = v;
             setMatrixChanged();
@@ -214,18 +212,18 @@ namespace darmok
 
     Transform& Transform::setForward(const glm::vec3& v) noexcept
     {
-        auto up = glm::vec3{ 0, 1, 0 };
-        if (glm::length2(v) > 0.F && std::abs(glm::dot(glm::normalize(v), up)) > 0.999F)
+        auto up = glm::vec3{0, 1, 0};
+        if(glm::length2(v) > 0.F && std::abs(glm::dot(glm::normalize(v), up)) > 0.999F)
         {
             // looking straight up or down, the up vector can not be used
-            up = { 0, 0, 1 };
+            up = {0, 0, 1};
         }
         return lookDir(v, up);
     }
 
     Transform& Transform::lookDir(const glm::vec3& v, const glm::vec3& up) noexcept
     {
-        if (glm::length2(v) <= 0.F)
+        if(glm::length2(v) <= 0.F)
         {
             return *this;
         }
@@ -262,13 +260,13 @@ namespace darmok
 
     Transform& Transform::setEulerAngles(const glm::vec3& v) noexcept
     {
-        setRotation(glm::quat{ v });
+        setRotation(glm::quat{v});
         return *this;
     }
 
     Transform& Transform::rotate(const glm::vec3& v) noexcept
     {
-        setRotation(getRotation() * glm::quat{ v });
+        setRotation(getRotation() * glm::quat{v});
         return *this;
     }
 
@@ -283,7 +281,7 @@ namespace darmok
 
     Transform& Transform::setScale(const glm::vec3& v) noexcept
     {
-        if (v != _scale)
+        if(v != _scale)
         {
             _scale = v;
             setMatrixChanged();
@@ -293,17 +291,17 @@ namespace darmok
 
     bool Transform::update() noexcept
     {
-        if (_matrixChanged)
+        if(_matrixChanged)
         {
             _localMatrix = Math::transform(_position, _rotation, _scale);
             _localInverse = glm::inverse(_localMatrix);
         }
         auto changed = _parentChanged || _matrixChanged;
-        if (changed)
+        if(changed)
         {
             _worldMatrix = _localMatrix;
             _worldInverse = _localInverse;
-            if (_parent != nullptr)
+            if(_parent != nullptr)
             {
                 _parent->update();
                 _worldMatrix = _parent->getWorldMatrix() * _worldMatrix;
@@ -318,7 +316,7 @@ namespace darmok
 
     Transform& Transform::setRotation(const glm::quat& v) noexcept
     {
-        if (v != _rotation)
+        if(v != _rotation)
         {
             _rotation = v;
             setMatrixChanged();
@@ -328,7 +326,7 @@ namespace darmok
 
     Transform& Transform::setLocalMatrix(const glm::mat4& v) noexcept
     {
-        if (_localMatrix != v)
+        if(_localMatrix != v)
         {
             Math::decompose(v, _position, _rotation, _scale);
             // TODO: optimize calculating inverse in next update
@@ -342,7 +340,7 @@ namespace darmok
 
     glm::vec3 Transform::getWorldPosition() const noexcept
     {
-        return glm::vec3{ _worldMatrix[3] };
+        return glm::vec3{_worldMatrix[3]};
     }
 
     glm::vec3 Transform::getWorldScale() const noexcept
@@ -350,8 +348,7 @@ namespace darmok
         return {
             glm::length(glm::vec3{_worldMatrix[0]}),
             glm::length(glm::vec3{_worldMatrix[1]}),
-            glm::length(glm::vec3{_worldMatrix[2]})
-        };
+            glm::length(glm::vec3{_worldMatrix[2]})};
     }
 
     glm::quat Transform::getWorldRotation() const noexcept
@@ -397,7 +394,7 @@ namespace darmok
 
     expected<void, std::string> Transform::load(const Definition& def, IComponentLoadContext& ctxt)
     {
-		setName(def.name());
+        setName(def.name());
         setPosition(convert<glm::vec3>(def.position()));
         setRotation(convert<glm::quat>(def.rotation()));
         setScale(convert<glm::vec3>(def.scale()));
@@ -413,4 +410,4 @@ namespace darmok
         *def.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{1.F});
         return def;
     }
-}
+} // namespace darmok

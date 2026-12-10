@@ -3,11 +3,11 @@
 #include <darmok/export.h>
 #include <darmok/scene_fwd.hpp>
 
-#include <unordered_set>
-#include <vector>
 #include <memory>
-#include <variant>
 #include <optional>
+#include <unordered_set>
+#include <variant>
+#include <vector>
 
 namespace darmok
 {
@@ -41,7 +41,7 @@ namespace darmok
         static EntityFilter negate(const Element& elm) noexcept;
         static std::optional<TypeId> getTypeId(const Element& elm) noexcept;
 
-        template<typename T>
+        template <typename T>
         static EntityFilter create() noexcept
         {
             return EntityFilter(entt::type_hash<T>::value());
@@ -53,7 +53,7 @@ namespace darmok
 
     class EntityViewFilter final
     {
-    public:
+      public:
         EntityViewFilter(const EntityRegistry& registry, const EntityFilter& filter) noexcept;
         [[nodiscard]] bool valid(Entity entity) const noexcept;
 
@@ -71,7 +71,7 @@ namespace darmok
         static bool valid(Entity entity, const Element& elm) noexcept;
     };
 
-    template<typename Adapter>
+    template <typename Adapter>
     struct BaseEntityViewIterator;
 
     struct EntityViewIteratorAdapter;
@@ -79,7 +79,7 @@ namespace darmok
 
     class EntityView final
     {
-    public:
+      public:
         using SetRef = std::reference_wrapper<const EntitySparseSet>;
         using Container = std::vector<SetRef>;
         using Iterator = BaseEntityViewIterator<EntityViewIteratorAdapter>;
@@ -137,7 +137,7 @@ namespace darmok
         [[nodiscard]] ElementIterator containerEnd(const ContainerIterator& itr) const;
     };
 
-    template<typename Adapter>
+    template <typename Adapter>
     struct BaseEntityViewIterator final
     {
         using iterator_category = std::bidirectional_iterator_tag;
@@ -148,12 +148,10 @@ namespace darmok
         using ContainerIterator = Adapter::ContainerIterator;
 
         BaseEntityViewIterator(const Adapter& adapter, ContainerIterator contItr, ElementIterator elmItr = {}) noexcept
-            : _contItr(contItr)
-            , _elmItr(elmItr)
-            , _adapter(adapter)
+            : _contItr(contItr), _elmItr(elmItr), _adapter(adapter)
         {
             tryNextContainer();
-            if (_elmItr != adapter.endElmItr && !contains(*_elmItr))
+            if(_elmItr != adapter.endElmItr && !contains(*_elmItr))
             {
                 operator++();
             }
@@ -176,7 +174,7 @@ namespace darmok
                 tryNextContainer();
                 ++_elmItr;
                 tryNextContainer();
-            } while (_elmItr != _adapter.endElmItr && !contains(*_elmItr));
+            } while(_elmItr != _adapter.endElmItr && !contains(*_elmItr));
             return *this;
         }
 
@@ -193,7 +191,7 @@ namespace darmok
                 tryPrevContainer();
                 --_elmItr;
                 tryPrevContainer();
-            } while (_elmItr != _adapter.beginElmItr && !contains(*_elmItr));
+            } while(_elmItr != _adapter.beginElmItr && !contains(*_elmItr));
             return *this;
         }
 
@@ -213,21 +211,21 @@ namespace darmok
             return !operator==(other);
         }
 
-    private:
+      private:
         ContainerIterator _contItr;
         ElementIterator _elmItr;
         Adapter _adapter;
 
         [[nodiscard]] bool contains(Entity entity) const noexcept
         {
-            if (!_adapter.view.get().contains(entity))
+            if(!_adapter.view.get().contains(entity))
             {
                 return false;
             }
             // an entity stored in several containers is only visited in the first one
-            for (auto itr = _adapter.beginContItr; itr != _contItr; ++itr)
+            for(auto itr = _adapter.beginContItr; itr != _contItr; ++itr)
             {
-                if (itr->get().contains(entity))
+                if(itr->get().contains(entity))
                 {
                     return false;
                 }
@@ -237,19 +235,19 @@ namespace darmok
 
         bool tryNextContainer() noexcept
         {
-            if (_contItr == _adapter.endContItr)
+            if(_contItr == _adapter.endContItr)
             {
                 return false;
             }
-            if (_elmItr != _adapter.containerEnd(_contItr))
+            if(_elmItr != _adapter.containerEnd(_contItr))
             {
                 return false;
             }
             do
             {
                 ++_contItr;
-            } while (_contItr != _adapter.endContItr && _contItr->get().empty());
-            if (_contItr != _adapter.endContItr)
+            } while(_contItr != _adapter.endContItr && _contItr->get().empty());
+            if(_contItr != _adapter.endContItr)
             {
                 _elmItr = _adapter.containerBegin(_contItr);
                 return true;
@@ -262,28 +260,28 @@ namespace darmok
 
         bool tryPrevContainer() noexcept
         {
-            if (_contItr == _adapter.endContItr)
+            if(_contItr == _adapter.endContItr)
             {
                 --_contItr;
             }
-            if (_contItr == _adapter.beginContItr)
+            if(_contItr == _adapter.beginContItr)
             {
                 return false;
             }
-            if (_elmItr != _adapter.containerBegin(_contItr))
+            if(_elmItr != _adapter.containerBegin(_contItr))
             {
                 return false;
             }
             do
             {
                 --_contItr;
-            } while (_contItr != _adapter.beginContItr && _contItr->get().empty());
+            } while(_contItr != _adapter.beginContItr && _contItr->get().empty());
             _elmItr = _adapter.containerEnd(_contItr);
-            if (!_contItr->get().empty())
+            if(!_contItr->get().empty())
             {
                 --_elmItr;
             }
             return true;
         }
     };
-}
+} // namespace darmok

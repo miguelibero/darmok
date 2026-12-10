@@ -1,13 +1,13 @@
 #pragma once
 
-#include <darmok/export.h>
 #include <darmok/expected.hpp>
+#include <darmok/export.h>
 #include <darmok/glm.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/scene_fwd.hpp>
 
-#include <unordered_set>
 #include <glm/detail/type_quat.hpp>
+#include <unordered_set>
 
 namespace darmok
 {
@@ -18,22 +18,24 @@ namespace darmok
 
     class ConstTransformDefinitionWrapper
     {
-    public:
+      public:
         using Definition = protobuf::Transform;
         ConstTransformDefinitionWrapper(const Definition& def) noexcept;
         glm::mat4 getLocalMatrix() noexcept;
-    private:
+
+      private:
         const Definition& _def;
     };
 
     class TransformDefinitionWrapper final : public ConstTransformDefinitionWrapper
     {
-    public:
+      public:
         TransformDefinitionWrapper(Definition& def) noexcept;
         TransformDefinitionWrapper& setLocalMatrix(const glm::mat4& mat) noexcept;
         TransformDefinitionWrapper& setParent(EntityId parentEntity) noexcept;
         TransformDefinitionWrapper& setName(const std::string& name) noexcept;
-    private:
+
+      private:
         Definition& _def;
     };
 
@@ -41,7 +43,7 @@ namespace darmok
 
     class DARMOK_EXPORT Transform final
     {
-    public:
+      public:
         // needed to guarantee parent-children refs
         static constexpr auto in_place_delete = true;
 
@@ -97,11 +99,11 @@ namespace darmok
 
         // serialization
         using Definition = protobuf::Transform;
-		expected<void, std::string> load(const Definition& def, IComponentLoadContext& ctxt);
+        expected<void, std::string> load(const Definition& def, IComponentLoadContext& ctxt);
 
         static Definition createDefinition() noexcept;
 
-    private:
+      private:
         // should not use PIMPL here since we want consecutive memory
         glm::vec3 _position;
         glm::quat _rotation;
@@ -122,5 +124,4 @@ namespace darmok
         void setParentChanged() noexcept;
         void setChildrenParentChanged() noexcept;
     };
-}
-
+} // namespace darmok

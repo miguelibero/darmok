@@ -1,10 +1,10 @@
 #include <darmok/task.hpp>
 
 #include <algorithm>
-#include <darmok/optional_ref.hpp>
 #include <atomic>
 #include <coroutine>
 #include <cstddef>
+#include <darmok/optional_ref.hpp>
 #include <exception>
 #include <functional>
 #include <memory>
@@ -17,16 +17,16 @@
 namespace darmok
 {
     ScopedStopSource::ScopedStopSource(ScopedStopSource&& other) noexcept
-        : _source{ std::exchange(other._source, std::stop_source{ std::nostopstate }) }
+        : _source{std::exchange(other._source, std::stop_source{std::nostopstate})}
     {
     }
 
     ScopedStopSource& ScopedStopSource::operator=(ScopedStopSource&& other) noexcept
     {
-        if (this != &other)
+        if(this != &other)
         {
             requestStop();
-            _source = std::exchange(other._source, std::stop_source{ std::nostopstate });
+            _source = std::exchange(other._source, std::stop_source{std::nostopstate});
         }
         return *this;
     }
@@ -85,13 +85,13 @@ namespace darmok
     namespace TaskDetail
     {
         TaskPromiseBase::TaskPromiseBase(std::stop_token token) noexcept
-            : _stopToken{ std::move(token) }
+            : _stopToken{std::move(token)}
         {
         }
 
         TaskPromiseBase::~TaskPromiseBase() noexcept
         {
-            if (_alive)
+            if(_alive)
             {
                 _alive->store(false);
             }
@@ -99,7 +99,7 @@ namespace darmok
 
         std::shared_ptr<std::atomic<bool>> TaskPromiseBase::getAlive() const
         {
-            if (!_alive)
+            if(!_alive)
             {
                 _alive = std::make_shared<std::atomic<bool>>(true);
             }
@@ -134,16 +134,16 @@ namespace darmok
         std::coroutine_handle<> TaskPromiseBase::unhandledStopped() noexcept
         {
             auto promise = std::ref(*this);
-            while (true)
+            while(true)
             {
                 promise.get()._stopped = true;
                 auto continuation = promise.get().getContinuation();
-                if (!continuation)
+                if(!continuation)
                 {
                     return std::noop_coroutine();
                 }
                 auto const parent = promise.get()._parent;
-                if (!parent)
+                if(!parent)
                 {
                     return continuation;
                 }
@@ -170,21 +170,20 @@ namespace darmok
 
         std::coroutine_handle<> TaskPromiseBase::continueWith(std::coroutine_handle<> handle, bool goHome) noexcept
         {
-            if (stopRequested())
+            if(stopRequested())
             {
                 return unhandledStopped();
             }
-            if (goHome && _home && std::this_thread::get_id() != _homeThread)
+            if(goHome && _home && std::this_thread::get_id() != _homeThread)
             {
                 _home->enqueueCall([this, handle, alive = getAlive()]
-                {
+                                   {
                     // the task can be destroyed while waiting for its home queue
                     if (!alive->load())
                     {
                         return;
                     }
-                    continueWith(handle, false).resume();
-                });
+                    continueWith(handle, false).resume(); });
                 return std::noop_coroutine();
             }
             return handle;
@@ -194,7 +193,7 @@ namespace darmok
         {
             _continuation = continuation;
             _parent = parent;
-            if (parent)
+            if(parent)
             {
                 inheritHome(*parent);
             }
@@ -207,7 +206,7 @@ namespace darmok
 
         void TaskPromiseBase::rethrowIfFailed() const
         {
-            if (_exception)
+            if(_exception)
             {
                 std::rethrow_exception(_exception);
             }
@@ -215,7 +214,7 @@ namespace darmok
 
         void resumeOnHome(std::coroutine_handle<> handle, OptionalRef<TaskPromiseBase> promise, bool goHome) noexcept
         {
-            if (promise)
+            if(promise)
             {
                 promise->continueWith(handle, goHome).resume();
             }
@@ -224,5 +223,5 @@ namespace darmok
                 handle.resume();
             }
         }
-    }
-}
+    } // namespace TaskDetail
+} // namespace darmok

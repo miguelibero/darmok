@@ -1,13 +1,13 @@
 #include "lua/physics3d.hpp"
+#include "lua/protobuf.hpp"
 #include "lua/scene.hpp"
 #include "lua/utils.hpp"
-#include "lua/protobuf.hpp"
-#include <darmok/physics3d.hpp>
-#include <darmok/transform.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/physics3d.hpp>
 #include <darmok/protobuf/math.pb.h>
 #include <darmok/shape.hpp>
+#include <darmok/transform.hpp>
 #include <entt/core/type_info.hpp>
 #include <functional>
 #include <memory>
@@ -47,8 +47,7 @@ namespace darmok::physics3d
     }
 
     LuaCollisionListenerFilter::LuaCollisionListenerFilter(const sol::table& table) noexcept
-        : _table(table)
-        , _type(entt::type_hash<LuaCollisionListener>::value())
+        : _table(table), _type(entt::type_hash<LuaCollisionListener>::value())
     {
     }
 
@@ -58,7 +57,7 @@ namespace darmok::physics3d
     }
 
     LuaPhysicsUpdater::LuaPhysicsUpdater(const sol::object& obj) noexcept
-        : _delegate{ obj, "fixed_update", "running fixed updater" }
+        : _delegate{obj, "fixed_update", "running fixed updater"}
     {
     }
 
@@ -73,8 +72,7 @@ namespace darmok::physics3d
     }
 
     LuaPhysicsUpdaterFilter::LuaPhysicsUpdaterFilter(const sol::object& obj) noexcept
-        : _object(obj)
-        , _type(entt::type_hash<LuaPhysicsUpdater>::value())
+        : _object(obj), _type(entt::type_hash<LuaPhysicsUpdater>::value())
     {
     }
 
@@ -86,7 +84,7 @@ namespace darmok::physics3d
     PhysicsSystem& LuaPhysicsSystem::addUpdater(PhysicsSystem& system, const sol::object& obj) noexcept
     {
         auto updater = std::make_unique<LuaPhysicsUpdater>(obj);
-        if (updater->getDelegate())
+        if(updater->getDelegate())
         {
             return system.addUpdater(std::move(updater));
         }
@@ -176,55 +174,40 @@ namespace darmok::physics3d
     void LuaPhysicsSystem::bind(sol::state_view& lua) noexcept
     {
         auto def = lua.new_usertype<Definition>("Physics3dSystemDefinition",
-            sol::factories(
-                [] { return PhysicsSystem::createDefinition(); }
-            )
-        );
-        LuaProtobufBinding{ std::move(def) }
+                                                sol::factories(
+                                                    []
+                                                    { return PhysicsSystem::createDefinition(); }));
+        LuaProtobufBinding{std::move(def)}
             .protobufProperty<darmok::protobuf::Vec3>("gravity");
 
         lua.new_usertype<Collision>("Physics3DCollision", sol::no_constructor,
-            "normal", &Collision::normal,
-            "contacts", &Collision::contacts,
-            sol::meta_function::to_string, &Collision::toString
-        );
+                                    "normal", &Collision::normal,
+                                    "contacts", &Collision::contacts,
+                                    sol::meta_function::to_string, &Collision::toString);
 
         lua.new_usertype<RaycastHit>("Physics3DRaycastHit", sol::no_constructor,
-            "body", &RaycastHit::body,
-            "distance", &RaycastHit::distance,
-            "factor", &RaycastHit::factor,
-            "point", &RaycastHit::point,
-            sol::meta_function::to_string, &RaycastHit::toString
-        );
+                                     "body", &RaycastHit::body,
+                                     "distance", &RaycastHit::distance,
+                                     "factor", &RaycastHit::factor,
+                                     "point", &RaycastHit::point,
+                                     sol::meta_function::to_string, &RaycastHit::toString);
 
         lua.new_usertype<PhysicsSystem>("Physics3dSystem", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<PhysicsSystem>::value),
-            "paused", sol::property(&PhysicsSystem::isPaused, &PhysicsSystem::setPaused),
-            "is_valid_entity", &LuaPhysicsSystem::isValidEntity,
-            "add_updater", &LuaPhysicsSystem::addUpdater,
-            "remove_updater", &LuaPhysicsSystem::removeUpdater,
-            "add_listener", &LuaPhysicsSystem::addListener,
-            "remove_listener", &LuaPhysicsSystem::removeListener,
-            "root_transform", sol::property(&LuaPhysicsSystem::getRootTransform, &LuaPhysicsSystem::setRootTransform),
-            "gravity", sol::property(&PhysicsSystem::getGravity),
-            "raycast", sol::overload(
-                &LuaPhysicsSystem::raycast1,
-                &LuaPhysicsSystem::raycast2
-            ),
-            "raycast_all", sol::overload(
-                &LuaPhysicsSystem::raycastAll1,
-                &LuaPhysicsSystem::raycastAll2
-            ),
-            "activate_bodies", sol::overload(
-                &LuaPhysicsSystem::activateBodies1,
-                &LuaPhysicsSystem::activateBodies2
-            ),
-            "get_scene_component", &LuaPhysicsSystem::getSceneComponent,
-            "add_scene_component", sol::overload(
-                &LuaPhysicsSystem::addSceneComponent1,
-                &LuaPhysicsSystem::addSceneComponent2 /*,
-                &LuaPhysicsSystem::addSceneComponent3*/
-            )
-        );
+                                        "type_id", sol::property(&entt::type_hash<PhysicsSystem>::value),
+                                        "paused", sol::property(&PhysicsSystem::isPaused, &PhysicsSystem::setPaused),
+                                        "is_valid_entity", &LuaPhysicsSystem::isValidEntity,
+                                        "add_updater", &LuaPhysicsSystem::addUpdater,
+                                        "remove_updater", &LuaPhysicsSystem::removeUpdater,
+                                        "add_listener", &LuaPhysicsSystem::addListener,
+                                        "remove_listener", &LuaPhysicsSystem::removeListener,
+                                        "root_transform", sol::property(&LuaPhysicsSystem::getRootTransform, &LuaPhysicsSystem::setRootTransform),
+                                        "gravity", sol::property(&PhysicsSystem::getGravity),
+                                        "raycast", sol::overload(&LuaPhysicsSystem::raycast1, &LuaPhysicsSystem::raycast2),
+                                        "raycast_all", sol::overload(&LuaPhysicsSystem::raycastAll1, &LuaPhysicsSystem::raycastAll2),
+                                        "activate_bodies", sol::overload(&LuaPhysicsSystem::activateBodies1, &LuaPhysicsSystem::activateBodies2),
+                                        "get_scene_component", &LuaPhysicsSystem::getSceneComponent,
+                                        "add_scene_component", sol::overload(&LuaPhysicsSystem::addSceneComponent1, &LuaPhysicsSystem::addSceneComponent2 /*,
+                                                                                                                    &LuaPhysicsSystem::addSceneComponent3*/
+                                                                             ));
     }
-}
+} // namespace darmok::physics3d

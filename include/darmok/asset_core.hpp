@@ -1,20 +1,20 @@
 #pragma once
 
+#include <darmok/expected.hpp>
 #include <darmok/export.h>
 #include <darmok/optional_ref.hpp>
-#include <darmok/expected.hpp>
 #include <darmok/task.hpp>
 
-#include <memory>
-#include <string>
-#include <vector>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <filesystem>
+#include <memory>
+#include <string>
 #include <unordered_set>
+#include <vector>
 
-#include <bx/bx.h>
 #include <bx/allocator.h>
+#include <bx/bx.h>
 #include <nlohmann/json.hpp>
 
 namespace CLI
@@ -66,7 +66,7 @@ namespace darmok
 
     class DARMOK_EXPORT BX_NO_VTABLE IFileTypeImporter
     {
-    public:
+      public:
         using Input = FileImportInput;
         using Effect = FileImportEffect;
         using Config = FileImportConfig;
@@ -103,7 +103,7 @@ namespace darmok
 
     class DARMOK_EXPORT BaseCommandLineFileImporter
     {
-    public:
+      public:
         using Config = CommandLineFileImporterConfig;
         using Paths = std::vector<std::filesystem::path>;
         BaseCommandLineFileImporter() noexcept;
@@ -111,11 +111,11 @@ namespace darmok
         int run(const CmdArgs& args) noexcept;
         static void setup(CLI::App& cli, Config& cfg, bool required = false) noexcept;
 
-
-    protected:
+      protected:
         virtual Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop, const Config& config) const noexcept = 0;
         virtual Task<bool> import(std::stop_token stop, const Config& config, std::ostream& log) const noexcept = 0;
-    private:
+
+      private:
         friend class CommandLineFileImporterImpl;
         std::unique_ptr<CommandLineFileImporterImpl> _impl;
     };
@@ -124,16 +124,16 @@ namespace darmok
 
     class DARMOK_EXPORT FileImporter final
     {
-    public:
+      public:
         using Paths = std::vector<std::filesystem::path>;
 
         FileImporter(const std::filesystem::path& inputPath) noexcept;
-		~FileImporter() noexcept;
+        ~FileImporter() noexcept;
         FileImporter& setCachePath(const std::filesystem::path& cachePath) noexcept;
         FileImporter& setOutputPath(const std::filesystem::path& outputPath) noexcept;
         FileImporter& addTypeImporter(std::unique_ptr<IFileTypeImporter> importer) noexcept;
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         T& addTypeImporter(A&&... args) noexcept
         {
             auto ptr = new T(std::forward<A>(args)...);
@@ -142,17 +142,18 @@ namespace darmok
         }
 
         Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
-		Task<bool> run(std::stop_token stop, std::ostream& out) const noexcept;
-	private:
-		std::unique_ptr<FileImporterImpl> _impl;
+        Task<bool> run(std::stop_token stop, std::ostream& out) const noexcept;
+
+      private:
+        std::unique_ptr<FileImporterImpl> _impl;
     };
 
     class ProgramFileImporter;
-	class SlangProgramFileImporter;
+    class SlangProgramFileImporter;
 
     class DARMOK_EXPORT DarmokCoreAssetFileImporter final
     {
-    public:
+      public:
         using Paths = std::vector<std::filesystem::path>;
         DarmokCoreAssetFileImporter(const CommandLineFileImporterConfig& config);
         DarmokCoreAssetFileImporter(const std::filesystem::path& inputPath);
@@ -160,28 +161,30 @@ namespace darmok
         DarmokCoreAssetFileImporter& setOutputPath(const std::filesystem::path& outputPath) noexcept;
         DarmokCoreAssetFileImporter& setBgfxShadercPath(const std::filesystem::path& path) noexcept;
         DarmokCoreAssetFileImporter& addBgfxShaderIncludePath(const std::filesystem::path& path) noexcept;
-        DarmokCoreAssetFileImporter& addSlangShaderIncludePath(const std::filesystem::path &path) noexcept;
+        DarmokCoreAssetFileImporter& addSlangShaderIncludePath(const std::filesystem::path& path) noexcept;
         DarmokCoreAssetFileImporter& setIncludeShaderDebugInfo(bool debug) noexcept;
         DarmokCoreAssetFileImporter& setShaderOptimizationLevel(int level) noexcept;
         Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
         Task<bool> run(std::stop_token stop, std::ostream& out) const noexcept;
-    private:
+
+      private:
         bx::DefaultAllocator _alloc;
         FileImporter _importer;
         ProgramFileImporter& _progImporter;
-		SlangProgramFileImporter& _slangImporter;
+        SlangProgramFileImporter& _slangImporter;
     };
 
     class DARMOK_EXPORT CopyFileImporter final : public IFileTypeImporter
     {
-    public:
+      public:
         CopyFileImporter(size_t bufferSize = 4096) noexcept;
 
         [[nodiscard]] const std::string& getName() const noexcept override;
 
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
-    private:
+
+      private:
         size_t _bufferSize;
     };
-}
+} // namespace darmok

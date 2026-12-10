@@ -1,18 +1,19 @@
 #pragma once
 
 #include <Jolt/Jolt.h>
+
 #include <Jolt/Physics/Character/CharacterVirtual.h>
-#include <darmok/physics3d_character.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/physics3d_character.hpp>
 #include <memory>
-#include <vector>
 #include <unordered_map>
+#include <vector>
 
 namespace JPH
 {
     class CharacterVirtual;
     class Character;
-}
+} // namespace JPH
 
 namespace darmok::physics3d
 {
@@ -20,7 +21,7 @@ namespace darmok::physics3d
 
     class CharacterControllerImpl final : public JPH::CharacterContactListener
     {
-    public:
+      public:
         using Definition = protobuf::CharacterController;
         using Delegate = ICharacterDelegate;
         using Contact = CharacterContact;
@@ -55,8 +56,8 @@ namespace darmok::physics3d
         bool OnContactValidate(const JPH::CharacterVirtual* inCharacter, const JPH::CharacterContact& inContact) noexcept override;
         void OnContactAdded(const JPH::CharacterVirtual* inCharacter, const JPH::CharacterContact& inContact, JPH::CharacterContactSettings& ioSettings) noexcept override;
         void OnContactSolve(const JPH::CharacterVirtual* character, const JPH::BodyID& bodyID2, const JPH::SubShapeID& subShapeID2, JPH::RVec3Arg contactPosition, JPH::Vec3Arg contactNormal, JPH::Vec3Arg contactVelocity, const JPH::PhysicsMaterial* contactMaterial, JPH::Vec3Arg characterVelocity, JPH::Vec3& newCharacterVelocity) noexcept override;
-    
-    private:
+
+      private:
         Definition _def;
         OptionalRef<PhysicsSystem> _system;
         OptionalRef<CharacterController> _ctrl;
@@ -72,4 +73,4 @@ namespace darmok::physics3d
         OptionalRef<PhysicsBody> getPhysicsBody() const noexcept;
         expected<void, std::string> doLoad(Entity entity) noexcept;
     };
-}
+} // namespace darmok::physics3d

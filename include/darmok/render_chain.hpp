@@ -2,11 +2,11 @@
 
 #include <darmok/export.h>
 #include <darmok/glm.hpp>
+#include <darmok/handle.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/texture.hpp>
-#include <darmok/viewport.hpp>
 #include <darmok/uniform.hpp>
-#include <darmok/handle.hpp>
+#include <darmok/viewport.hpp>
 
 #include <memory>
 #include <optional>
@@ -29,8 +29,8 @@ namespace darmok
 
     class DARMOK_EXPORT FrameBuffer final
     {
-    public:
-        FrameBuffer(FrameBufferOwnedHandle handle = { }, std::shared_ptr<Texture> colorTex = nullptr, std::shared_ptr<Texture> depthTex = nullptr) noexcept;
+      public:
+        FrameBuffer(FrameBufferOwnedHandle handle = {}, std::shared_ptr<Texture> colorTex = nullptr, std::shared_ptr<Texture> depthTex = nullptr) noexcept;
         FrameBuffer(const FrameBuffer& other) = delete;
         FrameBuffer& operator=(const FrameBuffer& other) = delete;
         FrameBuffer(FrameBuffer&& other) = default;
@@ -61,19 +61,25 @@ namespace darmok
 
     class BX_NO_VTABLE DARMOK_EXPORT IRenderChainStep
     {
-    public:
+      public:
         virtual ~IRenderChainStep() = default;
         virtual expected<void, std::string> init(RenderChain& chain) noexcept = 0;
-        virtual expected<void, std::string> update(float  /*deltaTime*/) noexcept { return {}; };
+        virtual expected<void, std::string> update(float /*deltaTime*/) noexcept
+        {
+            return {};
+        };
         virtual expected<void, std::string> updateRenderChain(FrameBuffer& readBuffer, OptionalRef<FrameBuffer> writeBuffer) noexcept = 0;
-        virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; };
+        virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept
+        {
+            return viewId;
+        };
         virtual expected<void, std::string> render(bgfx::Encoder& encoder) noexcept = 0;
         virtual expected<void, std::string> shutdown() noexcept = 0;
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE IRenderChainDelegate
     {
-    public:
+      public:
         virtual ~IRenderChainDelegate() = default;
         [[nodiscard]] virtual Viewport getRenderChainViewport() const noexcept = 0;
         [[nodiscard]] virtual OptionalRef<RenderChain> getRenderChainParent() const noexcept
@@ -84,12 +90,14 @@ namespace darmok
         {
             return baseName;
         }
-        virtual void onRenderChainChanged() noexcept { }
+        virtual void onRenderChainChanged() noexcept
+        {
+        }
     };
 
     class DARMOK_EXPORT RenderChain final
     {
-    public:
+      public:
         RenderChain(IRenderChainDelegate& dlg) noexcept;
         RenderChain(std::unique_ptr<IRenderChainDelegate>&& dlg) noexcept;
 
@@ -114,20 +122,20 @@ namespace darmok
 
         expected<void, std::string> addStep(std::unique_ptr<IRenderChainStep>&& step) noexcept;
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         expected<std::reference_wrapper<T>, std::string> addStep(A&&... args) noexcept
         {
             auto ptr = std::make_unique<T>(std::forward<A>(args)...);
             auto& ref = *ptr;
             auto result = addStep(std::move(ptr));
-            if (!result)
+            if(!result)
             {
-				return unexpected{ std::move(result).error() };
+                return unexpected{std::move(result).error()};
             }
             return ref;
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         OptionalRef<T> tryAddStep(A&&... args) noexcept
         {
             auto result = addStep<T>(std::forward<A>(args)...);
@@ -160,7 +168,7 @@ namespace darmok
 
     class DARMOK_EXPORT ScreenSpaceRenderPass final : public IRenderChainStep
     {
-    public:
+      public:
         ScreenSpaceRenderPass(const std::shared_ptr<Program>& prog, const std::string& name = "", int priority = 0) noexcept;
         ~ScreenSpaceRenderPass() noexcept override;
 
@@ -174,7 +182,7 @@ namespace darmok
         ScreenSpaceRenderPass& setTexture(const std::string& name, uint8_t stage, const std::shared_ptr<Texture>& texture) noexcept;
         ScreenSpaceRenderPass& setUniform(const std::string& name, std::optional<UniformValue> value) noexcept;
 
-    private:
+      private:
         std::string _name;
         int _priority;
         OptionalRef<FrameBuffer> _readTex;
@@ -190,4 +198,4 @@ namespace darmok
         UniformTextureMap _uniformTextures;
         UniformHandleContainer _uniformHandles;
     };
-}
+} // namespace darmok

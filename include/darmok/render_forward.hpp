@@ -1,9 +1,9 @@
 #pragma once
 
-#include <memory>
 #include <darmok/export.h>
-#include <darmok/render_scene.hpp>
 #include <darmok/protobuf/camera.pb.h>
+#include <darmok/render_scene.hpp>
+#include <memory>
 
 namespace darmok
 {
@@ -15,8 +15,7 @@ namespace darmok
 
     class DARMOK_EXPORT ForwardRenderer final : public ITypeCameraComponent<ForwardRenderer>
     {
-    public:
-
+      public:
         using Definition = protobuf::ForwardRenderer;
 
         static Definition createDefinition() noexcept;
@@ -42,4 +41,4 @@ namespace darmok
         std::optional<bgfx::ViewId> _viewId;
         std::string _name;
     };
-}
+} // namespace darmok

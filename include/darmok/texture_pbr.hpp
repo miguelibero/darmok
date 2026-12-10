@@ -2,8 +2,8 @@
 
 #include <map>
 
-#include <darmok/texture.hpp>
 #include <darmok/asset_core.hpp>
+#include <darmok/texture.hpp>
 
 namespace darmok
 {
@@ -12,7 +12,7 @@ namespace darmok
         using Definition = Texture::Definition;
         [[nodiscard]] Definition createAlbedoLutDefinition(uint16_t size = 256, uint32_t sampleCount = 1024);
         [[nodiscard]] Definition createBrdfLutDefinition(uint16_t size = 256, uint32_t sampleCount = 1024);
-    }
+    } // namespace PbrTextureUtils
 
     struct GeneratedTextureConfig final
     {
@@ -32,7 +32,6 @@ namespace darmok
         [[nodiscard]] const std::string& getName() const noexcept override;
 
       private:
-
         using TextureConfig = GeneratedTextureConfig;
 
         enum class TextureType
@@ -73,4 +72,4 @@ namespace darmok
         using OutputFormat = protobuf::Format;
         OutputFormat _outputFormat = OutputFormat::Binary;
     };
-}
+} // namespace darmok

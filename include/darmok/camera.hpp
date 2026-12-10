@@ -1,22 +1,22 @@
 #pragma once
 
+#include <darmok/expected.hpp>
 #include <darmok/export.h>
 #include <darmok/glm.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/scene.hpp>
 #include <darmok/math.hpp>
-#include <darmok/utils.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/render_chain.hpp>
+#include <darmok/optional_ref.hpp>
 #include <darmok/protobuf/camera.pb.h>
+#include <darmok/render_chain.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/utils.hpp>
 
 #include <bgfx/bgfx.h>
 
 #include <memory>
 #include <optional>
 #include <string>
-#include <vector>
 #include <variant>
+#include <vector>
 
 namespace darmok
 {
@@ -28,7 +28,7 @@ namespace darmok
     class EntityView;
     struct Plane;
     struct BoundingBox;
-	class IComponentLoadContext;
+    class IComponentLoadContext;
 
     using ConstCameraComponentRefs = std::vector<std::reference_wrapper<const ICameraComponent>>;
     using CameraComponentRefs = std::vector<std::reference_wrapper<ICameraComponent>>;
@@ -56,7 +56,7 @@ namespace darmok
 
     class DARMOK_EXPORT ConstCameraDefinitionWrapper
     {
-    public:
+      public:
         using Definition = protobuf::Camera;
         using Message = google::protobuf::Message;
         using Any = google::protobuf::Any;
@@ -72,7 +72,7 @@ namespace darmok
             if(auto const any = getComponent(protobuf::getTypeId<T>()))
             {
                 T comp;
-                if (any->UnpackTo(&comp))
+                if(any->UnpackTo(&comp))
                 {
                     return comp;
                 }
@@ -85,24 +85,26 @@ namespace darmok
         {
             return hasComponent(protobuf::getTypeId<T>());
         }
-    private:
+
+      private:
         OptionalRef<const Definition> _def;
     };
 
     class DARMOK_EXPORT CameraDefinitionWrapper final : public ConstCameraDefinitionWrapper
     {
-    public:
+      public:
         CameraDefinitionWrapper(Definition& def) noexcept;
         bool setComponent(const Message& comp) noexcept;
         bool removeComponent(IdType typeId) noexcept;
         std::vector<std::reference_wrapper<Any>> getComponents() noexcept;
 
-        template<typename T>
+        template <typename T>
         bool removeComponent() noexcept
         {
             return removeComponent(protobuf::getTypeId<T>());
         }
-    private:
+
+      private:
         OptionalRef<Definition> _def;
     };
 
@@ -110,10 +112,10 @@ namespace darmok
 
     class BaseCamera
     {
-    public:
+      public:
         BaseCamera(const glm::mat4& projMatrix = {}) noexcept;
 
-    protected:
+      protected:
         glm::mat4 _view;
         glm::mat4 _proj;
         glm::mat4 _projInv;
@@ -122,9 +124,9 @@ namespace darmok
         glm::vec4 _viewport;
         UniformHandle _posUniform;
 
-        bool _enabled{ true };
+        bool _enabled{true};
         std::optional<bool> _updateEnabled;
-        bool _transformChanged{ false };
+        bool _transformChanged{false};
 
         EntityFilter _cullingFilter;
 
@@ -133,12 +135,11 @@ namespace darmok
 
         OptionalRef<Scene> _scene;
         OptionalRef<App> _app;
-
     };
 
     class DARMOK_EXPORT Camera final : BaseCamera, IRenderChainDelegate
     {
-    public:
+      public:
         using RenderContext = CameraRenderContext;
 
         Camera(const glm::mat4& projMatrix = {}) noexcept;
@@ -187,7 +188,7 @@ namespace darmok
         Camera& setCullingFilter(const EntityFilter& filter) noexcept;
         [[nodiscard]] const EntityFilter& getCullingFilter() const noexcept;
 
-        template<typename T>
+        template <typename T>
         Camera& setCullingFilter() noexcept
         {
             return setCullingFilter(entt::type_hash<T>::value());
@@ -209,61 +210,61 @@ namespace darmok
         [[nodiscard]] ConstCameraComponentRefs getComponents() const noexcept;
         [[nodiscard]] CameraComponentRefs getComponents() noexcept;
 
-        template<typename T>
+        template <typename T>
         [[nodiscard]] OptionalRef<T> getComponent() noexcept
         {
             auto const ref = getComponent(entt::type_hash<T>::value());
-            if (ref)
+            if(ref)
             {
                 return (T*)ref.ptr();
             }
             return nullptr;
         }
 
-        template<typename T>
+        template <typename T>
         [[nodiscard]] OptionalRef<const T> getComponent() const noexcept
         {
             auto const ref = getComponent(entt::type_hash<T>::value());
-            if (ref)
+            if(ref)
             {
                 return (const T*)ref.ptr();
             }
             return nullptr;
         }
 
-        template<typename T>
+        template <typename T>
         [[nodiscard]] bool hasComponent() const noexcept
         {
             return hasComponent(entt::type_hash<T>::value());
         }
 
-        template<typename T>
+        template <typename T>
         [[nodiscard]] expected<bool, std::string> removeComponent() noexcept
         {
             return removeComponent(entt::type_hash<T>::value());
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         expected<std::reference_wrapper<T>, std::string> addComponent(A&&... args) noexcept
         {
             auto ptr = std::make_unique<T>(std::forward<A>(args)...);
             auto& ref = *ptr;
             auto result = addComponent(std::move(ptr));
-            if (!result)
+            if(!result)
             {
-				return unexpected{ std::move(result).error() };
+                return unexpected{std::move(result).error()};
             }
             return ref;
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         OptionalRef<T> tryAddComponent(A&&... args) noexcept
         {
             auto result = addComponent<T>(std::forward<A>(args)...);
             return result ? &result.value().get() : nullptr;
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         expected<std::reference_wrapper<T>, std::string> getOrAddComponent(A&&... args) noexcept
         {
             if(auto const comp = getComponent<T>())
@@ -273,7 +274,7 @@ namespace darmok
             return addComponent<T>(std::forward<A>(args)...);
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         OptionalRef<T> tryGetOrAddComponent(A&&... args) noexcept
         {
             auto result = getOrAddComponent<T>(std::forward<A>(args)...);
@@ -295,7 +296,7 @@ namespace darmok
         [[nodiscard]] const RenderChain& getRenderChain() const noexcept;
         [[nodiscard]] expected<bool, std::string> setRenderOutputSize(const glm::uvec2& size) noexcept;
         [[nodiscard]] std::shared_ptr<FrameBuffer> getRenderOutput() const noexcept;
-        
+
         void configureView(bgfx::ViewId viewId, std::string_view name, uint16_t clearFlags = BGFX_CLEAR_DEPTH | BGFX_CLEAR_STENCIL) const noexcept;
         void setViewTransform(bgfx::ViewId viewId) const noexcept;
         void setEntityTransform(Entity entity, bgfx::Encoder& encoder, std::optional<glm::mat4> additionalTransform = std::nullopt) const noexcept;
@@ -309,9 +310,9 @@ namespace darmok
         using Definition = protobuf::Camera;
         expected<void, std::string> load(const Definition& def) noexcept;
 
-		static Definition createDefinition();
+        static Definition createDefinition();
 
-    private:
+      private:
         RenderChain _renderChain;
 
         bool updateProjection() noexcept;
@@ -329,4 +330,4 @@ namespace darmok
         [[nodiscard]] glm::mat4 getScreenViewMatrix() const noexcept;
         void onTransformChanged();
     };
-}
+} // namespace darmok

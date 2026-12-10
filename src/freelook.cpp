@@ -1,19 +1,19 @@
-#include <darmok/freelook.hpp>
+#include <cstddef>
 #include <darmok/app.hpp>
-#include <darmok/window.hpp>
 #include <darmok/camera.hpp>
-#include <darmok/math.hpp>
-#include <darmok/shape.hpp>
-#include <darmok/transform.hpp>
-#include <darmok/glm_serialize.hpp>
-#include <darmok/scene_serialize.hpp>
 #include <darmok/convert.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/freelook.hpp>
+#include <darmok/glm_serialize.hpp>
 #include <darmok/input.hpp>
+#include <darmok/math.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/scene_serialize.hpp>
+#include <darmok/shape.hpp>
 #include <darmok/string.hpp>
+#include <darmok/transform.hpp>
+#include <darmok/window.hpp>
 #include <darmok/window_fwd.hpp>
-#include <cstddef>
 #include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/trigonometric.hpp>
@@ -25,11 +25,7 @@
 namespace darmok
 {
     FreelookController::FreelookController(OptionalRef<Camera> cam, const Definition& def) noexcept
-        : _def{ def }
-        , _cam{ cam }
-        , _pos{ 0 }
-        , _rot{ 0, 0, 0, 1 }
-        , _scale{ 1 }
+        : _def{def}, _cam{cam}, _pos{0}, _rot{0, 0, 0, 1}, _scale{1}
     {
     }
 
@@ -59,24 +55,24 @@ namespace darmok
     {
         _scene = scene;
         _input = app.getInput();
-        _win = app.getWindow();        
+        _win = app.getWindow();
         return doInit();
     };
 
     expected<void, std::string> FreelookController::doInit() noexcept
     {
-        if (!_cam && _scene)
+        if(!_cam && _scene)
         {
             for(auto const entity : _scene->getComponents<Camera>())
             {
                 _cam = _scene->getComponent<Camera>(entity);
-                if (_cam)
+                if(_cam)
                 {
                     break;
                 }
             }
         }
-        if (!_input)
+        if(!_input)
         {
             // loaded before the scene has an app, init registers the listener later
             return {};
@@ -87,12 +83,12 @@ namespace darmok
 
     expected<void, std::string> FreelookController::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
-        if (_input)
+        if(_input)
         {
             _input->removeListener(*this);
         }
         _def = def;
-        if (_def.has_camera())
+        if(_def.has_camera())
         {
             auto const entity = context.getEntity(_def.camera());
             _cam = context.getScene().getComponent<Camera>(entity);
@@ -102,7 +98,7 @@ namespace darmok
 
     expected<void, std::string> FreelookController::shutdown() noexcept
     {
-        if (_input)
+        if(_input)
         {
             _input->removeListener(*this);
         }
@@ -111,7 +107,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> FreelookController::onInputEvent(const std::string&  /*tag*/) noexcept
+    expected<void, std::string> FreelookController::onInputEvent(const std::string& /*tag*/) noexcept
     {
         return setEnabled(!_enabled);
     }
@@ -119,9 +115,9 @@ namespace darmok
     expected<void, std::string> FreelookController::setEnabled(bool enabled) noexcept
     {
         _enabled = enabled;
-        if (_win)
+        if(_win)
         {
-            if (enabled)
+            if(enabled)
             {
                 _winCursorMode = _win->getCursorMode();
                 _win->requestCursorMode(WindowCursorMode::Disabled);
@@ -132,15 +128,15 @@ namespace darmok
             }
         }
 
-        if (enabled)
+        if(enabled)
         {
             _updateTransformFromCam = true;
         }
         std::vector<std::string> errors;
-        for (auto& listener : _listeners)
+        for(auto& listener : _listeners)
         {
             auto result = listener.onFreelookEnable(enabled);
-            if (!result)
+            if(!result)
             {
                 errors.push_back(std::move(result).error());
             }
@@ -156,11 +152,11 @@ namespace darmok
 
     expected<void, std::string> FreelookController::update(float deltaTime) noexcept
     {
-        if (!_enabled || !_cam)
+        if(!_enabled || !_cam)
         {
             return {};
         }
-        if (_updateTransformFromCam)
+        if(_updateTransformFromCam)
         {
             if(auto const trans = _cam->getTransform())
             {
@@ -171,21 +167,19 @@ namespace darmok
         const auto& lookDirs = _def.look();
         glm::vec2 lookRot{
             _input->getAxis(lookDirs.left(), lookDirs.right()),
-            _input->getAxis(lookDirs.down(), lookDirs.up())
-        };
+            _input->getAxis(lookDirs.down(), lookDirs.up())};
         lookRot *= _def.look_sensitivity() * deltaTime;
         auto const lookAngle = convert<glm::vec2>(_def.max_look_angle());
         lookRot = glm::clamp(lookRot, -lookAngle, lookAngle);
         lookRot = glm::radians(lookRot);
-        
-        _rot = glm::quat{ glm::vec3{ 0, lookRot.x, 0 } } * _rot * glm::quat{ glm::vec3{-lookRot.y, 0, 0} };
+
+        _rot = glm::quat{glm::vec3{0, lookRot.x, 0}} * _rot * glm::quat{glm::vec3{-lookRot.y, 0, 0}};
 
         const auto& moveDirs = _def.move();
         glm::vec3 dir(
             _input->getAxis(moveDirs.left(), moveDirs.right()),
             0,
-            _input->getAxis(moveDirs.backward(), moveDirs.forward())
-        );
+            _input->getAxis(moveDirs.backward(), moveDirs.forward()));
 
         dir = _rot * dir;
         _pos += dir * _def.move_sensitivity() * deltaTime;
@@ -199,18 +193,17 @@ namespace darmok
         return {};
     }
 
-
     FreelookController::Definition FreelookController::createDefinition() noexcept
     {
         Definition def;
-		def.set_look_sensitivity(50.F);
+        def.set_look_sensitivity(50.F);
         def.set_move_sensitivity(10.F);
-		def.mutable_max_look_angle()->set_x(30.F);
+        def.mutable_max_look_angle()->set_x(30.F);
         def.mutable_max_look_angle()->set_y(30.F);
 
-		def.mutable_enable_events()->Add(Keyboard::createInputEvent(Keyboard::Definition::KeyF7));
+        def.mutable_enable_events()->Add(Keyboard::createInputEvent(Keyboard::Definition::KeyF7));
         *def.mutable_move() = Input::createMoveDirsDefinition();
         *def.mutable_look() = Input::createLookDirsDefinition();
         return def;
     }
-}
+} // namespace darmok

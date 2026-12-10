@@ -1,22 +1,23 @@
 #pragma once
 
 #include <darmok/slang.hpp>
+#include <slang-com-ptr.h>
 #include <slang.h>
-#include <slang-com-ptr.h> 
 
 namespace darmok
 {
 
     class SlangProgramCompilerImpl final
     {
-    public:
+      public:
         using Config = SlangProgramCompilerConfig;
         using Source = protobuf::SlangProgramSource;
 
         SlangProgramCompilerImpl(Slang::ComPtr<slang::IGlobalSession> globalSession, const Config& config) noexcept;
         static expected<SlangProgramCompilerImpl, std::string> create(const Config& config) noexcept;
         expected<protobuf::Program, std::string> operator()(const Source& src) noexcept;
-    private:
+
+      private:
         Slang::ComPtr<slang::IGlobalSession> _globalSession;
         Config _config;
         slang::SessionDesc _sessionDesc;
@@ -24,14 +25,14 @@ namespace darmok
         std::vector<const char*> _searchPathChars;
 
         expected<Slang::ComPtr<slang::ISession>, std::string> createSession(bgfx::RendererType::Enum renderer, SlangStage stage, const std::unordered_set<std::string>& defines) noexcept;
-        expected<void, std::string> compileProgram(const Source& src, protobuf::Program& progDef, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string> &defines) noexcept;
+        expected<void, std::string> compileProgram(const Source& src, protobuf::Program& progDef, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept;
         expected<Slang::ComPtr<slang::IComponentType>, std::string> linkProgram(const Source& src, bgfx::RendererType::Enum renderer, SlangStage stage, slang::ISession& session) noexcept;
         void addLog(const std::string& msg) noexcept;
     };
 
     class SlangProgramFileImporterImpl final
     {
-    public:
+      public:
         using Effect = FileImportEffect;
         using Input = FileImportInput;
         using CompileConfig = SlangProgramCompilerConfig;
@@ -47,10 +48,11 @@ namespace darmok
         expected<void, std::string> operator()(const Input& input, ImportConfig& config) noexcept;
 
         const std::string& getName() const noexcept;
-    private:
+
+      private:
         CompileConfig _defaultConfig;
         OptionalRef<std::ostream> _log;
         std::optional<CompileConfig> _config;
         std::optional<Source> _src;
     };
-}
+} // namespace darmok

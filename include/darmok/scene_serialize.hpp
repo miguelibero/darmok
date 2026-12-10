@@ -1,27 +1,27 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/expected.hpp>
-#include <darmok/loader.hpp>
-#include <darmok/protobuf.hpp>
-#include <darmok/convert.hpp>
-#include <darmok/scene.hpp>
 #include <darmok/camera.hpp>
-#include <darmok/render_scene.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/export.h>
+#include <darmok/loader.hpp>
 #include <darmok/program_core.hpp>
+#include <darmok/protobuf.hpp>
 #include <darmok/protobuf/scene.pb.h>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene.hpp>
 
 #include <filesystem>
+#include <format>
 #include <memory>
 #include <string>
 #include <unordered_map>
-#include <format>
 
 namespace darmok
 {
     class DARMOK_EXPORT ConstSceneDefinitionWrapper
     {
-    public:
+      public:
         using Definition = protobuf::Scene;
         using Message = google::protobuf::Message;
         using Any = google::protobuf::Any;
@@ -61,7 +61,7 @@ namespace darmok
             if(auto const any = getSceneComponent(protobuf::getTypeId<T>()))
             {
                 T comp;
-                if (any->UnpackTo(&comp))
+                if(any->UnpackTo(&comp))
                 {
                     return comp;
                 }
@@ -90,11 +90,11 @@ namespace darmok
                 for(auto& [entityId, any] : typeComps->components())
                 {
                     T comp;
-                    if (any.UnpackTo(&comp))
+                    if(any.UnpackTo(&comp))
                     {
                         comps[entityId] = std::move(comp);
                     }
-				}
+                }
             }
             return comps;
         }
@@ -105,7 +105,7 @@ namespace darmok
             if(auto const any = getComponent(entity, protobuf::getTypeId<T>()))
             {
                 T comp;
-                if (any->UnpackTo(&comp))
+                if(any->UnpackTo(&comp))
                 {
                     return comp;
                 }
@@ -116,7 +116,7 @@ namespace darmok
         template <typename T>
         [[nodiscard]] bool hasComponent(EntityId entity) const noexcept
         {
-			return hasComponent(entity, protobuf::getTypeId<T>());
+            return hasComponent(entity, protobuf::getTypeId<T>());
         }
 
         template <typename T>
@@ -129,10 +129,10 @@ namespace darmok
         [[nodiscard]] [[nodiscard]] [[nodiscard]] std::unordered_map<std::filesystem::path, T> getAssets() const noexcept
         {
             std::unordered_map<std::filesystem::path, T> assets;
-            for (auto& [path, any] : getAssets(protobuf::getTypeId<T>()))
+            for(auto& [path, any] : getAssets(protobuf::getTypeId<T>()))
             {
                 T asset;
-                if (any->UnpackTo(&asset))
+                if(any->UnpackTo(&asset))
                 {
                     assets[path] = std::move(asset);
                 }
@@ -146,7 +146,7 @@ namespace darmok
             if(auto const any = getAsset(path))
             {
                 T asset;
-                if (any->UnpackTo(&asset))
+                if(any->UnpackTo(&asset))
                 {
                     return asset;
                 }
@@ -154,12 +154,12 @@ namespace darmok
             return std::nullopt;
         }
 
-        template<typename C>
+        template <typename C>
         bool forEachEntity(const C& callback)
         {
-            for (auto& entity : getEntities())
+            for(auto& entity : getEntities())
             {
-                if (callback(entity))
+                if(callback(entity))
                 {
                     return true;
                 }
@@ -167,37 +167,37 @@ namespace darmok
             return false;
         }
 
-        template<typename C>
+        template <typename C>
         bool forEachParent(EntityId entity, const C& callback)
         {
-            if (entity == entt::null)
+            if(entity == entt::null)
             {
                 return false;
             }
             auto optTrans = getComponent<Transform>(entity);
-            if (!optTrans)
+            if(!optTrans)
             {
                 return false;
             }
             auto& trans = optTrans.value();
-            if (callback(entity, trans))
+            if(callback(entity, trans))
             {
                 return true;
             }
             auto const parent = trans.parent();
-            if (parent == nullEntityId)
+            if(parent == nullEntityId)
             {
                 return false;
             }
             return forEachParent(parent, callback);
         }
 
-        template<typename C>
+        template <typename C>
         bool forEachChild(const C& callback)
         {
-            for (auto root : getRootEntities())
+            for(auto root : getRootEntities())
             {
-                if (forEachChild(root, callback))
+                if(forEachChild(root, callback))
                 {
                     return true;
                 }
@@ -205,26 +205,26 @@ namespace darmok
             return false;
         }
 
-        template<typename C>
+        template <typename C>
         bool forEachChild(EntityId entity, const C& callback)
         {
-            if (entity == entt::null)
+            if(entity == entt::null)
             {
                 return false;
             }
             auto optTrans = getComponent<Transform>(entity);
-            if (!optTrans)
+            if(!optTrans)
             {
                 return false;
             }
             auto& trans = optTrans.value();
-            if (callback(entity, trans))
+            if(callback(entity, trans))
             {
                 return true;
             }
             for(auto const& entity : getChildren(entity))
             {
-                if (forEachChild(entity, callback))
+                if(forEachChild(entity, callback))
                 {
                     return true;
                 }
@@ -232,26 +232,27 @@ namespace darmok
             return false;
         }
 
-    protected:
+      protected:
         static std::optional<std::filesystem::path> getChildPath(const std::filesystem::path& path, const std::filesystem::path& parentPath) noexcept;
-    private:
+
+      private:
         OptionalRef<const Definition> _def;
     };
 
-	class DARMOK_EXPORT SceneDefinitionWrapper final : public ConstSceneDefinitionWrapper
+    class DARMOK_EXPORT SceneDefinitionWrapper final : public ConstSceneDefinitionWrapper
     {
-    public:
+      public:
         using Definition = protobuf::Scene;
         using Message = google::protobuf::Message;
         using Any = google::protobuf::Any;
         using RegistryComponents = protobuf::RegistryComponents;
-		using Prefab = protobuf::Prefab;
+        using Prefab = protobuf::Prefab;
 
         SceneDefinitionWrapper(Definition& def) noexcept;
         void setName(std::string_view name) noexcept;
         Definition& getDefinition() noexcept;
         bool setSceneComponent(const Message& comp) noexcept;
-		bool removeSceneComponent(IdType typeId) noexcept;
+        bool removeSceneComponent(IdType typeId) noexcept;
         std::vector<std::reference_wrapper<Any>> getSceneComponents() noexcept;
         void clearSceneComponents() noexcept;
 
@@ -272,24 +273,24 @@ namespace darmok
         OptionalRef<Any> getAsset(const std::filesystem::path& path);
         bool removeAsset(const std::filesystem::path& path) noexcept;
         bool removeAsset(const Any& anyAsset) noexcept;
-		void clearAssets() noexcept;
+        void clearAssets() noexcept;
 
         void applyPrefabs() noexcept;
-		void applyPrefab(const Definition& prefab, EntityId parentEntity = nullEntityId) noexcept;
+        void applyPrefab(const Definition& prefab, EntityId parentEntity = nullEntityId) noexcept;
 
-        template<typename T>
+        template <typename T>
         bool removeSceneComponent() noexcept
         {
             return removeSceneComponent(protobuf::getTypeId<T>());
         }
 
-        template<typename T>
+        template <typename T>
         T getOrAddSceneComponent() noexcept
         {
             T comp;
-            if (auto any = ConstSceneDefinitionWrapper::getSceneComponent(protobuf::getTypeId<T>()))
+            if(auto any = ConstSceneDefinitionWrapper::getSceneComponent(protobuf::getTypeId<T>()))
             {
-                if (any->UnpackTo(&comp))
+                if(any->UnpackTo(&comp))
                 {
                     return comp;
                 }
@@ -301,16 +302,16 @@ namespace darmok
         template <typename T>
         [[nodiscard]] std::unordered_map<EntityId, T> getTypeComponents() const noexcept
         {
-			return ConstSceneDefinitionWrapper::getTypeComponents<T>();
+            return ConstSceneDefinitionWrapper::getTypeComponents<T>();
         }
 
-        template<typename T>
+        template <typename T>
         std::optional<T> getComponent(EntityId entity) const noexcept
         {
-            if (auto any = ConstSceneDefinitionWrapper::getComponent(entity, protobuf::getTypeId<T>()))
+            if(auto any = ConstSceneDefinitionWrapper::getComponent(entity, protobuf::getTypeId<T>()))
             {
                 T comp;
-                if (any->UnpackTo(&comp))
+                if(any->UnpackTo(&comp))
                 {
                     return comp;
                 }
@@ -318,13 +319,13 @@ namespace darmok
             return std::nullopt;
         }
 
-        template<typename T>
+        template <typename T>
         T getOrAddComponent(EntityId entity) noexcept
         {
             T comp;
-            if (auto any = ConstSceneDefinitionWrapper::getComponent(entity, protobuf::getTypeId<T>()))
+            if(auto any = ConstSceneDefinitionWrapper::getComponent(entity, protobuf::getTypeId<T>()))
             {
-                if (any->UnpackTo(&comp))
+                if(any->UnpackTo(&comp))
                 {
                     return comp;
                 }
@@ -345,23 +346,25 @@ namespace darmok
             return ConstSceneDefinitionWrapper::getAssets<T>();
         }
 
-        template<typename T>
+        template <typename T>
         bool removeAsset(const std::filesystem::path& path) noexcept
         {
-			return removeAsset(protobuf::getTypeId<T>(), path);
+            return removeAsset(protobuf::getTypeId<T>(), path);
         }
 
-        template<typename T>
+        template <typename T>
         bool removeComponent(EntityId entity) noexcept
         {
             return removeComponent(entity, protobuf::getTypeId<T>());
         }
 
-    private:
-		OptionalRef<Definition> _def;
+      private:
+        OptionalRef<Definition> _def;
     };
 
-    class DARMOK_EXPORT BX_NO_VTABLE ISceneDefinitionLoader : public ILoader<protobuf::Scene>{};
+    class DARMOK_EXPORT BX_NO_VTABLE ISceneDefinitionLoader : public ILoader<protobuf::Scene>
+    {
+    };
 
     class App;
     class Scene;
@@ -369,15 +372,15 @@ namespace darmok
 
     class DARMOK_EXPORT BX_NO_VTABLE IComponentLoadContext
     {
-    public:
-		virtual ~IComponentLoadContext() = default;
+      public:
+        virtual ~IComponentLoadContext() = default;
         virtual IAssetContext& getAssets() noexcept = 0;
         [[nodiscard]] virtual const Scene& getScene() const noexcept = 0;
         virtual Scene& getScene() noexcept = 0;
         [[nodiscard]] virtual Entity getEntity(EntityId entityId) const noexcept = 0;
     };
 
-	using DataSceneDefinitionLoader = DataProtobufLoader<ISceneDefinitionLoader>;
+    using DataSceneDefinitionLoader = DataProtobufLoader<ISceneDefinitionLoader>;
 
     class Scene;
     class AssetPack;
@@ -389,10 +392,10 @@ namespace darmok
         IdType type;
     };
 
-    template<typename Arg>
+    template <typename Arg>
     class DARMOK_EXPORT BX_NO_VTABLE IBasicSceneLoader
     {
-    public:
+      public:
         using Error = std::string;
         using Definition = protobuf::Scene;
         using Result = expected<Entity, Error>;
@@ -419,7 +422,7 @@ namespace darmok
 
     class SceneArchive final
     {
-    public:
+      public:
         using Result = expected<void, std::string>;
         using LoadFunction = std::function<Result()>;
         using ComponentData = SceneConverterComponentData;
@@ -431,43 +434,41 @@ namespace darmok
         void operator()(std::underlying_type_t<Entity>& count) noexcept;
         void operator()(Entity& entity) noexcept;
 
-        template<typename T>
-        void operator()(T&  /*obj*/) noexcept
+        template <typename T>
+        void operator()(T& /*obj*/) noexcept
         {
             auto data = getComponentData();
-            if (!data.any)
+            if(!data.any)
             {
                 return;
             }
             // we need to delay the load() calls to guarantee that
             // all the components are present before
             addPostLoad([this, data = std::move(data)]
-            {
-                return doLoad<T>(std::move(data));
-            });
+                        { return doLoad<T>(std::move(data)); });
         }
 
-        template<typename T, typename Def = T::Definition>
+        template <typename T, typename Def = T::Definition>
         static expected<void, std::string> loadComponent(T& comp, const Def& def, OptionalRef<IComponentLoadContext> ctxt = nullptr) noexcept
         {
-            if constexpr (HasContextSceneComponentLoad<T, Def>)
+            if constexpr(HasContextSceneComponentLoad<T, Def>)
             {
-                if (!ctxt)
+                if(!ctxt)
                 {
                     return unexpected<std::string>{"missing component load context"};
                 }
                 return comp.load(def, *ctxt);
             }
-            else if constexpr (HasBasicSceneComponentLoad<T, Def>)
+            else if constexpr(HasBasicSceneComponentLoad<T, Def>)
             {
                 return comp.load(def);
             }
-            else if constexpr (std::is_assignable_v<T&, Def>)
+            else if constexpr(std::is_assignable_v<T&, Def>)
             {
                 comp = def;
                 return {};
             }
-            else if constexpr (IsConvertible<T, Def> && std::is_assignable_v<T&, T>)
+            else if constexpr(IsConvertible<T, Def> && std::is_assignable_v<T&, T>)
             {
                 comp = convert<T>(def);
                 return {};
@@ -483,14 +484,14 @@ namespace darmok
         expected<std::reference_wrapper<T>, std::string> loadSceneComponent(Def def) noexcept
         {
             auto compResult = getScene().getOrAddSceneComponent<T>();
-            if (!compResult)
+            if(!compResult)
             {
                 return compResult;
             }
             auto loadResult = loadComponent<T, Def>(compResult.value().get(), def, getComponentLoadContext());
-            if (!loadResult)
+            if(!loadResult)
             {
-                return unexpected{ std::move(loadResult).error() };
+                return unexpected{std::move(loadResult).error()};
             }
             return compResult;
         }
@@ -499,30 +500,30 @@ namespace darmok
         expected<std::reference_wrapper<T>, std::string> loadCameraComponent(Entity entity, Def def) noexcept
         {
             auto const cam = getScene().getComponent<Camera>(entity);
-            if (!cam)
+            if(!cam)
             {
                 return unexpected<std::string>{"missing camera for entity " + std::to_string(entity)};
             }
             auto compResult = cam->getOrAddComponent<T>();
-            if (!compResult)
+            if(!compResult)
             {
                 return compResult;
             }
             auto loadResult = loadComponent<T, Def>(compResult.value().get(), def, getComponentLoadContext());
-            if (!loadResult)
+            if(!loadResult)
             {
-                return unexpected{ std::move(loadResult).error() };
+                return unexpected{std::move(loadResult).error()};
             }
             return compResult;
         }
 
-    private:
+      private:
         SceneLoaderImpl& _impl;
 
-		template<typename T>
+        template <typename T>
         expected<void, std::string> doLoad(ComponentData data) noexcept
         {
-            if (!data.any)
+            if(!data.any)
             {
                 return unexpected<std::string>{"Empty any when loading component"};
             }
@@ -531,21 +532,21 @@ namespace darmok
             if(!comp)
             {
                 return unexpected<std::string>{"Missing entity component"};
-			}
+            }
 
-			using Def = T::Definition;
+            using Def = T::Definition;
             Def def;
-            if (!data.any->UnpackTo(&def))
+            if(!data.any->UnpackTo(&def))
             {
                 return unexpected<std::string>{"Could not unpack component"};
             }
 
             auto result = SceneArchive::loadComponent(*comp, def, getComponentLoadContext());
-            if (!result)
+            if(!result)
             {
-                return unexpected{ std::move(result).error() };
+                return unexpected{std::move(result).error()};
             }
-           
+
             return callComponentListeners(*data.any, entity);
         }
 
@@ -560,11 +561,11 @@ namespace darmok
 
     class SceneLoader final
     {
-    public:
+      public:
         using EntityResult = expected<Entity, std::string>;
         using Result = expected<void, std::string>;
         using LoadFunction = std::function<Result()>;
-		using Definition = protobuf::Scene;
+        using Definition = protobuf::Scene;
         using ComponentData = SceneConverterComponentData;
         using Message = protobuf::Message;
         using Any = google::protobuf::Any;
@@ -575,7 +576,7 @@ namespace darmok
         SceneLoader(const SceneLoader& other) = delete;
         SceneLoader& operator=(const SceneLoader& other) = delete;
 
-        template<typename T, typename Def = T::Definition>
+        template <typename T, typename Def = T::Definition>
         void registerComponent()
         {
             auto func = [this] -> expected<void, std::string>
@@ -585,23 +586,23 @@ namespace darmok
             addLoad(std::move(func));
         }
 
-        template<typename T, typename Def = T::Definition>
+        template <typename T, typename Def = T::Definition>
             requires std::is_base_of_v<ISceneComponent, T>
         void registerSceneComponent()
         {
             auto func = [this] -> expected<void, std::string>
             {
                 auto result = loadSceneComponent<T, Def>();
-                if (!result)
+                if(!result)
                 {
-                    return unexpected{ std::move(result).error() };
+                    return unexpected{std::move(result).error()};
                 }
                 return {};
             };
             addLoad(std::move(func));
         }
 
-        template<typename T, typename Def = T::Definition>
+        template <typename T, typename Def = T::Definition>
             requires std::is_base_of_v<ICameraComponent, T>
         void registerCameraComponent()
         {
@@ -612,7 +613,7 @@ namespace darmok
             addLoad(std::move(func));
         }
 
-		void reload() noexcept;
+        void reload() noexcept;
 
         [[nodiscard]] Task<EntityResult> loadAsync(std::stop_token stop, const Definition& sceneDef, Scene& scene) noexcept;
 
@@ -627,34 +628,33 @@ namespace darmok
         SceneLoader& setAssetPackConfig(AssetPackConfig assetConfig) noexcept;
         SceneLoader& setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
 
-        template<typename T>
+        template <typename T>
         SceneLoader& addComponentListener(std::function<void(const typename T::Definition&, Entity)>&& func) noexcept
         {
             return addComponentListener([func = std::move(func)](const Any& compAny, Entity entity)
-            {
+                                        {
 				typename T::Definition compDef;
                 if (compAny.UnpackTo(&compDef))
                 {
                     func(static_cast<const T::Definition&>(compDef), entity);
-                }
-            });
+                } });
         }
 
         SceneLoader& addComponentListener(ComponentListener func) noexcept;
-		SceneLoader& clearComponentListeners() noexcept;
+        SceneLoader& clearComponentListeners() noexcept;
 
         static Definition createDefinition(bool empty = true) noexcept;
 
-    private:
-		std::unique_ptr<SceneLoaderImpl> _impl;
+      private:
+        std::unique_ptr<SceneLoaderImpl> _impl;
         SceneArchive _archive;
 
-        template<typename T, typename Def = typename T::Definition>
+        template <typename T, typename Def = typename T::Definition>
         Result loadComponent() noexcept
         {
             auto const typeId = protobuf::getTypeId<Def>();
             auto result = beforeLoadComponent(typeId);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -662,23 +662,23 @@ namespace darmok
             return afterLoadComponent(typeId);
         }
 
-        template<typename T, typename Def = typename T::Definition>
+        template <typename T, typename Def = typename T::Definition>
         expected<OptionalRef<T>, std::string> loadSceneComponent() noexcept
         {
             ConstSceneDefinitionWrapper const sceneDef{getDefinition()};
             if(auto def = sceneDef.getSceneComponent<Def>())
             {
                 auto result = getArchive().loadSceneComponent<T>(std::move(*def));
-                if (!result)
+                if(!result)
                 {
-                    return unexpected{ std::move(result).error() };
+                    return unexpected{std::move(result).error()};
                 }
                 return result.value().get();
             }
             return OptionalRef<T>{};
         }
 
-        template<typename T, typename Def = typename T::Definition>
+        template <typename T, typename Def = typename T::Definition>
         Result loadCameraComponent() noexcept
         {
             ConstSceneDefinitionWrapper const sceneDef{getDefinition()};
@@ -686,12 +686,12 @@ namespace darmok
             for(auto& [entityId, camDef] : sceneDef.getTypeComponents<typename Camera::Definition>())
             {
                 auto const entity = context.getEntity(entityId);
-                if (auto compDef = ConstCameraDefinitionWrapper{ camDef }.getComponent<Def>())
+                if(auto compDef = ConstCameraDefinitionWrapper{camDef}.getComponent<Def>())
                 {
                     auto result = getArchive().loadCameraComponent<T>(entity, std::move(*compDef));
-                    if (!result)
+                    if(!result)
                     {
-                        return unexpected{ std::move(result).error() };
+                        return unexpected{std::move(result).error()};
                     }
                 }
             }
@@ -701,7 +701,7 @@ namespace darmok
         void addLoad(LoadFunction&& func);
         Result beforeLoadComponent(IdType typeId) noexcept;
         Result afterLoadComponent(IdType typeId) noexcept;
-		entt::continuous_loader& getLoader() noexcept;
+        entt::continuous_loader& getLoader() noexcept;
         SceneArchive& getArchive() noexcept;
         [[nodiscard]] const Definition& getDefinition() const noexcept;
     };
@@ -716,20 +716,21 @@ namespace darmok
 
     class DARMOK_EXPORT SceneDefinitionCompiler final
     {
-    public:
+      public:
         using Config = SceneDefinitionCompilerConfig;
         using Definition = protobuf::Scene;
 
         SceneDefinitionCompiler(const Config& config = {}, OptionalRef<IProgramDefinitionLoader> progLoader = nullptr) noexcept;
         expected<void, std::string> operator()(Definition& def);
-    private:
+
+      private:
         Config _config;
         bx::DefaultAllocator _defAlloc;
         OptionalRef<IProgramDefinitionLoader> _progLoader;
     };
-}
+} // namespace darmok
 
-template<>
+template <>
 struct std::formatter<darmok::Entity> : public formatter<entt::entt_traits<darmok::Entity>::entity_type>
 {
     template <typename FormatContext>

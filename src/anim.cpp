@@ -1,11 +1,11 @@
 
+#include <cstddef>
 #include <darmok/anim.hpp>
+#include <darmok/expected.hpp>
 #include <darmok/mesh.hpp>
+#include <darmok/optional_ref.hpp>
 #include <darmok/render_scene.hpp>
 #include <darmok/scene_filter.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/optional_ref.hpp>
-#include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
@@ -13,8 +13,7 @@
 namespace darmok
 {
     FrameAnimation::FrameAnimation(std::vector<AnimationFrame> frames, OptionalRef<Renderable> renderable) noexcept
-        : _frames(std::move(frames))
-        , _renderable(renderable)
+        : _frames(std::move(frames)), _renderable(renderable)
     {
     }
 
@@ -35,7 +34,7 @@ namespace darmok
 
     OptionalRef<const AnimationFrame> FrameAnimation::getCurrentFrame() const noexcept
     {
-        if (_frames.empty())
+        if(_frames.empty())
         {
             return nullptr;
         }
@@ -45,24 +44,24 @@ namespace darmok
     void FrameAnimation::update(float deltaTime) noexcept
     {
         _timeSinceLastFrame += deltaTime;
-        if (_frames.empty())
+        if(_frames.empty())
         {
             return;
         }
         auto frame = getCurrentFrame();
-        if (!frame)
+        if(!frame)
         {
             return;
         }
 
         // bounded, frames with a zero duration must not loop forever
-        for (size_t i = 0; i < _frames.size() && _timeSinceLastFrame > frame->duration; ++i)
+        for(size_t i = 0; i < _frames.size() && _timeSinceLastFrame > frame->duration; ++i)
         {
             _currentFrame = (_currentFrame + 1) % _frames.size();
             frame = getCurrentFrame();
             _timeSinceLastFrame -= frame->duration;
         }
-        if (_renderable)
+        if(_renderable)
         {
             _renderable->setMesh(frame->mesh);
         }
@@ -76,7 +75,7 @@ namespace darmok
 
     expected<void, std::string> FrameAnimationUpdater::update(float deltaTime) noexcept
     {
-        if (!_scene)
+        if(!_scene)
         {
             return unexpected<std::string>{"scene not loaded"};
         }
@@ -94,8 +93,8 @@ namespace darmok
         return def;
     }
 
-    expected<void, std::string> FrameAnimationUpdater::load(const Definition&  /*def*/) noexcept
+    expected<void, std::string> FrameAnimationUpdater::load(const Definition& /*def*/) noexcept
     {
         return {};
     }
-}
+} // namespace darmok

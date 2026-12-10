@@ -1,21 +1,21 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/expected.hpp>
+#include <darmok/asset_core.hpp>
 #include <darmok/data.hpp>
 #include <darmok/data_stream.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/export.h>
 #include <darmok/loader.hpp>
-#include <darmok/asset_core.hpp>
 #include <darmok/scene_fwd.hpp>
 #include <filesystem>
-#include <string>
 #include <fstream>
+#include <string>
 
+#include <bgfx/bgfx.h>
 #include <google/protobuf/message.h>
 #include <google/protobuf/repeated_ptr_field.h>
-#include <nlohmann/json.hpp>
-#include <bgfx/bgfx.h>
 #include <magic_enum/magic_enum.hpp>
+#include <nlohmann/json.hpp>
 
 namespace darmok
 {
@@ -28,7 +28,7 @@ namespace darmok
         };
 
         using Message = google::protobuf::Message;
-		using Descriptor = google::protobuf::Descriptor;
+        using Descriptor = google::protobuf::Descriptor;
         using FieldDescriptor = google::protobuf::FieldDescriptor;
 
         [[nodiscard]] Format getPathFormat(const std::filesystem::path& path) noexcept;
@@ -47,16 +47,16 @@ namespace darmok
         [[nodiscard]] expected<void, std::string> readJson(Message& msg, const nlohmann::json& json) noexcept;
         [[nodiscard]] expected<void, std::string> readJson(Message& msg, const FieldDescriptor& field, const nlohmann::json& json) noexcept;
 
-        template<class T>
+        template <class T>
         [[nodiscard]] expected<void, std::string> readStaticMem(Message& msg, const T& mem) noexcept
         {
-            if (!msg.ParseFromArray(mem, sizeof(T)))
+            if(!msg.ParseFromArray(mem, sizeof(T)))
             {
-                return unexpected<std::string>{ "failed to parse from array" };
+                return unexpected<std::string>{"failed to parse from array"};
             }
             return {};
         }
-        
+
         [[nodiscard]] std::pair<std::ofstream, Format> createOutputStream(const std::filesystem::path& path) noexcept;
         [[nodiscard]] std::ofstream createOutputStream(const std::filesystem::path& path, Format format) noexcept;
         [[nodiscard]] expected<void, std::string> write(const Message& msg, const std::filesystem::path& path) noexcept;
@@ -73,62 +73,63 @@ namespace darmok
         [[nodiscard]] bool isAny(const Message& msg) noexcept;
         [[nodiscard]] std::vector<std::string> getEnumValues(const google::protobuf::EnumDescriptor& enumDesc) noexcept;
 
-        template<class T>
+        template <class T>
             requires std::is_base_of_v<google::protobuf::Message, T>
         [[nodiscard]] IdType getTypeId() noexcept
         {
             return getTypeId(*T::descriptor());
         }
 
-        template<class T>
+        template <class T>
             requires std::is_base_of_v<google::protobuf::Message, T>
         [[nodiscard]] std::string getTypeUrl() noexcept
         {
             return getTypeUrl(*T::descriptor());
         }
 
-        template<class K, class V>
+        template <class K, class V>
         std::vector<V> pairsToSortedVector(std::vector<std::pair<K, V>>& pairs)
         {
-            std::ranges::sort(pairs, [](const auto& a, const auto& b) { return a.first < b.first; });
+            std::ranges::sort(pairs, [](const auto& a, const auto& b)
+                              { return a.first < b.first; });
             std::vector<V> values;
             values.reserve(pairs.size());
-            for (const auto& [key, value] : pairs)
+            for(const auto& [key, value] : pairs)
             {
                 values.push_back(value);
             }
             return values;
         }
 
-        template<class K, class V>
+        template <class K, class V>
         std::vector<std::reference_wrapper<V>> mapToSortedVector(google::protobuf::Map<K, V>& map)
         {
             std::vector<std::pair<K, std::reference_wrapper<V>>> pairs;
             pairs.reserve(map.size());
-            for (auto& [key, value] : map)
+            for(auto& [key, value] : map)
             {
                 pairs.emplace_back(key, value);
             }
             return pairsToSortedVector(pairs);
         }
 
-        template<class K, class V>
+        template <class K, class V>
         std::vector<std::reference_wrapper<const V>> mapToSortedVector(const google::protobuf::Map<K, V>& map)
         {
             std::vector<std::pair<K, std::reference_wrapper<const V>>> pairs;
             pairs.reserve(map.size());
-            for (auto& [key, value] : map)
+            for(auto& [key, value] : map)
             {
                 pairs.emplace_back(key, value);
             }
             return pairsToSortedVector(pairs);
         }
 
-        template<typename T>
+        template <typename T>
         struct BX_NO_VTABLE IFieldConverter
         {
             IFieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-                : _field{ &field }
+                : _field{&field}
             {
             }
 
@@ -142,11 +143,11 @@ namespace darmok
 
             [[nodiscard]] expected<std::vector<T>, std::string> tryGetVector(const google::protobuf::Message& msg) noexcept
             {
-                if (!_field->is_repeated())
+                if(!_field->is_repeated())
                 {
                     return unexpected<std::string>{"field is not repeated"};
                 }
-                if (!check())
+                if(!check())
                 {
                     return unexpected<std::string>{"invalid type"};
                 }
@@ -158,7 +159,7 @@ namespace darmok
                 std::vector<T> vec;
                 auto const size = msg.GetReflection()->FieldSize(msg, _field);
                 vec.reserve(size);
-                for (int i = 0; i < size; ++i)
+                for(int i = 0; i < size; ++i)
                 {
                     vec.push_back(get(msg, i));
                 }
@@ -167,11 +168,11 @@ namespace darmok
 
             [[nodiscard]] expected<void, std::string> trySetVector(google::protobuf::Message& msg, const std::vector<T>& val) noexcept
             {
-                if (!_field->is_repeated())
+                if(!_field->is_repeated())
                 {
                     return unexpected<std::string>{"field is not repeated"};
                 }
-                if (!check())
+                if(!check())
                 {
                     return unexpected<std::string>{"invalid type"};
                 }
@@ -182,27 +183,27 @@ namespace darmok
             void setVector(google::protobuf::Message& msg, const std::vector<T>& val) noexcept
             {
                 msg.GetReflection()->ClearField(&msg, _field);
-                for (const auto& elm : val)
+                for(const auto& elm : val)
                 {
                     add(msg, elm);
                 }
             }
 
-        protected:
+          protected:
             const google::protobuf::FieldDescriptor* _field;
         };
 
         template <typename A, typename B>
         concept IsFieldConvertible = std::is_same_v<A, B>;
 
-        template<typename T = int32_t>
+        template <typename T = int32_t>
             requires IsFieldConvertible<T, int32_t>
         struct Int32FieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             Int32FieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -233,14 +234,14 @@ namespace darmok
             }
         };
 
-        template<typename T = int64_t>
+        template <typename T = int64_t>
             requires IsFieldConvertible<T, int64_t>
         struct Int64FieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             Int64FieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -271,14 +272,14 @@ namespace darmok
             }
         };
 
-        template<typename T = uint32_t>
+        template <typename T = uint32_t>
             requires IsFieldConvertible<T, uint32_t>
         struct Uint32FieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             Uint32FieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -309,14 +310,14 @@ namespace darmok
             }
         };
 
-        template<typename T = uint64_t>
+        template <typename T = uint64_t>
             requires IsFieldConvertible<T, uint64_t>
         struct Uint64FieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             Uint64FieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -347,14 +348,14 @@ namespace darmok
             }
         };
 
-        template<typename T = float>
+        template <typename T = float>
             requires IsFieldConvertible<T, float>
         struct FloatFieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             FloatFieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -385,14 +386,14 @@ namespace darmok
             }
         };
 
-        template<typename T = double>
+        template <typename T = double>
             requires IsFieldConvertible<T, double>
         struct DoubleFieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             DoubleFieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -423,14 +424,14 @@ namespace darmok
             }
         };
 
-        template<typename T = bool>
+        template <typename T = bool>
             requires IsFieldConvertible<T, bool>
         struct BoolFieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             BoolFieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -461,14 +462,14 @@ namespace darmok
             }
         };
 
-        template<typename T = std::string>
+        template <typename T = std::string>
             requires IsFieldConvertible<T, std::string>
         struct StringFieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             StringFieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -499,14 +500,14 @@ namespace darmok
             }
         };
 
-        template<typename T = int>
+        template <typename T = int>
             requires std::is_enum_v<T> || std::is_same_v<T, int>
         struct EnumFieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             EnumFieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -529,7 +530,7 @@ namespace darmok
             void set(google::protobuf::Message& msg, const T& val) noexcept override
             {
                 auto enumVal = _field->enum_type()->FindValueByNumber(static_cast<int>(val));
-                if (enumVal)
+                if(enumVal)
                 {
                     msg.GetReflection()->SetEnum(&msg, _field, enumVal);
                 }
@@ -538,21 +539,21 @@ namespace darmok
             void add(google::protobuf::Message& msg, const T& val) noexcept override
             {
                 auto enumVal = _field->enum_type()->FindValueByNumber(static_cast<int>(val));
-                if (enumVal)
+                if(enumVal)
                 {
                     msg.GetReflection()->AddEnum(&msg, _field, enumVal);
                 }
             }
         };
 
-        template<typename T = google::protobuf::Message>
+        template <typename T = google::protobuf::Message>
             requires std::is_assignable_v<T, google::protobuf::Message>
         struct MessageFieldConverter final : public IFieldConverter<T>
         {
             using IFieldConverter<T>::_field;
 
             MessageFieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
-            : IFieldConverter<T>( field )
+                : IFieldConverter<T>(field)
             {
             }
 
@@ -583,10 +584,10 @@ namespace darmok
             }
         };
 
-        template<typename T>
+        template <typename T>
         [[nodiscard]] expected<std::unique_ptr<IFieldConverter<T>>, std::string> createFieldConverter(const google::protobuf::FieldDescriptor& field) noexcept
         {
-            switch (field.cpp_type())
+            switch(field.cpp_type())
             {
             case FieldDescriptor::CPPTYPE_INT32:
                 return std::make_unique<Int32FieldConverter<T>>(field);
@@ -610,18 +611,18 @@ namespace darmok
                 return std::make_unique<MessageFieldConverter<T>>(field);
             }
             return unexpected<std::string>{"cannot convert type"};
-        }        
-    }
+        }
+    } // namespace protobuf
 
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT DataProtobufLoader final : public DataDecodingLoader<Interface>
     {
-    public:
+      public:
         using Resource = Interface::Resource;
         using Result = Interface::Result;
 
         DataProtobufLoader(IDataLoader& dataLoader) noexcept
-            : DataDecodingLoader<Interface>{ dataLoader }
+            : DataDecodingLoader<Interface>{dataLoader}
         {
         }
 
@@ -631,39 +632,38 @@ namespace darmok
             auto res = std::make_shared<Resource>();
             DataInputStream input{data};
             auto readResult = protobuf::read(*res, input, format);
-			if (!readResult)
-			{
-				return unexpected<std::string>{ readResult.error() };
-			}
+            if(!readResult)
+            {
+                return unexpected<std::string>{readResult.error()};
+            }
             return res;
         }
     };
 
-    template<typename Loader>
+    template <typename Loader>
     class DARMOK_EXPORT ProtobufFileImporter : public IFileTypeImporter
     {
-    public:
+      public:
         ProtobufFileImporter(Loader& loader, const std::string& name) noexcept
-            : _loader{ loader }
-            , _name{ name }
+            : _loader{loader}, _name{name}
         {
         }
 
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override
         {
             Effect effect;
-            if (input.config.is_null())
+            if(input.config.is_null())
             {
                 co_return effect;
             }
 
             auto const outputPath = input.getOutputPath(".pb");
             std::optional<protobuf::Format> outputFormat;
-            if (auto jsonOutputFormat = input.getConfigField("outputFormat"))
+            if(auto jsonOutputFormat = input.getConfigField("outputFormat"))
             {
                 outputFormat = protobuf::getFormat(jsonOutputFormat->get<std::string_view>());
             }
-            if (outputFormat)
+            if(outputFormat)
             {
                 _outputFormat = *outputFormat;
             }
@@ -679,25 +679,25 @@ namespace darmok
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override
         {
             auto loadResult = _loader.load(input.path);
-            if (!loadResult)
+            if(!loadResult)
             {
-                co_return unexpected{ std::move(loadResult).error() };
+                co_return unexpected{std::move(loadResult).error()};
             }
             auto const& msg = loadResult.value();
-            if (!msg)
+            if(!msg)
             {
-                co_return unexpected{ "empty protobuf message" };
+                co_return unexpected{"empty protobuf message"};
             }
-            for (auto& out : config.outputStreams)
+            for(auto& out : config.outputStreams)
             {
-                if (!out)
+                if(!out)
                 {
                     continue;
                 }
                 auto result = protobuf::write(*msg, *out, _outputFormat);
-                if (!result)
+                if(!result)
                 {
-                    co_return unexpected{ std::move(result).error() };
+                    co_return unexpected{std::move(result).error()};
                 }
             }
             co_return expected<void, std::string>{};
@@ -708,12 +708,12 @@ namespace darmok
             return _name;
         }
 
-    private:
+      private:
         Loader& _loader;
         std::string _name;
-        protobuf::Format _outputFormat{ protobuf::Format::Binary };
+        protobuf::Format _outputFormat{protobuf::Format::Binary};
     };
-}
+} // namespace darmok
 
 void to_json(nlohmann::json& json, const google::protobuf::Message& msg);
 void from_json(const nlohmann::json& json, google::protobuf::Message& msg);
@@ -721,13 +721,13 @@ void from_json(const nlohmann::json& json, google::protobuf::Message& msg);
 template <class T>
 bool operator==(const google::protobuf::RepeatedPtrField<T>& proto, const std::unordered_set<T>& container) noexcept
 {
-    if (proto.size() != container.size())
+    if(proto.size() != container.size())
     {
         return false;
     }
-    for (auto& elm : container)
+    for(auto& elm : container)
     {
-        if (std::find(proto.begin(), proto.end(), elm) == proto.end())
+        if(std::find(proto.begin(), proto.end(), elm) == proto.end())
         {
             return false;
         }

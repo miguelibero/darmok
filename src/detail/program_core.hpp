@@ -1,11 +1,11 @@
 #pragma once
 
-#include <darmok/program_core.hpp>
 #include <darmok/asset_core.hpp>
+#include <darmok/program_core.hpp>
 
+#include <filesystem>
 #include <regex>
 #include <unordered_set>
-#include <filesystem>
 
 namespace darmok
 {
@@ -45,7 +45,7 @@ namespace darmok
 
     struct ShaderCompilerOperation final
     {
-		bgfx::RendererType::Enum renderer;
+        bgfx::RendererType::Enum renderer;
         std::string profile;
         ShaderDefines defines;
         std::filesystem::path outputPath;
@@ -53,7 +53,7 @@ namespace darmok
 
     class ShaderParser final
     {
-    public:
+      public:
         using IncludePaths = std::unordered_set<std::filesystem::path>;
         using Dependencies = std::unordered_set<std::filesystem::path>;
         using Defines = ShaderDefines;
@@ -74,10 +74,10 @@ namespace darmok
         static std::filesystem::path getDefaultOutputFile(const CompilerConfig& config, const CompilerOperation& op) noexcept;
         [[nodiscard]] expected<std::vector<CompilerOperation>, std::string> prepareCompilerOperations(const CompilerConfig& config, const DataView& shader, const std::filesystem::path& baseOutputPath = "") const noexcept;
         static std::vector<CompilerOperation> getCompilerOperations(const CompilerConfig& config, const Defines& defines, const std::filesystem::path& baseOutputPath = "") noexcept;
-    
+
         static expected<std::reference_wrapper<protobuf::Shader>, std::string> getShader(protobuf::Program& def, ShaderType shaderType, const CompilerOperation& op) noexcept;
 
-    private:
+      private:
         IncludePaths _includePaths;
 
         static const std::regex _includeRegex;
@@ -93,13 +93,13 @@ namespace darmok
 
         static const std::vector<bgfx::RendererType::Enum> _renderers;
 
-		using RendererProfileMap = std::unordered_map<bgfx::RendererType::Enum, std::string>;
-		static const RendererProfileMap _rendererProfiles;
+        using RendererProfileMap = std::unordered_map<bgfx::RendererType::Enum, std::string>;
+        static const RendererProfileMap _rendererProfiles;
     };
 
     class ShaderCompiler final
     {
-    public:
+      public:
         using Config = ShaderCompilerConfig;
         using Operation = ShaderCompilerOperation;
         using PlatformType = ShaderCompilerPlatformType;
@@ -109,13 +109,13 @@ namespace darmok
 
         static std::optional<PlatformType> getDefaultPlatform() noexcept;
 
-    private:
+      private:
         Config _config;
     };
 
     class ProgramFileImporterImpl final
     {
-    public:
+      public:
         using Effect = FileImportEffect;
         using Input = FileImportInput;
         using CompileConfig = ProgramCompilerConfig;
@@ -126,13 +126,14 @@ namespace darmok
         void setShadercPath(const std::filesystem::path& path) noexcept;
         void addIncludePath(const std::filesystem::path& path) noexcept;
         void setIncludeDebugInfo(bool debug) noexcept;
-        void setOptimizationLevel(int level) noexcept;        
+        void setOptimizationLevel(int level) noexcept;
         expected<void, std::string> init(OptionalRef<std::ostream> log = nullptr) noexcept;
         expected<Effect, std::string> prepare(const Input& input) noexcept;
         expected<void, std::string> operator()(const Input& input, ImportConfig& config) noexcept;
 
         const std::string& getName() const noexcept;
-    private:
+
+      private:
         CompileConfig _defaultConfig;
 
         std::optional<CompileConfig> _config;
@@ -140,4 +141,4 @@ namespace darmok
 
         expected<void, std::string> readSource(Source& src, const nlohmann::ordered_json& json, const std::filesystem::path& path) noexcept;
     };
-}
+} // namespace darmok

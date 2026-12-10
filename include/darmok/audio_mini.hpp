@@ -8,17 +8,19 @@ namespace darmok
 
     class DARMOK_EXPORT MiniaudioSoundLoader final : public DataDecodingLoader<ISoundLoader>
     {
-    public:
+      public:
         MiniaudioSoundLoader(IDataLoader& dataLoader) noexcept;
         Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
-    private:
+
+      private:
     };
 
     class DARMOK_EXPORT MiniaudioMusicLoader final : public DataDecodingLoader<IMusicLoader>
     {
-    public:
+      public:
         MiniaudioMusicLoader(IDataLoader& dataLoader) noexcept;
         Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
-    private:
+
+      private:
     };
-}
+} // namespace darmok

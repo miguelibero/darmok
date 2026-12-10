@@ -57,6 +57,7 @@
 #include <atomic>
 #include <chrono>
 #include <coroutine>
+#include <cstddef>
 #include <exception>
 #include <functional>
 #include <future>
@@ -64,16 +65,15 @@
 #include <mutex>
 #include <optional>
 #include <ranges>
-#include <vector>
+#include <stdexcept>
+#include <stop_token>
 #include <thread>
 #include <tuple>
-#include <cstddef>
-#include <variant>
-#include <stdexcept>
-#include <unordered_map>
-#include <stop_token>
 #include <type_traits>
+#include <unordered_map>
 #include <utility>
+#include <variant>
+#include <vector>
 
 #include <darmok/expected.hpp>
 #include <darmok/export.h>
@@ -83,24 +83,24 @@ namespace darmok
 {
     class ICallQueue
     {
-    public:
+      public:
         virtual ~ICallQueue() = default;
         virtual void enqueueCall(std::function<void()> call) = 0;
     };
 
-    template<typename T = void>
+    template <typename T = void>
     class Task;
 
     struct TaskStopped final
     {
     };
 
-    template<typename T>
+    template <typename T>
     using TaskOutcome = expected<T, TaskStopped>;
 
     class DARMOK_EXPORT ScopedStopSource final
     {
-    public:
+      public:
         ScopedStopSource() = default;
 
         ScopedStopSource(const ScopedStopSource&) = delete;
@@ -117,7 +117,7 @@ namespace darmok
         [[nodiscard]] bool stopRequested() const noexcept;
         void reset() noexcept;
 
-    private:
+      private:
         std::stop_source _source;
     };
 
@@ -128,7 +128,7 @@ namespace darmok
 
     namespace TaskDetail
     {
-        template<typename T>
+        template <typename T>
         class TaskPromise;
 
         struct TaskFinalAwaiter final
@@ -142,7 +142,7 @@ namespace darmok
             [[nodiscard]] [[nodiscard]] [[nodiscard]] std::coroutine_handle<> await_suspend(std::coroutine_handle<Promise> handle) const noexcept
             {
                 auto const& promise = handle.promise();
-                if (auto continuation = promise.getContinuation())
+                if(auto continuation = promise.getContinuation())
                 {
                     if(auto const parent = promise.getParent())
                     {
@@ -158,13 +158,12 @@ namespace darmok
             }
         };
 
-        template<typename Awaiter, typename Promise>
+        template <typename Awaiter, typename Promise>
         class StopAwaiter final
         {
-        public:
+          public:
             StopAwaiter(Promise& promise, Awaiter&& awaiter)
-                : _promise{ promise }
-                , _awaiter{ std::move(awaiter) }
+                : _promise{promise}, _awaiter{std::move(awaiter)}
             {
             }
 
@@ -173,22 +172,22 @@ namespace darmok
                 return !_promise.stopRequested() && _awaiter.await_ready();
             }
 
-            template<typename H>
+            template <typename H>
             std::coroutine_handle<> await_suspend(H handle)
             {
-                if (_promise.stopRequested())
+                if(_promise.stopRequested())
                 {
                     return _promise.unhandledStopped();
                 }
                 using Result = decltype(_awaiter.await_suspend(handle));
-                if constexpr (std::is_void_v<Result>)
+                if constexpr(std::is_void_v<Result>)
                 {
                     _awaiter.await_suspend(handle);
                     return std::noop_coroutine();
                 }
-                else if constexpr (std::is_same_v<Result, bool>)
+                else if constexpr(std::is_same_v<Result, bool>)
                 {
-                    return _awaiter.await_suspend(handle) ? std::noop_coroutine() : std::coroutine_handle<>{ handle };
+                    return _awaiter.await_suspend(handle) ? std::noop_coroutine() : std::coroutine_handle<>{handle};
                 }
                 else
                 {
@@ -201,14 +200,14 @@ namespace darmok
                 return _awaiter.await_resume();
             }
 
-        private:
+          private:
             Promise& _promise;
             Awaiter _awaiter;
         };
 
         class DARMOK_EXPORT TaskPromiseBase
         {
-        public:
+          public:
             explicit TaskPromiseBase(std::stop_token token = {}) noexcept;
             ~TaskPromiseBase() noexcept;
 
@@ -243,16 +242,16 @@ namespace darmok
 
             std::coroutine_handle<> continueWith(std::coroutine_handle<> handle, bool goHome) noexcept;
 
-            template<typename U>
+            template <typename U>
             Task<U>&& await_transform(Task<U>&& task) noexcept
             {
                 return std::move(task);
             }
 
-            template<typename A>
+            template <typename A>
             auto await_transform(A&& awaiter)
             {
-                return StopAwaiter<std::remove_cvref_t<A>, TaskPromiseBase>{ *this, std::forward<A>(awaiter) };
+                return StopAwaiter<std::remove_cvref_t<A>, TaskPromiseBase>{*this, std::forward<A>(awaiter)};
             }
 
             void setContinuation(std::coroutine_handle<> continuation, OptionalRef<TaskPromiseBase> parent) noexcept;
@@ -260,7 +259,7 @@ namespace darmok
 
             void rethrowIfFailed() const;
 
-        private:
+          private:
             std::coroutine_handle<> _continuation;
             OptionalRef<TaskPromiseBase> _parent;
             OptionalRef<ICallQueue> _home;
@@ -271,27 +270,28 @@ namespace darmok
             mutable std::shared_ptr<std::atomic<bool>> _alive;
         };
 
-        template<typename T>
+        template <typename T>
         class TaskPromise final : public TaskPromiseBase
         {
             static_assert(!std::is_reference_v<T>, "Task<T&> is not supported");
-        public:
-            template<typename... A>
+
+          public:
+            template <typename... A>
             explicit TaskPromise(std::stop_token stop, A&&... /*unused*/) noexcept
-                : TaskPromiseBase{ std::move(stop) }
+                : TaskPromiseBase{std::move(stop)}
             {
             }
 
-            template<typename Self, typename... A>
-                requires (!std::is_same_v<std::remove_cvref_t<Self>, std::stop_token>)
+            template <typename Self, typename... A>
+                requires(!std::is_same_v<std::remove_cvref_t<Self>, std::stop_token>)
             TaskPromise(Self&& /*unused*/, std::stop_token stop, A&&... /*unused*/) noexcept
-                : TaskPromiseBase{ std::move(stop) }
+                : TaskPromiseBase{std::move(stop)}
             {
             }
 
             Task<T> get_return_object() noexcept;
 
-            template<typename U = T>
+            template <typename U = T>
             void return_value(U&& value)
             {
                 _value.emplace(std::forward<U>(value));
@@ -303,24 +303,24 @@ namespace darmok
                 return std::move(*_value);
             }
 
-        private:
+          private:
             std::optional<T> _value;
         };
 
-        template<>
+        template <>
         class TaskPromise<void> final : public TaskPromiseBase
         {
-        public:
-            template<typename... A>
+          public:
+            template <typename... A>
             explicit TaskPromise(std::stop_token stop, A&&... /*unused*/) noexcept
-                : TaskPromiseBase{ std::move(stop) }
+                : TaskPromiseBase{std::move(stop)}
             {
             }
 
-            template<typename Self, typename... A>
-                requires (!std::is_same_v<std::remove_cvref_t<Self>, std::stop_token>)
+            template <typename Self, typename... A>
+                requires(!std::is_same_v<std::remove_cvref_t<Self>, std::stop_token>)
             TaskPromise(Self&& /*unused*/, std::stop_token stop, A&&... /*unused*/) noexcept
-                : TaskPromiseBase{ std::move(stop) }
+                : TaskPromiseBase{std::move(stop)}
             {
             }
 
@@ -336,14 +336,14 @@ namespace darmok
             }
         };
 
-        template<typename T>
+        template <typename T>
         class TaskAwaiter final
         {
-        public:
+          public:
             using Handle = std::coroutine_handle<TaskPromise<T>>;
 
             explicit TaskAwaiter(Task<T>&& task) noexcept
-                : _task{ std::move(task) }
+                : _task{std::move(task)}
             {
             }
 
@@ -352,19 +352,19 @@ namespace darmok
                 return !_task.valid() || _task.done();
             }
 
-            template<typename P>
+            template <typename P>
             std::coroutine_handle<> await_suspend(std::coroutine_handle<P> parent) noexcept
             {
                 static_assert(std::is_base_of_v<TaskPromiseBase, P>, "a Task can only be awaited from another Task, use syncWait or spawn");
                 auto& parentPromise = parent.promise();
                 auto& childPromise = _task.getHandle().promise();
-                if (parentPromise.stopRequested())
+                if(parentPromise.stopRequested())
                 {
                     return parentPromise.unhandledStopped();
                 }
                 childPromise.setContinuation(parent, parentPromise);
                 childPromise.setStopToken(parentPromise.getStopToken());
-                if (childPromise.stopRequested())
+                if(childPromise.stopRequested())
                 {
                     return childPromise.unhandledStopped();
                 }
@@ -373,22 +373,22 @@ namespace darmok
 
             T await_resume()
             {
-                if (!_task.valid())
+                if(!_task.valid())
                 {
-                    throw std::logic_error{ "awaiting an empty Task" };
+                    throw std::logic_error{"awaiting an empty Task"};
                 }
                 return _task.getHandle().promise().takeValue();
             }
 
-        private:
+          private:
             Task<T> _task;
         };
-    }
+    } // namespace TaskDetail
 
-    template<typename T>
+    template <typename T>
     class [[nodiscard]] Task final
     {
-    public:
+      public:
         using promise_type = TaskDetail::TaskPromise<T>;
         using value_type = T;
         using Handle = std::coroutine_handle<promise_type>;
@@ -399,13 +399,13 @@ namespace darmok
         Task& operator=(const Task&) = delete;
 
         Task(Task&& other) noexcept
-            : _handle{ std::exchange(other._handle, {}) }
+            : _handle{std::exchange(other._handle, {})}
         {
         }
 
         Task& operator=(Task&& other) noexcept
         {
-            if (this != &other)
+            if(this != &other)
             {
                 reset();
                 _handle = std::exchange(other._handle, {});
@@ -445,7 +445,7 @@ namespace darmok
 
         void setHomeQueue(ICallQueue& queue) noexcept
         {
-            if (_handle)
+            if(_handle)
             {
                 _handle.promise().setHome(queue);
             }
@@ -453,20 +453,20 @@ namespace darmok
 
         auto operator co_await() && noexcept
         {
-            return TaskDetail::TaskAwaiter<T>{ std::move(*this) };
+            return TaskDetail::TaskAwaiter<T>{std::move(*this)};
         }
 
-    private:
+      private:
         friend class TaskDetail::TaskPromise<T>;
 
         explicit Task(Handle handle) noexcept
-            : _handle{ handle }
+            : _handle{handle}
         {
         }
 
         void reset() noexcept
         {
-            if (_handle)
+            if(_handle)
             {
                 _handle.destroy();
                 _handle = {};
@@ -478,15 +478,15 @@ namespace darmok
 
     namespace TaskDetail
     {
-        template<typename T>
+        template <typename T>
         Task<T> TaskPromise<T>::get_return_object() noexcept
         {
-            return Task<T>{ std::coroutine_handle<TaskPromise<T>>::from_promise(*this) };
+            return Task<T>{std::coroutine_handle<TaskPromise<T>>::from_promise(*this)};
         }
 
         inline Task<void> TaskPromise<void>::get_return_object() noexcept
         {
-            return Task<void>{ std::coroutine_handle<TaskPromise<void>>::from_promise(*this) };
+            return Task<void>{std::coroutine_handle<TaskPromise<void>>::from_promise(*this)};
         }
 
         struct TaskRoot final
@@ -515,12 +515,12 @@ namespace darmok
             };
         };
 
-        template<typename P>
+        template <typename P>
         OptionalRef<TaskPromiseBase> promiseOf(std::coroutine_handle<P> handle) noexcept
         {
-            if constexpr (std::is_base_of_v<TaskPromiseBase, P>)
+            if constexpr(std::is_base_of_v<TaskPromiseBase, P>)
             {
-                return OptionalRef<TaskPromiseBase>{ handle.promise() };
+                return OptionalRef<TaskPromiseBase>{handle.promise()};
             }
             else
             {
@@ -536,11 +536,11 @@ namespace darmok
             OptionalRef<TaskPromiseBase> promise;
             std::shared_ptr<std::atomic<bool>> alive;
 
-            template<typename P>
+            template <typename P>
             static ResumeTarget of(std::coroutine_handle<P> handle)
             {
                 auto const promise = promiseOf(handle);
-                return ResumeTarget{ handle, promise, promise ? promise->getAlive() : nullptr };
+                return ResumeTarget{handle, promise, promise ? promise->getAlive() : nullptr};
             }
 
             [[nodiscard]] bool isAlive() const noexcept
@@ -550,19 +550,19 @@ namespace darmok
 
             void resume(bool goHome = true) const noexcept
             {
-                if (isAlive())
+                if(isAlive())
                 {
                     resumeOnHome(handle, promise, goHome);
                 }
             }
         };
 
-        template<typename T>
+        template <typename T>
         class RootAwaiter final
         {
-        public:
+          public:
             explicit RootAwaiter(Task<T>&& task) noexcept
-                : _task{ std::move(task) }
+                : _task{std::move(task)}
             {
             }
 
@@ -575,7 +575,7 @@ namespace darmok
             {
                 auto& promise = _task.getHandle().promise();
                 promise.setContinuation(continuation, nullptr);
-                if (promise.stopRequested())
+                if(promise.stopRequested())
                 {
                     return promise.unhandledStopped();
                 }
@@ -584,16 +584,16 @@ namespace darmok
 
             TaskOutcome<T> await_resume()
             {
-                if (!_task.valid())
+                if(!_task.valid())
                 {
-                    throw std::logic_error{ "awaiting an empty Task" };
+                    throw std::logic_error{"awaiting an empty Task"};
                 }
                 auto& promise = _task.getHandle().promise();
-                if (promise.stopped())
+                if(promise.stopped())
                 {
-                    return unexpected<TaskStopped>{ TaskStopped{} };
+                    return unexpected<TaskStopped>{TaskStopped{}};
                 }
-                if constexpr (std::is_void_v<T>)
+                if constexpr(std::is_void_v<T>)
                 {
                     promise.takeValue();
                     return {};
@@ -604,33 +604,33 @@ namespace darmok
                 }
             }
 
-        private:
+          private:
             Task<T> _task;
         };
 
-        template<typename T>
+        template <typename T>
         TaskRoot runRoot(Task<T> task, std::promise<TaskOutcome<T>> promise)
         {
             try
             {
-                promise.set_value(co_await RootAwaiter<T>{ std::move(task) });
+                promise.set_value(co_await RootAwaiter<T>{std::move(task)});
             }
-            catch (...)
+            catch(...)
             {
                 promise.set_exception(std::current_exception());
             }
         }
-    }
+    } // namespace TaskDetail
 
     namespace TaskDetail
     {
-        template<typename T>
+        template <typename T>
         using Slot = std::conditional_t<std::is_void_v<T>, std::monostate, T>;
 
-        template<typename T>
+        template <typename T>
         Slot<T> takeSlot(TaskOutcome<T>&& outcome)
         {
-            if constexpr (std::is_void_v<T>)
+            if constexpr(std::is_void_v<T>)
             {
                 return std::monostate{};
             }
@@ -640,23 +640,23 @@ namespace darmok
             }
         }
 
-        template<typename Derived>
+        template <typename Derived>
         class WhenState
         {
-        public:
+          public:
             explicit WhenState(size_t count) noexcept
-                : _pending{ count + 1 }
+                : _pending{count + 1}
             {
             }
 
-            template<typename P>
+            template <typename P>
             std::coroutine_handle<> suspend(std::coroutine_handle<P> parent)
             {
                 static_assert(std::is_base_of_v<TaskPromiseBase, P>, "whenAll and whenAny can only be awaited from a Task");
                 _parent = parent;
                 _promise = parent.promise();
                 static_cast<Derived*>(this)->start();
-                if (_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
+                if(_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
                 {
                     return resumeTarget();
                 }
@@ -665,7 +665,7 @@ namespace darmok
 
             void childDone() noexcept
             {
-                if (_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
+                if(_pending.fetch_sub(1, std::memory_order_acq_rel) == 1)
                 {
                     resumeTarget().resume();
                 }
@@ -673,7 +673,7 @@ namespace darmok
 
             void setException(const std::exception_ptr& exception) noexcept
             {
-                if (!_hasException.exchange(true))
+                if(!_hasException.exchange(true))
                 {
                     _exception = std::move(exception);
                 }
@@ -681,7 +681,7 @@ namespace darmok
 
             void rethrowIfFailed() const
             {
-                if (_exception)
+                if(_exception)
                 {
                     std::rethrow_exception(_exception);
                 }
@@ -704,18 +704,19 @@ namespace darmok
 
             void linkSource(std::stop_source& source)
             {
-                _sourceLink.emplace(_promise->getStopToken(), [&source] { source.request_stop(); });
+                _sourceLink.emplace(_promise->getStopToken(), [&source]
+                                    { source.request_stop(); });
             }
 
-        protected:
+          protected:
             std::atomic<bool> _anyStopped = false;
             std::atomic<bool> _hasException = false;
             std::exception_ptr _exception;
 
-        private:
+          private:
             std::coroutine_handle<> resumeTarget() noexcept
             {
-                if (!_promise)
+                if(!_promise)
                 {
                     return _parent;
                 }
@@ -728,12 +729,12 @@ namespace darmok
             std::optional<std::stop_callback<std::function<void()>>> _sourceLink;
         };
 
-        template<typename State>
+        template <typename State>
         class WhenAwaiter final
         {
-        public:
+          public:
             explicit WhenAwaiter(std::unique_ptr<State> state) noexcept
-                : _state{ std::move(state) }
+                : _state{std::move(state)}
             {
             }
 
@@ -742,7 +743,7 @@ namespace darmok
                 return false;
             }
 
-            template<typename P>
+            template <typename P>
             std::coroutine_handle<> await_suspend(std::coroutine_handle<P> parent)
             {
                 return _state->suspend(parent);
@@ -753,11 +754,11 @@ namespace darmok
                 return _state->result();
             }
 
-        private:
+          private:
             std::unique_ptr<State> _state;
         };
 
-        template<typename State, typename T, typename Complete>
+        template <typename State, typename T, typename Complete>
         TaskRoot runWhenChild(State& state, Task<T> task, Complete complete)
         {
             if(auto const promise = state.getPromise(); promise && task.valid())
@@ -768,8 +769,8 @@ namespace darmok
             }
             try
             {
-                auto outcome = co_await RootAwaiter<T>{ std::move(task) };
-                if (outcome)
+                auto outcome = co_await RootAwaiter<T>{std::move(task)};
+                if(outcome)
                 {
                     complete(takeSlot<T>(std::move(outcome)));
                 }
@@ -778,55 +779,50 @@ namespace darmok
                     state.markStopped();
                 }
             }
-            catch (...)
+            catch(...)
             {
                 state.setException(std::current_exception());
             }
             state.childDone();
         }
 
-        template<typename>
+        template <typename>
         struct TaskValue;
 
-        template<typename T>
+        template <typename T>
         struct TaskValue<Task<T>>
         {
             using type = T;
         };
 
-        template<typename R>
-        concept TaskRange = std::ranges::forward_range<R>
-            && requires { typename TaskValue<std::ranges::range_value_t<R>>::type; };
+        template <typename R>
+        concept TaskRange = std::ranges::forward_range<R> && requires { typename TaskValue<std::ranges::range_value_t<R>>::type; };
 
-        template<typename R>
+        template <typename R>
         using RangeTaskValue = TaskValue<std::ranges::range_value_t<R>>::type;
 
-        template<typename R>
+        template <typename R>
         class WhenAllRangeState final : public WhenState<WhenAllRangeState<R>>
         {
-        public:
+          public:
             using Value = RangeTaskValue<R>;
 
             explicit WhenAllRangeState(R&& tasks)
-                : WhenState<WhenAllRangeState>{ static_cast<size_t>(std::ranges::distance(tasks)) }
-                , _tasks{ std::move(tasks) }
-                , _results( static_cast<size_t>(std::ranges::distance(_tasks)) )
+                : WhenState<WhenAllRangeState>{static_cast<size_t>(std::ranges::distance(tasks))}, _tasks{std::move(tasks)}, _results(static_cast<size_t>(std::ranges::distance(_tasks)))
             {
             }
 
             void start()
             {
                 size_t index = 0;
-                for (auto& task : _tasks)
+                for(auto& task : _tasks)
                 {
                     runWhenChild(*this, std::move(task), [this, i = index++](auto&& value)
-                    {
-                        this->complete(i, std::move(value));
-                    });
+                                 { this->complete(i, std::move(value)); });
                 }
             }
 
-            template<typename V>
+            template <typename V>
             void complete(size_t index, V&& value)
             {
                 _results[index].emplace(std::forward<V>(value));
@@ -842,27 +838,26 @@ namespace darmok
                 this->rethrowIfFailed();
                 std::vector<Slot<Value>> results;
                 results.reserve(_results.size());
-                for (auto& result : _results)
+                for(auto& result : _results)
                 {
                     results.push_back(std::move(*result));
                 }
                 return results;
             }
 
-        private:
+          private:
             R _tasks;
             std::vector<std::optional<Slot<Value>>> _results;
         };
 
-        template<typename... Ts>
+        template <typename... Ts>
         class WhenAllState final : public WhenState<WhenAllState<Ts...>>
         {
-        public:
+          public:
             using Results = std::tuple<Slot<Ts>...>;
 
             explicit WhenAllState(Task<Ts>&&... tasks)
-                : WhenState<WhenAllState>{ sizeof...(Ts) }
-                , _tasks{ std::move(tasks)... }
+                : WhenState<WhenAllState>{sizeof...(Ts)}, _tasks{std::move(tasks)...}
             {
             }
 
@@ -871,7 +866,7 @@ namespace darmok
                 startAll(std::index_sequence_for<Ts...>{});
             }
 
-            template<size_t I, typename V>
+            template <size_t I, typename V>
             void complete(V&& value)
             {
                 std::get<I>(_results).emplace(std::forward<V>(value));
@@ -888,36 +883,33 @@ namespace darmok
                 return takeResults(std::index_sequence_for<Ts...>{});
             }
 
-        private:
-            template<size_t... Is>
+          private:
+            template <size_t... Is>
             void startAll(std::index_sequence<Is...> /*unused*/)
             {
                 (runWhenChild(*this, std::move(std::get<Is>(_tasks)), [this](auto&& value)
-                {
-                    this->template complete<Is>(std::move(value));
-                }), ...);
+                              { this->template complete<Is>(std::move(value)); }),
+                 ...);
             }
 
-            template<size_t... Is>
+            template <size_t... Is>
             Results takeResults(std::index_sequence<Is...> /*unused*/)
             {
-                return Results{ std::move(*std::get<Is>(_results))... };
+                return Results{std::move(*std::get<Is>(_results))...};
             }
 
             std::tuple<Task<Ts>...> _tasks;
             std::tuple<std::optional<Slot<Ts>>...> _results;
         };
 
-        template<typename R>
+        template <typename R>
         class WhenAnyRangeState final : public WhenState<WhenAnyRangeState<R>>
         {
-        public:
+          public:
             using Result = Slot<RangeTaskValue<R>>;
 
             WhenAnyRangeState(std::stop_source& source, R&& tasks)
-                : WhenState<WhenAnyRangeState>{ static_cast<size_t>(std::ranges::distance(tasks)) }
-                , _source{ source }
-                , _tasks{ std::move(tasks) }
+                : WhenState<WhenAnyRangeState>{static_cast<size_t>(std::ranges::distance(tasks))}, _source{source}, _tasks{std::move(tasks)}
             {
             }
 
@@ -930,19 +922,17 @@ namespace darmok
             {
                 this->linkSource(_source);
                 size_t index = 0;
-                for (auto& task : _tasks)
+                for(auto& task : _tasks)
                 {
                     runWhenChild(*this, std::move(task), [this, i = index++](auto&& value)
-                    {
-                        this->complete(i, std::move(value));
-                    });
+                                 { this->complete(i, std::move(value)); });
                 }
             }
 
-            template<typename V>
+            template <typename V>
             void complete(size_t /*unused*/, V&& value)
             {
-                if (win())
+                if(win())
                 {
                     _result.emplace(std::forward<V>(value));
                 }
@@ -950,7 +940,7 @@ namespace darmok
 
             void setException(std::exception_ptr exception) noexcept
             {
-                if (win())
+                if(win())
                 {
                     WhenState<WhenAnyRangeState>::setException(std::move(exception));
                 }
@@ -964,17 +954,17 @@ namespace darmok
             Result result()
             {
                 this->rethrowIfFailed();
-                if (!_result)
+                if(!_result)
                 {
-                    throw std::logic_error{ "whenAny without a result" };
+                    throw std::logic_error{"whenAny without a result"};
                 }
                 return std::move(*_result);
             }
 
-        private:
+          private:
             bool win() noexcept
             {
-                if (_won.exchange(true))
+                if(_won.exchange(true))
                 {
                     return false;
                 }
@@ -988,29 +978,27 @@ namespace darmok
             std::optional<Result> _result;
         };
 
-        template<typename... Ts>
+        template <typename... Ts>
         struct AnyResult
         {
             using type = std::variant<Slot<Ts>...>;
         };
 
-        template<typename T, typename... Ts>
-            requires (std::is_same_v<Slot<T>, Slot<Ts>> && ...)
+        template <typename T, typename... Ts>
+            requires(std::is_same_v<Slot<T>, Slot<Ts>> && ...)
         struct AnyResult<T, Ts...>
         {
             using type = Slot<T>;
         };
 
-        template<typename... Ts>
+        template <typename... Ts>
         class WhenAnyState final : public WhenState<WhenAnyState<Ts...>>
         {
-        public:
+          public:
             using Result = AnyResult<Ts...>::type;
 
             WhenAnyState(std::stop_source& source, Task<Ts>&&... tasks)
-                : WhenState<WhenAnyState>{ sizeof...(Ts) }
-                , _source{ source }
-                , _tasks{ std::move(tasks)... }
+                : WhenState<WhenAnyState>{sizeof...(Ts)}, _source{source}, _tasks{std::move(tasks)...}
             {
             }
 
@@ -1025,12 +1013,12 @@ namespace darmok
                 return _source.get_token();
             }
 
-            template<size_t I, typename V>
+            template <size_t I, typename V>
             void complete(V&& value)
             {
-                if (win())
+                if(win())
                 {
-                    if constexpr (std::is_same_v<Result, std::variant<Slot<Ts>...>>)
+                    if constexpr(std::is_same_v<Result, std::variant<Slot<Ts>...>>)
                     {
                         _result.emplace(std::in_place_index<I>, std::forward<V>(value));
                     }
@@ -1043,7 +1031,7 @@ namespace darmok
 
             void setException(std::exception_ptr exception) noexcept
             {
-                if (win())
+                if(win())
                 {
                     WhenState<WhenAnyState>::setException(std::move(exception));
                 }
@@ -1057,17 +1045,17 @@ namespace darmok
             Result result()
             {
                 this->rethrowIfFailed();
-                if (!_result)
+                if(!_result)
                 {
-                    throw std::logic_error{ "whenAny without a result" };
+                    throw std::logic_error{"whenAny without a result"};
                 }
                 return std::move(*_result);
             }
 
-        private:
+          private:
             bool win() noexcept
             {
-                if (_won.exchange(true))
+                if(_won.exchange(true))
                 {
                     return false;
                 }
@@ -1075,13 +1063,12 @@ namespace darmok
                 return true;
             }
 
-            template<size_t... Is>
+            template <size_t... Is>
             void startAll(std::index_sequence<Is...> /*unused*/)
             {
                 (runWhenChild(*this, std::move(std::get<Is>(_tasks)), [this](auto&& value)
-                {
-                    this->template complete<Is>(std::move(value));
-                }), ...);
+                              { this->template complete<Is>(std::move(value)); }),
+                 ...);
             }
 
             std::stop_source& _source;
@@ -1089,38 +1076,38 @@ namespace darmok
             std::tuple<Task<Ts>...> _tasks;
             std::optional<Result> _result;
         };
-    }
+    } // namespace TaskDetail
 
-    template<typename... Ts>
+    template <typename... Ts>
     Task<std::tuple<TaskDetail::Slot<Ts>...>> whenAll(std::stop_token /*unused*/, Task<Ts>... tasks)
     {
         using State = TaskDetail::WhenAllState<Ts...>;
-        co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)...) };
+        co_return co_await TaskDetail::WhenAwaiter<State>{std::make_unique<State>(std::move(tasks)...)};
     }
 
-    template<TaskDetail::TaskRange R>
+    template <TaskDetail::TaskRange R>
     Task<std::vector<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>>> whenAll(std::stop_token /*unused*/, R tasks)
     {
         using State = TaskDetail::WhenAllRangeState<R>;
-        co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)) };
+        co_return co_await TaskDetail::WhenAwaiter<State>{std::make_unique<State>(std::move(tasks))};
     }
 
-    template<typename... Ts>
-        requires (sizeof...(Ts) > 0)
+    template <typename... Ts>
+        requires(sizeof...(Ts) > 0)
     Task<typename TaskDetail::AnyResult<Ts...>::type> whenAny(std::stop_token /*unused*/, std::stop_source& source, Task<Ts>... tasks)
     {
         using State = TaskDetail::WhenAnyState<Ts...>;
-        co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)...) };
+        co_return co_await TaskDetail::WhenAwaiter<State>{std::make_unique<State>(source, std::move(tasks)...)};
     }
 
-    template<TaskDetail::TaskRange R>
+    template <TaskDetail::TaskRange R>
     Task<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>> whenAny(std::stop_token /*unused*/, std::stop_source& source, R tasks)
     {
         using State = TaskDetail::WhenAnyRangeState<R>;
-        co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)) };
+        co_return co_await TaskDetail::WhenAwaiter<State>{std::make_unique<State>(source, std::move(tasks))};
     }
 
-    template<typename T>
+    template <typename T>
     TaskOutcome<T> syncWait(Task<T>&& task)
     {
         std::promise<TaskOutcome<T>> promise;
@@ -1129,7 +1116,7 @@ namespace darmok
         return future.get();
     }
 
-    template<typename T>
+    template <typename T>
     [[nodiscard]] std::future<TaskOutcome<T>> spawn(Task<T>&& task)
     {
         std::promise<TaskOutcome<T>> promise;
@@ -1138,13 +1125,13 @@ namespace darmok
         return future;
     }
 
-    template<typename T, typename Pump>
+    template <typename T, typename Pump>
     TaskOutcome<T> syncWait(Task<T>&& task, Pump&& pump)
     {
         std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         TaskDetail::runRoot<T>(std::move(task), std::move(promise));
-        while (future.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        while(future.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
         {
             pump();
             future.wait_for(std::chrono::milliseconds(1));
@@ -1154,21 +1141,21 @@ namespace darmok
 
     class DARMOK_EXPORT ManualCallQueue final : public ICallQueue
     {
-    public:
+      public:
         void enqueueCall(std::function<void()> call) override;
 
         size_t drain() noexcept;
 
-    private:
+      private:
         std::mutex _mutex;
         std::vector<std::function<void()>> _calls;
     };
 
     class [[nodiscard]] QueueAwaiter final
     {
-    public:
+      public:
         explicit QueueAwaiter(OptionalRef<ICallQueue> queue) noexcept
-            : _queue{ queue }
+            : _queue{queue}
         {
         }
 
@@ -1177,35 +1164,35 @@ namespace darmok
             return _queue.empty();
         }
 
-        template<typename P = void>
+        template <typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto const target = TaskDetail::ResumeTarget::of(handle);
-            _queue->enqueueCall([target] { target.resume(false); });
+            _queue->enqueueCall([target]
+                                { target.resume(false); });
         }
 
         void await_resume() const noexcept
         {
         }
 
-    private:
+      private:
         OptionalRef<ICallQueue> _queue;
     };
 
     [[nodiscard]] inline QueueAwaiter scheduleOn(OptionalRef<ICallQueue> queue) noexcept
     {
-        return QueueAwaiter{ queue };
+        return QueueAwaiter{queue};
     }
 
-    template<typename F>
+    template <typename F>
     class [[nodiscard]] QueueCallAwaiter final
     {
-    public:
+      public:
         using Result = std::invoke_result_t<F&>;
 
         QueueCallAwaiter(OptionalRef<ICallQueue> queue, F&& func)
-            : _queue{ queue }
-            , _func{ std::move(func) }
+            : _queue{queue}, _func{std::move(func)}
         {
         }
 
@@ -1214,19 +1201,18 @@ namespace darmok
             return _queue.empty();
         }
 
-        template<typename P = void>
+        template <typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto const target = TaskDetail::ResumeTarget::of(handle);
             _queue->enqueueCall([this, target]
-            {
+                                {
                 if (!target.isAlive())
                 {
                     return;
                 }
                 run();
-                target.resume();
-            });
+                target.resume(); });
         }
 
         Result await_resume()
@@ -1236,13 +1222,13 @@ namespace darmok
                 run();
             }
 
-            if (_exception)
+            if(_exception)
             {
                 std::rethrow_exception(_exception);
             }
-            if constexpr (!std::is_void_v<Result>)
+            if constexpr(!std::is_void_v<Result>)
             {
-                if (_result)
+                if(_result)
                 {
                     return std::move(*_result);
                 }
@@ -1250,15 +1236,17 @@ namespace darmok
             }
         }
 
-    private:
-        struct Empty {};
+      private:
+        struct Empty
+        {
+        };
         using Storage = std::conditional_t<std::is_void_v<Result>, Empty, Result>;
 
         void run() noexcept
         {
             try
             {
-                if constexpr (std::is_void_v<Result>)
+                if constexpr(std::is_void_v<Result>)
                 {
                     std::invoke(_func);
                 }
@@ -1267,7 +1255,7 @@ namespace darmok
                     _result.emplace(std::invoke(_func));
                 }
             }
-            catch (...)
+            catch(...)
             {
                 _exception = std::current_exception();
             }
@@ -1279,30 +1267,31 @@ namespace darmok
         std::exception_ptr _exception;
     };
 
-    template<typename F>
+    template <typename F>
     [[nodiscard]] QueueCallAwaiter<std::decay_t<F>> runOnQueue(ICallQueue& queue, F&& func)
     {
-        return QueueCallAwaiter<std::decay_t<F>>{ queue, std::decay_t<F>(std::forward<F>(func)) };
+        return QueueCallAwaiter<std::decay_t<F>>{queue, std::decay_t<F>(std::forward<F>(func))};
     }
 
-    template<typename F>
+    template <typename F>
     [[nodiscard]] QueueCallAwaiter<std::decay_t<F>> runOnQueue(OptionalRef<ICallQueue> queue, F&& func)
     {
-        return QueueCallAwaiter<std::decay_t<F>>{ queue, std::decay_t<F>(std::forward<F>(func)) };
+        return QueueCallAwaiter<std::decay_t<F>>{queue, std::decay_t<F>(std::forward<F>(func))};
     }
 
-    template<typename T>
+    template <typename T>
     TaskOutcome<T> blockOn(Task<T>&& task)
     {
         ManualCallQueue home;
         task.setHomeQueue(home);
-        return syncWait(std::move(task), [&home] { home.drain(); });
+        return syncWait(std::move(task), [&home]
+                        { home.drain(); });
     }
 
-    template<typename Arg>
+    template <typename Arg>
     class AsyncObserver final
     {
-    public:
+      public:
         [[nodiscard]] bool isPending(const Arg& arg) const
         {
             std::scoped_lock const lock{_mutex};
@@ -1311,10 +1300,9 @@ namespace darmok
 
         class WaitAwaiter final
         {
-        public:
+          public:
             WaitAwaiter(AsyncObserver& observer, const Arg& arg)
-                : _observer{ observer }
-                , _arg{ arg }
+                : _observer{observer}, _arg{arg}
             {
             }
 
@@ -1323,12 +1311,12 @@ namespace darmok
                 return !_observer.isPending(_arg);
             }
 
-            template<typename P>
+            template <typename P>
             bool await_suspend(std::coroutine_handle<P> handle)
             {
                 std::scoped_lock const lock{_observer._mutex};
                 auto const itr = _observer._waiters.find(_arg);
-                if (itr == _observer._waiters.end())
+                if(itr == _observer._waiters.end())
                 {
                     return false;
                 }
@@ -1340,22 +1328,21 @@ namespace darmok
             {
             }
 
-        private:
+          private:
             AsyncObserver& _observer;
             Arg _arg;
         };
 
         [[nodiscard]] WaitAwaiter wait(const Arg& arg)
         {
-            return WaitAwaiter{ *this, arg };
+            return WaitAwaiter{*this, arg};
         }
 
         class Scope final
         {
-        public:
+          public:
             Scope(AsyncObserver& loads, const Arg& arg)
-                : _loads{ loads }
-                , _arg{ arg }
+                : _loads{loads}, _arg{arg}
             {
                 std::scoped_lock const lock{_loads._mutex};
                 _owner = _loads._waiters.emplace(_arg, Waiters{}).second;
@@ -1366,7 +1353,7 @@ namespace darmok
 
             ~Scope()
             {
-                if (!_owner)
+                if(!_owner)
                 {
                     return;
                 }
@@ -1374,7 +1361,7 @@ namespace darmok
                 {
                     std::scoped_lock const lock{_loads._mutex};
                     auto const itr = _loads._waiters.find(_arg);
-                    if (itr == _loads._waiters.end())
+                    if(itr == _loads._waiters.end())
                     {
                         return;
                     }
@@ -1387,7 +1374,7 @@ namespace darmok
                 }
             }
 
-        private:
+          private:
             AsyncObserver& _loads;
             Arg _arg;
             bool _owner = false;
@@ -1395,12 +1382,12 @@ namespace darmok
 
         [[nodiscard]] Scope start(const Arg& arg)
         {
-            return Scope{ *this, arg };
+            return Scope{*this, arg};
         }
 
-    private:
+      private:
         using Waiters = std::vector<TaskDetail::ResumeTarget>;
         mutable std::mutex _mutex;
         std::unordered_map<Arg, Waiters> _waiters;
     };
-}
+} // namespace darmok

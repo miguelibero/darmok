@@ -1,17 +1,17 @@
-#include <darmok/render_debug.hpp>
-#include <darmok/program.hpp>
-#include <darmok/mesh.hpp>
+#include "detail/render_samplers.hpp"
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstdint>
 #include <darmok/app.hpp>
 #include <darmok/asset.hpp>
-#include "detail/render_samplers.hpp"
 #include <darmok/color.hpp>
 #include <darmok/color_fwd.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/image.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/program.hpp>
+#include <darmok/render_debug.hpp>
 #include <darmok/texture.hpp>
-#include <bgfx/bgfx.h>
-#include <bgfx/defines.h>
-#include <cstdint>
 #include <glm/ext/vector_float4.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <memory>
@@ -20,23 +20,23 @@
 
 namespace darmok
 {
-    expected<void, std::string> DebugRenderer::init(App& app) noexcept 
+    expected<void, std::string> DebugRenderer::init(App& app) noexcept
     {
         auto result = StandardProgramLoader::load(Program::Standard::ForwardBasic);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         _prog = result.value();
-        _textureUniform = {"s_texBaseColor", bgfx::UniformType::Sampler };
-        _hasTexturesUniform = {"u_hasTextures", bgfx::UniformType::Vec4 };
-        _colorUniform = { "u_baseColorFactor", bgfx::UniformType::Vec4 };
+        _textureUniform = {"s_texBaseColor", bgfx::UniformType::Sampler};
+        _hasTexturesUniform = {"u_hasTextures", bgfx::UniformType::Vec4};
+        _colorUniform = {"u_baseColorFactor", bgfx::UniformType::Vec4};
 
         Image const img{Colors::white(), app.getAssets().getAllocator()};
         auto texResult = Texture::load(img);
-		if (!texResult)
+        if(!texResult)
         {
-            return unexpected{ std::move(texResult).error() };
+            return unexpected{std::move(texResult).error()};
         }
         _tex = std::make_unique<Texture>(std::move(texResult).value());
         return {};
@@ -63,7 +63,7 @@ namespace darmok
         encoder.setUniform(_colorUniform, glm::value_ptr(Colors::normalize(color)));
         encoder.setTexture(RenderSamplers::MATERIAL_ALBEDO, _textureUniform, _tex->getHandle());
         uint64_t state = BGFX_STATE_DEFAULT;
-        if (lines)
+        if(lines)
         {
             state |= BGFX_STATE_PT_LINES;
         }
@@ -72,7 +72,7 @@ namespace darmok
             state &= ~BGFX_STATE_CULL_MASK;
         }
         auto result = mesh.render(encoder);
-        if (!result)
+        if(!result)
         {
             return result;
         }
@@ -87,9 +87,9 @@ namespace darmok
         auto meshResult = meshData.createMesh(_prog->getVertexLayout());
         if(!meshResult)
         {
-            return unexpected{ std::move(meshResult).error() };
-		}
+            return unexpected{std::move(meshResult).error()};
+        }
         meshData.clear();
         return renderMesh(meshResult.value(), viewId, encoder, color, lines);
     }
-}
+} // namespace darmok

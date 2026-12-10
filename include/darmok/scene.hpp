@@ -2,50 +2,62 @@
 
 #include <darmok/export.h>
 
-#include <darmok/glm.hpp>
 #include <darmok/app.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/scene_fwd.hpp>
-#include <darmok/scene_filter.hpp>
-#include <darmok/transform_fwd.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/glm.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/scene_filter.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/transform_fwd.hpp>
 
-#include <memory>
 #include <cstdint>
-#include <vector>
+#include <memory>
 #include <optional>
+#include <vector>
 
-#include <bx/bx.h>
 #include <bgfx/bgfx.h>
+#include <bx/bx.h>
 
 namespace darmok
-{    
+{
     class Scene;
     class Camera;
 
     class DARMOK_EXPORT BX_NO_VTABLE ISceneComponent
     {
-    public:
+      public:
         virtual ~ISceneComponent() = default;
         [[nodiscard]] virtual std::optional<entt::type_info> getSceneComponentType() const noexcept
         {
             return std::nullopt;
         }
-        virtual expected<void, std::string> init(Scene&  /*scene*/, App&  /*app*/) noexcept { return {}; }
-        virtual expected<void, std::string> shutdown() noexcept { return {}; }
-        virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
-        virtual expected<void, std::string> update(float  /*deltaTime*/) noexcept { return {}; }
+        virtual expected<void, std::string> init(Scene& /*scene*/, App& /*app*/) noexcept
+        {
+            return {};
+        }
+        virtual expected<void, std::string> shutdown() noexcept
+        {
+            return {};
+        }
+        virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept
+        {
+            return viewId;
+        }
+        virtual expected<void, std::string> update(float /*deltaTime*/) noexcept
+        {
+            return {};
+        }
         // virtual expected<void, std::string> afterLoad() noexcept { return {}; }
     };
 
-    template<typename T>
+    template <typename T>
     class DARMOK_EXPORT BX_NO_VTABLE ITypeSceneComponent : public ISceneComponent
     {
-    public:
-      [[nodiscard]] std::optional<entt::type_info> getSceneComponentType() const noexcept override
-      {
-          return entt::type_id<T>();
-      }
+      public:
+        [[nodiscard]] std::optional<entt::type_info> getSceneComponentType() const noexcept override
+        {
+            return entt::type_id<T>();
+        }
     };
 
     class App;
@@ -62,10 +74,10 @@ namespace darmok
 
     using SceneComponentRefs = std::vector<std::reference_wrapper<ISceneComponent>>;
     using ConstSceneComponentRefs = std::vector<std::reference_wrapper<const ISceneComponent>>;
-    
+
     class DARMOK_EXPORT Scene final
     {
-    public:
+      public:
         using Definition = protobuf::Scene;
 
         Scene() noexcept;
@@ -97,11 +109,11 @@ namespace darmok
         SceneComponentRefs getSceneComponents() noexcept;
         [[nodiscard]] ConstSceneComponentRefs getSceneComponents() const noexcept;
 
-        template<typename T>
+        template <typename T>
         OptionalRef<T> getSceneComponent() noexcept
         {
             auto const ref = getSceneComponent(entt::type_hash<T>::value());
-            if (ref)
+            if(ref)
             {
                 return (T*)ref.ptr();
             }
@@ -112,14 +124,14 @@ namespace darmok
         [[nodiscard]] OptionalRef<const T> getSceneComponent() const noexcept
         {
             auto ref = getSceneComponent(entt::type_hash<T>::value());
-            if (ref)
+            if(ref)
             {
                 return (const T*)ref.ptr();
             }
             return nullptr;
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         expected<std::reference_wrapper<T>, std::string> addSceneComponent(A&&... args) noexcept
         {
             auto ptr = std::make_unique<T>(std::forward<A>(args)...);
@@ -127,19 +139,19 @@ namespace darmok
             auto result = addSceneComponent(std::move(ptr));
             if(!result)
             {
-                return unexpected{ std::move(result).error() };
-			}
+                return unexpected{std::move(result).error()};
+            }
             return ref;
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         OptionalRef<T> tryAddSceneComponent(A&&... args)
         {
             auto result = addSceneComponent<T>(std::forward<A>(args)...);
             return result ? &result.value().get() : nullptr;
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         expected<std::reference_wrapper<T>, std::string> getOrAddSceneComponent(A&&... args) noexcept
         {
             if(auto const comp = getSceneComponent<T>())
@@ -149,14 +161,14 @@ namespace darmok
             return addSceneComponent<T>(std::forward<A>(args)...);
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         OptionalRef<T> tryGetOrAddSceneComponent(A&&... args)
         {
             auto result = getOrAddSceneComponent<T>(std::forward<A>(args)...);
             return result ? &result.value().get() : nullptr;
         }
 
-        template<typename T>
+        template <typename T>
         expected<bool, std::string> removeSceneComponent() noexcept
         {
             return removeSceneComponent(entt::type_hash<T>::value());
@@ -184,7 +196,7 @@ namespace darmok
             return getRegistry().view<T>();
         }
 
-        template<typename T>
+        template <typename T>
         auto getComponents() noexcept
         {
             return getRegistry().view<T>();
@@ -220,63 +232,62 @@ namespace darmok
             return hasComponent(entity, entt::type_hash<T>::value());
         }
 
-        template<typename T>
+        template <typename T>
         bool hasSpecificComponent(const T& component) const noexcept
         {
             auto view = getComponents<T>();
-            return std::ranges::any_of(view, [&component, &view](const auto& entity) {
-                return &view.template get<T>(entity) == &component;
-            });
+            return std::ranges::any_of(view, [&component, &view](const auto& entity)
+                                       { return &view.template get<T>(entity) == &component; });
         }
 
         template <typename T>
         [[nodiscard]] Entity getEntity(const T& component) const noexcept
         {
             return getEntity(entt::type_hash<T>::value(), &component);
-		}
+        }
 
-        template<typename T>
+        template <typename T>
         OptionalRef<T> getComponent(Entity entity) noexcept
         {
             return getRegistry().try_get<T>(entity);
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         T& getOrAddComponent(Entity entity, A&&... args) noexcept
         {
             return getRegistry().get_or_emplace<T>(entity, std::forward<A>(args)...);
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         T& addComponent(Entity entity, A&&... args) noexcept
         {
             return getRegistry().emplace<T>(entity, std::forward<A>(args)...);
         }
 
-        template<typename T>
+        template <typename T>
         OptionalRef<T> getCustomComponent(Entity entity, entt::id_type type) noexcept
         {
             auto& storage = getRegistry().storage<T>(type);
-            if (!storage.contains(entity))
+            if(!storage.contains(entity))
             {
                 return nullptr;
             }
             return storage.get(entity);
         }
 
-        template<typename T, typename... A>
+        template <typename T, typename... A>
         T& addCustomComponent(Entity entity, entt::id_type type, A&&... args) noexcept
         {
             return getRegistry().storage<T>(type).emplace(entity, std::forward<A>(args)...);
         }
 
-        template<typename T>
+        template <typename T>
         bool removeComponent(Entity entity) noexcept
         {
             return removeComponent(entity, entt::type_hash<T>::value());
         }
 
-        template<typename T, typename It>
+        template <typename T, typename It>
         size_t removeComponents(It first, It last) noexcept
         {
             return getRegistry().remove<T>(first, last);
@@ -285,12 +296,12 @@ namespace darmok
         bool removeComponent(Entity entity, entt::id_type typeId) noexcept;
         [[nodiscard]] bool hasComponent(Entity entity, entt::id_type typeId) const noexcept;
 
-        template<typename C>
+        template <typename C>
         bool forEachEntity(const C& callback)
         {
             for(const auto& entity : getComponents<Entity>())
             {
-                if (callback(entity))
+                if(callback(entity))
                 {
                     return true;
                 }
@@ -300,25 +311,25 @@ namespace darmok
 
         [[nodiscard]] std::vector<Entity> getRootEntities() const noexcept;
 
-        template<typename C>
+        template <typename C>
         bool forEachParent(Entity entity, const C& callback)
         {
-            if (entity == entt::null)
+            if(entity == entt::null)
             {
                 return false;
             }
             auto const optTrans = getComponent<Transform>(entity);
-            if (!optTrans)
+            if(!optTrans)
             {
                 return false;
             }
             auto& trans = optTrans.value();
-            if (callback(entity, trans))
+            if(callback(entity, trans))
             {
                 return true;
             }
             auto const parent = getTransformParent(trans);
-            if (!parent)
+            if(!parent)
             {
                 return false;
             }
@@ -326,12 +337,12 @@ namespace darmok
             return forEachParent(entity, callback);
         }
 
-        template<typename C>
+        template <typename C>
         bool forEachChild(const C& callback)
         {
-            for (auto root : getRootEntities())
+            for(auto root : getRootEntities())
             {
-                if (forEachChild(root, callback))
+                if(forEachChild(root, callback))
                 {
                     return true;
                 }
@@ -339,27 +350,27 @@ namespace darmok
             return false;
         }
 
-        template<typename C>
+        template <typename C>
         bool forEachChild(Entity entity, const C& callback)
         {
-            if (entity == entt::null)
+            if(entity == entt::null)
             {
                 return false;
             }
             auto const optTrans = getComponent<Transform>(entity);
-            if (!optTrans)
+            if(!optTrans)
             {
                 return false;
             }
             auto& trans = optTrans.value();
-            if (callback(entity, trans))
+            if(callback(entity, trans))
             {
                 return true;
             }
             for(const auto& child : getTransformChildren(trans))
             {
                 entity = getEntity(child.get());
-                if (forEachChild(entity, callback))
+                if(forEachChild(entity, callback))
                 {
                     return true;
                 }
@@ -367,32 +378,32 @@ namespace darmok
             return false;
         }
 
-        template<typename T>
+        template <typename T>
         OptionalRef<T> getComponentInParent(Entity entity) noexcept
         {
             OptionalRef<T> comp;
-            forEachParent(entity, [&comp, this](auto entity, auto&  /*trans*/) {
+            forEachParent(entity, [&comp, this](auto entity, auto& /*trans*/)
+                          {
                 comp = getComponent<T>(entity);
-                return !comp.empty();
-            });
+                return !comp.empty(); });
             return comp;
         }
 
-        template<typename T>
+        template <typename T>
         OptionalRef<T> getComponentInChildren(Entity entity) noexcept
         {
             OptionalRef<T> comp;
-            forEachChild(entity, [&comp, this](auto entity, auto&  /*trans*/) {
+            forEachChild(entity, [&comp, this](auto entity, auto& /*trans*/)
+                         {
                 comp = getComponent<T>(entity);
-                return !comp.empty();
-            });
+                return !comp.empty(); });
             return comp;
         }
 
-        template<typename T, typename C>
+        template <typename T, typename C>
         void getComponentsInChildren(Entity entity, C& container) noexcept
         {
-            forEachChild(entity, [&container, this](auto entity, auto&  /*trans*/)
+            forEachChild(entity, [&container, this](auto entity, auto& /*trans*/)
                          {
                 if (auto const comp = getComponent<T>(entity))
                 {
@@ -401,29 +412,29 @@ namespace darmok
                 return false; });
         }
 
-        template<typename T>
+        template <typename T>
         OptionalRef<T> getFirstComponent() noexcept
         {
             auto view = getComponents<T>();
-            if (view.size_hint() == 0)
+            if(view.size_hint() == 0)
             {
                 return nullptr;
             }
             return view.template get<T>(view.back());
         }
 
-        template<typename T>
+        template <typename T>
         OptionalRef<T> getLastComponent() noexcept
         {
             auto view = getComponents<T>();
-            if (view.size_hint() == 0)
+            if(view.size_hint() == 0)
             {
                 return nullptr;
             }
             return view.template get<T>(view.front());
         }
 
-        template<typename T>
+        template <typename T>
         std::vector<std::reference_wrapper<T>> getComponentsInChildren(Entity entity) noexcept
         {
             std::vector<std::reference_wrapper<T>> components;
@@ -431,19 +442,19 @@ namespace darmok
             return components;
         }
 
-        template<typename T>
+        template <typename T>
         auto onConstructComponent()
         {
             return getRegistry().on_construct<T>();
         }
 
-        template<typename T>
+        template <typename T>
         auto onUpdateComponent()
         {
             return getRegistry().on_update<T>();
         }
 
-        template<typename T>
+        template <typename T>
         auto onDestroyComponent()
         {
             return getRegistry().on_destroy<T>();
@@ -464,7 +475,7 @@ namespace darmok
         static TransformChildren getTransformChildren(const Transform& trans) noexcept;
     };
 
-class DARMOK_EXPORT SceneAppComponent final : public ITypeAppComponent<SceneAppComponent>
+    class DARMOK_EXPORT SceneAppComponent final : public ITypeAppComponent<SceneAppComponent>
     {
       public:
         using Scenes = std::vector<std::shared_ptr<Scene>>;
@@ -489,7 +500,7 @@ class DARMOK_EXPORT SceneAppComponent final : public ITypeAppComponent<SceneAppC
         bool _paused{false};
         OptionalRef<App> _app;
     };
-    }
+} // namespace darmok
 
 namespace std
 {
@@ -502,4 +513,4 @@ namespace std
     {
         return out << to_string(v);
     }
-}
+} // namespace std

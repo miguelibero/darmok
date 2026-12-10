@@ -15,4 +15,4 @@ namespace darmok
         Paused,
     };
 
-}
+} // namespace darmok

@@ -1,5 +1,5 @@
-#include <darmok/lua.hpp>
 #include <darmok/app.hpp>
+#include <darmok/lua.hpp>
 
 using namespace darmok;
 

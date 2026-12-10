@@ -1,12 +1,12 @@
 #pragma once
 
-#include <memory>
+#include <bx/bx.h>
+#include <darmok/export.h>
 #include <darmok/glm.hpp>
 #include <darmok/physics3d.hpp>
 #include <darmok/protobuf/physics3d.pb.h>
 #include <darmok/shape.hpp>
-#include <darmok/export.h>
-#include <bx/bx.h>
+#include <memory>
 
 namespace darmok::physics3d
 {
@@ -29,7 +29,7 @@ namespace darmok::physics3d
 
     class DARMOK_EXPORT BX_NO_VTABLE ICharacterDelegate
     {
-    public:
+      public:
         virtual ~ICharacterDelegate() = default;
         using Contact = CharacterContact;
         using ContactSettings = CharacterContactSettings;
@@ -37,27 +37,39 @@ namespace darmok::physics3d
         {
             return 0;
         };
-        virtual expected<void, std::string> onAdjustBodyVelocity(CharacterController&  /*character*/, PhysicsBody&  /*body*/, glm::vec3&  /*linearVelocity*/, glm::vec3&  /*angularVelocity*/) noexcept { return {}; }
-        virtual expected<bool, std::string> onContactValidate(CharacterController&  /*character*/, PhysicsBody&  /*body*/) noexcept { return true; }
-        virtual expected<void, std::string> onContactAdded(CharacterController&  /*character*/, PhysicsBody&  /*body*/, const Contact&  /*contact*/, ContactSettings&  /*settings*/) noexcept { return {}; }
-        virtual expected<void, std::string> onContactSolve(CharacterController&  /*character*/, PhysicsBody&  /*body*/, const Contact&  /*contact*/, glm::vec3&  /*characterVelocity*/) noexcept { return {}; }
+        virtual expected<void, std::string> onAdjustBodyVelocity(CharacterController& /*character*/, PhysicsBody& /*body*/, glm::vec3& /*linearVelocity*/, glm::vec3& /*angularVelocity*/) noexcept
+        {
+            return {};
+        }
+        virtual expected<bool, std::string> onContactValidate(CharacterController& /*character*/, PhysicsBody& /*body*/) noexcept
+        {
+            return true;
+        }
+        virtual expected<void, std::string> onContactAdded(CharacterController& /*character*/, PhysicsBody& /*body*/, const Contact& /*contact*/, ContactSettings& /*settings*/) noexcept
+        {
+            return {};
+        }
+        virtual expected<void, std::string> onContactSolve(CharacterController& /*character*/, PhysicsBody& /*body*/, const Contact& /*contact*/, glm::vec3& /*characterVelocity*/) noexcept
+        {
+            return {};
+        }
     };
 
-    template<typename T>
+    template <typename T>
     class DARMOK_EXPORT BX_NO_VTABLE ITypeCharacterDelegate : public ICharacterDelegate
     {
-    public:
-      [[nodiscard]] entt::id_type getCharacterDelegateType() const noexcept override
-      {
-          return entt::type_hash<T>::value();
-      }
+      public:
+        [[nodiscard]] entt::id_type getCharacterDelegateType() const noexcept override
+        {
+            return entt::type_hash<T>::value();
+        }
     };
 
     class CharacterControllerImpl;
 
     class DARMOK_EXPORT CharacterController final
     {
-    public:
+      public:
         using ShapeDefinition = protobuf::PhysicsShape;
         using Definition = protobuf::CharacterController;
         using Delegate = ICharacterDelegate;
@@ -96,9 +108,9 @@ namespace darmok::physics3d
         [[nodiscard]] OptionalRef<Delegate> getDelegate() const noexcept;
 
         static std::string getGroundStateName(GroundState state) noexcept;
-		static Definition createDefinition() noexcept;
+        static Definition createDefinition() noexcept;
 
-    private:
+      private:
         std::unique_ptr<CharacterControllerImpl> _impl;
     };
-}
+} // namespace darmok::physics3d

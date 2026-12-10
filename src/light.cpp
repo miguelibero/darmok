@@ -1,30 +1,30 @@
-#include <darmok/light.hpp>
-#include <darmok/transform.hpp>
-#include <darmok/program.hpp>
-#include <darmok/camera.hpp>
-#include <darmok/material.hpp>
-#include <darmok/vertex.hpp>
-#include <darmok/scene.hpp>
-#include <darmok/math.hpp>
-#include <darmok/shadow.hpp>
-#include <darmok/scene_filter.hpp>
-#include <darmok/glm_serialize.hpp>
-#include <glm/gtx/matrix_operation.hpp>
-#include <glm/gtx/component_wise.hpp>
 #include "detail/render_samplers.hpp"
-#include <darmok/color.hpp>
-#include <darmok/color_fwd.hpp>
-#include <darmok/convert.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/protobuf/light.pb.h>
-#include <darmok/scene_fwd.hpp>
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <cstddef>
 #include <cstdint>
+#include <darmok/camera.hpp>
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/glm_serialize.hpp>
+#include <darmok/light.hpp>
+#include <darmok/material.hpp>
+#include <darmok/math.hpp>
+#include <darmok/program.hpp>
+#include <darmok/protobuf/light.pb.h>
+#include <darmok/scene.hpp>
+#include <darmok/scene_filter.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/shadow.hpp>
+#include <darmok/transform.hpp>
+#include <darmok/vertex.hpp>
 #include <glm/ext/matrix_float3x3.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <glm/gtx/component_wise.hpp>
+#include <glm/gtx/matrix_operation.hpp>
 #include <glm/matrix.hpp>
 #include <glm/trigonometric.hpp>
 #include <string>
@@ -33,9 +33,7 @@
 namespace darmok
 {
     PointLight::PointLight(float intensity, const Color3& color, float range) noexcept
-        : _intensity{ intensity }
-        , _color{ color }
-        , _range{ range }
+        : _intensity{intensity}, _color{color}, _range{range}
     {
     }
 
@@ -85,10 +83,10 @@ namespace darmok
 
     expected<void, std::string> PointLight::load(const Definition& def)
     {
-		setIntensity(def.intensity());
-		setColor(convert<Color3>(def.color()));
-		setRange(def.range());
-		setShadowType(def.shadow_type());
+        setIntensity(def.intensity());
+        setColor(convert<Color3>(def.color()));
+        setRange(def.range());
+        setShadowType(def.shadow_type());
         return {};
     }
 
@@ -101,8 +99,7 @@ namespace darmok
     }
 
     DirectionalLight::DirectionalLight(float intensity) noexcept
-        : _intensity{ intensity }
-        , _color{ Colors::white3() }
+        : _intensity{intensity}, _color{Colors::white3()}
     {
     }
 
@@ -156,8 +153,7 @@ namespace darmok
     }
 
     AmbientLight::AmbientLight(float intensity) noexcept
-        : _intensity(intensity)
-        , _color(Colors::white3())
+        : _intensity(intensity), _color(Colors::white3())
     {
     }
 
@@ -295,12 +291,10 @@ namespace darmok
     }
 
     LightingRenderComponent::LightingRenderComponent() noexcept
-        : _lightCount{ 0 }
-        , _ambientLightData{ 0 }
-        , _camPos{ 0 }
+        : _lightCount{0}, _ambientLightData{0}, _camPos{0}
     {
 
-       _dirLightsLayout.begin()
+        _dirLightsLayout.begin()
             .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
             .add(bgfx::Attrib::Color0, 3, bgfx::AttribType::Uint8)
             .add(bgfx::Attrib::Color1, 3, bgfx::AttribType::Float)
@@ -330,7 +324,7 @@ namespace darmok
         destroyHandles();
     }
 
-    expected<void, std::string> LightingRenderComponent::init(Camera& cam, Scene& scene, App&  /*app*/) noexcept
+    expected<void, std::string> LightingRenderComponent::init(Camera& cam, Scene& scene, App& /*app*/) noexcept
     {
         _scene = scene;
         _cam = cam;
@@ -340,19 +334,19 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> LightingRenderComponent::load(const Definition&  /*def*/) noexcept
+    expected<void, std::string> LightingRenderComponent::load(const Definition& /*def*/) noexcept
     {
         return {};
     }
 
     void LightingRenderComponent::createHandles() noexcept
     {
-        _pointLightBuffer = { 1, _pointLightsLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE };
-        _dirLightBuffer = { 1, _dirLightsLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE };
-        _spotLightBuffer = { 1, _spotLightsLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE };
-        _lightCountUniform = { "u_lightCountVec", bgfx::UniformType::Vec4 };
+        _pointLightBuffer = {1, _pointLightsLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
+        _dirLightBuffer = {1, _dirLightsLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
+        _spotLightBuffer = {1, _spotLightsLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
+        _lightCountUniform = {"u_lightCountVec", bgfx::UniformType::Vec4};
         _ambientLightUniform = {"u_ambientLight", bgfx::UniformType::Vec4};
-        _normalMatrixUniform = { "u_normalMatrix", bgfx::UniformType::Mat3 };
+        _normalMatrixUniform = {"u_normalMatrix", bgfx::UniformType::Mat3};
     }
 
     void LightingRenderComponent::destroyHandles() noexcept
@@ -371,7 +365,6 @@ namespace darmok
         return {};
     }
 
-    
     struct LightShadowBufferElement final
     {
         ShadowType shadowType = protobuf::Light::NoShadow;
@@ -393,7 +386,7 @@ namespace darmok
         {
             auto& elm = elms.emplace_back();
             auto const trans = _scene->getComponent<const Transform>(entity);
-            if (trans)
+            if(trans)
             {
                 // elm.dir = -glm::normalize(trans->getWorldPosition());
                 elm.dir = trans->getWorldDirection();
@@ -402,7 +395,7 @@ namespace darmok
             auto const intensity = light.getIntensity();
             elm.color = Colors::normalize(light.getColor()) * intensity;
             elm.shadow.shadowType = light.getShadowType();
-            if (shadow)
+            if(shadow)
             {
                 elm.shadow.shadowMapIndex = shadow->getDirectionalLightShadowMapIndex(entity);
             }
@@ -435,7 +428,7 @@ namespace darmok
             const auto& light = _scene->getComponent<const PointLight>(entity).value();
             auto const trans = _scene->getComponent<const Transform>(entity);
             float scale = 1.F;
-            if (trans)
+            if(trans)
             {
                 elm.pos = trans->getWorldPosition();
                 scale = glm::compMax(trans->getWorldScale());
@@ -449,7 +442,7 @@ namespace darmok
             }
         }
 
-        if (!elms.empty())
+        if(!elms.empty())
         {
             const auto* data = bgfx::copy(&elms.front(), sizeof(PointLightBufferElement) * elms.size());
             bgfx::update(_pointLightBuffer, 0, data);
@@ -479,7 +472,7 @@ namespace darmok
             const auto& light = _scene->getComponent<const SpotLight>(entity).value();
             auto const trans = _scene->getComponent<const Transform>(entity);
             float scale = 1.F;
-            if (trans)
+            if(trans)
             {
                 elm.pos = trans->getWorldPosition();
                 scale = glm::compMax(trans->getWorldScale());
@@ -517,11 +510,11 @@ namespace darmok
         }
     }
 
-    expected<void, std::string> LightingRenderComponent::update(float  /*deltaTime*/) noexcept
+    expected<void, std::string> LightingRenderComponent::update(float /*deltaTime*/) noexcept
     {
-        if (!_scene)
+        if(!_scene)
         {
-            return unexpected<std::string>{ "scene not loaded" };
+            return unexpected<std::string>{"scene not loaded"};
         }
 
         _lightCount.x = static_cast<float>(updateDirLights());
@@ -555,4 +548,4 @@ namespace darmok
         return {};
     }
 
-}
+} // namespace darmok

@@ -1,14 +1,14 @@
 #pragma once
 
-#include <memory>
-#include <vector>
 #include <darmok/export.h>
-#include <darmok/render_scene.hpp>
-#include <darmok/render_debug.hpp>
-#include <darmok/scene_filter.hpp>
+#include <darmok/light.hpp>
 #include <darmok/program.hpp>
 #include <darmok/protobuf/camera.pb.h>
-#include <darmok/light.hpp>
+#include <darmok/render_debug.hpp>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene_filter.hpp>
+#include <memory>
+#include <vector>
 
 namespace darmok
 {
@@ -21,7 +21,7 @@ namespace darmok
 
     class DARMOK_EXPORT ShadowRenderPass final
     {
-    public:
+      public:
         ShadowRenderPass();
         void init(ShadowRenderer& renderer, uint16_t index) noexcept;
         void shutdown() noexcept;
@@ -29,11 +29,12 @@ namespace darmok
 
         bgfx::ViewId renderReset(bgfx::ViewId viewId) noexcept;
         void render(bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept;
-    private:
+
+      private:
         std::optional<bgfx::ViewId> _viewId;
-        Entity _lightEntity{ entt::null };
-        uint8_t _part{ 0 };
-        bgfx::FrameBufferHandle _fb{ bgfx::kInvalidHandle };
+        Entity _lightEntity{entt::null};
+        uint8_t _part{0};
+        bgfx::FrameBufferHandle _fb{bgfx::kInvalidHandle};
         OptionalRef<ShadowRenderer> _renderer;
 
         void renderEntities(bgfx::ViewId viewId, bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept;
@@ -42,7 +43,7 @@ namespace darmok
 
     class DARMOK_EXPORT ShadowRenderer final : public ITypeCameraComponent<ShadowRenderer>
     {
-    public:
+      public:
         using Definition = protobuf::ShadowRenderer;
 
         static Definition createDefinition() noexcept;
@@ -59,7 +60,7 @@ namespace darmok
         bool isEnabled() const noexcept;
 
         glm::mat4 getCameraProjMatrix(uint8_t cascade = 0) const noexcept;
-        
+
         glm::mat4 getDirLightMatrix(const OptionalRef<const Transform>& lightTrans, uint8_t cascade = 0) const noexcept;
         glm::mat4 getDirLightProjMatrix(const OptionalRef<const Transform>& lightTrans, uint8_t cascade = 0) const noexcept;
         glm::mat4 getDirLightMapMatrix(const OptionalRef<const Transform>& lightTrans, uint8_t cascade = 0) const noexcept;
@@ -88,8 +89,7 @@ namespace darmok
         uint32_t getPointLightShadowMapIndex(entt::entity entity) const;
         uint32_t getSpotLightShadowMapIndex(entt::entity entity) const;
 
-
-    private:
+      private:
         Definition _def;
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;
@@ -99,9 +99,9 @@ namespace darmok
         std::unique_ptr<Texture> _tex;
         std::vector<glm::mat4> _camProjs;
         glm::mat4 _crop;
-        size_t _dirAmount{ 0 };
-        size_t _pointAmount{ 0 };
-        size_t _spotAmount{ 0 };
+        size_t _dirAmount{0};
+        size_t _pointAmount{0};
+        size_t _spotAmount{0};
         std::unordered_map<entt::entity, uint32_t> _dirShadowMapIndices;
         std::unordered_map<entt::entity, uint32_t> _pointShadowMapIndices;
         std::unordered_map<entt::entity, uint32_t> _spotShadowMapIndices;
@@ -127,7 +127,7 @@ namespace darmok
 
     class DARMOK_EXPORT ShadowDebugRenderer final : public ITypeCameraComponent<ShadowDebugRenderer>
     {
-    public:
+      public:
         using Definition = protobuf::ShadowDebugRenderer;
 
         static Definition createDefinition() noexcept;
@@ -137,10 +137,11 @@ namespace darmok
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> afterRender(const RenderContext& ctx) noexcept override;
-    private:
+
+      private:
         OptionalRef<const Camera> _mainCam;
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;
         DebugRenderer _debugRender;
     };
-}
+} // namespace darmok

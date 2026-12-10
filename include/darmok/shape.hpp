@@ -1,18 +1,18 @@
 #pragma once
 
-#include <darmok/export.h>
 #include <darmok/expected.hpp>
+#include <darmok/export.h>
 #include <darmok/glm.hpp>
+#include <darmok/protobuf/mesh.pb.h>
+#include <darmok/protobuf/shape.pb.h>
 #include <darmok/utils.hpp>
 #include <darmok/viewport.hpp>
-#include <darmok/protobuf/shape.pb.h>
-#include <darmok/protobuf/mesh.pb.h>
 
 #include <array>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <vector>
-#include <ostream>
 
 namespace darmok
 {
@@ -26,10 +26,10 @@ namespace darmok
         using Definition = protobuf::Rectangle;
         static Definition createDefinition();
 
-        Rectangle(const glm::vec2& size = glm::vec2{ 1 }, const glm::vec2& origin = glm::vec2{ 0 }) noexcept;
-		Rectangle(const Definition& def) noexcept;
+        Rectangle(const glm::vec2& size = glm::vec2{1}, const glm::vec2& origin = glm::vec2{0}) noexcept;
+        Rectangle(const Definition& def) noexcept;
 
-		operator Definition() const noexcept;
+        operator Definition() const noexcept;
 
         [[nodiscard]] std::string toString() const noexcept;
         [[nodiscard]] std::vector<Line> toLines() const noexcept;
@@ -67,18 +67,18 @@ namespace darmok
     struct BoundingBox;
 
     struct DARMOK_EXPORT Cube final
-    {        
+    {
         glm::vec3 size;
         glm::vec3 origin;
 
         using Definition = protobuf::Cube;
         static Definition createDefinition();
 
-        Cube(const glm::vec3& size = glm::vec3{ 1 }, const glm::vec3& origin = glm::vec3{ 0 }) noexcept;
+        Cube(const glm::vec3& size = glm::vec3{1}, const glm::vec3& origin = glm::vec3{0}) noexcept;
         explicit Cube(const BoundingBox& bbox) noexcept;
-		Cube(const Definition& def) noexcept;
+        Cube(const Definition& def) noexcept;
 
-		operator Definition() const noexcept;
+        operator Definition() const noexcept;
 
         [[nodiscard]] std::string toString() const noexcept;
 
@@ -102,8 +102,8 @@ namespace darmok
 
         Triangle(const glm::vec3& vert1, const glm::vec3& vert2, const glm::vec3& vert3) noexcept;
         Triangle(const Vertices& vertices = {}) noexcept;
-		Triangle(const Definition& def) noexcept;
-		operator Definition() const noexcept;
+        Triangle(const Definition& def) noexcept;
+        operator Definition() const noexcept;
 
         [[nodiscard]] std::string toString() const noexcept;
 
@@ -142,10 +142,10 @@ namespace darmok
         using Definition = protobuf::Polygon;
         [[nodiscard]] static Definition createDefinition() noexcept;
 
-        Polygon(const Triangles& tris = {}, const glm::vec3& origin = glm::vec3{ 0 }) noexcept;
-		Polygon(const Definition& def) noexcept;
+        Polygon(const Triangles& tris = {}, const glm::vec3& origin = glm::vec3{0}) noexcept;
+        Polygon(const Definition& def) noexcept;
         Polygon(const protobuf::Mesh& meshDef) noexcept;
-		operator Definition() const noexcept;
+        operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
 
         Polygon& operator*=(float scale) noexcept;
@@ -165,7 +165,7 @@ namespace darmok
         Sphere(const glm::vec3& origin, float radius = 0.5F) noexcept;
         Sphere(float radius = 0.5F, const glm::vec3& origin = glm::vec3{0}) noexcept;
         Sphere(const Definition& def) noexcept;
-		operator Definition() const noexcept;
+        operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
 
         [[nodiscard]] static const Sphere& standard() noexcept;
@@ -185,17 +185,17 @@ namespace darmok
 
         using Definition = protobuf::Plane;
 
-        Plane(const glm::vec3& normal = glm::vec3{ 0, 1, 0 }, float distance = 0.F) noexcept;
-		Plane(const Definition& def) noexcept;
+        Plane(const glm::vec3& normal = glm::vec3{0, 1, 0}, float distance = 0.F) noexcept;
+        Plane(const Definition& def) noexcept;
         explicit Plane(const Triangle& tri) noexcept;
-		operator Definition() const noexcept;
+        operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
 
         [[nodiscard]] Line getNormalLine() const noexcept;
         [[nodiscard]] glm::vec2 getLocalCoordinates(const glm::vec3& pos) const noexcept;
 
         [[nodiscard]] glm::vec3 getOrigin() const noexcept;
-        [[nodiscard]] glm::mat4 getTransform(const glm::vec3& up = glm::vec3{ 0, 1, 0 }) const noexcept;
+        [[nodiscard]] glm::mat4 getTransform(const glm::vec3& up = glm::vec3{0, 1, 0}) const noexcept;
         [[nodiscard]] glm::vec3 getAlong() const noexcept;
 
         [[nodiscard]] Plane operator*(const glm::mat4& transform) const noexcept;
@@ -219,11 +219,7 @@ namespace darmok
         glm::vec2 separation;
         glm::uvec2 amount;
 
-        explicit Grid(const glm::vec2& separation = glm::vec2{ 1 }
-            , const glm::uvec2& amount = glm::uvec2{ 10 }
-            , const glm::vec3& normal = glm::vec3{ 0, 1, 0 }
-            , const glm::vec3& origin = glm::vec3{ 0 }
-        ) noexcept;
+        explicit Grid(const glm::vec2& separation = glm::vec2{1}, const glm::uvec2& amount = glm::uvec2{10}, const glm::vec3& normal = glm::vec3{0, 1, 0}, const glm::vec3& origin = glm::vec3{0}) noexcept;
 
         [[nodiscard]] glm::vec3 getAlong() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
@@ -240,9 +236,9 @@ namespace darmok
         using Definition = protobuf::Capsule;
         static Definition createDefinition() noexcept;
 
-        Capsule(float cylinderHeight = 1.F, float radius = 0.5F, const glm::vec3& origin = glm::vec3{ 0 }) noexcept;
-		Capsule(const Definition& def) noexcept;
-		operator Definition() const noexcept;
+        Capsule(float cylinderHeight = 1.F, float radius = 0.5F, const glm::vec3& origin = glm::vec3{0}) noexcept;
+        Capsule(const Definition& def) noexcept;
+        operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
         [[nodiscard]] static const Capsule& standard() noexcept;
 
@@ -261,7 +257,7 @@ namespace darmok
         using Definition = protobuf::Cylinder;
         static Definition createDefinition() noexcept;
 
-        Cylinder(float height = 1.F, float radius = 0.5F, const glm::vec3& origin = glm::vec3{ 0 }) noexcept;
+        Cylinder(float height = 1.F, float radius = 0.5F, const glm::vec3& origin = glm::vec3{0}) noexcept;
         Cylinder(const Definition& def) noexcept;
         operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
@@ -280,7 +276,7 @@ namespace darmok
         using Definition = protobuf::Cone;
         static Definition createDefinition() noexcept;
 
-        Cone(float height = 1.F, float radius = 0.5F, const glm::vec3& origin = glm::vec3{ 0 }) noexcept;
+        Cone(float height = 1.F, float radius = 0.5F, const glm::vec3& origin = glm::vec3{0}) noexcept;
         Cone(const Definition& def) noexcept;
         operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
@@ -292,8 +288,8 @@ namespace darmok
 
     struct DARMOK_EXPORT NormalIntersection final
     {
-        glm::vec3 position = glm::vec3{ 0 };
-        glm::vec3 normal = glm::vec3{ 0, 1, 0 };
+        glm::vec3 position = glm::vec3{0};
+        glm::vec3 normal = glm::vec3{0, 1, 0};
 
         [[nodiscard]] std::string toString() const noexcept;
 
@@ -302,7 +298,7 @@ namespace darmok
 
     struct DARMOK_EXPORT DistanceIntersection final
     {
-        glm::vec2 position = glm::vec3{ 0 };
+        glm::vec2 position = glm::vec3{0};
         float distance = 0.F;
 
         [[nodiscard]] std::string toString() const noexcept;
@@ -317,7 +313,7 @@ namespace darmok
         glm::vec3 origin;
         glm::vec3 direction;
 
-        Ray(const glm::vec3& origin = glm::vec3{ 0 }, const glm::vec3& dir = glm::vec3{ 0, 0, 1 }) noexcept;
+        Ray(const glm::vec3& origin = glm::vec3{0}, const glm::vec3& dir = glm::vec3{0, 0, 1}) noexcept;
         explicit Ray(const Line& line) noexcept;
 
         [[nodiscard]] Ray operator*(const glm::mat4& transform) const noexcept;
@@ -348,7 +344,7 @@ namespace darmok
         using Points = std::array<glm::vec3, 2>;
         Points points;
 
-        Line(const glm::vec3& point1 = glm::vec3{ 0 }, const glm::vec3& point2 = glm::vec3{ 0, 1, 0 }) noexcept;
+        Line(const glm::vec3& point1 = glm::vec3{0}, const glm::vec3& point2 = glm::vec3{0, 1, 0}) noexcept;
         explicit Line(const Points& points) noexcept;
         explicit Line(const Ray& ray) noexcept;
 
@@ -364,7 +360,7 @@ namespace darmok
         [[nodiscard]] std::optional<glm::vec3> intersect(const Triangle& tri) const noexcept;
         [[nodiscard]] glm::vec3 closestPoint(const glm::vec3& p);
 
-        [[nodiscard]] glm::mat4 getTransform(const glm::vec3& up = glm::vec3{ 0, 1, 0 }) const noexcept;
+        [[nodiscard]] glm::mat4 getTransform(const glm::vec3& up = glm::vec3{0, 1, 0}) const noexcept;
     };
 
     struct DARMOK_EXPORT Frustum final
@@ -395,7 +391,7 @@ namespace darmok
 
         std::array<glm::vec3, toUnderlying(CornerType::Count)> corners{};
 
-        explicit Frustum(const glm::mat4& mtx = { 1 }, bool inverse = false) noexcept;
+        explicit Frustum(const glm::mat4& mtx = {1}, bool inverse = false) noexcept;
 
         [[nodiscard]] const glm::vec3& getCorner(Frustum::CornerType type) const noexcept;
         [[nodiscard]] glm::vec3& getCorner(Frustum::CornerType type) noexcept;
@@ -431,14 +427,14 @@ namespace darmok
 
         BoundingBox() noexcept;
         BoundingBox(const glm::vec3& min, const glm::vec3& max) noexcept;
-		BoundingBox(const Definition& def) noexcept;
+        BoundingBox(const Definition& def) noexcept;
         explicit BoundingBox(const Cube& cube) noexcept;
         explicit BoundingBox(const Sphere& sphere) noexcept;
         explicit BoundingBox(const Capsule& capsule) noexcept;
         explicit BoundingBox(const Polygon& poly) noexcept;
         explicit BoundingBox(const Triangle& tri) noexcept;
         explicit BoundingBox(const Frustum& frust) noexcept;
-		operator Definition() const noexcept;
+        operator Definition() const noexcept;
 
         [[nodiscard]] bool operator==(const BoundingBox& other) const = default;
 
@@ -474,11 +470,11 @@ namespace darmok
         [[nodiscard]] std::string toString() const noexcept;
         [[nodiscard]] glm::mat4 getOrtho() const noexcept;
     };
-}
+} // namespace darmok
 
 namespace std
 {
-    inline string to_string(const darmok::Rectangle & v)
+    inline string to_string(const darmok::Rectangle& v)
     {
         return v.toString();
     }
@@ -565,7 +561,7 @@ namespace std
 
     inline ostream& operator<<(ostream& out, const darmok::Rectangle& v)
     {
-		return out << v.toString();
+        return out << v.toString();
     }
 
     inline ostream& operator<<(ostream& out, const darmok::Circle& v)
@@ -647,4 +643,4 @@ namespace std
     {
         return out << v.toString();
     }
-}
+} // namespace std

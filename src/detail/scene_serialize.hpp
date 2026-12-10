@@ -1,29 +1,29 @@
 #pragma once
 
-#include <darmok/protobuf/scene.pb.h>
-#include <darmok/expected.hpp>
-#include <darmok/protobuf.hpp>
-#include <darmok/scene_fwd.hpp>
 #include <darmok/asset_pack.hpp>
-#include <darmok/scene_serialize.hpp>
+#include <darmok/expected.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/protobuf/scene.pb.h>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/scene_serialize.hpp>
 
-#include <string>
-#include <optional>
-#include <variant>
 #include <functional>
+#include <optional>
+#include <string>
+#include <variant>
 
 namespace darmok
 {
     class SceneLoaderImpl final : public IComponentLoadContext
     {
-    public:
+      public:
         using Result = SceneLoader::Result;
         using EntityResult = SceneLoader::EntityResult;
         using LoadFunction = SceneLoader::LoadFunction;
         using ComponentData = SceneLoader::ComponentData;
         using Message = SceneLoader::Message;
-		using Any = SceneLoader::Any;
+        using Any = SceneLoader::Any;
         using Definition = protobuf::Scene;
         using ComponentListener = SceneLoader::ComponentListener;
 
@@ -42,7 +42,7 @@ namespace darmok
         void operator()(std::underlying_type_t<Entity>& count) noexcept;
         void operator()(Entity& entity) noexcept;
 
-		const Definition& getDefinition() const noexcept;
+        const Definition& getDefinition() const noexcept;
         void addError(std::string_view error) noexcept;
         ComponentData getComponentData() noexcept;
         void addLoad(LoadFunction&& func);
@@ -51,7 +51,7 @@ namespace darmok
         Result afterLoadComponent(IdType typeId) noexcept;
         entt::continuous_loader& getLoader() noexcept;
 
-		AssetPack& getAssetPack() noexcept;
+        AssetPack& getAssetPack() noexcept;
         const AssetPack& getAssetPack() const noexcept;
         void reloadAssets() noexcept;
         void setParent(Entity entity) noexcept;
@@ -60,18 +60,18 @@ namespace darmok
         void clearComponentListeners() noexcept;
         Result callComponentListeners(const Any& compAny, Entity entity) noexcept;
 
-    private:
+      private:
         static Scene _emptyScene;
-        OptionalRef<Scene> _scene;     
+        OptionalRef<Scene> _scene;
         OptionalRef<const Definition> _sceneDefRef;
         Definition _sceneDef;
-        Entity _parentEntity{ entt::null };
+        Entity _parentEntity{entt::null};
         std::vector<ComponentListener> _compListeners;
         AssetPackConfig _assetConfig;
         mutable std::unique_ptr<AssetPack> _assetPack;
         entt::continuous_loader _loader;
-        size_t _count{ 0 };
-        entt::id_type _typeId{ 0 };
+        size_t _count{0};
+        entt::id_type _typeId{0};
         std::vector<std::string> _errors;
         std::vector<LoadFunction> _postLoadFuncs;
         std::vector<LoadFunction> _loadFuncs;
@@ -79,4 +79,4 @@ namespace darmok
 
         void createAssetPack() const noexcept;
     };
-}
+} // namespace darmok

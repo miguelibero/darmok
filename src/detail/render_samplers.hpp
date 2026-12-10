@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 namespace darmok
 {
     struct RenderSamplers final
@@ -32,4 +34,4 @@ namespace darmok
         static const uint8_t DEFERRED_DEPTH = 4;
         static const uint8_t DEFERRED_SCENE_DEPTH = 15;
     };
-}
+} // namespace darmok

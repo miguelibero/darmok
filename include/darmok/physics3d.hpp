@@ -1,17 +1,17 @@
 #pragma once
 
+#include <bgfx/bgfx.h>
+#include <bx/bx.h>
+#include <darmok/convert.hpp>
 #include <darmok/export.h>
 #include <darmok/glm.hpp>
+#include <darmok/protobuf/physics3d.pb.h>
 #include <darmok/scene.hpp>
 #include <darmok/shape.hpp>
-#include <darmok/convert.hpp>
-#include <darmok/protobuf/physics3d.pb.h>
-#include <bx/bx.h>
-#include <bgfx/bgfx.h>
 #include <memory>
+#include <optional>
 #include <variant>
 #include <vector>
-#include <optional>
 
 namespace bx
 {
@@ -23,11 +23,11 @@ namespace darmok
     class Camera;
     class Program;
     class IComponentLoadContext;
-}
+} // namespace darmok
 
 namespace darmok::physics3d
 {
-    using PhysicsShape = std::variant<Cube, Sphere, Capsule, Polygon, BoundingBox>;   
+    using PhysicsShape = std::variant<Cube, Sphere, Capsule, Polygon, BoundingBox>;
 
     enum class GroundState
     {
@@ -37,30 +37,30 @@ namespace darmok::physics3d
         Air,
     };
 
-	class DARMOK_EXPORT BX_NO_VTABLE IPhysicsUpdater
-	{
-	public:
-		virtual ~IPhysicsUpdater() = default;
+    class DARMOK_EXPORT BX_NO_VTABLE IPhysicsUpdater
+    {
+      public:
+        virtual ~IPhysicsUpdater() = default;
         [[nodiscard]] virtual entt::id_type getPhysicsUpdaterType() const noexcept
         {
             return 0;
         };
         virtual expected<void, std::string> fixedUpdate(float fixedDeltaTime) noexcept = 0;
-	};
+    };
 
-    template<typename T>
+    template <typename T>
     class DARMOK_EXPORT BX_NO_VTABLE ITypePhysicsUpdater : public IPhysicsUpdater
     {
-    public:
-      [[nodiscard]] entt::id_type getPhysicsUpdaterType() const noexcept override
-      {
-          return entt::type_hash<T>::value();
-      }
+      public:
+        [[nodiscard]] entt::id_type getPhysicsUpdaterType() const noexcept override
+        {
+            return entt::type_hash<T>::value();
+        }
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE IPhysicsUpdaterFilter
     {
-    public:
+      public:
         virtual ~IPhysicsUpdaterFilter() = default;
         virtual bool operator()(const IPhysicsUpdater& updater) const noexcept = 0;
     };
@@ -77,30 +77,39 @@ namespace darmok::physics3d
 
     class DARMOK_EXPORT BX_NO_VTABLE ICollisionListener
     {
-    public:
+      public:
         virtual ~ICollisionListener() = default;
         [[nodiscard]] virtual entt::id_type getCollisionListenerType() const noexcept
         {
             return 0;
         };
-        virtual expected<void, std::string> onCollisionEnter(PhysicsBody&  /*physicsBody1*/, PhysicsBody&  /*physicsBody2*/, const Collision&  /*collision*/) noexcept { return {}; };
-        virtual expected<void, std::string> onCollisionStay(PhysicsBody&  /*physicsBody1*/, PhysicsBody&  /*physicsBody2*/, const Collision&  /*collision*/) noexcept { return {}; };
-        virtual expected<void, std::string> onCollisionExit(PhysicsBody&  /*physicsBody1*/, PhysicsBody&  /*physicsBody2*/) noexcept { return {}; };
+        virtual expected<void, std::string> onCollisionEnter(PhysicsBody& /*physicsBody1*/, PhysicsBody& /*physicsBody2*/, const Collision& /*collision*/) noexcept
+        {
+            return {};
+        };
+        virtual expected<void, std::string> onCollisionStay(PhysicsBody& /*physicsBody1*/, PhysicsBody& /*physicsBody2*/, const Collision& /*collision*/) noexcept
+        {
+            return {};
+        };
+        virtual expected<void, std::string> onCollisionExit(PhysicsBody& /*physicsBody1*/, PhysicsBody& /*physicsBody2*/) noexcept
+        {
+            return {};
+        };
     };
 
-    template<typename T>
+    template <typename T>
     class DARMOK_EXPORT BX_NO_VTABLE ITypeCollisionListener : public ICollisionListener
     {
-    public:
-      [[nodiscard]] entt::id_type getCollisionListenerType() const noexcept override
-      {
-          return entt::type_hash<T>::value();
-      }
+      public:
+        [[nodiscard]] entt::id_type getCollisionListenerType() const noexcept override
+        {
+            return entt::type_hash<T>::value();
+        }
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE ICollisionListenerFilter
     {
-    public:
+      public:
         virtual ~ICollisionListenerFilter() = default;
         virtual bool operator()(const ICollisionListener& listener) const = 0;
     };
@@ -112,7 +121,7 @@ namespace darmok::physics3d
     struct ConstPhysicsShapeDefinitionWrapper
     {
         using Definition = protobuf::PhysicsShape;
-		using CharacterDefinition = protobuf::Character;
+        using CharacterDefinition = protobuf::Character;
         ConstPhysicsShapeDefinitionWrapper(const Definition& def) noexcept;
         [[nodiscard]] glm::vec3 getOrigin() const noexcept;
 
@@ -126,20 +135,21 @@ namespace darmok::physics3d
         using CharacterDefinition = protobuf::Character;
         ConstPhysicsBodyDefinitionWrapper(const Definition& def) noexcept;
         CharacterDefinition toCharacter() noexcept;
-    private:
+
+      private:
         const Definition& _def;
     };
 
     struct ConstPhysicsSystemDefinitionWrapper
     {
-		using Definition = protobuf::PhysicsSystem;
+        using Definition = protobuf::PhysicsSystem;
         ConstPhysicsSystemDefinitionWrapper(const Definition& def) noexcept;
         [[nodiscard]] std::size_t getBroadLayerNum() const noexcept;
         [[nodiscard]] BroadLayer getBroadLayer(LayerMask layer) const noexcept;
         [[nodiscard]] std::optional<std::string> getBroadLayerName(BroadLayer layer) const noexcept;
 
       private:
-		const Definition& _def;
+        const Definition& _def;
     };
 
     struct RaycastHit final
@@ -156,7 +166,7 @@ namespace darmok::physics3d
 
     class DARMOK_EXPORT PhysicsSystem final : public ITypeSceneComponent<PhysicsSystem>
     {
-    public:
+      public:
         using Definition = protobuf::PhysicsSystem;
 
         static Definition createDefinition() noexcept;
@@ -191,7 +201,7 @@ namespace darmok::physics3d
         PhysicsSystem& addUpdater(IPhysicsUpdater& updater) noexcept;
         bool removeUpdater(const IPhysicsUpdater& updater) noexcept;
         size_t removeUpdaters(const IPhysicsUpdaterFilter& filter) noexcept;
-        
+
         PhysicsSystem& addListener(std::unique_ptr<ICollisionListener>&& listener) noexcept;
         PhysicsSystem& addListener(ICollisionListener& listener) noexcept;
         bool removeListener(const ICollisionListener& listener) noexcept;
@@ -201,18 +211,18 @@ namespace darmok::physics3d
         [[nodiscard]] std::vector<RaycastHit> raycastAll(const Ray& ray, LayerMask layers = kAllLayers) const noexcept;
 
         void activateBodies(const BoundingBox& bbox, LayerMask layers = kAllLayers) noexcept;
-    private:
+
+      private:
         std::unique_ptr<PhysicsSystemImpl> _impl;
     };
-
 
     class PhysicsBodyImpl;
 
     class PhysicsBody final
     {
-    public:
-		using Definition = protobuf::PhysicsBody;
-        using CharacterDefinition = protobuf::Character;        
+      public:
+        using Definition = protobuf::PhysicsBody;
+        using CharacterDefinition = protobuf::Character;
         using MotionType = Definition::MotionType;
         using ShapeDefinition = protobuf::PhysicsShape;
 
@@ -227,7 +237,7 @@ namespace darmok::physics3d
         static Definition createDefinition() noexcept;
         static ShapeDefinition createShapeDefinition() noexcept;
         static ShapeDefinition createCharacterShapeDefinition() noexcept;
-		static Plane::Definition createSupportingPlaneDefinition() noexcept;
+        static Plane::Definition createSupportingPlaneDefinition() noexcept;
         static CharacterDefinition createCharacterDefinition() noexcept;
 
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
@@ -277,20 +287,20 @@ namespace darmok::physics3d
       private:
         std::unique_ptr<PhysicsBodyImpl> _impl;
     };
-}
+} // namespace darmok::physics3d
 
 namespace darmok
 {
-    template<>
+    template <>
     struct Converter<physics3d::PhysicsShape, physics3d::protobuf::PhysicsShape>
     {
         static physics3d::PhysicsShape run(const physics3d::protobuf::PhysicsShape& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<physics3d::protobuf::PhysicsShape, physics3d::PhysicsShape>
     {
         static physics3d::protobuf::PhysicsShape run(const physics3d::PhysicsShape& v) noexcept;
     };
 
-}
+} // namespace darmok

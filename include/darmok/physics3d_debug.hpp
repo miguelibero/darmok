@@ -7,9 +7,9 @@
 #include <unordered_set>
 
 #include <darmok/export.h>
-#include <darmok/render_scene.hpp>
 #include <darmok/input.hpp>
 #include <darmok/protobuf/physics3d.pb.h>
+#include <darmok/render_scene.hpp>
 
 namespace darmok
 {
@@ -17,7 +17,7 @@ namespace darmok
     class IFont;
     class Program;
     using ProgramDefines = std::unordered_set<std::string>;
-}
+} // namespace darmok
 
 namespace darmok::physics3d
 {
@@ -26,7 +26,7 @@ namespace darmok::physics3d
 
     class DARMOK_EXPORT PhysicsDebugRenderer : public ITypeCameraComponent<PhysicsDebugRenderer>
     {
-    public:
+      public:
         using Definition = protobuf::PhysicsDebugRenderer;
         PhysicsDebugRenderer(const Definition& def = createDefinition()) noexcept;
         ~PhysicsDebugRenderer() noexcept override;
@@ -37,12 +37,12 @@ namespace darmok::physics3d
         [[nodiscard]] bool isEnabled() const noexcept;
         PhysicsDebugRenderer& setEnabled(bool enabled) noexcept;
 
-		static Definition createDefinition() noexcept;
-		expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
+        static Definition createDefinition() noexcept;
+        expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
 
-    private:
+      private:
         std::unique_ptr<PhysicsDebugRendererImpl> _impl;
     };
-}
+} // namespace darmok::physics3d
 
 #endif

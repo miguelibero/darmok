@@ -1,14 +1,14 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/optional_ref.hpp>
+#include <bx/bx.h>
 #include <darmok/audio_fwd.hpp>
+#include <darmok/export.h>
+#include <darmok/glm.hpp>
 #include <darmok/loader.hpp>
+#include <darmok/optional_ref.hpp>
 #include <memory>
 #include <string>
 #include <unordered_map>
-#include <bx/bx.h>
-#include <darmok/glm.hpp>
 
 namespace darmok
 {
@@ -16,7 +16,7 @@ namespace darmok
 
     class DARMOK_EXPORT Sound final
     {
-    public:
+      public:
         Sound(std::unique_ptr<SoundImpl> impl) noexcept;
         ~Sound() noexcept;
         [[nodiscard]] float getDuration() const noexcept;
@@ -31,7 +31,7 @@ namespace darmok
 
     class DARMOK_EXPORT Music final
     {
-    public:
+      public:
         Music(std::unique_ptr<MusicImpl> impl) noexcept;
         ~Music() noexcept;
         [[nodiscard]] float getDuration() const noexcept;
@@ -46,7 +46,7 @@ namespace darmok
 
     class DARMOK_EXPORT AudioSystem final
     {
-    public:
+      public:
         AudioSystem() noexcept;
         ~AudioSystem() noexcept;
         AudioSystem(const AudioSystem&) = delete;
@@ -72,6 +72,10 @@ namespace darmok
         std::unique_ptr<AudioSystemImpl> _impl;
     };
 
-    class DARMOK_EXPORT BX_NO_VTABLE ISoundLoader : public ILoader<Sound>{};
-    class DARMOK_EXPORT BX_NO_VTABLE IMusicLoader : public ILoader<Music>{};
-}
+    class DARMOK_EXPORT BX_NO_VTABLE ISoundLoader : public ILoader<Sound>
+    {
+    };
+    class DARMOK_EXPORT BX_NO_VTABLE IMusicLoader : public ILoader<Music>
+    {
+    };
+} // namespace darmok

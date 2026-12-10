@@ -1,31 +1,31 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/render_scene.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/mesh.hpp>
 #include <darmok/color.hpp>
-#include <darmok/material.hpp>
+#include <darmok/export.h>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/material.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/optional_ref.hpp>
 #include <darmok/protobuf.hpp>
-#include <darmok/protobuf/texture_atlas.pb.h>
 #include <darmok/protobuf/text.pb.h>
+#include <darmok/protobuf/texture_atlas.pb.h>
+#include <darmok/render_scene.hpp>
 
 #include <memory>
-#include <string>
 #include <optional>
-#include <vector>
+#include <string>
 #include <unordered_set>
+#include <vector>
 
-#include <bx/bx.h>
 #include <bgfx/bgfx.h>
+#include <bx/bx.h>
 
 namespace darmok
 {
     class DARMOK_EXPORT BX_NO_VTABLE IFont
     {
-    public:
-		using Glyph = protobuf::TextureAtlasElement;
+      public:
+        using Glyph = protobuf::TextureAtlasElement;
 
         virtual ~IFont() = default;
 
@@ -38,7 +38,7 @@ namespace darmok
             return 0.F;
         }
 
-        [[nodiscard]] virtual expected<void, std::string> update(const std::unordered_set<char32_t>&  /*chars*/) noexcept
+        [[nodiscard]] virtual expected<void, std::string> update(const std::unordered_set<char32_t>& /*chars*/) noexcept
         {
             return {};
         };
@@ -51,11 +51,13 @@ namespace darmok
         }
     };
 
-    class DARMOK_EXPORT BX_NO_VTABLE IFontLoader : public ILoader<IFont>{};
+    class DARMOK_EXPORT BX_NO_VTABLE IFontLoader : public ILoader<IFont>
+    {
+    };
 
     class DARMOK_EXPORT Text final
     {
-    public:
+      public:
         using Definition = protobuf::Text;
 
         static Definition createDefinition() noexcept;
@@ -88,13 +90,13 @@ namespace darmok
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
         static MeshData createMeshData(const std::u32string& content, const IFont& font, const Definition& def = {}) noexcept;
 
-    private:
+      private:
         std::shared_ptr<IFont> _font;
         std::optional<Mesh> _mesh;
-        bool _changed{ false };
-        uint32_t _fontRevision{ 0 };
-        uint32_t _vertexNum{ 0 };
-        uint32_t _indexNum{ 0 };
+        bool _changed{false};
+        uint32_t _fontRevision{0};
+        uint32_t _vertexNum{0};
+        uint32_t _indexNum{0};
         Definition _def;
 
         static glm::vec2 getGlyphAdvanceFactor(const Definition& def) noexcept;
@@ -104,7 +106,7 @@ namespace darmok
 
     class DARMOK_EXPORT TextRenderer final : public ITypeCameraComponent<TextRenderer>
     {
-    public:
+      public:
         using Definition = protobuf::TextRenderer;
         TextRenderer(const std::shared_ptr<Program>& prog = nullptr) noexcept;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
@@ -113,7 +115,8 @@ namespace darmok
         expected<void, std::string> update(float deltaTime) noexcept override;
         expected<void, std::string> afterRender(const RenderContext& ctx) noexcept override;
         static Definition createDefinition() noexcept;
-    private:
+
+      private:
         OptionalRef<Scene> _scene;
         OptionalRef<Camera> _cam;
         std::shared_ptr<Program> _prog;
@@ -129,7 +132,7 @@ namespace darmok
 
     class DARMOK_EXPORT TextureAtlasFont final : public IFont
     {
-    public:
+      public:
         TextureAtlasFont(const std::shared_ptr<TextureAtlas>& atlas) noexcept;
         [[nodiscard]] std::optional<Glyph> getGlyph(char32_t chr) const noexcept override;
         [[nodiscard]] float getLineSize() const noexcept override;
@@ -143,10 +146,11 @@ namespace darmok
 
     class DARMOK_EXPORT TextureAtlasFontLoader final : public IFontLoader
     {
-    public:
+      public:
         TextureAtlasFontLoader(ITextureAtlasLoader& atlasLoader) noexcept;
-                Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
-    private:
+        Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
+
+      private:
         ITextureAtlasLoader& _atlasLoader;
     };
-}
+} // namespace darmok

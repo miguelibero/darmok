@@ -1,38 +1,38 @@
 #pragma once
 
-#include <darmok/vertex_fwd.hpp>
+#include <darmok/assimp.hpp>
+#include <darmok/glm.hpp>
+#include <darmok/image.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/program.hpp>
 #include <darmok/scene_assimp.hpp>
-#include <darmok/image.hpp>
 #include <darmok/texture.hpp>
-#include <darmok/glm.hpp>
-#include <darmok/assimp.hpp>
+#include <darmok/vertex_fwd.hpp>
 
 #include <darmok/protobuf.hpp>
-#include <darmok/protobuf/scene.pb.h>
 #include <darmok/protobuf/asset.pb.h>
-#include <darmok/protobuf/mesh.pb.h>
-#include <darmok/protobuf/material.pb.h>
-#include <darmok/protobuf/texture.pb.h>
-#include <darmok/protobuf/light.pb.h>
 #include <darmok/protobuf/assimp.pb.h>
-#include <darmok/protobuf/skeleton.pb.h>
-#include <darmok/protobuf/varying.pb.h>
 #include <darmok/protobuf/camera.pb.h>
+#include <darmok/protobuf/light.pb.h>
+#include <darmok/protobuf/material.pb.h>
+#include <darmok/protobuf/mesh.pb.h>
+#include <darmok/protobuf/scene.pb.h>
+#include <darmok/protobuf/skeleton.pb.h>
+#include <darmok/protobuf/texture.pb.h>
+#include <darmok/protobuf/varying.pb.h>
 
-#include <string_view>
-#include <memory>
-#include <vector>
-#include <unordered_map>
-#include <optional>
 #include <filesystem>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 
-#include <bgfx/bgfx.h>
 #include <assimp/material.h>
-#include <nlohmann/json.hpp>
+#include <bgfx/bgfx.h>
 #include <bx/allocator.h>
 #include <bx/file.h>
+#include <nlohmann/json.hpp>
 
 struct aiNode;
 struct aiMaterial;
@@ -58,7 +58,7 @@ namespace darmok
 
     class AssimpSceneDefinitionConverterImpl final
     {
-    public:
+      public:
         using ImportConfig = protobuf::AssimpSceneImportConfig;
         using Definition = protobuf::Scene;
         using MeshSource = protobuf::MeshSource;
@@ -73,17 +73,18 @@ namespace darmok
         using Message = google::protobuf::Message;
 
         AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, const ImportConfig& config,
-            bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
+                                           bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
         void addTexture(const std::string& path, const TextureSource& source) noexcept;
         Task<expected<void, std::string>> run(std::stop_token stop) noexcept;
-    private:
+
+      private:
         bx::AllocatorI& _allocator;
         std::unordered_map<std::string, TextureSource> _loadedTextures;
         OptionalRef<ITextureSourceLoader> _texLoader;
         OptionalRef<IProgramSourceLoader> _progLoader;
         const aiScene& _assimpScene;
-		SceneDefinitionWrapper _scene;
+        SceneDefinitionWrapper _scene;
         ImportConfig _config;
 
         struct AssimpMaterialTexture final
@@ -126,7 +127,7 @@ namespace darmok
 
     class AssimpSceneDefinitionLoaderImpl final
     {
-    public:
+      public:
         using Config = protobuf::AssimpSceneImportConfig;
         using Model = protobuf::Scene;
         using Result = expected<std::shared_ptr<Model>, std::string>;
@@ -136,7 +137,7 @@ namespace darmok
         Result decode(const std::filesystem::path& path, const Data& data);
         Task<Result> loadAsync(std::stop_token stop, IDataLoader& dataLoader, std::filesystem::path path);
 
-    private:
+      private:
         using Textures = std::unordered_map<std::string, protobuf::TextureSource>;
         Task<Result> convert(std::stop_token stop, const aiScene& scene, const Textures& textures);
 
@@ -148,7 +149,7 @@ namespace darmok
 
     class AssimpSceneFileImporterImpl final
     {
-    public:
+      public:
         using Input = FileImportInput;
         using ImportConfig = FileImportConfig;
         using Effect = FileImportEffect;
@@ -167,7 +168,8 @@ namespace darmok
         void setBgfxShadercPath(const std::filesystem::path& path) noexcept;
         void addBgfxShaderIncludePath(const std::filesystem::path& path) noexcept;
         void addSlangShaderIncludePath(const std::filesystem::path& path) noexcept;
-    private:
+
+      private:
         bx::AllocatorI& _alloc;
         bx::FileReader _fileReader;
         FileDataLoader _dataLoader;
@@ -181,8 +183,8 @@ namespace darmok
         CompilerConfig _defaultCompilerConfig;
         std::optional<CompilerConfig> _compilerConfig;
 
-		using ReadProgramCompilerConfig = ProgramCompilerConfig::ReadConfig;
+        using ReadProgramCompilerConfig = ProgramCompilerConfig::ReadConfig;
 
         expected<void, std::string> loadConfig(const nlohmann::ordered_json& json, const ReadProgramCompilerConfig& progReadConfig, AssimpConfig& config) noexcept;
     };
-}
+} // namespace darmok

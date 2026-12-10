@@ -15,3 +15,5 @@ DerivePointerAlignment: false
 SpaceBeforeParens: Never
 
 ColumnLimit: 0
+
+NamespaceIndentation: All

@@ -1,15 +1,15 @@
-#include "lua/rmlui.hpp"
-#include "lua/utils.hpp"
 #include "lua/camera.hpp"
+#include "lua/rmlui.hpp"
 #include "lua/scene.hpp"
+#include "lua/utils.hpp"
 
-#include <darmok/rmlui.hpp>
 #include <darmok/camera.hpp>
+#include <darmok/rmlui.hpp>
 #include <darmok/scene.hpp>
 
 #include <RmlUi/Core.h>
-#include <darmok/optional_ref.hpp>
 #include <RmlUi/Core/Core.h>
+#include <darmok/optional_ref.hpp>
 #include <entt/core/type_info.hpp>
 #include <functional>
 #include <string>
@@ -29,10 +29,9 @@ namespace darmok
     void LuaRmluiSceneComponent::bind(sol::state_view& lua) noexcept
     {
         lua.new_usertype<RmluiSceneComponent>("RmluiSceneComponent", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<RmluiSceneComponent>::value),
-            "add_scene_component", &LuaRmluiSceneComponent::addSceneComponent,
-            "get_scene_component", &LuaRmluiSceneComponent::getSceneComponent
-        );
+                                              "type_id", sol::property(&entt::type_hash<RmluiSceneComponent>::value),
+                                              "add_scene_component", &LuaRmluiSceneComponent::addSceneComponent,
+                                              "get_scene_component", &LuaRmluiSceneComponent::getSceneComponent);
     }
 
     std::reference_wrapper<RmluiRenderer> LuaRmluiRenderer::addCameraComponent(Camera& cam) noexcept
@@ -64,13 +63,9 @@ namespace darmok
         LuaRmluiSceneComponent::bind(lua);
 
         lua.new_usertype<LuaRmluiRenderer>("RmluiRenderer", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<LuaRmluiRenderer>::value),
-            "add_camera_component", &LuaRmluiRenderer::addCameraComponent,
-            "get_camera_component", &LuaRmluiRenderer::getCameraComponent,
-            "load_font", sol::overload(
-                &LuaRmluiRenderer::loadFont1,
-                &LuaRmluiRenderer::loadFont2
-            )
-        );
+                                           "type_id", sol::property(&entt::type_hash<LuaRmluiRenderer>::value),
+                                           "add_camera_component", &LuaRmluiRenderer::addCameraComponent,
+                                           "get_camera_component", &LuaRmluiRenderer::getCameraComponent,
+                                           "load_font", sol::overload(&LuaRmluiRenderer::loadFont1, &LuaRmluiRenderer::loadFont2));
     }
-}
+} // namespace darmok

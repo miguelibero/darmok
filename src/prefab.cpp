@@ -1,23 +1,23 @@
+#include <darmok/asset_pack.hpp>
+#include <darmok/expected.hpp>
 #include <darmok/prefab.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/scene_serialize.hpp>
-#include <darmok/asset_pack.hpp>
 #include <darmok/transform.hpp>
-#include <darmok/expected.hpp>
 #include <format>
 #include <string>
 #include <utility>
 
 namespace darmok
 {
-	Prefab::Prefab(std::string scenePath) noexcept
-		: _scenePath{ std::move(scenePath) }
-	{
-	}
+    Prefab::Prefab(std::string scenePath) noexcept
+        : _scenePath{std::move(scenePath)}
+    {
+    }
 
-	expected<void, std::string> Prefab::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
-	{
-		auto& scene = ctxt.getScene();
+    expected<void, std::string> Prefab::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
+    {
+        auto& scene = ctxt.getScene();
         auto const entity = scene.getEntity(*this);
 
         // destroy children
@@ -27,38 +27,38 @@ namespace darmok
             {
                 auto const childEntity = scene.getEntity(child.get());
                 scene.destroyEntity(childEntity);
-			}
-		}
+            }
+        }
 
-		if (def.scene_path().empty())
-		{
-			return {};
-		}
-		auto sceneDefResult = ctxt.getAssets().getSceneDefinitionLoader().load(def.scene_path());
-		if(!sceneDefResult)
-		{
-			return unexpected<std::string>(std::format("loading prefab scene definition: {}", sceneDefResult.error()));
-		}
+        if(def.scene_path().empty())
+        {
+            return {};
+        }
+        auto sceneDefResult = ctxt.getAssets().getSceneDefinitionLoader().load(def.scene_path());
+        if(!sceneDefResult)
+        {
+            return unexpected<std::string>(std::format("loading prefab scene definition: {}", sceneDefResult.error()));
+        }
 
         auto const sceneDef = sceneDefResult.value();
 
         SceneLoader loader;
-		loader.setAssetPackConfig(AssetPackConfig{
-			.fallback = ctxt.getAssets(),
-		});
-		loader.setParent(entity);
-		auto loadResult = loader.load(*sceneDef, scene);
-		if (!loadResult)
-		{
-			return unexpected<std::string>(std::format("loading prefab scene: {}", loadResult.error()));
-		}
-		_scenePath = def.scene_path();
+        loader.setAssetPackConfig(AssetPackConfig{
+            .fallback = ctxt.getAssets(),
+        });
+        loader.setParent(entity);
+        auto loadResult = loader.load(*sceneDef, scene);
+        if(!loadResult)
+        {
+            return unexpected<std::string>(std::format("loading prefab scene: {}", loadResult.error()));
+        }
+        _scenePath = def.scene_path();
 
-		return {};
-	}
+        return {};
+    }
 
-	Prefab::Definition Prefab::createDefinition() noexcept
-	{
-		return {};
-	}
-}
+    Prefab::Definition Prefab::createDefinition() noexcept
+    {
+        return {};
+    }
+} // namespace darmok

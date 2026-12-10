@@ -1,19 +1,19 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/vertex_fwd.hpp>
-#include <darmok/data.hpp>
 #include <darmok/collection.hpp>
-#include <darmok/optional_ref.hpp>
+#include <darmok/data.hpp>
+#include <darmok/export.h>
 #include <darmok/glm.hpp>
 #include <darmok/handle.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/vertex_fwd.hpp>
 
+#include <array>
 #include <string_view>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
-#include <array>
-#include <unordered_set>
-#include <unordered_map>
 
 #include <bgfx/bgfx.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -27,21 +27,21 @@ namespace darmok
 {
     struct DARMOK_EXPORT VertexBuffer final : public BaseBgfxOwnedHandle<bgfx::VertexBufferHandle>
     {
-    public:
+      public:
         VertexBuffer() = default;
         VertexBuffer(const bgfx::Memory* mem, const bgfx::VertexLayout& layout, uint16_t flags = BGFX_BUFFER_NONE) noexcept;
     };
 
     struct DARMOK_EXPORT IndexBuffer final : public BaseBgfxOwnedHandle<bgfx::IndexBufferHandle>
     {
-    public:
+      public:
         IndexBuffer() = default;
         IndexBuffer(const bgfx::Memory* mem, uint16_t flags = BGFX_BUFFER_NONE) noexcept;
     };
 
     struct DARMOK_EXPORT DynamicVertexBuffer final : public BaseBgfxOwnedHandle<bgfx::DynamicVertexBufferHandle>
     {
-    public:
+      public:
         DynamicVertexBuffer() = default;
         DynamicVertexBuffer(uint32_t num, const bgfx::VertexLayout& layout, uint16_t flags = BGFX_BUFFER_NONE) noexcept;
         DynamicVertexBuffer(const bgfx::Memory* mem, const bgfx::VertexLayout& layout, uint16_t flags = BGFX_BUFFER_NONE) noexcept;
@@ -49,7 +49,7 @@ namespace darmok
 
     struct DARMOK_EXPORT DynamicIndexBuffer final : public BaseBgfxOwnedHandle<bgfx::DynamicIndexBufferHandle>
     {
-    public:
+      public:
         DynamicIndexBuffer() = default;
         DynamicIndexBuffer(uint32_t num, uint16_t flags = BGFX_BUFFER_NONE) noexcept;
         DynamicIndexBuffer(const bgfx::Memory* mem, uint16_t flags = BGFX_BUFFER_NONE) noexcept;
@@ -87,40 +87,39 @@ namespace darmok
 
     class DARMOK_EXPORT VertexDataWriter final
     {
-    public:
-        template<typename T>
+      public:
+        template <typename T>
         struct Input final
         {
             const T* ptr;
             size_t size; // number of elements
         };
 
-    private:
-
-        template<typename T>
-        static void convertInput(bgfx::Attrib::Enum  /*attr*/, const Input<T>& input, std::array<float, 4>& finput) noexcept
+      private:
+        template <typename T>
+        static void convertInput(bgfx::Attrib::Enum /*attr*/, const Input<T>& input, std::array<float, 4>& finput) noexcept
         {
-            for (uint8_t i = 0; i < finput.size(); i++)
+            for(uint8_t i = 0; i < finput.size(); i++)
             {
                 finput.at(i) = i < input.size ? static_cast<float>(input.ptr[i]) : 0.F;
             }
         }
-        
-    public:
+
+      public:
         VertexDataWriter(const bgfx::VertexLayout& layout, uint32_t size, OptionalRef<bx::AllocatorI> alloc = nullptr) noexcept;
         void load(Data&& data) noexcept;
         [[nodiscard]] const bgfx::VertexLayout& getLayout() const noexcept;
         [[nodiscard]] uint32_t getSize() const noexcept;
 
-        template<typename Iter, typename Filter>
+        template <typename Iter, typename Filter>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, Iter begin, Iter end, Filter filter) noexcept
         {
-            if (_layout.has(attr) && begin != end)
+            if(_layout.has(attr) && begin != end)
             {
-                for (uint32_t i = 0; i < _size; i++)
+                for(uint32_t i = 0; i < _size; i++)
                 {
                     write(attr, i, filter(begin));
-                    if (++begin == end)
+                    if(++begin == end)
                     {
                         break;
                     }
@@ -129,7 +128,7 @@ namespace darmok
             return *this;
         }
 
-        template<typename T>
+        template <typename T>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, uint32_t index, const Input<T>& input) noexcept
         {
             std::array<float, 4> finput{};
@@ -138,14 +137,14 @@ namespace darmok
             return *this;
         }
 
-        template<typename T>
+        template <typename T>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const Input<T>& input, bool overwrite = true) noexcept
         {
             std::array<float, 4> finput{};
             convertInput(attr, input, finput);
-            for (uint32_t i = 0; i < _size; i++)
+            for(uint32_t i = 0; i < _size; i++)
             {
-                if (overwrite || !wasWritten(attr, i))
+                if(overwrite || !wasWritten(attr, i))
                 {
                     write(attr, i, finput, false);
                 }
@@ -154,46 +153,44 @@ namespace darmok
             return *this;
         }
 
-        template<glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
+        template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
         static Input<T> getVecInput(const glm::vec<L, T, Q>& input) noexcept
         {
-            return { glm::value_ptr(input), static_cast<size_t>(L) };
+            return {glm::value_ptr(input), static_cast<size_t>(L)};
         }
 
-        template<glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
+        template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, uint32_t index, const glm::vec<L, T, Q>& input) noexcept
         {
             return write(attr, index, getVecInput(input));
         }
 
-        template<glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
+        template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const glm::vec<L, T, Q>& input, bool overwrite = true) noexcept
         {
             return write(attr, getVecInput(input), overwrite);
         }
 
-        template<int L, typename T, glm::qualifier Q = glm::defaultp>
+        template <int L, typename T, glm::qualifier Q = glm::defaultp>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const RefCollection<glm::vec<L, T, Q>>& input) noexcept
         {
-            return write(attr, input.begin(), input.end(), [](auto& itr) {
-                return getVecInput(*itr);
-            });
+            return write(attr, input.begin(), input.end(), [](auto& itr)
+                         { return getVecInput(*itr); });
         }
 
-        template<int L, typename T, glm::qualifier Q = glm::defaultp>
+        template <int L, typename T, glm::qualifier Q = glm::defaultp>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const ConstRefCollection<glm::vec<L, T, Q>>& input) noexcept
         {
-            return write(attr, input.begin(), input.end(), [](auto& itr) {
-                return getVecInput(*itr);
-            });
+            return write(attr, input.begin(), input.end(), [](auto& itr)
+                         { return getVecInput(*itr); });
         }
 
-        template<int L, typename T, glm::qualifier Q = glm::defaultp>
+        template <int L, typename T, glm::qualifier Q = glm::defaultp>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const ValCollection<glm::vec<L, T, Q>>& input) noexcept
         {
-            if (_layout.has(attr))
+            if(_layout.has(attr))
             {
-                for (auto i = 0; std::cmp_less(i, _size) && i < input.size(); i++)
+                for(auto i = 0; std::cmp_less(i, _size) && i < input.size(); i++)
                 {
                     auto elm = input[i];
                     write(attr, i, getVecInput(elm));
@@ -202,12 +199,11 @@ namespace darmok
             return *this;
         }
 
-        template<int L, typename T, glm::qualifier Q = glm::defaultp>
+        template <int L, typename T, glm::qualifier Q = glm::defaultp>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const std::vector<glm::vec<L, T, Q>>& input) noexcept
         {
-            return write(attr, input.begin(), input.end(), [](auto& itr) {
-                return getVecInput(*itr);
-            });
+            return write(attr, input.begin(), input.end(), [](auto& itr)
+                         { return getVecInput(*itr); });
         }
 
         [[nodiscard]] bool wasWritten(bgfx::Attrib::Enum attr, uint32_t index) const noexcept;
@@ -215,7 +211,7 @@ namespace darmok
 
         Data&& finish() noexcept;
 
-    private:
+      private:
         const bgfx::VertexLayout& _layout;
         uint32_t _size;
         Data _data;
@@ -228,4 +224,4 @@ namespace darmok
         void markOne(bgfx::Attrib::Enum attr, uint32_t index) noexcept;
         void markAll(bgfx::Attrib::Enum attr) noexcept;
     };
-}
+} // namespace darmok

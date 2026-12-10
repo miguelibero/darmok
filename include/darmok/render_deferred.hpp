@@ -1,19 +1,19 @@
 #pragma once
 
 #include <darmok/export.h>
-#include <darmok/render_scene.hpp>
-#include <darmok/render_chain.hpp>
-#include <darmok/render_forward.hpp>
 #include <darmok/optional_ref.hpp>
-#include <darmok/texture.hpp>
-#include <darmok/uniform.hpp>
 #include <darmok/program_core.hpp>
 #include <darmok/protobuf/camera.pb.h>
+#include <darmok/render_chain.hpp>
+#include <darmok/render_forward.hpp>
+#include <darmok/render_scene.hpp>
+#include <darmok/texture.hpp>
+#include <darmok/uniform.hpp>
 
-#include <memory>
-#include <vector>
-#include <optional>
 #include <bgfx/bgfx.h>
+#include <memory>
+#include <optional>
+#include <vector>
 
 namespace darmok
 {
@@ -30,8 +30,7 @@ namespace darmok
             Texture albedoMetallicTex,
             Texture normalRoughnessOcclusionTex,
             Texture emissiveTex,
-            Texture depthTex
-        ) noexcept;
+            Texture depthTex) noexcept;
 
         static expected<DeferredGeoBuffer, std::string> load(const glm::uvec2& size) noexcept;
         void configureGeoView(bgfx::ViewId viewId) const noexcept;
@@ -39,7 +38,7 @@ namespace darmok
         void beforeRenderTransparent(bgfx::Encoder& encoder) const noexcept;
         glm::uvec2 getSize() const noexcept;
 
-    private:
+      private:
         Texture _albedoMetallicTex;
         Texture _normalRoughnessOcclusionTex;
         Texture _emissiveTex;
@@ -55,7 +54,7 @@ namespace darmok
 
     class DARMOK_EXPORT DeferredRenderer final : public ITypeCameraComponent<DeferredRenderer>
     {
-    public:
+      public:
         using Definition = protobuf::DeferredRenderer;
 
         DeferredRenderer(bool pbr = true) noexcept;
@@ -71,8 +70,7 @@ namespace darmok
 
         bgfx::VertexLayout getVertexLayout() const noexcept;
 
-    private:
-
+      private:
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;
         OptionalRef<App> _app;
@@ -98,9 +96,8 @@ namespace darmok
         expected<GeoPassOutput, std::string> renderGeometry(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept;
         expected<void, std::string> renderLight(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept;
         expected<void, std::string> renderTransparent(bgfx::ViewId viewId, bgfx::Encoder& encoder,
-            const std::vector<Entity>& entities) noexcept;
+                                                      const std::vector<Entity>& entities) noexcept;
 
         void beforeRenderSubmit(const RenderContext& ctx) noexcept override;
-
     };
-}
+} // namespace darmok

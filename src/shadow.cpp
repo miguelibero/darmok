@@ -1,34 +1,34 @@
-#include <darmok/shadow.hpp>
-#include <darmok/camera.hpp>
-#include <darmok/program.hpp>
-#include <darmok/program_core.hpp>
-#include <darmok/texture.hpp>
-#include <darmok/light.hpp>
-#include <darmok/scene.hpp>
-#include <darmok/math.hpp>
-#include <darmok/shape.hpp>
-#include <darmok/material.hpp>
-#include <darmok/vertex.hpp>
-#include <darmok/easing.hpp>
-#include <darmok/mesh.hpp>
-#include <darmok/scene_filter.hpp>
-#include <darmok/string.hpp>
-#include <darmok/transform.hpp>
-#include <darmok/glm_serialize.hpp>
 #include "generated/shaders/core/shadow.h"
 #include "detail/render_samplers.hpp"
-#include <darmok/convert.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/mesh_core.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/render_scene.hpp>
-#include <darmok/scene_fwd.hpp>
 #include <algorithm>
 #include <array>
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <cstddef>
 #include <cstdint>
+#include <darmok/camera.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/easing.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/glm_serialize.hpp>
+#include <darmok/light.hpp>
+#include <darmok/material.hpp>
+#include <darmok/math.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/program.hpp>
+#include <darmok/program_core.hpp>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/scene_filter.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/shadow.hpp>
+#include <darmok/shape.hpp>
+#include <darmok/string.hpp>
+#include <darmok/texture.hpp>
+#include <darmok/transform.hpp>
+#include <darmok/vertex.hpp>
 #include <entt/entity/entity.hpp>
 #include <entt/entity/fwd.hpp>
 #include <glm/common.hpp>
@@ -53,7 +53,7 @@ namespace darmok
 
     void ShadowRenderPass::configure(Entity entity, uint8_t part) noexcept
     {
-        if (_lightEntity == entity && _part == part)
+        if(_lightEntity == entity && _part == part)
         {
             return;
         }
@@ -73,7 +73,7 @@ namespace darmok
 
     void ShadowRenderPass::shutdown() noexcept
     {
-        if (isValid(_fb))
+        if(isValid(_fb))
         {
             bgfx::destroy(_fb);
             _fb.idx = bgfx::kInvalidHandle;
@@ -84,7 +84,7 @@ namespace darmok
 
     bgfx::ViewId ShadowRenderPass::renderReset(bgfx::ViewId viewId) noexcept
     {
-        if (!_renderer)
+        if(!_renderer)
         {
             return viewId;
         }
@@ -95,20 +95,20 @@ namespace darmok
 
     void ShadowRenderPass::configureView() noexcept
     {
-        if (!_viewId)
+        if(!_viewId)
         {
             return;
         }
         auto const viewId = _viewId.value();
         std::string name = "Shadow light ";
-        if (_lightEntity == entt::null)
+        if(_lightEntity == entt::null)
         {
             name += "(not used)";
         }
         else
         {
             name += std::to_string(_lightEntity);
-            if (_part > 0)
+            if(_part > 0)
             {
                 name += " part " + std::to_string(_part);
             }
@@ -127,19 +127,19 @@ namespace darmok
 
     void ShadowRenderPass::render(bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept
     {
-        if (!_viewId)
+        if(!_viewId)
         {
             return;
         }
         auto const viewId = _viewId.value();
         encoder.touch(viewId);
 
-        if (_lightEntity == entt::null || !_renderer || !_renderer->isEnabled())
+        if(_lightEntity == entt::null || !_renderer || !_renderer->isEnabled())
         {
             return;
         }
         auto const scene = _renderer->getScene();
-        if (!scene)
+        if(!scene)
         {
             return;
         }
@@ -148,7 +148,7 @@ namespace darmok
         auto view = _renderer->getLightViewMatrix(lightTrans);
         glm::mat4 proj(1.F);
 
-        if (scene->hasComponent<DirectionalLight>(_lightEntity))
+        if(scene->hasComponent<DirectionalLight>(_lightEntity))
         {
             proj = _renderer->getDirLightProjMatrix(lightTrans, _part);
         }
@@ -168,10 +168,7 @@ namespace darmok
     void ShadowRenderPass::renderEntities(bgfx::ViewId viewId, bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept
     {
         static const uint64_t renderState =
-            BGFX_STATE_WRITE_Z
-            | BGFX_STATE_DEPTH_TEST_LESS
-            | BGFX_STATE_CULL_CW
-            ;
+            BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS | BGFX_STATE_CULL_CW;
 
         auto const scene = _renderer->getScene();
         auto const cam = _renderer->getCamera();
@@ -179,21 +176,21 @@ namespace darmok
         auto const entities = cam->getEntities<Renderable>();
         for(auto const entity : entities)
         {
-            if (entity == _lightEntity)
+            if(entity == _lightEntity)
             {
                 continue;
             }
             auto const renderable = scene->getComponent<const Renderable>(entity);
-            if (!renderable->valid())
+            if(!renderable->valid())
             {
                 continue;
             }
-            if (renderable->getMaterial()->primitiveType == Material::Definition::Line)
+            if(renderable->getMaterial()->primitiveType == Material::Definition::Line)
             {
                 continue;
             }
             cam->setEntityTransform(entity, encoder);
-            if (!renderable->render(encoder))
+            if(!renderable->render(encoder))
             {
                 continue;
             }
@@ -229,15 +226,14 @@ namespace darmok
     }
 
     ShadowRenderer::ShadowRenderer(const Definition& def) noexcept
-        : _def{ def }
-        , _crop{ 1 }
+        : _def{def}, _crop{1}
     {
         _shadowTransLayout.begin()
             .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Float)
             .add(bgfx::Attrib::Color1, 4, bgfx::AttribType::Float)
             .add(bgfx::Attrib::Color2, 4, bgfx::AttribType::Float)
             .add(bgfx::Attrib::Color3, 4, bgfx::AttribType::Float)
-        .end();
+            .end();
     }
 
     expected<void, std::string> ShadowRenderer::load(const Definition& def) noexcept
@@ -248,9 +244,9 @@ namespace darmok
 
     expected<void, std::string> ShadowRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
-		_cam = cam;
-		_scene = scene;
-		_app = app;
+        _cam = cam;
+        _scene = scene;
+        _app = app;
 
         const auto* caps = bgfx::getCaps();
         const float sy = caps->originBottomLeft ? 0.5F : -0.5F;
@@ -276,30 +272,30 @@ namespace darmok
         };
 
         auto progResult = Program::loadStaticMem(darmok_program_shadow);
-        if (!progResult)
+        if(!progResult)
         {
-            return unexpected{ std::move(progResult).error() };
+            return unexpected{std::move(progResult).error()};
         }
         _program = std::make_unique<Program>(std::move(progResult).value());
-        
+
         auto defResult = doLoad();
-        if (!defResult)
+        if(!defResult)
         {
             return defResult;
         }
 
-        _shadowMapUniform = { "s_shadowMap", bgfx::UniformType::Sampler };
-        _shadowData1Uniform = { "u_shadowData1", bgfx::UniformType::Vec4 };
-        _shadowData2Uniform = { "u_shadowData2", bgfx::UniformType::Vec4 };
-        _shadowTransBuffer = { 1, _shadowTransLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE };
-    
+        _shadowMapUniform = {"s_shadowMap", bgfx::UniformType::Sampler};
+        _shadowData1Uniform = {"u_shadowData1", bgfx::UniformType::Vec4};
+        _shadowData2Uniform = {"u_shadowData2", bgfx::UniformType::Vec4};
+        _shadowTransBuffer = {1, _shadowTransLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
+
         return {};
     }
 
     expected<void, std::string> ShadowRenderer::doLoad() noexcept
     {
         glm::uvec2 const size{_def.map_size()};
-        if (!_tex || _tex->getSize() != size)
+        if(!_tex || _tex->getSize() != size)
         {
             Texture::Config texConfig;
             *texConfig.mutable_size() = convert<protobuf::Uvec2>(size);
@@ -308,26 +304,25 @@ namespace darmok
             texConfig.set_type(Texture::Definition::Texture2D);
 
             auto texResult = Texture::load(texConfig,
-                BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL |
-                BGFX_SAMPLER_MAG_POINT |
-                // BGFX_SAMPLER_MAG_ANISOTROPIC |
-                BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP |
-                BGFX_SAMPLER_U_BORDER | BGFX_SAMPLER_V_BORDER | BGFX_SAMPLER_BORDER_COLOR(2)
-            );
-            if (!texResult)
+                                           BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL |
+                                               BGFX_SAMPLER_MAG_POINT |
+                                               // BGFX_SAMPLER_MAG_ANISOTROPIC |
+                                               BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP |
+                                               BGFX_SAMPLER_U_BORDER | BGFX_SAMPLER_V_BORDER | BGFX_SAMPLER_BORDER_COLOR(2));
+            if(!texResult)
             {
-                return unexpected{ std::move(texResult).error() };
+                return unexpected{std::move(texResult).error()};
             }
             _tex = std::make_unique<Texture>(std::move(texResult).value());
         }
 
-        for (auto& pass : _passes)
+        for(auto& pass : _passes)
         {
             pass.shutdown();
         }
         _passes.clear();
         _passes.reserve(_def.max_pass_amount());
-        for (uint16_t index = 0; index < _def.max_pass_amount(); ++index)
+        for(uint16_t index = 0; index < _def.max_pass_amount(); ++index)
         {
             auto& pass = _passes.emplace_back();
             pass.init(*this, index);
@@ -338,7 +333,7 @@ namespace darmok
 
     expected<void, std::string> ShadowRenderer::shutdown() noexcept
     {
-        for (auto& pass : _passes)
+        for(auto& pass : _passes)
         {
             pass.shutdown();
         }
@@ -355,7 +350,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> ShadowRenderer::update(float  /*deltaTime*/) noexcept
+    expected<void, std::string> ShadowRenderer::update(float /*deltaTime*/) noexcept
     {
         updateLights();
         updateCamera();
@@ -373,7 +368,7 @@ namespace darmok
 
     void ShadowRenderer::updateLights() noexcept
     {
-        if (!_cam || !_scene)
+        if(!_cam || !_scene)
         {
             return;
         }
@@ -385,11 +380,11 @@ namespace darmok
 
         auto const configurePasses = [this, &passIdx](Entity entity, size_t passAmount) -> bool
         {
-            if (passAmount > _passes.size() || passIdx > _passes.size() - passAmount)
+            if(passAmount > _passes.size() || passIdx > _passes.size() - passAmount)
             {
                 return false;
             }
-            for (auto i = 0; std::cmp_less(i, passAmount); ++i)
+            for(auto i = 0; std::cmp_less(i, passAmount); ++i)
             {
                 _passes[passIdx].configure(entity, i);
                 ++passIdx;
@@ -400,11 +395,11 @@ namespace darmok
         for(auto const entity : _cam->getEntities<DirectionalLight>())
         {
             auto const light = _scene->getComponent<const DirectionalLight>(entity);
-            if (light->getShadowType() == LightDefinition::NoShadow)
+            if(light->getShadowType() == LightDefinition::NoShadow)
             {
                 continue;
             }
-            if (!configurePasses(entity, _def.cascade_amount()))
+            if(!configurePasses(entity, _def.cascade_amount()))
             {
                 break;
             }
@@ -413,11 +408,11 @@ namespace darmok
         for(auto const entity : _cam->getEntities<PointLight>())
         {
             auto const light = _scene->getComponent<const PointLight>(entity);
-            if (light->getShadowType() == LightDefinition::NoShadow)
+            if(light->getShadowType() == LightDefinition::NoShadow)
             {
                 continue;
             }
-            if (!configurePasses(entity, _pointLightFaceAmount))
+            if(!configurePasses(entity, _pointLightFaceAmount))
             {
                 break;
             }
@@ -436,7 +431,7 @@ namespace darmok
             }
             ++_spotAmount;
         }
-        for (; passIdx < _passes.size(); ++passIdx)
+        for(; passIdx < _passes.size(); ++passIdx)
         {
             _passes[passIdx].configure();
         }
@@ -444,7 +439,7 @@ namespace darmok
 
     void ShadowRenderer::updateCamera() noexcept
     {
-        if (!_cam)
+        if(!_cam)
         {
             return;
         }
@@ -462,7 +457,7 @@ namespace darmok
 
         _camProjs.clear();
         auto const margin = _def.cascade_margin();
-        for (auto casc = 0; casc < _def.cascade_amount(); ++casc)
+        for(auto casc = 0; casc < _def.cascade_amount(); ++casc)
         {
             auto nearFactor = cascSliceDistri(casc);
             auto farFactor = cascSliceDistri(casc + 1);
@@ -509,7 +504,7 @@ namespace darmok
     void ShadowRenderer::updateBuffers() noexcept
     {
         auto const amount = static_cast<uint32_t>(getShadowMapAmount());
-        VertexDataWriter transWriter{_shadowTransLayout, amount };
+        VertexDataWriter transWriter{_shadowTransLayout, amount};
 
         uint32_t index = 0;
 
@@ -517,7 +512,7 @@ namespace darmok
         _pointShadowMapIndices.clear();
         _spotShadowMapIndices.clear();
 
-        auto const addElement = [&transWriter, &index](Entity  /*entity*/, const glm::mat4& mtx, ShadowLightType  /*lightType*/, ShadowType  /*shadowType*/)
+        auto const addElement = [&transWriter, &index](Entity /*entity*/, const glm::mat4& mtx, ShadowLightType /*lightType*/, ShadowType /*shadowType*/)
         {
             // not sure why but the shader reads the data by rows
             // TODO: try to set trans buffer type to mat4
@@ -566,7 +561,7 @@ namespace darmok
         {
             auto const light = _scene->getComponent<const SpotLight>(entity);
             auto const shadowType = light->getShadowType();
-            if (shadowType == LightDefinition::NoShadow)
+            if(shadowType == LightDefinition::NoShadow)
             {
                 continue;
             }
@@ -577,12 +572,11 @@ namespace darmok
         }
 
         auto const data = transWriter.finish();
-        if (!data.empty())
+        if(!data.empty())
         {
             bgfx::update(_shadowTransBuffer, 0, data.copyMem());
         }
     }
-
 
     const ShadowRenderer::Definition& ShadowRenderer::getDefinition() const noexcept
     {
@@ -596,10 +590,10 @@ namespace darmok
 
     ProgramHandle ShadowRenderer::getProgramHandle(const Material& material) const noexcept
     {
-        if (material.opacityType == Material::Definition::Mask)
+        if(material.opacityType == Material::Definition::Mask)
         {
-            auto handle = _program->getHandle({ "ALPHA_MASK_ENABLED" });
-            if (handle.valid())
+            auto handle = _program->getHandle({"ALPHA_MASK_ENABLED"});
+            if(handle.valid())
             {
                 return handle;
             }
@@ -634,7 +628,7 @@ namespace darmok
 
     glm::mat4 ShadowRenderer::getLightViewMatrix(const OptionalRef<const Transform>& lightTrans) const noexcept
     {
-        if (lightTrans)
+        if(lightTrans)
         {
             return lightTrans->getWorldInverse();
         }
@@ -646,7 +640,7 @@ namespace darmok
 
     glm::mat4 ShadowRenderer::getCameraProjMatrix(uint8_t cascade) const noexcept
     {
-        if (_camProjs.empty())
+        if(_camProjs.empty())
         {
             return glm::mat4{1.F};
         }
@@ -656,7 +650,7 @@ namespace darmok
     glm::mat4 ShadowRenderer::getDirLightProjMatrix(const OptionalRef<const Transform>& lightTrans, uint8_t cascade) const noexcept
     {
         auto mtx = getCameraProjMatrix(cascade);
-        if (lightTrans)
+        if(lightTrans)
         {
             mtx *= lightTrans->getWorldMatrix();
         }
@@ -741,7 +735,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> ShadowRenderer::renderReset(bgfx::ViewId viewId) noexcept
     {
-        for (auto& pass : _passes)
+        for(auto& pass : _passes)
         {
             viewId = pass.renderReset(viewId);
         }
@@ -752,7 +746,7 @@ namespace darmok
     {
         auto const materials = _app->getComponent<MaterialAppComponent>();
         auto* encoder = bgfx::begin();
-        for (auto& pass : _passes)
+        for(auto& pass : _passes)
         {
             pass.render(*encoder, materials);
         }
@@ -773,9 +767,9 @@ namespace darmok
         encoder.setTexture(RenderSamplers::SHADOW_MAP, _shadowMapUniform, getTextureHandle());
 
         auto const texelSize = 1.F / _def.map_size();
-        auto shadowData = glm::vec4{ texelSize, _def.cascade_amount(), _def.bias(), _def.normal_bias()};
+        auto shadowData = glm::vec4{texelSize, _def.cascade_amount(), _def.bias(), _def.normal_bias()};
         encoder.setUniform(_shadowData1Uniform, glm::value_ptr(shadowData));
-        shadowData = glm::vec4{ _dirAmount, _spotAmount, _pointAmount, getShadowMapAmount()};
+        shadowData = glm::vec4{_dirAmount, _spotAmount, _pointAmount, getShadowMapAmount()};
         encoder.setUniform(_shadowData2Uniform, glm::value_ptr(shadowData));
     }
 
@@ -786,7 +780,7 @@ namespace darmok
     }
 
     ShadowDebugRenderer::ShadowDebugRenderer(const OptionalRef<const Camera>& mainCam) noexcept
-        : _mainCam{ mainCam }
+        : _mainCam{mainCam}
     {
     }
 
@@ -797,7 +791,7 @@ namespace darmok
         return _debugRender.init(app);
     }
 
-    expected<void, std::string> ShadowDebugRenderer::load(const Definition&  /*def*/) noexcept
+    expected<void, std::string> ShadowDebugRenderer::load(const Definition& /*def*/) noexcept
     {
         return {};
     }
@@ -810,13 +804,13 @@ namespace darmok
 
     expected<void, std::string> ShadowDebugRenderer::afterRender(const RenderContext& ctx) noexcept
     {
-        if (!_scene || !_cam)
+        if(!_scene || !_cam)
         {
             return unexpected<std::string>{"renderer not initialized"};
         }
         auto const mainCam = _mainCam ? _mainCam : _cam;
         auto const renderer = mainCam->getComponent<ShadowRenderer>();
-        if (!renderer)
+        if(!renderer)
         {
             return {};
         }
@@ -826,13 +820,13 @@ namespace darmok
 
         auto const cascadeAmount = renderer->getDefinition().cascade_amount();
 
-        for (uint8_t casc = 0; casc < cascadeAmount; ++casc)
+        for(uint8_t casc = 0; casc < cascadeAmount; ++casc)
         {
             auto const cascProjView = renderer->getCameraProjMatrix(casc);
-            meshData += MeshData{ Frustum{cascProjView}, Mesh::Definition::FillOutline };
+            meshData += MeshData{Frustum{cascProjView}, Mesh::Definition::FillOutline};
         }
         auto renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, true);
-        if (!renderResult)
+        if(!renderResult)
         {
             return renderResult;
         }
@@ -843,21 +837,21 @@ namespace darmok
         {
             meshData.clear();
             auto const lightTrans = _scene->getComponent<const Transform>(entity);
-            for (auto casc = 0; std::cmp_less(casc, cascadeAmount); ++casc)
+            for(auto casc = 0; std::cmp_less(casc, cascadeAmount); ++casc)
             {
                 auto const mtx = renderer->getDirLightMatrix(lightTrans, casc);
-                meshData += MeshData{ Frustum{mtx}, Mesh::Definition::FillOutline };
+                meshData += MeshData{Frustum{mtx}, Mesh::Definition::FillOutline};
             }
 
             glm::vec3 lightPos;
-            if (lightTrans)
+            if(lightTrans)
             {
                 lightPos = lightTrans->getWorldPosition();
             }
             meshData += MeshData{Sphere{0.01F, lightPos}, 8};
 
             renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, true);
-            if (!renderResult)
+            if(!renderResult)
             {
                 return renderResult;
             }
@@ -865,4 +859,4 @@ namespace darmok
         }
         return {};
     }
-}
+} // namespace darmok

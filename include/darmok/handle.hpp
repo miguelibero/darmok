@@ -5,17 +5,17 @@
 
 namespace darmok
 {
-    template<typename T>
+    template <typename T>
     struct DARMOK_EXPORT BaseBgfxHandle
     {
-    public:
+      public:
         BaseBgfxHandle() noexcept
-            : _bgfx{ bgfx::kInvalidHandle }
+            : _bgfx{bgfx::kInvalidHandle}
         {
         }
 
         BaseBgfxHandle(T handle) noexcept
-            : _bgfx{ handle }
+            : _bgfx{handle}
         {
         }
 
@@ -24,7 +24,7 @@ namespace darmok
         BaseBgfxHandle& operator=(T handle) noexcept
         {
             _bgfx = handle;
-            return* this;
+            return *this;
         }
 
         operator T() const noexcept
@@ -57,14 +57,14 @@ namespace darmok
             return _bgfx.idx;
         }
 
-    protected:
+      protected:
         T _bgfx;
     };
 
-    template<typename T, typename BaseHandle = BaseBgfxHandle<T>>
+    template <typename T, typename BaseHandle = BaseBgfxHandle<T>>
     struct DARMOK_EXPORT BaseBgfxOwnedHandle : public BaseBgfxHandle<T>
     {
-    public:
+      public:
         using BaseBgfxHandle<T>::BaseBgfxHandle;
         using BaseBgfxHandle<T>::_bgfx;
 
@@ -75,9 +75,9 @@ namespace darmok
 
         BaseBgfxOwnedHandle(const BaseBgfxOwnedHandle& other) = delete;
         BaseBgfxOwnedHandle& operator=(const BaseBgfxOwnedHandle& other) = delete;
-        
+
         BaseBgfxOwnedHandle(BaseBgfxOwnedHandle&& other) noexcept
-            : BaseBgfxOwnedHandle{ other._bgfx }
+            : BaseBgfxOwnedHandle{other._bgfx}
         {
             other._bgfx.idx = bgfx::kInvalidHandle;
         }
@@ -92,7 +92,7 @@ namespace darmok
 
         void reset() noexcept override
         {
-            if (isValid(_bgfx))
+            if(isValid(_bgfx))
             {
                 bgfx::destroy(_bgfx);
                 _bgfx.idx = bgfx::kInvalidHandle;
@@ -101,41 +101,41 @@ namespace darmok
 
         operator BaseHandle() const noexcept
         {
-            return { _bgfx };
+            return {_bgfx};
         }
     };
 
-    template<class T>
+    template <class T>
     std::string to_string(const BaseBgfxHandle<T>& handle)
     {
         using std::to_string;
         return to_string(handle.idx());
     }
 
-    template<class T>
+    template <class T>
     std::string to_string(const BaseBgfxOwnedHandle<T>& handle)
     {
         using std::to_string;
         return to_string(handle.idx());
     }
-}
+} // namespace darmok
 
 namespace std
 {
-    template<typename T>
+    template <typename T>
     inline ostream& operator<<(ostream& out, const darmok::BaseBgfxHandle<T>& handle)
     {
         return out << darmok::to_string(handle);
     }
 
-    template<typename T>
+    template <typename T>
     inline ostream& operator<<(ostream& out, const darmok::BaseBgfxOwnedHandle<T>& handle)
     {
         return out << darmok::to_string(handle);
     }
-}
+} // namespace std
 
-template<typename T>
+template <typename T>
 struct std::formatter<darmok::BaseBgfxHandle<T>> : public formatter<uint16_t>
 {
     template <typename FormatContext>
@@ -145,7 +145,7 @@ struct std::formatter<darmok::BaseBgfxHandle<T>> : public formatter<uint16_t>
     }
 };
 
-template<typename T>
+template <typename T>
 struct std::formatter<darmok::BaseBgfxOwnedHandle<T>> : public formatter<uint16_t>
 {
     template <typename FormatContext>

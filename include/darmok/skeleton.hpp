@@ -1,13 +1,13 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/scene.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/render_scene.hpp>
 #include <darmok/asset_core.hpp>
-#include <darmok/glm.hpp>
 #include <darmok/easing.hpp>
+#include <darmok/export.h>
+#include <darmok/glm.hpp>
+#include <darmok/optional_ref.hpp>
 #include <darmok/protobuf/skeleton.pb.h>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene.hpp>
 
 #include <memory>
 #include <string>
@@ -16,7 +16,6 @@
 
 #include <bx/bx.h>
 #include <nlohmann/json.hpp>
-
 
 #ifndef DARMOK_SKELETON_MAX_BONES
 #define DARMOK_SKELETON_MAX_BONES 64
@@ -29,7 +28,7 @@ namespace darmok
 
     class DARMOK_EXPORT Skeleton final
     {
-    public:
+      public:
         Skeleton(std::unique_ptr<SkeletonImpl> impl) noexcept;
         ~Skeleton() noexcept;
         [[nodiscard]] std::string toString() const noexcept;
@@ -44,7 +43,7 @@ namespace darmok
 
     class DARMOK_EXPORT SkeletalAnimation final
     {
-    public:
+      public:
         SkeletalAnimation(std::unique_ptr<SkeletalAnimationImpl> impl) noexcept;
         ~SkeletalAnimation() noexcept;
         SkeletalAnimationImpl& getImpl();
@@ -57,12 +56,16 @@ namespace darmok
         std::unique_ptr<SkeletalAnimationImpl> _impl;
     };
 
-    class DARMOK_EXPORT BX_NO_VTABLE ISkeletonLoader : public ILoader<Skeleton>{};
-    class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimationLoader : public ILoader<SkeletalAnimation>{};
+    class DARMOK_EXPORT BX_NO_VTABLE ISkeletonLoader : public ILoader<Skeleton>
+    {
+    };
+    class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimationLoader : public ILoader<SkeletalAnimation>
+    {
+    };
 
     class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimatorState
     {
-    public:
+      public:
         using Definition = protobuf::SkeletalAnimatorState;
         virtual ~ISkeletalAnimatorState() = default;
         [[nodiscard]] virtual float getNormalizedTime() const = 0;
@@ -72,7 +75,7 @@ namespace darmok
 
     class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimatorTransition
     {
-    public:
+      public:
         using Definition = protobuf::SkeletalAnimatorTransition;
         virtual ~ISkeletalAnimatorTransition() = default;
         [[nodiscard]] virtual float getNormalizedTime() const = 0;
@@ -83,24 +86,27 @@ namespace darmok
 
     using SkeletalAnimationMap = std::unordered_map<std::string, std::shared_ptr<SkeletalAnimation>>;
 
-    class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimatorDefinitionLoader : public ILoader<protobuf::SkeletalAnimator>{};
+    class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimatorDefinitionLoader : public ILoader<protobuf::SkeletalAnimator>
+    {
+    };
 
     class IDataLoader;
 
     class DataSkeletalAnimatorDefinitionLoader final : public DataDecodingLoader<ISkeletalAnimatorDefinitionLoader>
     {
-    public:
+      public:
         DataSkeletalAnimatorDefinitionLoader(IDataLoader& dataLoader) noexcept;
 
         Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
-    private:
+
+      private:
     };
 
     class SkeletalAnimator;
 
     class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimatorListener
     {
-    public:
+      public:
         virtual ~ISkeletalAnimatorListener() = default;
         [[nodiscard]] virtual entt::id_type getSkeletalAnimatorListenerType() const noexcept
         {
@@ -114,19 +120,19 @@ namespace darmok
         virtual void onAnimatorTransitionStarted(SkeletalAnimator& animator) {};
     };
 
-    template<typename T>
+    template <typename T>
     class DARMOK_EXPORT BX_NO_VTABLE ITypeSkeletalAnimatorListener : public ISkeletalAnimatorListener
     {
-    public:
-      [[nodiscard]] entt::id_type getSkeletalAnimatorListenerType() const noexcept override
-      {
-          return entt::type_hash<T>::value();
-      }
+      public:
+        [[nodiscard]] entt::id_type getSkeletalAnimatorListenerType() const noexcept override
+        {
+            return entt::type_hash<T>::value();
+        }
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE ISkeletalAnimatorListenerFilter
     {
-    public:
+      public:
         virtual ~ISkeletalAnimatorListenerFilter() = default;
         virtual bool operator()(const ISkeletalAnimatorListener& listener) const = 0;
     };
@@ -140,30 +146,30 @@ namespace darmok
 
     class DARMOK_EXPORT ConstSkeletalAnimatorTweenDefinitionWrapper
     {
-    public:
+      public:
         using Definition = protobuf::SkeletalAnimatorTween;
 
         ConstSkeletalAnimatorTweenDefinitionWrapper(const Definition& def) noexcept;
 
         [[nodiscard]] float calcTween(float position) const noexcept;
 
-    private:
+      private:
         OptionalRef<const Definition> _def;
     };
 
-
     class DARMOK_EXPORT SkeletalAnimatorTweenDefinitionWrapper final : public ConstSkeletalAnimatorTweenDefinitionWrapper
     {
-    public:
+      public:
         SkeletalAnimatorTweenDefinitionWrapper(Definition& def) noexcept;
         expected<void, std::string> read(const nlohmann::json& json) noexcept;
-    private:
+
+      private:
         OptionalRef<Definition> _def;
     };
 
     class DARMOK_EXPORT ConstSkeletalAnimatorStateDefinitionWrapper
     {
-    public:
+      public:
         using Definition = protobuf::SkeletalAnimatorState;
 
         ConstSkeletalAnimatorStateDefinitionWrapper(const Definition& def) noexcept;
@@ -171,16 +177,17 @@ namespace darmok
         [[nodiscard]] float calcBlendWeight(const glm::vec2& pos, const glm::vec2& animPos) const noexcept;
         [[nodiscard]] std::vector<float> calcBlendWeights(const glm::vec2& pos) const noexcept;
 
-    private:
+      private:
         OptionalRef<const Definition> _def;
     };
 
     class DARMOK_EXPORT SkeletalAnimatorStateDefinitionWrapper final : public ConstSkeletalAnimatorStateDefinitionWrapper
     {
-    public:
+      public:
         SkeletalAnimatorStateDefinitionWrapper(Definition& def) noexcept;
         expected<void, std::string> read(const nlohmann::json& json) noexcept;
-    private:
+
+      private:
         OptionalRef<Definition> _def;
 
         static std::optional<Definition::BlendType> getBlendType(const std::string& name) noexcept;
@@ -188,45 +195,49 @@ namespace darmok
 
     class DARMOK_EXPORT ConstSkeletalAnimatorTransitionDefinitionWrapper
     {
-    public:
+      public:
         using Definition = protobuf::SkeletalAnimatorTransition;
 
         ConstSkeletalAnimatorTransitionDefinitionWrapper(const Definition& def) noexcept;
-    private:
+
+      private:
         OptionalRef<const Definition> _def;
     };
 
     class DARMOK_EXPORT SkeletalAnimatorTransitionDefinitionWrapper final : public ConstSkeletalAnimatorTransitionDefinitionWrapper
     {
-    public:
+      public:
         SkeletalAnimatorTransitionDefinitionWrapper(Definition& def) noexcept;
         expected<void, std::string> read(const nlohmann::json& json) noexcept;
-    private:
+
+      private:
         OptionalRef<Definition> _def;
     };
 
     class DARMOK_EXPORT ConstSkeletalAnimatorAnimationDefinitionWrapper
     {
-    public:
+      public:
         using Definition = protobuf::SkeletalAnimatorAnimation;
 
         ConstSkeletalAnimatorAnimationDefinitionWrapper(const Definition& def) noexcept;
-    private:
+
+      private:
         OptionalRef<const Definition> _def;
     };
 
     class DARMOK_EXPORT SkeletalAnimatorAnimationDefinitionWrapper final : public ConstSkeletalAnimatorAnimationDefinitionWrapper
     {
-    public:
+      public:
         SkeletalAnimatorAnimationDefinitionWrapper(Definition& def) noexcept;
         expected<void, std::string> read(const nlohmann::json& json) noexcept;
-    private:
+
+      private:
         OptionalRef<Definition> _def;
     };
 
     class DARMOK_EXPORT ConstSkeletalAnimatorDefinitionWrapper
     {
-    public:
+      public:
         using TweenDefinition = protobuf::SkeletalAnimatorTween;
         using AnimationDefinition = protobuf::SkeletalAnimatorAnimation;
         using StateDefinition = protobuf::SkeletalAnimatorState;
@@ -241,17 +252,18 @@ namespace darmok
         [[nodiscard]] OptionalRef<const StateDefinition> getState(std::string_view name) const noexcept;
         [[nodiscard]] OptionalRef<const TransitionDefinition> getTransition(std::string_view src, std::string_view dst) const noexcept;
 
-    private:
+      private:
         OptionalRef<const Definition> _def;
     };
 
-	class DARMOK_EXPORT SkeletalAnimatorDefinitionWrapper final : public ConstSkeletalAnimatorDefinitionWrapper
+    class DARMOK_EXPORT SkeletalAnimatorDefinitionWrapper final : public ConstSkeletalAnimatorDefinitionWrapper
     {
-    public:
+      public:
         SkeletalAnimatorDefinitionWrapper(Definition& def) noexcept;
 
         [[nodiscard]] expected<void, std::string> read(const nlohmann::json& json) noexcept;
-    private:
+
+      private:
         OptionalRef<Definition> _def;
 
         std::optional<StateDefinition::BlendType> getBlendType(const std::string& name) noexcept;
@@ -262,7 +274,7 @@ namespace darmok
 
     class DARMOK_EXPORT SkeletalAnimator final
     {
-    public:
+      public:
         using Definition = protobuf::SkeletalAnimator;
         using StateDefinition = protobuf::SkeletalAnimatorState;
         using AnimationMap = SkeletalAnimationMap;
@@ -298,9 +310,9 @@ namespace darmok
         expected<void, std::string> update(float deltaTime) noexcept;
 
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& ctxt) noexcept;
-		static Definition createDefinition() noexcept;
+        static Definition createDefinition() noexcept;
 
-    private:
+      private:
         std::unique_ptr<SkeletalAnimatorImpl> _impl;
     };
 
@@ -310,13 +322,14 @@ namespace darmok
 
     class DARMOK_EXPORT RenderableSkeleton final
     {
-    public:
+      public:
         RenderableSkeleton(const std::shared_ptr<Mesh>& boneMesh, const std::shared_ptr<Material>& mat) noexcept;
         RenderableSkeleton& setFont(const std::shared_ptr<IFont>& font) noexcept;
         void update(Scene& scene, const std::unordered_map<std::string, glm::mat4>& boneMatrixes) noexcept;
 
-		static expected<Mesh, std::string> createBoneMesh(const std::optional<bgfx::VertexLayout>& layout = std::nullopt) noexcept;
-    private:
+        static expected<Mesh, std::string> createBoneMesh(const std::optional<bgfx::VertexLayout>& layout = std::nullopt) noexcept;
+
+      private:
         std::shared_ptr<IFont> _font;
         std::shared_ptr<Material> _material;
         std::shared_ptr<Mesh> _boneMesh;
@@ -325,29 +338,31 @@ namespace darmok
 
     class DARMOK_EXPORT SkeletalAnimationSceneComponent final : public ITypeSceneComponent<SkeletalAnimationSceneComponent>
     {
-    public:
+      public:
         using Definition = protobuf::SkeletalAnimationSceneComponent;
 
         expected<void, std::string> init(Scene& scene, App& app) noexcept override;
         expected<void, std::string> update(float deltaTime) noexcept override;
 
-		static Definition createDefinition() noexcept;
-		expected<void, std::string> load(const Definition& def) noexcept;
-    private:
+        static Definition createDefinition() noexcept;
+        expected<void, std::string> load(const Definition& def) noexcept;
+
+      private:
         OptionalRef<Scene> _scene;
     };
 
     class DARMOK_EXPORT SkeletalAnimationRenderComponent final : public ITypeCameraComponent<SkeletalAnimationRenderComponent>
     {
-    public:
-		using Definition = protobuf::SkeletalAnimationRenderComponent;
+      public:
+        using Definition = protobuf::SkeletalAnimationRenderComponent;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> beforeRenderEntity(Entity entity, const RenderContext& ctx) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
 
         static Definition createDefinition() noexcept;
         expected<void, std::string> load(const Definition& def) noexcept;
-    private:
+
+      private:
         UniformHandle _skinningUniform;
         std::vector<glm::mat4> _skinning;
         OptionalRef<Scene> _scene;
@@ -357,10 +372,11 @@ namespace darmok
 
     class SkeletalAnimatorDefinitionFileImporter final : public ProtobufFileImporter<ISkeletalAnimatorDefinitionLoader>
     {
-    public:
-		SkeletalAnimatorDefinitionFileImporter() noexcept;
-    private:
-		FileDataLoader _dataLoader;
+      public:
+        SkeletalAnimatorDefinitionFileImporter() noexcept;
+
+      private:
+        FileDataLoader _dataLoader;
         DataSkeletalAnimatorDefinitionLoader _loader;
     };
 
@@ -372,7 +388,7 @@ namespace darmok
 
     class DARMOK_EXPORT Armature final
     {
-    public:
+      public:
         using Definition = protobuf::Armature;
 
         Armature(const Definition& def) noexcept;
@@ -382,20 +398,26 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-    private:
+      private:
         std::vector<ArmatureJoint> _joints;
     };
 
-    class DARMOK_EXPORT BX_NO_VTABLE IArmatureDefinitionLoader : public ILoader<Armature::Definition>{};
-    class DARMOK_EXPORT BX_NO_VTABLE IArmatureLoader : public ILoader<Armature>{};
-    class DARMOK_EXPORT BX_NO_VTABLE IArmatureFromDefinitionLoader : public IFromDefinitionLoader<IArmatureLoader, Armature::Definition>{};
+    class DARMOK_EXPORT BX_NO_VTABLE IArmatureDefinitionLoader : public ILoader<Armature::Definition>
+    {
+    };
+    class DARMOK_EXPORT BX_NO_VTABLE IArmatureLoader : public ILoader<Armature>
+    {
+    };
+    class DARMOK_EXPORT BX_NO_VTABLE IArmatureFromDefinitionLoader : public IFromDefinitionLoader<IArmatureLoader, Armature::Definition>
+    {
+    };
     using ArmatureLoader = FromDefinitionLoader<IArmatureFromDefinitionLoader, IArmatureDefinitionLoader>;
 
     using DataArmatureDefinitionLoader = DataProtobufLoader<IArmatureDefinitionLoader>;
 
     class DARMOK_EXPORT Skinnable
     {
-    public:
+      public:
         Skinnable(const std::shared_ptr<Armature>& armature = nullptr) noexcept;
         [[nodiscard]] std::shared_ptr<Armature> getArmature() const noexcept;
         void setArmature(const std::shared_ptr<Armature>& armature) noexcept;
@@ -405,7 +427,7 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-    private:
+      private:
         std::shared_ptr<Armature> _armature;
     };
-}
+} // namespace darmok

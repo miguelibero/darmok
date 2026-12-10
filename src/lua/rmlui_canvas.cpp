@@ -1,10 +1,11 @@
 #include "lua/rmlui.hpp"
-#include "lua/camera.hpp"
-#include "lua/utils.hpp"
-#include "lua/scene.hpp"
-#include "lua/glm.hpp"
-#include "lua/viewport.hpp"
+
 #include "detail/rmlui.hpp"
+#include "lua/camera.hpp"
+#include "lua/glm.hpp"
+#include "lua/scene.hpp"
+#include "lua/utils.hpp"
+#include "lua/viewport.hpp"
 
 #include <darmok/rmlui.hpp>
 #include <darmok/string.hpp>
@@ -12,16 +13,16 @@
 #include <darmok/viewport.hpp>
 #include <utility>
 
+#include <RmlUi/Config/Config.h>
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/DataModelHandle.h>
-#include <darmok/optional_ref.hpp>
-#include <darmok/rmlui_fwd.hpp>
-#include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/DataVariable.h>
 #include <RmlUi/Core/ScrollTypes.h>
 #include <RmlUi/Core/Traits.h>
 #include <RmlUi/Core/Types.h>
 #include <cstddef>
+#include <darmok/optional_ref.hpp>
+#include <darmok/rmlui_fwd.hpp>
 #include <entt/core/fwd.hpp>
 #include <entt/core/type_info.hpp>
 #include <functional>
@@ -33,13 +34,10 @@
 #include <string>
 #include <vector>
 
-
 namespace darmok
 {
     LuaRmluiCanvasDelegate::LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua) noexcept
-        : _canvas(canvas)
-        , _lua(lua)
-        , _env(lua, sol::create, _lua.globals())
+        : _canvas(canvas), _lua(lua), _env(lua, sol::create, _lua.globals())
     {
         _env["canvas"] = this;
         _env["entity"] = entity;
@@ -48,10 +46,10 @@ namespace darmok
     LuaRmluiCanvasDelegate::~LuaRmluiCanvasDelegate()
     {
         sol::safe_function const shutdown = _env["shutdown"];
-        if (shutdown)
+        if(shutdown)
         {
             auto const result = shutdown();
-            if (!result.valid())
+            if(!result.valid())
             {
                 LuaUtils::logError("running shutdown", result);
             }
@@ -69,7 +67,7 @@ namespace darmok
         if(sol::safe_function const update = _env[updateFunc])
         {
             auto const result = update(deltaTime);
-            if (LuaUtils::checkResult<bool>(result, "running rmlui canvas update"))
+            if(LuaUtils::checkResult<bool>(result, "running rmlui canvas update"))
             {
                 _lua[updateFunc] = nullptr;
             }
@@ -95,7 +93,7 @@ namespace darmok
         std::string buffer = "--";
         buffer += sourcePath;
         auto logDesc = "running rmlui script " + std::string(sourcePath);
-        if (sourceLine >= 0)
+        if(sourceLine >= 0)
         {
             auto const sourceLineStr = std::to_string(sourceLine);
             buffer += ":" + sourceLineStr;
@@ -129,7 +127,7 @@ namespace darmok
         static const entt::id_type type = entt::type_hash<LuaRmluiCanvasDelegate>::value();
         if(auto const dlg = canvas.getDelegate())
         {
-            if (dlg->getRmluiCanvasDelegateType() == type)
+            if(dlg->getRmluiCanvasDelegateType() == type)
             {
                 return static_cast<LuaRmluiCanvasDelegate&>(dlg.value()).getEnvironment();
             }
@@ -144,7 +142,7 @@ namespace darmok
 
     void LuaRmluiCanvas::setSize(RmluiCanvas& canvas, std::optional<VarLuaTable<glm::uvec2>> size) noexcept
     {
-        if (size)
+        if(size)
         {
             canvas.setSize(LuaGlm::tableGet(size.value()));
         }
@@ -210,7 +208,7 @@ namespace darmok
 
     RmluiCanvas& LuaRmluiCanvas::unloadDocument(RmluiCanvas& canvas, OptionalRef<Rml::ElementDocument>::std_t doc)
     {
-        if (doc)
+        if(doc)
         {
             canvas.getContext().UnloadDocument(&doc.value().get());
         }
@@ -268,28 +266,27 @@ namespace darmok
         typeReg->RegisterDefinition(Rml::FamilyId(2), std::move(structDefPtr));
         typeReg->RegisterDefinition(Rml::FamilyId(3), std::move(arrayDefPtr));
 
-        for (auto& [key, val] : table)
+        for(auto& [key, val] : table)
         {
             auto strkey = key.as<std::string>();
             auto const type = val.get_type();
-            if (type == sol::type::function)
+            if(type == sol::type::function)
             {
                 auto const func = val.as<sol::protected_function>();
 
                 construct.BindEventCallback(strkey, [func, lua](Rml::DataModelHandle handle, Rml::Event& ev, const Rml::VariantList& variants)
-                {
+                                            {
                     std::vector<sol::object> args{
                         sol::make_object(lua, handle),
                         sol::make_object(lua, std::ref(ev)),
                     };
                     LuaRmluiUtils::getVariantList(lua, args, variants);
-                    func(sol::as_args(args));
-                });
+                    func(sol::as_args(args)); });
             }
             else
             {
                 OptionalRef<LuaRmluiVariableDefinition> def = scalarDef;
-                if (type == sol::type::table)
+                if(type == sol::type::table)
                 {
                     def = LuaUtils::isArray(val) ? arrayDef : structDef;
                 }
@@ -318,7 +315,7 @@ namespace darmok
         return canvas;
     }
 
-    bool LuaRmluiCanvas::removeEventListener(RmluiCanvas&  /*canvas*/, const std::string&  /*ev*/, const sol::object&  /*obj*/) noexcept
+    bool LuaRmluiCanvas::removeEventListener(RmluiCanvas& /*canvas*/, const std::string& /*ev*/, const sol::object& /*obj*/) noexcept
     {
         // TODO: find a way of doing this
         return false;
@@ -327,28 +324,24 @@ namespace darmok
     void LuaRmluiCanvas::bind(sol::state_view& lua) noexcept
     {
         lua.new_enum<Rml::ScrollBehavior>("RmluiScrollBehavior", {
-            { "Auto", Rml::ScrollBehavior::Auto },
-            { "Smooth", Rml::ScrollBehavior::Smooth },
-            { "Instant", Rml::ScrollBehavior::Instant },
-        });
+                                                                     {"Auto", Rml::ScrollBehavior::Auto},
+                                                                     {"Smooth", Rml::ScrollBehavior::Smooth},
+                                                                     {"Instant", Rml::ScrollBehavior::Instant},
+                                                                 });
 
         lua.new_enum<RmluiCanvasMousePositionMode>("RmluiCanvasMousePositionMode", {
-            { "Absolute", RmluiCanvasMousePositionMode::Absolute },
-            { "Relative", RmluiCanvasMousePositionMode::Relative },
-            { "Disabled", RmluiCanvasMousePositionMode::Disabled },
-        });
+                                                                                       {"Absolute", RmluiCanvasMousePositionMode::Absolute},
+                                                                                       {"Relative", RmluiCanvasMousePositionMode::Relative},
+                                                                                       {"Disabled", RmluiCanvasMousePositionMode::Disabled},
+                                                                                   });
 
         lua.new_usertype<Rml::DataModelHandle>("RmluiDataModelHandle", sol::no_constructor,
-            "is_dirty", &Rml::DataModelHandle::IsVariableDirty,
-            "set_dirty", sol::overload(
-                &Rml::DataModelHandle::DirtyVariable,
-                &Rml::DataModelHandle::DirtyAllVariables
-            )
-        );
+                                               "is_dirty", &Rml::DataModelHandle::IsVariableDirty,
+                                               "set_dirty", sol::overload(&Rml::DataModelHandle::DirtyVariable, &Rml::DataModelHandle::DirtyAllVariables));
 
         lua.new_usertype<Rml::DataModelConstructor>("RmluiDataModelConstructor", sol::no_constructor,
-            "register_transform", [](Rml::DataModelConstructor& constuctor, const std::string& name, const sol::protected_function& func)
-            {
+                                                    "register_transform", [](Rml::DataModelConstructor& constuctor, const std::string& name, const sol::protected_function& func)
+                                                    {
                 constuctor.RegisterTransformFunc(name, [func](const Rml::VariantList& variants)
                 {
                     std::vector<sol::object> args;
@@ -358,48 +351,41 @@ namespace darmok
                     LuaRmluiUtils::setVariant(r, obj);
                     return r;
                 });
-                return constuctor;
-            }
-        );
-
+                return constuctor; });
 
         lua.new_usertype<RmluiCanvas>("RmluiCanvas", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<RmluiCanvas>::value),
-            "add_entity_component", sol::overload(
-                &LuaRmluiCanvas::addEntityComponent1,
-                &LuaRmluiCanvas::addEntityComponent2
-            ),
-            "get_entity_component", &LuaRmluiCanvas::getEntityComponent,
-            "get_entity", &LuaRmluiCanvas::getEntity,
-            "name", sol::property(&RmluiCanvas::getName),
-            "environment", sol::property(&LuaRmluiCanvas::getEnvironment),
-            "camera", sol::property(&LuaRmluiCanvas::getCamera, &LuaRmluiCanvas::setCamera),
-            "current_camera", sol::property(&LuaRmluiCanvas::getCurrentCamera),
-            "size", sol::property(&LuaRmluiCanvas::getSize, &RmluiCanvas::setSize),
-            "visible", sol::property(&RmluiCanvas::isVisible, &RmluiCanvas::setVisible),
-            "current_size", sol::property(&RmluiCanvas::getCurrentSize),
-            "offset", sol::property(&RmluiCanvas::getOffset, &LuaRmluiCanvas::setOffset),
-            "input_enabled", sol::property(&RmluiCanvas::isInputEnabled, &RmluiCanvas::setInputEnabled),
-            "default_texture_flags", sol::property(&RmluiCanvas::getDefaultTextureFlags, &RmluiCanvas::setDefaultTextureFlags),
-            "get_texture_flags", &RmluiCanvas::getTextureFlags,
-            "set_texture_flags", &RmluiCanvas::setTextureFlags,
-            "mouse_position", sol::property(&RmluiCanvas::getMousePosition, &LuaRmluiCanvas::setMousePosition),
-            "mouse_position_mode", sol::property(&RmluiCanvas::getMousePositionMode, &RmluiCanvas::setMousePositionMode),
-            "viewport_mouse_position", sol::property(&RmluiCanvas::getViewportMousePosition, &LuaRmluiCanvas::setViewportMousePosition),
-            "apply_viewport_mouse_position_delta", &LuaRmluiCanvas::applyViewportMousePositionDelta,
-            "set_scroll_behavior", &RmluiCanvas::setScrollBehavior,
-            "update", &LuaRmluiCanvas::update,
-            "load_document", &LuaRmluiCanvas::loadDocument,
-            "get_document", &LuaRmluiCanvas::getDocument,
-            "unload_all_documents", & LuaRmluiCanvas::unloadAllDocuments,
-            "unload_document", & LuaRmluiCanvas::unloadDocument,
-            "num_documents", sol::property(&LuaRmluiCanvas::getNumDocuments),
-            "create_data_model", &LuaRmluiCanvas::createDataModel,
-            "recreate_data_model", & LuaRmluiCanvas::recreateDataModel,
-            "get_data_model", &LuaRmluiCanvas::getDataModel,
-            "remove_data_model", &LuaRmluiCanvas::removeDataModel,
-            "add_event_listener", &LuaRmluiCanvas::addEventListener,
-            "remove_event_listener", &LuaRmluiCanvas::removeEventListener
-        );
+                                      "type_id", sol::property(&entt::type_hash<RmluiCanvas>::value),
+                                      "add_entity_component", sol::overload(&LuaRmluiCanvas::addEntityComponent1, &LuaRmluiCanvas::addEntityComponent2),
+                                      "get_entity_component", &LuaRmluiCanvas::getEntityComponent,
+                                      "get_entity", &LuaRmluiCanvas::getEntity,
+                                      "name", sol::property(&RmluiCanvas::getName),
+                                      "environment", sol::property(&LuaRmluiCanvas::getEnvironment),
+                                      "camera", sol::property(&LuaRmluiCanvas::getCamera, &LuaRmluiCanvas::setCamera),
+                                      "current_camera", sol::property(&LuaRmluiCanvas::getCurrentCamera),
+                                      "size", sol::property(&LuaRmluiCanvas::getSize, &RmluiCanvas::setSize),
+                                      "visible", sol::property(&RmluiCanvas::isVisible, &RmluiCanvas::setVisible),
+                                      "current_size", sol::property(&RmluiCanvas::getCurrentSize),
+                                      "offset", sol::property(&RmluiCanvas::getOffset, &LuaRmluiCanvas::setOffset),
+                                      "input_enabled", sol::property(&RmluiCanvas::isInputEnabled, &RmluiCanvas::setInputEnabled),
+                                      "default_texture_flags", sol::property(&RmluiCanvas::getDefaultTextureFlags, &RmluiCanvas::setDefaultTextureFlags),
+                                      "get_texture_flags", &RmluiCanvas::getTextureFlags,
+                                      "set_texture_flags", &RmluiCanvas::setTextureFlags,
+                                      "mouse_position", sol::property(&RmluiCanvas::getMousePosition, &LuaRmluiCanvas::setMousePosition),
+                                      "mouse_position_mode", sol::property(&RmluiCanvas::getMousePositionMode, &RmluiCanvas::setMousePositionMode),
+                                      "viewport_mouse_position", sol::property(&RmluiCanvas::getViewportMousePosition, &LuaRmluiCanvas::setViewportMousePosition),
+                                      "apply_viewport_mouse_position_delta", &LuaRmluiCanvas::applyViewportMousePositionDelta,
+                                      "set_scroll_behavior", &RmluiCanvas::setScrollBehavior,
+                                      "update", &LuaRmluiCanvas::update,
+                                      "load_document", &LuaRmluiCanvas::loadDocument,
+                                      "get_document", &LuaRmluiCanvas::getDocument,
+                                      "unload_all_documents", &LuaRmluiCanvas::unloadAllDocuments,
+                                      "unload_document", &LuaRmluiCanvas::unloadDocument,
+                                      "num_documents", sol::property(&LuaRmluiCanvas::getNumDocuments),
+                                      "create_data_model", &LuaRmluiCanvas::createDataModel,
+                                      "recreate_data_model", &LuaRmluiCanvas::recreateDataModel,
+                                      "get_data_model", &LuaRmluiCanvas::getDataModel,
+                                      "remove_data_model", &LuaRmluiCanvas::removeDataModel,
+                                      "add_event_listener", &LuaRmluiCanvas::addEventListener,
+                                      "remove_event_listener", &LuaRmluiCanvas::removeEventListener);
     }
-}
+} // namespace darmok

@@ -1,10 +1,10 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/expected.hpp>
 #include <darmok/data.hpp>
-#include <darmok/protobuf/mesh.pb.h>
+#include <darmok/expected.hpp>
+#include <darmok/export.h>
 #include <darmok/protobuf/assimp.pb.h>
+#include <darmok/protobuf/mesh.pb.h>
 
 #include <memory>
 #include <string>
@@ -22,7 +22,7 @@ namespace darmok
 
     class DARMOK_EXPORT AssimpMeshSourceConverter final
     {
-    public:
+      public:
         using Definition = protobuf::DataMeshSource;
 
         AssimpMeshSourceConverter(const aiMesh& assimpMesh, Definition& def) noexcept;
@@ -30,7 +30,7 @@ namespace darmok
 
         expected<void, std::string> operator()() noexcept;
 
-    private:
+      private:
         std::unique_ptr<AssimpMeshSourceConverterImpl> _impl;
     };
-}
+} // namespace darmok

@@ -1,8 +1,8 @@
 #pragma once
 
 #include <darmok/export.h>
-#include <darmok/math.hpp>
 #include <darmok/glm.hpp>
+#include <darmok/math.hpp>
 
 #include <bgfx/bgfx.h>
 #include <bx/bx.h>
@@ -42,4 +42,4 @@ namespace darmok
 
         [[nodiscard]] glm::mat4 ortho(const glm::vec2& center = glm::vec2(0.5F), float near = Math::defaultOrthoNear, float far = Math::defaultOrthoFar) const noexcept;
     };
-}
+} // namespace darmok
