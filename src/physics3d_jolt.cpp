@@ -275,7 +275,7 @@ namespace darmok::physics3d
         {
             return darmok::convert<glm::vec3>(_def.cube().origin());
         }
-        else if (_def.has_sphere())
+        if(_def.has_sphere())
         {
             return darmok::convert<glm::vec3>(_def.sphere().origin());
         }
@@ -2375,7 +2375,7 @@ namespace darmok
         {
             return convert<Cube>(v.cube());
         }
-        else if (v.has_sphere())
+        if(v.has_sphere())
         {
             return convert<Sphere>(v.sphere());
         }

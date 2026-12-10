@@ -61,8 +61,11 @@ namespace darmok
                 {
                     --scan;
                     char const c = msl[scan];
-                    if (c == ')') ++depth;
-                    else if (c == '(')
+                    if(c == ')')
+                    {
+                        ++depth;
+                    }
+                    else if(c == '(')
                     {
                         if (--depth == 0)
                         {
@@ -77,7 +80,10 @@ namespace darmok
                         }
                     }
                 }
-                if (!matched) pos += tag.size();
+                if(!matched)
+                {
+                    pos += tag.size();
+                }
             }
         }
 
@@ -98,8 +104,10 @@ namespace darmok
                 size_t const start = static_cast<size_t>(match.position());
                 size_t const len = static_cast<size_t>(match.length());
                 msl.erase(start, len);
-                if (start < msl.size() && msl[start] == '\n')
+                if(start < msl.size() && msl[start] == '\n')
+                {
                     msl.erase(start, 1);
+                }
 
                 // Replace the wrapper type name with metal::array (temporarily)
                 msl = std::regex_replace(msl,
@@ -125,8 +133,10 @@ namespace darmok
             if (std::regex_search(msl, match, kBufferPat))
             {
                 std::string const origName = match[1].str();
-                if (origName != "_mtl_u")
+                if(origName != "_mtl_u")
+                {
                     msl = std::regex_replace(msl, std::regex("\\b" + origName + "\\b"), "_mtl_u");
+                }
             }
         }
 

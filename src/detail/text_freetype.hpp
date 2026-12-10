@@ -33,8 +33,9 @@ namespace darmok
         ~FreetypeFontLoaderImpl() noexcept;
         expected<void, std::string> init(App& app) noexcept;
         expected<void, std::string> shutdown() noexcept;
-        Result create(std::shared_ptr<Definition> def) noexcept;
-    private:
+        Result create(const std::shared_ptr<Definition>& def) noexcept;
+
+      private:
         FT_Library _library = nullptr;
         std::shared_ptr<FT_LibraryRec_> _libraryOwner;
         bx::AllocatorI& _alloc;

@@ -7,6 +7,7 @@ Checks: >
   cppcoreguidelines-*,
   misc-*,
   -modernize-use-trailing-return-type,
+  -performance-unnecessary-value-param,
   -misc-no-recursion
 
 WarningsAsErrors: 'true'

@@ -243,7 +243,7 @@ namespace darmok
             setProjectionMatrix(proj);
             return true;
         }
-        else if(auto* winOrtho = std::get_if<CameraOrthoData>(ptr))
+        if(auto* winOrtho = std::get_if<CameraOrthoData>(ptr))
         {
             auto const proj = vp.ortho(winOrtho->center, winOrtho->near, winOrtho->far);
             setProjectionMatrix(proj);

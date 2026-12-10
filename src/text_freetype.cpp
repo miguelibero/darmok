@@ -218,8 +218,8 @@ namespace darmok
 		return {};
 	}
 
-	FreetypeFontLoaderImpl::Result FreetypeFontLoaderImpl::create(std::shared_ptr<Definition> def) noexcept
-	{
+    FreetypeFontLoaderImpl::Result FreetypeFontLoaderImpl::create(const std::shared_ptr<Definition>& def) noexcept
+    {
 		if (!def)
 		{
 			return unexpected<std::string>{ "empty definition" };

@@ -218,7 +218,7 @@ namespace darmok
             {
                 return static_cast<T>(c * (7.5625F * position * position) + start);
             }
-            else if(position < (2.0F / 2.75F))
+            if(position < (2.0F / 2.75F))
             {
                 float const postFix = position -= (1.5F / 2.75F);
                 return static_cast<T>(c * (7.5625F * (postFix)*position + .75f) + start);

@@ -12,18 +12,19 @@
 
 #include <algorithm>
 
+#include <atomic>
+#include <bimg/bimg.h>
+#include <bx/file.h>
 #include <bx/filepath.h>
 #include <bx/timer.h>
-#include <bx/file.h>
-#include <bimg/bimg.h>
-#include <format>
-#include <string_view>
-#include <cstdlib>
-#include <atomic>
 #include <charconv>
+#include <cstdlib>
+#include <format>
 #include <magic_enum/magic_enum.hpp>
 #include <magic_enum/magic_enum_format.hpp>
 #include <optional>
+#include <string_view>
+#include <utility>
 
 #if BX_PLATFORM_EMSCRIPTEN
 #	include <emscripten.h>
@@ -1262,19 +1263,15 @@ namespace darmok
 
 	FrameCoroutine& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept
 	{
-		return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
-		{
-			return func(stop);
-		});
-	}
+        return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
+                              { return func(std::move(stop)); });
+    }
 
 	FrameCoroutine& App::startCoroutine(std::function<Task<void>(std::stop_token)> func) noexcept
 	{
-		return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
-		{
-			return AppImpl::runVoidCoroutine(stop, func);
-		});
-	}
+        return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
+                              { return AppImpl::runVoidCoroutine(std::move(stop), func); });
+    }
 
 	void App::addUpdater(IAppUpdater& updater) noexcept
 	{

@@ -198,8 +198,8 @@ namespace darmok
             return;
         }
         enableAnsiEscapes();
-        _thread = std::jthread([this](std::stop_token stop)
-        {
+        _thread = std::jthread([this](const std::stop_token& stop)
+                               {
             using namespace std::chrono_literals;
             std::mutex waitMutex;
             std::condition_variable_any cv;
@@ -208,8 +208,7 @@ namespace darmok
                 draw();
                 std::unique_lock lock{ waitMutex };
                 cv.wait_for(lock, stop, 100ms, [] { return false; });
-            }
-        });
+            } });
     }
 
     SpinnerBuffer::~SpinnerBuffer() noexcept
@@ -285,8 +284,14 @@ namespace darmok
         if (&os == &std::cout) return _isatty(_fileno(stdout)) != 0;
         if (&os == &std::cerr) return _isatty(_fileno(stderr)) != 0;
 #else
-        if (&os == &std::cout) return isatty(STDOUT_FILENO) != 0;
-        if (&os == &std::cerr) return isatty(STDERR_FILENO) != 0;
+        if(&os == &std::cout)
+        {
+            return isatty(STDOUT_FILENO) != 0;
+        }
+        if(&os == &std::cerr)
+        {
+            return isatty(STDERR_FILENO) != 0;
+        }
 #endif
         return false;
     }

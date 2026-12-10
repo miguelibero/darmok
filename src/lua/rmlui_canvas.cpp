@@ -7,9 +7,10 @@
 #include "detail/rmlui.hpp"
 
 #include <darmok/rmlui.hpp>
-#include <darmok/viewport.hpp>
-#include <darmok/texture.hpp>
 #include <darmok/string.hpp>
+#include <darmok/texture.hpp>
+#include <darmok/viewport.hpp>
+#include <utility>
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -230,7 +231,7 @@ namespace darmok
     Rml::DataModelConstructor LuaRmluiCanvas::recreateDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table) noexcept
     {
         removeDataModel(canvas, name);
-        return createDataModel(canvas, name, table);
+        return createDataModel(canvas, name, std::move(table));
     }
 
     Rml::DataModelConstructor LuaRmluiCanvas::createDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table)

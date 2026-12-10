@@ -99,16 +99,16 @@ namespace darmok
 
 		static void bind(sol::state_view& lua) noexcept;
 	private:
-		std::optional<LuaEntity> run(const LuaSceneDefinition& sceneDef, std::shared_ptr<Scene> scene);
-		IComponentLoadContext& getComponentLoadContext(const protobuf::Scene& sceneDef);
-		void setParent(const LuaEntity& entity);
-		void addComponentListener(const sol::object& type, const sol::protected_function& func);
-		void clearComponentListeners();
-		AssetPack& getAssetPack();
-		LuaEntityDefinition getEntityDefinition(const LuaEntity& entity);
+      std::optional<LuaEntity> run(const LuaSceneDefinition& sceneDef, const std::shared_ptr<Scene>& scene);
+      IComponentLoadContext& getComponentLoadContext(const protobuf::Scene& sceneDef);
+      void setParent(const LuaEntity& entity);
+      void addComponentListener(const sol::object& type, const sol::protected_function& func);
+      void clearComponentListeners();
+      AssetPack& getAssetPack();
+      LuaEntityDefinition getEntityDefinition(const LuaEntity& entity);
 
-		std::unique_ptr<SceneLoader> _loader;
-		std::weak_ptr<Scene> _scene;
-		std::weak_ptr<protobuf::Scene> _sceneDef;
+      std::unique_ptr<SceneLoader> _loader;
+      std::weak_ptr<Scene> _scene;
+      std::weak_ptr<protobuf::Scene> _sceneDef;
 	};
 }

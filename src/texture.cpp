@@ -500,11 +500,9 @@ namespace darmok
 		{
 			return update(data, glm::uvec3(getSize(), getDepth()), glm::uvec3(0), mip);
 		}
-		else
-		{
-			return update(data, getSize(), glm::uvec2(0), mip);
-		}
-	}
+
+            return update(data, getSize(), glm::uvec2(0), mip);
+    }
 
 	expected<void, std::string> Texture::update(const DataView& data, const glm::uvec2& size, const glm::uvec2& origin, uint8_t mip, uint16_t layer, uint8_t side)
 	{

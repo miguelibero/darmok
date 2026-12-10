@@ -1060,7 +1060,7 @@ namespace darmok
 
     void SlangProgramCompilerConfig::read(const nlohmann::json& json, const ReadConfig& config) noexcept
     {
-        auto const fixPath = [&config](std::filesystem::path path)
+        auto const fixPath = [&config](const std::filesystem::path& path)
         {
             if(path.string().starts_with("/"))
             {

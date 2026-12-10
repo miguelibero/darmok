@@ -116,8 +116,8 @@ namespace darmok
 		{
 			return bgfx::UniformType::Vec4;
 		}
-		else if (std::holds_alternative<glm::mat3>(_value))
-		{
+        if(std::holds_alternative<glm::mat3>(_value))
+        {
 			return bgfx::UniformType::Mat3;
 		}
 		else if (std::holds_alternative<glm::mat4>(_value))

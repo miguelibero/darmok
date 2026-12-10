@@ -17,9 +17,10 @@
 #include <darmok/scene_serialize.hpp>
 #include "detail/physics3d_jolt.hpp"
 
-#include <glm/gtc/type_ptr.hpp>
 #include <Jolt/Physics/Body/BodyManager.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <glm/gtc/type_ptr.hpp>
+#include <utility>
 
 namespace darmok::physics3d
 {
@@ -72,7 +73,7 @@ namespace darmok::physics3d
     {
         const std::lock_guard lock{ _instanceLock };
         _def = def;
-        _font = font;
+        _font = std::move(font);
         return doRender(joltSystem, viewId, encoder);
     }
 

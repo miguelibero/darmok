@@ -111,9 +111,9 @@ namespace darmok
 		static std::optional<LuaEntity> getEntity(const std::shared_ptr<Scene>& scene, const sol::object& comp) noexcept;
 
 		static std::optional<Viewport> getViewport(const Scene& scene) noexcept;
-		static void setViewport(Scene& scene, std::optional<VarViewport> vp) noexcept;
+        static void setViewport(Scene& scene, std::optional<VarViewport> vp) noexcept;
 
-		static void setUpdateFilter(Scene& scene, const sol::object& filter) noexcept;
+        static void setUpdateFilter(Scene& scene, const sol::object& filter) noexcept;
 
 		static bool forEachEntity(const std::shared_ptr<Scene>& scene, const sol::protected_function& callback);
 	};

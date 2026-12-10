@@ -274,8 +274,8 @@ namespace darmok
 		_loader->clearComponentListeners();
 	}
 
-	std::optional<LuaEntity> LuaSceneLoader::run(const LuaSceneDefinition& sceneDef, std::shared_ptr<Scene> scene)
-	{
+    std::optional<LuaEntity> LuaSceneLoader::run(const LuaSceneDefinition& sceneDef, const std::shared_ptr<Scene>& scene)
+    {
 		_scene = scene;
 		_sceneDef = sceneDef.getReal();
 		auto result = _loader->load(*sceneDef.getReal(), *scene);

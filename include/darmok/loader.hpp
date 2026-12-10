@@ -8,15 +8,16 @@
 #include <darmok/task.hpp>
 
 #include <algorithm>
+#include <coroutine>
+#include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <stop_token>
 #include <string>
-#include <vector>
-#include <filesystem>
 #include <unordered_map>
-#include <memory>
-#include <coroutine>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {
@@ -150,7 +151,7 @@ namespace darmok
             addLoaders(rest...);
         }
 
-        std::vector<std::reference_wrapper<Interface>> getLoaders(std::filesystem::path path) noexcept
+        std::vector<std::reference_wrapper<Interface>> getLoaders(const std::filesystem::path& path) noexcept
         {
             std::vector<std::reference_wrapper<Interface>> loaders;
             auto const ext = path.extension();
@@ -448,7 +449,7 @@ namespace darmok
 
         Result reload(Argument arg, bool forceDefinition = false) noexcept
         {
-			auto defResult = loadDefinition(arg, forceDefinition);
+            auto defResult = loadDefinition(std::move(arg), forceDefinition);
             if (!defResult)
             {
                 return unexpected{ std::move(defResult).error() };
