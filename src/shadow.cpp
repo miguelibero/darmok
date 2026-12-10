@@ -1,7 +1,7 @@
 #include <cstdint>
 
-#include "generated/shaders/core/shadow.h"
 #include "detail/render_samplers.hpp"
+#include "generated/shaders/core/shadow.h"
 #include <algorithm>
 #include <array>
 #include <bgfx/bgfx.h>

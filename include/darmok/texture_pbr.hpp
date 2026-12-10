@@ -10,8 +10,9 @@ namespace darmok
     namespace PbrTextureUtils
     {
         using Definition = Texture::Definition;
-        [[nodiscard]] Definition createAlbedoLutDefinition(uint16_t size = 256, uint32_t sampleCount = 1024);
-        [[nodiscard]] Definition createBrdfLutDefinition(uint16_t size = 256, uint32_t sampleCount = 1024);
+        // the rows are computed concurrently on the queue, without a queue they run inline
+        [[nodiscard]] Task<Definition> createAlbedoLutDefinition(std::stop_token stop, OptionalRef<ICallQueue> queue = nullptr, uint16_t size = 256, uint32_t sampleCount = 1024);
+        [[nodiscard]] Task<Definition> createBrdfLutDefinition(std::stop_token stop, OptionalRef<ICallQueue> queue = nullptr, uint16_t size = 256, uint32_t sampleCount = 1024);
     } // namespace PbrTextureUtils
 
     struct GeneratedTextureConfig final
