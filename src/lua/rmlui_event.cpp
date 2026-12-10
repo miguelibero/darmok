@@ -197,12 +197,13 @@ namespace darmok
 
     OptionalRef<const LuaRmluiVariableDefinition::AbsTableKey> LuaRmluiVariableDefinition::getPointerKey(void* ptr) const
     {
-        auto const index = static_cast<int>(reinterpret_cast<intptr_t>(ptr));
-        if(index < 0 || index >= _keys.size())
+        // pointers are the key index + 1, so that the first key is not a null pointer
+        auto const value = reinterpret_cast<intptr_t>(ptr);
+        if(value <= 0 || static_cast<size_t>(value) > _keys.size())
         {
             return nullptr;
         }
-        return _keys[index];
+        return _keys[static_cast<size_t>(value) - 1];
     }
 
     void* LuaRmluiVariableDefinition::getKeyPointer(const AbsTableKey& key)
@@ -218,7 +219,7 @@ namespace darmok
             index = static_cast<int>(_keys.size());
             _keys.emplace_back(key);
         }
-        return reinterpret_cast<void*>(static_cast<intptr_t>(index));
+        return reinterpret_cast<void*>(static_cast<intptr_t>(index) + 1);
     }
 
     sol::object LuaRmluiVariableDefinition::getPointerObject(void* ptr) const
