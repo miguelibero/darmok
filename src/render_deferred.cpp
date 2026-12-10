@@ -1,28 +1,28 @@
-#include <darmok/render_deferred.hpp>
-#include <darmok/camera.hpp>
-#include <darmok/program.hpp>
-#include <darmok/mesh.hpp>
-#include <darmok/shape.hpp>
-#include <darmok/texture.hpp>
-#include <darmok/material.hpp>
-#include <darmok/scene.hpp>
-#include <darmok/render_scene.hpp>
-#include <darmok/scene_filter.hpp>
-#include <darmok/string.hpp>
-#include <darmok/glm_serialize.hpp>
-#include <darmok/light.hpp>
-#include <darmok/shadow.hpp>
-#include <darmok/skeleton.hpp>
 #include "detail/render_samplers.hpp"
 #include "generated/shaders/core/deferred_geo.h"
 #include "generated/shaders/core/deferred_light.h"
-#include <darmok/convert.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/program_core.hpp>
-#include <darmok/scene_fwd.hpp>
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <cstdint>
+#include <darmok/camera.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/glm_serialize.hpp>
+#include <darmok/light.hpp>
+#include <darmok/material.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/program.hpp>
+#include <darmok/program_core.hpp>
+#include <darmok/render_deferred.hpp>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/scene_filter.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/shadow.hpp>
+#include <darmok/shape.hpp>
+#include <darmok/skeleton.hpp>
+#include <darmok/string.hpp>
+#include <darmok/texture.hpp>
 #include <glm/ext/vector_uint2.hpp>
 #include <utility>
 #include <vector>
@@ -33,22 +33,15 @@ namespace darmok
         Texture albedoMetallicTex,
         Texture normalRoughnessOcclusionTex,
         Texture emissiveTex,
-        Texture depthTex
-    ) noexcept
-        : _albedoMetallicTex{std::move(albedoMetallicTex)}
-        , _normalRoughnessOcclusionTex{std::move(normalRoughnessOcclusionTex)}
-        , _emissiveTex{std::move(emissiveTex)}
-        , _depthTex{std::move(depthTex)}
-        , _albedoMetallicUniform{"s_gbufferAlbedoMetallic",bgfx::UniformType::Sampler}
-        , _normalRoughnessOcclusionUniform{"s_gbufferNormalRoughnessOcclusion", bgfx::UniformType::Sampler}
-        , _emissiveUniform{"s_gbufferEmissive", bgfx::UniformType::Sampler}
-        , _depthUniform{"s_gbufferDepth", bgfx::UniformType::Sampler}
-        , _sceneDepthUniform{"s_sceneDepth", bgfx::UniformType::Sampler}
+        Texture depthTex) noexcept
+        : _albedoMetallicTex{std::move(albedoMetallicTex)}, _normalRoughnessOcclusionTex{std::move(normalRoughnessOcclusionTex)}, _emissiveTex{std::move(emissiveTex)}, _depthTex{std::move(depthTex)}, _albedoMetallicUniform{"s_gbufferAlbedoMetallic", bgfx::UniformType::Sampler}, _normalRoughnessOcclusionUniform{"s_gbufferNormalRoughnessOcclusion", bgfx::UniformType::Sampler}, _emissiveUniform{"s_gbufferEmissive", bgfx::UniformType::Sampler}, _depthUniform{"s_gbufferDepth", bgfx::UniformType::Sampler}, _sceneDepthUniform{"s_sceneDepth", bgfx::UniformType::Sampler}
     {
-        bgfx::TextureHandle handles[] = {_albedoMetallicTex.getHandle(),
-                                         _normalRoughnessOcclusionTex.getHandle(),
-                                         _emissiveTex.getHandle(),
-                                         _depthTex.getHandle(),};
+        bgfx::TextureHandle handles[] = {
+            _albedoMetallicTex.getHandle(),
+            _normalRoughnessOcclusionTex.getHandle(),
+            _emissiveTex.getHandle(),
+            _depthTex.getHandle(),
+        };
 
         _handle = bgfx::createFrameBuffer(4, handles);
     }
@@ -125,8 +118,7 @@ namespace darmok
     }
 
     DeferredRenderer::DeferredRenderer(bool pbr) noexcept
-        : _pbr(pbr)
-        , _transparentRenderer(pbr, "Deferred Transparent")
+        : _pbr(pbr), _transparentRenderer(pbr, "Deferred Transparent")
     {
     }
 
@@ -148,37 +140,37 @@ namespace darmok
 
     expected<void, std::string> DeferredRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
-        _cam   = cam;
+        _cam = cam;
         _scene = scene;
-        _app   = app;
+        _app = app;
         _inTransparentPass = false;
 
         auto matResult = app.getOrAddComponent<MaterialAppComponent>();
-        if (!matResult)
+        if(!matResult)
         {
-            return unexpected{ std::move(matResult).error() };
+            return unexpected{std::move(matResult).error()};
         }
         _materials = matResult.value().get();
 
         auto geoResult = Program::loadStaticMem(darmok_program_deferred_geo);
-        if (!geoResult)
+        if(!geoResult)
         {
-            return unexpected{ "deferred geometry program: " + std::move(geoResult).error() };
+            return unexpected{"deferred geometry program: " + std::move(geoResult).error()};
         }
         _geoProg = std::move(geoResult).value();
 
         auto lightResult = Program::loadStaticMem(darmok_program_deferred_light);
-        if (!lightResult)
+        if(!lightResult)
         {
-            return unexpected{ "deferred lighting program: " + std::move(lightResult).error() };
+            return unexpected{"deferred lighting program: " + std::move(lightResult).error()};
         }
         _lightProg = std::move(lightResult).value();
 
         // transparent objects are forward shaded over the lit deferred scene
         auto forwardResult = _transparentRenderer.init(cam, scene, app);
-        if (!forwardResult)
+        if(!forwardResult)
         {
-            return unexpected{ "forward: " + std::move(forwardResult).error() };
+            return unexpected{"forward: " + std::move(forwardResult).error()};
         }
 
         static const Rectangle screen{glm::uvec2{2}};
@@ -192,16 +184,16 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> DeferredRenderer::load(const Definition&  /*def*/) noexcept
+    expected<void, std::string> DeferredRenderer::load(const Definition& /*def*/) noexcept
     {
         return {};
     }
 
     expected<void, std::string> DeferredRenderer::recreateGeoBuffer() noexcept
     {
-        if (!_cam)
+        if(!_cam)
         {
-            return unexpected<std::string>{ "camera not set" };
+            return unexpected<std::string>{"camera not set"};
         }
         auto const vp = _cam->getCombinedViewport();
         auto const size = vp.origin + vp.size;
@@ -210,14 +202,14 @@ namespace darmok
             return {};
         }
         _gbuffer.reset();
-        if (size.x == 0 || size.y == 0)
+        if(size.x == 0 || size.y == 0)
         {
             return {};
         }
         auto result = DeferredGeoBuffer::load(size);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         _gbuffer = std::move(result).value();
         return {};
@@ -226,15 +218,15 @@ namespace darmok
     expected<bgfx::ViewId, std::string> DeferredRenderer::renderReset(bgfx::ViewId viewId) noexcept
     {
         _viewId.reset();
-        if (!_cam)
+        if(!_cam)
         {
-            return unexpected<std::string>{ "camera not loaded" };
+            return unexpected<std::string>{"camera not loaded"};
         }
 
         auto gbResult = recreateGeoBuffer();
-        if (!gbResult)
+        if(!gbResult)
         {
-            return unexpected{ std::move(gbResult).error() };
+            return unexpected{std::move(gbResult).error()};
         }
 
         _viewId = viewId;
@@ -245,7 +237,7 @@ namespace darmok
 
         auto const vp = _cam->getCombinedViewport();
         vp.configureView(viewId);
-        if (_gbuffer)
+        if(_gbuffer)
         {
             _gbuffer->configureGeoView(viewId);
         }
@@ -261,15 +253,15 @@ namespace darmok
 
     expected<void, std::string> DeferredRenderer::render() noexcept
     {
-        if (!_viewId)
+        if(!_viewId)
         {
             return {};
         }
-        if (!_scene || !_cam)
+        if(!_scene || !_cam)
         {
-            return unexpected<std::string>{ "scene or camera not loaded" };
+            return unexpected<std::string>{"scene or camera not loaded"};
         }
-        if (!_cam->isEnabled())
+        if(!_cam->isEnabled())
         {
             return {};
         }
@@ -287,12 +279,12 @@ namespace darmok
         ++viewId;
 
         auto lightResult = renderLight(viewId, encoder);
-        if (!lightResult)
+        if(!lightResult)
         {
             bgfx::end(&encoder);
             return unexpected{std::move(lightResult).error()};
         }
-        
+
         ++viewId;
 
         auto transResult = renderTransparent(viewId, encoder, geoResult->transparentEntities);
@@ -303,7 +295,7 @@ namespace darmok
 
     expected<DeferredRenderer::GeoPassOutput, std::string> DeferredRenderer::renderGeometry(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
     {
-        if (!_cam)
+        if(!_cam)
         {
             return unexpected<std::string>{"missing camera"};
         }
@@ -352,7 +344,7 @@ namespace darmok
                 continue;
             }
             uint64_t state = BGFX_STATE_DEFAULT;
-            if (material)
+            if(material)
             {
                 if(_materials)
                 {
@@ -385,7 +377,7 @@ namespace darmok
             return unexpected<std::string>{"lighting not initialized"};
         }
 
-        if (_gbuffer)
+        if(_gbuffer)
         {
             auto result = _gbuffer->beforeRenderLight(encoder);
             if(!result)
@@ -430,7 +422,7 @@ namespace darmok
     }
 
     expected<void, std::string> DeferredRenderer::renderTransparent(bgfx::ViewId viewId, bgfx::Encoder& encoder,
-        const std::vector<Entity>& entities) noexcept
+                                                                    const std::vector<Entity>& entities) noexcept
     {
         _inTransparentPass = true;
         auto result = _transparentRenderer.render(entities, CameraRenderContext{.viewId = viewId, .encoder = encoder, .hasSceneDepth = true});
@@ -440,14 +432,13 @@ namespace darmok
 
     void DeferredRenderer::beforeRenderSubmit(const RenderContext& ctx) noexcept
     {
-        if (_inTransparentPass && _gbuffer)
+        if(_inTransparentPass && _gbuffer)
         {
             _gbuffer->beforeRenderTransparent(ctx.encoder);
         }
     }
 
-
-    expected<void, std::string> DeferredRenderer::update(float  /*deltaTime*/) noexcept
+    expected<void, std::string> DeferredRenderer::update(float /*deltaTime*/) noexcept
     {
         return {};
     }
@@ -466,4 +457,4 @@ namespace darmok
         _inTransparentPass = false;
         return result;
     }
-}
+} // namespace darmok

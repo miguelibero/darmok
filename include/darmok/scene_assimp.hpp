@@ -1,19 +1,19 @@
 #pragma once
 
-#include <darmok/export.h>
 #include <darmok/asset_core.hpp>
+#include <darmok/export.h>
 #include <darmok/optional_ref.hpp>
-#include <darmok/varying.hpp>
 #include <darmok/program.hpp>
-#include <darmok/scene_serialize.hpp>
 #include <darmok/protobuf/assimp.pb.h>
+#include <darmok/scene_serialize.hpp>
+#include <darmok/varying.hpp>
 
-#include <memory>
-#include <string>
 #include <filesystem>
+#include <memory>
 #include <regex>
-#include <vector>
+#include <string>
 #include <unordered_set>
+#include <vector>
 
 namespace bx
 {
@@ -35,25 +35,26 @@ namespace darmok
 
     namespace protobuf
     {
-		class AssimpSceneImportConfig;
-		class Scene;
-    }
+        class AssimpSceneImportConfig;
+        class Scene;
+    } // namespace protobuf
 
     class AssimpSceneDefinitionConverterImpl;
 
     class AssimpSceneDefinitionConverter final
     {
-    public:
+      public:
         using ImportConfig = protobuf::AssimpSceneImportConfig;
         using Definition = protobuf::Scene;
 
         AssimpSceneDefinitionConverter(const aiScene& assimpScene, Definition& sceneDef, const ImportConfig& config,
-            bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
+                                       bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         ~AssimpSceneDefinitionConverter() noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
         AssimpSceneDefinitionConverter& addTexture(const std::string& path, const protobuf::TextureSource& source) noexcept;
         Task<expected<void, std::string>> run(std::stop_token stop) noexcept;
-    private:
+
+      private:
         std::unique_ptr<AssimpSceneDefinitionConverterImpl> _impl;
     };
 
@@ -61,7 +62,7 @@ namespace darmok
 
     class DARMOK_EXPORT AssimpSceneDefinitionLoader final : public DataDecodingLoader<ISceneDefinitionLoader>
     {
-    public:
+      public:
         using Config = protobuf::AssimpSceneImportConfig;
         using Model = protobuf::Scene;
 
@@ -71,7 +72,8 @@ namespace darmok
         [[nodiscard]] bool supports(const std::filesystem::path& path) const noexcept;
         Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
         [[nodiscard]] Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override;
-    private:
+
+      private:
         std::unique_ptr<AssimpSceneDefinitionLoaderImpl> _impl;
     };
 
@@ -79,7 +81,7 @@ namespace darmok
 
     class DARMOK_EXPORT AssimpSceneFileImporter final : public IFileTypeImporter
     {
-    public:
+      public:
         using Config = FileImportConfig;
         AssimpSceneFileImporter(bx::AllocatorI& alloc) noexcept;
         ~AssimpSceneFileImporter() noexcept override;
@@ -91,7 +93,8 @@ namespace darmok
         AssimpSceneFileImporter& setBgfxShadercPath(const std::filesystem::path& path) noexcept;
         AssimpSceneFileImporter& addBgfxShaderIncludePath(const std::filesystem::path& path) noexcept;
         AssimpSceneFileImporter& addSlangShaderIncludePath(const std::filesystem::path& path) noexcept;
-    private:
+
+      private:
         std::unique_ptr<AssimpSceneFileImporterImpl> _impl;
     };
-}
+} // namespace darmok

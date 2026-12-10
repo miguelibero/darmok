@@ -1,15 +1,16 @@
 #include "lua/rmlui.hpp"
+
 #include "detail/rmlui.hpp"
 
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/StyleSheet.h>
-#include <darmok/convert.hpp>
 #include "lua/glm.hpp"
 #include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Math.h>
 #include <RmlUi/Core/ScrollTypes.h>
+#include <RmlUi/Core/StyleSheet.h>
 #include <RmlUi/Core/StyleTypes.h>
 #include <RmlUi/Core/Types.h>
+#include <darmok/convert.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <optional>
 #include <string>
@@ -47,7 +48,7 @@ namespace darmok
     {
         const auto& attrs = elm.GetAttributes();
         auto const itr = attrs.find(name);
-        if (itr == attrs.end())
+        if(itr == attrs.end())
         {
             return sol::nil;
         }
@@ -56,10 +57,10 @@ namespace darmok
         LuaRmluiUtils::getVariant(obj, itr->second);
         return obj;
     }
-    
+
     void LuaRmluiElement::setAttribute(Rml::Element& elm, const std::string& name, const sol::object& val)
     {
-        switch (val.get_type())
+        switch(val.get_type())
         {
         case sol::type::string:
             elm.SetAttribute(name, val.as<std::string>());
@@ -71,7 +72,7 @@ namespace darmok
             elm.SetAttribute(name, val.as<bool>());
             break;
         default:
-            throw sol::error{ "cannot set attribute of that lua type" };
+            throw sol::error{"cannot set attribute of that lua type"};
             break;
         }
     }
@@ -108,7 +109,7 @@ namespace darmok
         return elm;
     }
 
-    bool LuaRmluiElement::removeEventListener(Rml::Element&  /*elm*/, const std::string&  /*ev*/, const sol::object&  /*tab*/) noexcept
+    bool LuaRmluiElement::removeEventListener(Rml::Element& /*elm*/, const std::string& /*ev*/, const sol::object& /*tab*/) noexcept
     {
         // TODO: find a way of doing this
         return false;
@@ -127,7 +128,7 @@ namespace darmok
     bool LuaRmluiElement::dispatchEvent3(Rml::Element& elm, const std::string& type, const sol::table& params, bool interruptible, bool bubbles)
     {
         Rml::Dictionary dict;
-        for (auto& [key, val] : params)
+        for(auto& [key, val] : params)
         {
             Rml::Variant var;
             LuaRmluiUtils::setVariant(var, val);
@@ -148,7 +149,7 @@ namespace darmok
 
     glm::vec2 LuaRmluiElement::getOffset(Rml::Element& elm)
     {
-        if (elm.GetPosition() == Rml::Style::Position::Absolute)
+        if(elm.GetPosition() == Rml::Style::Position::Absolute)
         {
             return convert<glm::vec2>(elm.GetAbsoluteOffset());
         }
@@ -193,117 +194,104 @@ namespace darmok
     void LuaRmluiElement::bind(sol::state_view& lua) noexcept
     {
         lua.new_usertype<Rml::Element>("RmluiElement", sol::no_constructor,
-            "set_class", &Rml::Element::SetClass,
-            "add_class", &LuaRmluiElement::addClass,
-            "remove_class", &LuaRmluiElement::removeClass,
-            "has_class", &Rml::Element::IsClassSet,
-            "class_names", sol::property(&Rml::Element::GetClassNames, &Rml::Element::SetClassNames),
-            "id", sol::property(&Rml::Element::GetId, &Rml::Element::SetId),
-            "tag_name", sol::property(&Rml::Element::GetTagName),
-            "stylesheet", sol::property(&Rml::Element::GetStyleSheet),
-            "address", sol::property(&Rml::Element::GetAddress),
-            "visible", sol::property(&LuaRmluiElement::getVisible),
-            "z_index", sol::property(&Rml::Element::GetZIndex),
-            "inner_rml", sol::property(
-                sol::resolve<Rml::String() const>(&Rml::Element::GetInnerRML),
-                &Rml::Element::SetInnerRML),
-            "set_property", sol::resolve<bool(const Rml::String&, const Rml::String&)>(&Rml::Element::SetProperty),
-            "get_property", &LuaRmluiElement::getProperty,
-            "has_attribute", &LuaRmluiElement::hasAttribute,
-            "get_attribute", &LuaRmluiElement::getAttribute,
-            "set_attribute", &LuaRmluiElement::setAttribute,
-            "get_element_by_id", &Rml::Element::GetElementById,
-            "get_elements_by_class_name", &LuaRmluiElement::getElementsByClassName,
-            "get_elements_by_tag_name", &LuaRmluiElement::getElementsByTagName,
-            "query_selector", &Rml::Element::QuerySelector,
-            "query_selector_all", &LuaRmluiElement::querySelectorAll,
-            "get_child", &Rml::Element::GetChild,
-            "num_children", sol::property(&LuaRmluiElement::getNumChildren),
-            "add_event_listener", &LuaRmluiElement::addEventListener,
-            "remove_event_listener", &LuaRmluiElement::removeEventListener,
-            "dispatch_event", sol::overload(
-                &LuaRmluiElement::dispatchEvent1,
-                &LuaRmluiElement::dispatchEvent2,
-                &LuaRmluiElement::dispatchEvent3
-            ),
-            "focus", sol::overload(&LuaRmluiElement::focus1, &LuaRmluiElement::focus2),
-            "blur" , &Rml::Element::Blur,
-            "click" , &Rml::Element::Click,
-            "position", sol::property(&Rml::Element::GetPosition),
-            "float", sol::property(&Rml::Element::GetFloat),
-            "display", sol::property(&Rml::Element::GetDisplay),
-            "box", sol::property(
-                sol::resolve<const Rml::Box & ()>(&Rml::Element::GetBox), &Rml::Element::SetBox),
-            "size", sol::property(&LuaRmluiElement::getSize, &LuaRmluiElement::setSize),
-            "offset", sol::property(&LuaRmluiElement::getOffset, &LuaRmluiElement::setOffset1),
-            "set_offset", sol::overload(
-                &LuaRmluiElement::setOffset1,
-                &LuaRmluiElement::setOffset2,
-                &LuaRmluiElement::setOffset3
-            )
-        );
+                                       "set_class", &Rml::Element::SetClass,
+                                       "add_class", &LuaRmluiElement::addClass,
+                                       "remove_class", &LuaRmluiElement::removeClass,
+                                       "has_class", &Rml::Element::IsClassSet,
+                                       "class_names", sol::property(&Rml::Element::GetClassNames, &Rml::Element::SetClassNames),
+                                       "id", sol::property(&Rml::Element::GetId, &Rml::Element::SetId),
+                                       "tag_name", sol::property(&Rml::Element::GetTagName),
+                                       "stylesheet", sol::property(&Rml::Element::GetStyleSheet),
+                                       "address", sol::property(&Rml::Element::GetAddress),
+                                       "visible", sol::property(&LuaRmluiElement::getVisible),
+                                       "z_index", sol::property(&Rml::Element::GetZIndex),
+                                       "inner_rml", sol::property(sol::resolve<Rml::String() const>(&Rml::Element::GetInnerRML), &Rml::Element::SetInnerRML),
+                                       "set_property", sol::resolve<bool(const Rml::String&, const Rml::String&)>(&Rml::Element::SetProperty),
+                                       "get_property", &LuaRmluiElement::getProperty,
+                                       "has_attribute", &LuaRmluiElement::hasAttribute,
+                                       "get_attribute", &LuaRmluiElement::getAttribute,
+                                       "set_attribute", &LuaRmluiElement::setAttribute,
+                                       "get_element_by_id", &Rml::Element::GetElementById,
+                                       "get_elements_by_class_name", &LuaRmluiElement::getElementsByClassName,
+                                       "get_elements_by_tag_name", &LuaRmluiElement::getElementsByTagName,
+                                       "query_selector", &Rml::Element::QuerySelector,
+                                       "query_selector_all", &LuaRmluiElement::querySelectorAll,
+                                       "get_child", &Rml::Element::GetChild,
+                                       "num_children", sol::property(&LuaRmluiElement::getNumChildren),
+                                       "add_event_listener", &LuaRmluiElement::addEventListener,
+                                       "remove_event_listener", &LuaRmluiElement::removeEventListener,
+                                       "dispatch_event", sol::overload(&LuaRmluiElement::dispatchEvent1, &LuaRmluiElement::dispatchEvent2, &LuaRmluiElement::dispatchEvent3),
+                                       "focus", sol::overload(&LuaRmluiElement::focus1, &LuaRmluiElement::focus2),
+                                       "blur", &Rml::Element::Blur,
+                                       "click", &Rml::Element::Click,
+                                       "position", sol::property(&Rml::Element::GetPosition),
+                                       "float", sol::property(&Rml::Element::GetFloat),
+                                       "display", sol::property(&Rml::Element::GetDisplay),
+                                       "box", sol::property(sol::resolve<const Rml::Box&()>(&Rml::Element::GetBox), &Rml::Element::SetBox),
+                                       "size", sol::property(&LuaRmluiElement::getSize, &LuaRmluiElement::setSize),
+                                       "offset", sol::property(&LuaRmluiElement::getOffset, &LuaRmluiElement::setOffset1),
+                                       "set_offset", sol::overload(&LuaRmluiElement::setOffset1, &LuaRmluiElement::setOffset2, &LuaRmluiElement::setOffset3));
 
         lua.new_enum<Rml::Style::Position>("RmluiStylePosition", {
-            { "Static", Rml::Style::Position::Static },
-            { "Relative", Rml::Style::Position::Relative },
-            { "Absolute", Rml::Style::Position::Absolute },
-            { "Fixed", Rml::Style::Position::Fixed },
-        });
+                                                                     {"Static", Rml::Style::Position::Static},
+                                                                     {"Relative", Rml::Style::Position::Relative},
+                                                                     {"Absolute", Rml::Style::Position::Absolute},
+                                                                     {"Fixed", Rml::Style::Position::Fixed},
+                                                                 });
 
         lua.new_enum<Rml::Style::Float>("RmluiStyleFloat", {
-            { "None", Rml::Style::Float::None },
-            { "Left", Rml::Style::Float::Left },
-            { "Right", Rml::Style::Float::Right },
-        });
+                                                               {"None", Rml::Style::Float::None},
+                                                               {"Left", Rml::Style::Float::Left},
+                                                               {"Right", Rml::Style::Float::Right},
+                                                           });
 
         lua.new_enum<Rml::Style::Display>("RmluiStyleDisplay", {
-            { "None", Rml::Style::Display::None },
-            { "Block", Rml::Style::Display::Block },
-            { "Inline", Rml::Style::Display::Inline },
-            { "InlineBlock", Rml::Style::Display::InlineBlock },
-            { "FlowRoot", Rml::Style::Display::FlowRoot },
-            { "Flex", Rml::Style::Display::Flex },
-            { "InlineFlex", Rml::Style::Display::InlineFlex },
-            { "Table", Rml::Style::Display::Table },
-            { "InlineTable", Rml::Style::Display::InlineTable },
-            { "TableRow", Rml::Style::Display::TableRow },
-            { "TableRowGroup", Rml::Style::Display::TableRowGroup },
-            { "TableColumn", Rml::Style::Display::TableColumn },
-            { "TableColumnGroup", Rml::Style::Display::TableColumnGroup },
-            { "TableCell", Rml::Style::Display::TableCell },
-        });
+                                                                   {"None", Rml::Style::Display::None},
+                                                                   {"Block", Rml::Style::Display::Block},
+                                                                   {"Inline", Rml::Style::Display::Inline},
+                                                                   {"InlineBlock", Rml::Style::Display::InlineBlock},
+                                                                   {"FlowRoot", Rml::Style::Display::FlowRoot},
+                                                                   {"Flex", Rml::Style::Display::Flex},
+                                                                   {"InlineFlex", Rml::Style::Display::InlineFlex},
+                                                                   {"Table", Rml::Style::Display::Table},
+                                                                   {"InlineTable", Rml::Style::Display::InlineTable},
+                                                                   {"TableRow", Rml::Style::Display::TableRow},
+                                                                   {"TableRowGroup", Rml::Style::Display::TableRowGroup},
+                                                                   {"TableColumn", Rml::Style::Display::TableColumn},
+                                                                   {"TableColumnGroup", Rml::Style::Display::TableColumnGroup},
+                                                                   {"TableCell", Rml::Style::Display::TableCell},
+                                                               });
 
         lua.new_enum<Rml::ModalFlag>("RmluiDocumentMode", {
-            { "Normal", Rml::ModalFlag::None },
-            { "Modal", Rml::ModalFlag::Modal },
-            { "Keep", Rml::ModalFlag::Keep },
-        });
+                                                              {"Normal", Rml::ModalFlag::None},
+                                                              {"Modal", Rml::ModalFlag::Modal},
+                                                              {"Keep", Rml::ModalFlag::Keep},
+                                                          });
 
         lua.new_enum<Rml::FocusFlag>("RmluiDocumentFocus", {
-            { "Normal", Rml::FocusFlag::None },
-            { "Document", Rml::FocusFlag::Document },
-            { "Keep", Rml::FocusFlag::Keep },
-            { "Auto", Rml::FocusFlag::Auto },
-        });
+                                                               {"Normal", Rml::FocusFlag::None},
+                                                               {"Document", Rml::FocusFlag::Document},
+                                                               {"Keep", Rml::FocusFlag::Keep},
+                                                               {"Auto", Rml::FocusFlag::Auto},
+                                                           });
 
         lua.new_enum<Rml::ScrollBehavior>("RmluiScrollBehavior", {
-            { "Auto", Rml::ScrollBehavior::Auto },
-            { "Smooth", Rml::ScrollBehavior::Smooth },
-            { "Instant", Rml::ScrollBehavior::Instant },
-        });
+                                                                     {"Auto", Rml::ScrollBehavior::Auto},
+                                                                     {"Smooth", Rml::ScrollBehavior::Smooth},
+                                                                     {"Instant", Rml::ScrollBehavior::Instant},
+                                                                 });
 
         lua.new_enum<Rml::ScrollAlignment>("RmluiScrollAlignment", {
-            { "Start", Rml::ScrollAlignment::Start },
-            { "Center", Rml::ScrollAlignment::Center },
-            { "End", Rml::ScrollAlignment::End },
-            { "Nearest", Rml::ScrollAlignment::Nearest },
-        });
+                                                                       {"Start", Rml::ScrollAlignment::Start},
+                                                                       {"Center", Rml::ScrollAlignment::Center},
+                                                                       {"End", Rml::ScrollAlignment::End},
+                                                                       {"Nearest", Rml::ScrollAlignment::Nearest},
+                                                                   });
     }
 
     void LuaRmluiStyleSheet::bind(sol::state_view& lua) noexcept
     {
-        lua.new_usertype<Rml::StyleSheet>("RmluiStyleSheet", sol::no_constructor
-        );
+        lua.new_usertype<Rml::StyleSheet>("RmluiStyleSheet", sol::no_constructor);
     }
 
     void LuaRmluiElementDocument::show1(Rml::ElementDocument& doc) noexcept
@@ -324,23 +312,16 @@ namespace darmok
     void LuaRmluiElementDocument::bind(sol::state_view& lua) noexcept
     {
         lua.new_usertype<Rml::ElementDocument>("RmluiDocument", sol::no_constructor,
-            "show", sol::overload(
-                &LuaRmluiElementDocument::show1,
-                &LuaRmluiElementDocument::show2,
-                &LuaRmluiElementDocument::show3
-            ),
-            "hide", &Rml::ElementDocument::Hide,
-            "close", &Rml::ElementDocument::Close,
-            "update", &Rml::ElementDocument::UpdateDocument,
-            "title", sol::property(&Rml::ElementDocument::GetTitle, &Rml::ElementDocument::SetTitle),
-            "stylesheet_container", sol::property(
-                &Rml::ElementDocument::GetStyleSheetContainer,
-                &Rml::ElementDocument::SetStyleSheetContainer),
-            "source_url", sol::property(&Rml::ElementDocument::GetSourceURL),
-            "pull_to_front", &Rml::ElementDocument::PullToFront,
-            "push_to_back", &Rml::ElementDocument::PushToBack,
-            "modal", sol::property(&Rml::ElementDocument::IsModal),
-            sol::base_classes, sol::bases<Rml::Element>()
-        );
+                                               "show", sol::overload(&LuaRmluiElementDocument::show1, &LuaRmluiElementDocument::show2, &LuaRmluiElementDocument::show3),
+                                               "hide", &Rml::ElementDocument::Hide,
+                                               "close", &Rml::ElementDocument::Close,
+                                               "update", &Rml::ElementDocument::UpdateDocument,
+                                               "title", sol::property(&Rml::ElementDocument::GetTitle, &Rml::ElementDocument::SetTitle),
+                                               "stylesheet_container", sol::property(&Rml::ElementDocument::GetStyleSheetContainer, &Rml::ElementDocument::SetStyleSheetContainer),
+                                               "source_url", sol::property(&Rml::ElementDocument::GetSourceURL),
+                                               "pull_to_front", &Rml::ElementDocument::PullToFront,
+                                               "push_to_back", &Rml::ElementDocument::PushToBack,
+                                               "modal", sol::property(&Rml::ElementDocument::IsModal),
+                                               sol::base_classes, sol::bases<Rml::Element>());
     }
-}
+} // namespace darmok

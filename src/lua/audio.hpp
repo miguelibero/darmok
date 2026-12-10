@@ -1,9 +1,9 @@
 #pragma once
 
-#include "lua/lua.hpp"
 #include "lua/glm.hpp"
-#include <memory>
+#include "lua/lua.hpp"
 #include <darmok/audio_fwd.hpp>
+#include <memory>
 
 namespace darmok
 {
@@ -13,9 +13,10 @@ namespace darmok
 
     class LuaAudioSystem final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static void play1(AudioSystem& audio, const std::shared_ptr<Sound>& sound);
         static void play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const VarLuaTable<glm::vec3>& pos);
         static void play3(AudioSystem& audio, const std::shared_ptr<Music>& music);
@@ -33,4 +34,4 @@ namespace darmok
         static void stopMusic(AudioSystem& audio);
         static void pauseMusic(AudioSystem& audio);
     };
-}
+} // namespace darmok

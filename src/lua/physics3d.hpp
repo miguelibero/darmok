@@ -1,7 +1,7 @@
 #pragma once
 
-#include "lua/lua.hpp"
 #include "lua/glm.hpp"
+#include "lua/lua.hpp"
 #include "lua/utils.hpp"
 
 #include <darmok/optional_ref.hpp>
@@ -16,7 +16,7 @@ namespace darmok
     class Scene;
     class Transform;
     struct Ray;
-}
+} // namespace darmok
 
 namespace darmok::physics3d
 {
@@ -26,7 +26,7 @@ namespace darmok::physics3d
 
     class LuaCollisionListener final : public ITypeCollisionListener<LuaCollisionListener>
     {
-    public:
+      public:
         LuaCollisionListener(const sol::table& table) noexcept;
         [[nodiscard]] sol::object getReal() const noexcept;
 
@@ -34,7 +34,7 @@ namespace darmok::physics3d
         expected<void, std::string> onCollisionStay(PhysicsBody& body1, PhysicsBody& body2, const Collision& collision) noexcept override;
         expected<void, std::string> onCollisionExit(PhysicsBody& body1, PhysicsBody& body2) noexcept override;
 
-    private:
+      private:
         sol::main_table _table;
         static const LuaTableDelegateDefinition _enterDef;
         static const LuaTableDelegateDefinition _stayDef;
@@ -43,43 +43,46 @@ namespace darmok::physics3d
 
     class LuaCollisionListenerFilter final : public ICollisionListenerFilter
     {
-    public:
+      public:
         LuaCollisionListenerFilter(const sol::table& table) noexcept;
         bool operator()(const ICollisionListener& listener) const noexcept override;
-    private:
+
+      private:
         sol::table _table;
         entt::id_type _type;
     };
 
     class LuaPhysicsUpdater final : public ITypePhysicsUpdater<LuaPhysicsUpdater>
     {
-    public:
+      public:
         LuaPhysicsUpdater(const sol::object& obj) noexcept;
         [[nodiscard]] const LuaDelegate& getDelegate() const noexcept;
 
         expected<void, std::string> fixedUpdate(float fixedDeltaTime) noexcept override;
-    private:
+
+      private:
         LuaDelegate _delegate;
     };
 
     class LuaPhysicsUpdaterFilter final : public IPhysicsUpdaterFilter
     {
-    public:
+      public:
         LuaPhysicsUpdaterFilter(const sol::object& obj) noexcept;
         bool operator()(const IPhysicsUpdater& updater) const noexcept override;
-    private:
+
+      private:
         sol::object _object;
         entt::id_type _type;
     };
 
     class LuaPhysicsSystem final
     {
-    public:
+      public:
         using Definition = PhysicsSystem::Definition;
 
         static void bind(sol::state_view& lua) noexcept;
-    private:
 
+      private:
         static PhysicsSystem& addUpdater(PhysicsSystem& system, const sol::object& obj) noexcept;
         static bool removeUpdater(PhysicsSystem& system, const sol::object& obj) noexcept;
 
@@ -95,7 +98,7 @@ namespace darmok::physics3d
         static std::optional<RaycastHit> raycast2(const PhysicsSystem& system, const Ray& ray, LayerMask layers) noexcept;
         static std::vector<RaycastHit> raycastAll1(const PhysicsSystem& system, const Ray& ray) noexcept;
         static std::vector<RaycastHit> raycastAll2(const PhysicsSystem& system, const Ray& ray, LayerMask layers) noexcept;
-        
+
         static void activateBodies1(PhysicsSystem& system, const BoundingBox& bbox) noexcept;
         static void activateBodies2(PhysicsSystem& system, const BoundingBox& bbox, LayerMask layers) noexcept;
 
@@ -107,15 +110,15 @@ namespace darmok::physics3d
 
     class LuaPhysicsBody final
     {
-    public:
+      public:
         using MotionType = PhysicsBody::MotionType;
         using ShapeDefinition = PhysicsBody::ShapeDefinition;
         using Definition = PhysicsBody::Definition;
         using CharacterDefinition = PhysicsBody::CharacterDefinition;
-        
-        static void bind(sol::state_view& lua) noexcept;
-    private:
 
+        static void bind(sol::state_view& lua) noexcept;
+
+      private:
         static OptionalRef<PhysicsSystem>::std_t getSystem(PhysicsBody& body) noexcept;
         static void setPosition(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos);
         static void setRotation(PhysicsBody& body, const VarLuaTable<glm::quat>& rot);
@@ -140,4 +143,4 @@ namespace darmok::physics3d
         static OptionalRef<PhysicsBody>::std_t getEntityComponent(LuaEntity& entity) noexcept;
         static std::optional<LuaEntity> getEntity(const PhysicsBody& body, const std::shared_ptr<Scene>& scene) noexcept;
     };
-}
+} // namespace darmok::physics3d

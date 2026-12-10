@@ -1,8 +1,8 @@
-#pragma once 
+#pragma once
 
+#include "lua/glm.hpp"
 #include "lua/lua.hpp"
 #include "lua/viewport.hpp"
-#include "lua/glm.hpp"
 
 #include <darmok/optional_ref.hpp>
 
@@ -16,7 +16,7 @@ namespace darmok
 
     class LuaFrameBuffer final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
     };
 
@@ -24,9 +24,10 @@ namespace darmok
 
     class LuaRenderChain final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static OptionalRef<FrameBuffer>::std_t getInput(RenderChain& chain) noexcept;
     };
 
@@ -35,12 +36,13 @@ namespace darmok
 
     class LuaScreenSpaceRenderPass final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep1(RenderChain& chain, const std::shared_ptr<Program>& prog);
         static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep2(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name);
         static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep3(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name, int priority);
         static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep4(RenderChain& chain, const std::shared_ptr<Program>& prog, int priority);
     };
-}
+} // namespace darmok

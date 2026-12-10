@@ -1,22 +1,22 @@
 #pragma once
 
-#include <darmok/export.h>
 #include <darmok/color.hpp>
 #include <darmok/data.hpp>
-#include <darmok/scene_fwd.hpp>
-#include <darmok/vertex_fwd.hpp>
+#include <darmok/export.h>
 #include <darmok/glm.hpp>
-#include <darmok/varying.hpp>
 #include <darmok/loader.hpp>
-#include <darmok/vertex.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/protobuf/mesh.pb.h>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/varying.hpp>
+#include <darmok/vertex.hpp>
+#include <darmok/vertex_fwd.hpp>
 
-#include <vector>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <variant>
-#include <limits>
+#include <vector>
 
 #include <bgfx/bgfx.h>
 #include <bx/bx.h>
@@ -38,7 +38,7 @@ namespace darmok
     {
         using Definition = protobuf::Mesh;
         using Type = Definition::Type;
-		Type type = Definition::Static;
+        Type type = Definition::Static;
         bool index32 = false;
 
         [[nodiscard]] uint16_t getFlags() const noexcept;
@@ -59,13 +59,13 @@ namespace darmok
 
     class DARMOK_EXPORT Mesh final
     {
-    public:
+      public:
         using Config = MeshConfig;
         using RenderConfig = MeshRenderConfig;
         using Definition = protobuf::Mesh;
         using Type = protobuf::Mesh::Type;
         using Source = protobuf::MeshSource;
-        
+
         Mesh(Mesh&& other) = default;
         Mesh& operator=(Mesh&& other) = default;
         Mesh(const Mesh& other) = delete;
@@ -73,7 +73,7 @@ namespace darmok
 
         expected<void, std::string> render(bgfx::Encoder& encoder, RenderConfig config = {}) const noexcept;
 
-        [[nodiscard]] std::string toString() const noexcept;        
+        [[nodiscard]] std::string toString() const noexcept;
         [[nodiscard]] const bgfx::VertexLayout& getVertexLayout() const noexcept;
         [[nodiscard]] bool empty() const noexcept;
         [[nodiscard]] uint16_t getVertexHandleIndex() const noexcept;
@@ -87,7 +87,8 @@ namespace darmok
         [[nodiscard]] static expected<Mesh, std::string> load(const bgfx::VertexLayout& layout, DataView vertices, Config config = {}) noexcept;
         [[nodiscard]] static expected<Mesh, std::string> load(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config = {}) noexcept;
         [[nodiscard]] static expected<Mesh, std::string> load(const Definition& def) noexcept;
-    private:
+
+      private:
         struct StaticMode final
         {
             VertexBuffer vertexBuffer;
@@ -128,7 +129,7 @@ namespace darmok
             TransientMode& operator=(const TransientMode& other) = delete;
             TransientMode(TransientMode&& other) = default;
             TransientMode& operator=(TransientMode&& other) = default;
-            
+
             static expected<TransientMode, std::string> create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept;
             expected<void, std::string> render(bgfx::Encoder& encoder, RenderConfig config = {}) const noexcept;
         };
@@ -188,7 +189,7 @@ namespace darmok
         using FillType = protobuf::Mesh::FillType;
         using LineType = protobuf::Mesh::LineType;
         using Definition = protobuf::MeshSource;
-		using DataDefinition = protobuf::DataMeshSource;
+        using DataDefinition = protobuf::DataMeshSource;
         using CubeDefinition = protobuf::CubeMeshSource;
         using SphereDefinition = protobuf::SphereMeshSource;
         using CapsuleDefinition = protobuf::CapsuleMeshSource;
@@ -252,7 +253,7 @@ namespace darmok
         void clear() noexcept;
 
         MeshData& setName(std::string_view name) noexcept;
-		[[nodiscard]] const std::string& getName() const noexcept;
+        [[nodiscard]] const std::string& getName() const noexcept;
 
         void exportData(const bgfx::VertexLayout& vertexLayout, Data& vertexData, Data& indexData) const noexcept;
         [[nodiscard]] Mesh::Definition createDefinition(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config = {}) const noexcept;
@@ -267,7 +268,7 @@ namespace darmok
 
         static Vertex mix(const Vertex& v1, const Vertex& v2, float f) noexcept;
 
-    private:
+      private:
         static const std::vector<Index> _cuboidTriangleIndices;
         std::string _name;
 
@@ -276,10 +277,16 @@ namespace darmok
         void setupBasicRectangle() noexcept;
     };
 
-    class DARMOK_EXPORT BX_NO_VTABLE IMeshLoader : public ILoader<Mesh>{};
-    class DARMOK_EXPORT BX_NO_VTABLE IMeshFromDefinitionLoader : public IFromDefinitionLoader<IMeshLoader, Mesh::Definition>{};
+    class DARMOK_EXPORT BX_NO_VTABLE IMeshLoader : public ILoader<Mesh>
+    {
+    };
+    class DARMOK_EXPORT BX_NO_VTABLE IMeshFromDefinitionLoader : public IFromDefinitionLoader<IMeshLoader, Mesh::Definition>
+    {
+    };
 
     using MeshLoader = FromDefinitionLoader<IMeshFromDefinitionLoader, IMeshDefinitionLoader>;
 
-    class DARMOK_EXPORT BX_NO_VTABLE IMeshDefinitionFromSourceLoader : public IFromDefinitionLoader<IMeshDefinitionLoader, Mesh::Source>{};
-}
+    class DARMOK_EXPORT BX_NO_VTABLE IMeshDefinitionFromSourceLoader : public IFromDefinitionLoader<IMeshDefinitionLoader, Mesh::Source>
+    {
+    };
+} // namespace darmok

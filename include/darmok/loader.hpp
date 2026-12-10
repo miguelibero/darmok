@@ -1,10 +1,10 @@
 #pragma once
 
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
 #include <darmok/export.h>
 #include <darmok/optional_ref.hpp>
 #include <darmok/string.hpp>
-#include <darmok/data.hpp>
-#include <darmok/expected.hpp>
 #include <darmok/task.hpp>
 
 #include <algorithm>
@@ -21,10 +21,10 @@
 
 namespace darmok
 {
-    template<typename Type, typename Arg>
+    template <typename Type, typename Arg>
     class DARMOK_EXPORT BX_NO_VTABLE IBasicLoader
     {
-    public:
+      public:
         using Resource = Type;
         using Error = std::string;
         using Result = expected<std::shared_ptr<Resource>, Error>;
@@ -36,61 +36,59 @@ namespace darmok
             try
             {
                 auto outcome = blockOn(loadAsync(std::stop_token{}, std::move(arg)));
-                if (!outcome)
+                if(!outcome)
                 {
-                    return unexpected<Error>{ "task stopped" };
+                    return unexpected<Error>{"task stopped"};
                 }
                 return std::move(outcome).value();
             }
-            catch (const std::exception& ex)
+            catch(const std::exception& ex)
             {
-                return unexpected<Error>{ ex.what() };
+                return unexpected<Error>{ex.what()};
             }
         }
 
         [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token, Argument arg) noexcept = 0;
     };
 
-    template<typename Type>
+    template <typename Type>
     using ILoader = IBasicLoader<Type, std::filesystem::path>;
 
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT ThreadSafeLoader : public Interface
     {
-    public:
+      public:
         void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
         {
             _queue = queue;
         }
 
-    protected:
+      protected:
         OptionalRef<ICallQueue> _queue;
     };
 
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT DataDecodingLoader : public ThreadSafeLoader<Interface>
     {
-    public:
+      public:
         using Result = Interface::Result;
         using Argument = Interface::Argument;
 
         Task<Result> loadAsync(std::stop_token stop, Argument path) noexcept override
         {
             auto dataResult = co_await _dataLoader.loadAsync(stop, path);
-            if (!dataResult)
+            if(!dataResult)
             {
-                co_return unexpected<std::string>{ std::move(dataResult).error() };
+                co_return unexpected<std::string>{std::move(dataResult).error()};
             }
             auto data = std::move(dataResult).value();
             co_return co_await runOnQueue(this->_queue, [this, &path, &data]
-            {
-                return decode(path, std::move(data));
-            });
+                                          { return decode(path, std::move(data)); });
         }
 
-    protected:
+      protected:
         DataDecodingLoader(IDataLoader& dataLoader) noexcept
-            : _dataLoader{ dataLoader }
+            : _dataLoader{dataLoader}
         {
         }
 
@@ -99,24 +97,24 @@ namespace darmok
         IDataLoader& _dataLoader;
     };
 
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT EmptyLoader final : public Interface
     {
-    public:
+      public:
         using Resource = Interface::Resource;
         using Result = Interface::Result;
         using Error = Interface::Error;
 
         Task<Result> loadAsync(std::stop_token /*unused*/, std::filesystem::path path) noexcept override
         {
-			co_return unexpected<Error>{ "empty" };
+            co_return unexpected<Error>{"empty"};
         }
     };
 
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT MultiLoader : public Interface
     {
-    public:
+      public:
         using Resource = Interface::Resource;
         using Result = Interface::Result;
         using Error = Interface::Error;
@@ -128,23 +126,22 @@ namespace darmok
         };
         using Elements = std::vector<Element>;
 
-    protected:
+      protected:
         Elements _loaders;
 
         [[nodiscard]] std::vector<std::string> splitExtensions(const std::string& exts) const noexcept
         {
             auto vec = StringUtils::split(";", exts);
-            std::erase_if(vec, [](const std::string& ext) {
-                return ext.empty();
-            });
+            std::erase_if(vec, [](const std::string& ext)
+                          { return ext.empty(); });
             return vec;
-		}
+        }
 
         void addLoaders() noexcept
         {
         }
 
-        template<typename T, typename... Rest>
+        template <typename T, typename... Rest>
         void addLoaders(T& first, Rest&... rest) noexcept
         {
             _loaders.emplace_back(first);
@@ -155,22 +152,22 @@ namespace darmok
         {
             std::vector<std::reference_wrapper<Interface>> loaders;
             auto const ext = path.extension();
-            for (auto& [loader, exts] : _loaders)
+            for(auto& [loader, exts] : _loaders)
             {
-                if (exts.empty())
+                if(exts.empty())
                 {
                     continue;
                 }
                 auto const itr = std::ranges::find(exts, ext.string());
-                if (itr == exts.end())
+                if(itr == exts.end())
                 {
                     continue;
                 }
                 loaders.push_back(loader);
             }
-            for (auto& [loader, exts] : _loaders)
+            for(auto& [loader, exts] : _loaders)
             {
-                if (exts.empty())
+                if(exts.empty())
                 {
                     loaders.push_back(loader);
                 }
@@ -178,9 +175,8 @@ namespace darmok
             return loaders;
         }
 
-    public:
-
-        template<typename... Args>
+      public:
+        template <typename... Args>
         MultiLoader(Args&... loaders) noexcept
         {
             _loaders.reserve(sizeof...(loaders));
@@ -203,26 +199,26 @@ namespace darmok
             for(auto const loader : getLoaders(path))
             {
                 auto result = co_await loader.get().loadAsync(stop, path);
-                if (result)
+                if(result)
                 {
                     co_return result;
                 }
                 errors.push_back(std::move(result).error());
             }
-            if (errors.empty())
+            if(errors.empty())
             {
-                co_return unexpected<Error>{ "no loader for " + path.string() };
+                co_return unexpected<Error>{"no loader for " + path.string()};
             }
-            co_return unexpected{ StringUtils::joinErrors(errors) };
+            co_return unexpected{StringUtils::joinErrors(errors)};
         }
     };
 
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT BX_NO_VTABLE ICachedLoader : public Interface
     {
-    public:
-		using Argument = Interface::Argument;
-		using Result = Interface::Result;
+      public:
+        using Argument = Interface::Argument;
+        using Result = Interface::Result;
         using Resource = Interface::Resource;
 
         virtual Result forceLoad(Argument arg) noexcept = 0;
@@ -236,10 +232,10 @@ namespace darmok
         [[nodiscard]] virtual bool isResourceCached(const Resource& res) const noexcept = 0;
     };
 
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT CachedLoader : public ICachedLoader<Interface>
     {
-    public:
+      public:
         using Resource = Interface::Resource;
         using Argument = Interface::Argument;
         using Result = Interface::Result;
@@ -254,9 +250,9 @@ namespace darmok
         {
             co_await stopPoint();
             auto itr = _cache.find(arg);
-            if (itr != _cache.end())
+            if(itr != _cache.end())
             {
-                if (auto res = itr->second.lock())
+                if(auto res = itr->second.lock())
                 {
                     co_return res;
                 }
@@ -267,7 +263,7 @@ namespace darmok
         bool releaseCache(Argument arg) noexcept override
         {
             auto itr = _cache.find(arg);
-            if (itr == _cache.end())
+            if(itr == _cache.end())
             {
                 return false;
             }
@@ -278,10 +274,8 @@ namespace darmok
         bool releaseResourceCache(const Resource& res) noexcept override
         {
             auto itr = std::ranges::find_if(_cache, [&res](auto& elm)
-            {
-                return elm.second.lock().get() == &res;
-            });
-            if (itr == _cache.end())
+                                            { return elm.second.lock().get() == &res; });
+            if(itr == _cache.end())
             {
                 return false;
             }
@@ -296,9 +290,9 @@ namespace darmok
 
         void pruneCache() noexcept override
         {
-            for (auto itr = _cache.begin(); itr != _cache.end();)
+            for(auto itr = _cache.begin(); itr != _cache.end();)
             {
-                if (itr->second.lock() == nullptr)
+                if(itr->second.lock() == nullptr)
                 {
                     itr = _cache.erase(itr);
                 }
@@ -318,27 +312,26 @@ namespace darmok
         bool isResourceCached(const Resource& res) const noexcept override
         {
             return std::ranges::any_of(_cache, [&res](auto& elm)
-            {
-                return elm.second.lock().get() == &res;
-            });
+                                       { return elm.second.lock().get() == &res; });
         }
 
-    protected:
+      protected:
         virtual std::shared_ptr<Resource> doLoad(Argument arg) = 0;
-    private:
+
+      private:
         std::unordered_map<Argument, std::weak_ptr<Resource>> _cache;
     };
 
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT MultiCachedLoader : public MultiLoader<Interface>
     {
-    public:
+      public:
         using Base = MultiLoader<Interface>;
         using Result = Interface::Result;
         using Error = Interface::Error;
         using Resource = Interface::Resource;
 
-        template<typename... Args>
+        template <typename... Args>
         MultiCachedLoader(Args&... loaders) noexcept
             : Base(loaders...)
         {
@@ -350,21 +343,21 @@ namespace darmok
             for(auto const loader : Base::getLoaders(path))
             {
                 auto result = loader.get().forceLoad(path);
-                if (result)
+                if(result)
                 {
                     return result;
                 }
                 errors.push_back(result.error());
             }
-            return unexpected<Error>{ StringUtils::joinErrors(errors) };
+            return unexpected<Error>{StringUtils::joinErrors(errors)};
         }
 
         bool releaseCache(std::filesystem::path path) noexcept override
         {
             auto changed = false;
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (loader.get().releaseCache(path))
+                if(loader.get().releaseCache(path))
                 {
                     changed = true;
                 }
@@ -374,9 +367,9 @@ namespace darmok
 
         bool releaseResourceCache(const Resource& res) noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (loader.get().releaseResourceCache(res))
+                if(loader.get().releaseResourceCache(res))
                 {
                     return true;
                 }
@@ -386,7 +379,7 @@ namespace darmok
 
         void clearCache() noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
                 loader.get().clearCache();
             }
@@ -394,7 +387,7 @@ namespace darmok
 
         void pruneCache() noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
                 loader.get().pruneCache();
             }
@@ -403,9 +396,9 @@ namespace darmok
         [[nodiscard]] bool isCached(std::filesystem::path path) const noexcept override
         {
             auto cached = false;
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (loader.get().isCached(path))
+                if(loader.get().isCached(path))
                 {
                     cached = true;
                 }
@@ -416,9 +409,9 @@ namespace darmok
         [[nodiscard]] bool isResourceCached(const Resource& res) const noexcept override
         {
             auto cached = false;
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (loader.get().isResourceCached(res))
+                if(loader.get().isResourceCached(res))
                 {
                     cached = true;
                 }
@@ -427,10 +420,10 @@ namespace darmok
         }
     };
 
-    template<typename Interface, typename DefinitionType>
+    template <typename Interface, typename DefinitionType>
     class DARMOK_EXPORT BX_NO_VTABLE IFromDefinitionLoader : public ICachedLoader<Interface>
     {
-    public:
+      public:
         using Resource = ICachedLoader<Interface>::Resource;
         using Argument = ICachedLoader<Interface>::Argument;
         using Result = ICachedLoader<Interface>::Result;
@@ -450,29 +443,28 @@ namespace darmok
         Result reload(Argument arg, bool forceDefinition = false) noexcept
         {
             auto defResult = loadDefinition(std::move(arg), forceDefinition);
-            if (!defResult)
+            if(!defResult)
             {
-                return unexpected{ std::move(defResult).error() };
+                return unexpected{std::move(defResult).error()};
             }
-			return loadResource(defResult.value(), true);
+            return loadResource(defResult.value(), true);
         }
     };
 
     template <typename T, typename Def = T::Definition>
-    concept HasStaticDefinitionLoad = requires(const Def & def) {
+    concept HasStaticDefinitionLoad = requires(const Def& def) {
         { T::load(def) } -> std::same_as<expected<T, std::string>>;
     };
 
     template <typename T, typename Def = T::Definition>
-    concept HasDefinitionLoad = requires(T& c, const Def & def) {
+    concept HasDefinitionLoad = requires(T& c, const Def& def) {
         { c.load(def) } -> std::same_as<expected<void, std::string>>;
     };
 
-
-    template<typename Interface, typename DefinitionLoader>
+    template <typename Interface, typename DefinitionLoader>
     class DARMOK_EXPORT FromDefinitionLoader : public Interface
     {
-    public:
+      public:
         using Result = Interface::Result;
         using Argument = Interface::Argument;
         using Resource = Interface::Resource;
@@ -481,7 +473,7 @@ namespace darmok
         using DefinitionResult = DefinitionLoader::Result;
 
         FromDefinitionLoader(DefinitionLoader& defLoader) noexcept
-            : _defLoader{ defLoader }
+            : _defLoader{defLoader}
         {
         }
 
@@ -489,13 +481,13 @@ namespace darmok
 
         Task<Result> loadAsync(std::stop_token stop, Argument arg) noexcept override
         {
-            while (true)
+            while(true)
             {
                 if(auto const def = getCachedDefinition(arg))
                 {
                     co_return loadResource(def);
                 }
-                if (!_pending.isPending(arg))
+                if(!_pending.isPending(arg))
                 {
                     break;
                 }
@@ -504,9 +496,9 @@ namespace darmok
             auto const pending = _pending.start(arg);
 
             auto defResult = co_await fetchDefinition(stop, arg);
-            if (!defResult)
+            if(!defResult)
             {
-                co_return unexpected<Error>{ std::move(defResult).error() };
+                co_return unexpected<Error>{std::move(defResult).error()};
             }
             co_return loadResource(defResult.value());
         }
@@ -514,9 +506,9 @@ namespace darmok
         Result forceLoad(Argument arg) noexcept override
         {
             auto defResult = loadDefinition(arg, true);
-            if (!defResult)
+            if(!defResult)
             {
-                return unexpected<Error>{ defResult.error() };
+                return unexpected<Error>{defResult.error()};
             }
             return loadResource(defResult.value(), true);
         }
@@ -547,9 +539,9 @@ namespace darmok
 
         DefinitionResult loadDefinition(Argument arg, bool force = false) noexcept override
         {
-            if (!force)
+            if(!force)
             {
-                if (auto def = getCachedDefinition(arg))
+                if(auto def = getCachedDefinition(arg))
                 {
                     return def;
                 }
@@ -557,15 +549,15 @@ namespace darmok
             try
             {
                 auto outcome = blockOn(fetchDefinition(std::stop_token{}, arg));
-                if (!outcome)
+                if(!outcome)
                 {
-                    return unexpected<Error>{ "task stopped" };
+                    return unexpected<Error>{"task stopped"};
                 }
                 return std::move(outcome).value();
             }
-            catch (const std::exception& ex)
+            catch(const std::exception& ex)
             {
-                return unexpected<Error>{ ex.what() };
+                return unexpected<Error>{ex.what()};
             }
         }
 
@@ -575,9 +567,9 @@ namespace darmok
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
                                                   { return elm.first.get() == ptr; });
-            if (itr != _resCache.end())
+            if(itr != _resCache.end())
             {
-                if (auto res = itr->second.lock())
+                if(auto res = itr->second.lock())
                 {
                     return res;
                 }
@@ -587,15 +579,15 @@ namespace darmok
 
         Result loadResource(std::shared_ptr<Definition> def, bool force = false) noexcept override
         {
-            if (!force)
+            if(!force)
             {
-                if (auto res = getResource(*def))
+                if(auto res = getResource(*def))
                 {
                     return res;
                 }
             }
             auto result = create(def);
-            if (result)
+            if(result)
             {
                 _resCache[def] = result.value();
             }
@@ -608,9 +600,9 @@ namespace darmok
             auto const itr = std::ranges::find_if(_defCache,
                                                   [ptr](auto& elm)
                                                   { return elm.second.get() == ptr; });
-            if (itr == _defCache.end())
+            if(itr == _defCache.end())
             {
-                return unexpected<Error>{ "definition not found in cache" };
+                return unexpected<Error>{"definition not found in cache"};
             }
             return loadDefinition(itr->first, true);
         }
@@ -624,33 +616,33 @@ namespace darmok
             if(itrRes == _resCache.end())
             {
                 return nullptr;
-			}
-			auto res = itrRes->second.lock();
+            }
+            auto res = itrRes->second.lock();
             if(!res)
             {
                 return nullptr;
-			}
+            }
             auto const itrDef = std::ranges::find_if(_defCache,
                                                      [ptr](auto& elm)
                                                      { return elm.second.get() == ptr; });
-            if (itrDef == _defCache.end())
+            if(itrDef == _defCache.end())
             {
-                return unexpected<Error>{ "definition not found in cache" };
+                return unexpected<Error>{"definition not found in cache"};
             }
             auto const arg = itrDef->first;
             auto defResult = _defLoader.load(arg);
-            if (!defResult)
+            if(!defResult)
             {
-                return unexpected<Error>{ defResult.error() };
+                return unexpected<Error>{defResult.error()};
             }
             auto const newDef = defResult.value();
             auto result = load(*res, newDef);
             if(!result)
             {
-                return unexpected<Error>{ result.error() };
-			}
+                return unexpected<Error>{result.error()};
+            }
             _resCache.erase(itrRes);
-			_resCache[newDef] = res;
+            _resCache[newDef] = res;
             _defCache.erase(itrDef);
             _defCache[arg] = newDef;
             return res;
@@ -664,7 +656,7 @@ namespace darmok
                                                   {
                                                       return elm.second.lock().get() == ptr;
                                                   });
-            if (itr != _resCache.end())
+            if(itr != _resCache.end())
             {
                 return itr->first;
             }
@@ -674,7 +666,7 @@ namespace darmok
         bool releaseCache(Argument arg) noexcept override
         {
             auto const itr = _defCache.find(arg);
-            if (itr == _defCache.end())
+            if(itr == _defCache.end())
             {
                 return false;
             }
@@ -690,7 +682,7 @@ namespace darmok
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
                                                   { return elm.second.lock().get() == ptr; });
-            if (itr == _resCache.end())
+            if(itr == _resCache.end())
             {
                 return false;
             }
@@ -700,12 +692,12 @@ namespace darmok
 
         bool releaseDefinitionCache(const Definition& def) noexcept override
         {
-			auto ptr = &def;
+            auto ptr = &def;
             auto const itr = std::ranges::find_if(_defCache,
                                                   [ptr](auto& elm)
                                                   { return elm.second.get() == ptr; });
             auto found = itr != _defCache.end();
-            if (found)
+            if(found)
             {
                 _defCache.erase(itr);
             }
@@ -713,7 +705,7 @@ namespace darmok
                                                    [ptr](auto& elm)
                                                    { return elm.first.get() == ptr; });
             ;
-            if (itr2 != _resCache.end())
+            if(itr2 != _resCache.end())
             {
                 found = true;
                 _resCache.erase(itr2);
@@ -729,9 +721,9 @@ namespace darmok
 
         void pruneCache() noexcept override
         {
-            for (auto itr = _resCache.begin(); itr != _resCache.end();)
+            for(auto itr = _resCache.begin(); itr != _resCache.end();)
             {
-                if (itr->second.lock() == nullptr)
+                if(itr->second.lock() == nullptr)
                 {
                     itr = _resCache.erase(itr);
                 }
@@ -740,9 +732,9 @@ namespace darmok
                     ++itr;
                 }
             }
-            for (auto itr = _defCache.begin(); itr != _defCache.end();)
+            for(auto itr = _defCache.begin(); itr != _defCache.end();)
             {
-                if (!_resCache.contains(itr->second))
+                if(!_resCache.contains(itr->second))
                 {
                     itr = _defCache.erase(itr);
                 }
@@ -752,31 +744,31 @@ namespace darmok
                 }
             }
         }
-    private:
 
-        template<typename Def>
+      private:
+        template <typename Def>
         static std::optional<Result> tryCreate(const Def& def) noexcept
         {
-            if constexpr (std::is_move_constructible_v<Resource> && HasStaticDefinitionLoad<Resource, Def>)
+            if constexpr(std::is_move_constructible_v<Resource> && HasStaticDefinitionLoad<Resource, Def>)
             {
                 auto result = Resource::load(def);
-                if (!result)
+                if(!result)
                 {
-                    return unexpected{ std::move(result).error() };
+                    return unexpected{std::move(result).error()};
                 }
                 return std::make_shared<Resource>(std::move(result).value());
             }
-            else if constexpr (std::is_default_constructible_v<Resource> && HasDefinitionLoad<Resource, Def>)
+            else if constexpr(std::is_default_constructible_v<Resource> && HasDefinitionLoad<Resource, Def>)
             {
                 auto res = std::make_shared<Resource>();
                 auto result = res->load(def);
-                if (!result)
+                if(!result)
                 {
-                    return unexpected{ std::move(result).error() };
+                    return unexpected{std::move(result).error()};
                 }
                 return res;
             }
-            else if constexpr (std::is_constructible_v<Resource, Def>)
+            else if constexpr(std::is_constructible_v<Resource, Def>)
             {
                 return std::make_shared<Resource>(def);
             }
@@ -786,14 +778,14 @@ namespace darmok
             }
         }
 
-        template<typename Def>
+        template <typename Def>
         static std::optional<expected<void, Error>> tryLoad(Resource& res, const Def& def) noexcept
         {
-            if constexpr (HasDefinitionLoad<Resource, Def>)
+            if constexpr(HasDefinitionLoad<Resource, Def>)
             {
                 return res.load(def);
             }
-            else if constexpr (std::is_assignable_v<Resource, Def>)
+            else if constexpr(std::is_assignable_v<Resource, Def>)
             {
                 res = def;
                 return expected<void, Error>{};
@@ -804,21 +796,20 @@ namespace darmok
             }
         }
 
-    protected:
-
+      protected:
         virtual Result create(std::shared_ptr<Definition> def) noexcept
         {
-            if (!def)
+            if(!def)
             {
                 return unexpected<Error>{"empty definition"};
             }
             auto resultPtr = tryCreate(def);
-            if (resultPtr)
+            if(resultPtr)
             {
                 return resultPtr.value();
             }
             auto result = tryCreate(*def);
-            if (result)
+            if(result)
             {
                 return result.value();
             }
@@ -829,34 +820,34 @@ namespace darmok
         {
             {
                 auto const result = tryLoad(res, def);
-                if (result)
+                if(result)
                 {
                     return {};
                 }
             }
             {
                 auto const result = tryLoad(res, *def);
-                if (result)
+                if(result)
                 {
                     return {};
                 }
             }
-            if constexpr (std::is_move_assignable_v<Resource>)
+            if constexpr(std::is_move_assignable_v<Resource>)
             {
                 auto result = create(def);
-                if (!result)
+                if(!result)
                 {
-                    return unexpected<Error>{ std::move(result).error() };
+                    return unexpected<Error>{std::move(result).error()};
                 }
                 res = std::move(*result.value());
                 return {};
             }
-            else if constexpr (std::is_copy_assignable_v<Resource>)
+            else if constexpr(std::is_copy_assignable_v<Resource>)
             {
                 auto result = create(def);
-                if (!result)
+                if(!result)
                 {
-                    return unexpected<Error>{ std::move(result).error() };
+                    return unexpected<Error>{std::move(result).error()};
                 }
                 res = *result.value();
                 return {};
@@ -864,7 +855,7 @@ namespace darmok
             return unexpected<Error>{"could not load resource"};
         }
 
-    private:
+      private:
         std::shared_ptr<Definition> getCachedDefinition(const Argument& arg) const noexcept
         {
             auto const itr = _defCache.find(arg);
@@ -874,7 +865,7 @@ namespace darmok
         Task<DefinitionResult> fetchDefinition(std::stop_token stop, Argument arg) noexcept
         {
             auto defResult = co_await _defLoader.loadAsync(stop, arg);
-            if (defResult)
+            if(defResult)
             {
                 _defCache[arg] = defResult.value();
             }
@@ -887,11 +878,10 @@ namespace darmok
         std::unordered_map<std::shared_ptr<Definition>, std::weak_ptr<Resource>> _resCache;
     };
 
-
-    template<typename Interface>
+    template <typename Interface>
     class DARMOK_EXPORT MultiFromDefinitionLoader final : public MultiCachedLoader<Interface>
     {
-    public:
+      public:
         using Definition = Interface::Definition;
         using Resource = Interface::Resource;
         using Result = Interface::Result;
@@ -899,7 +889,7 @@ namespace darmok
         using Error = Interface::Error;
         using Base = MultiCachedLoader<Interface>;
 
-        template<typename... Args>
+        template <typename... Args>
         MultiFromDefinitionLoader(Args&... loaders) noexcept
             : Base(loaders...)
         {
@@ -908,9 +898,9 @@ namespace darmok
         [[nodiscard]] bool isDefinitionCached(const Definition& def) const noexcept override
         {
             auto cached = false;
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (loader.get().isDefinitionCached(def))
+                if(loader.get().isDefinitionCached(def))
                 {
                     cached = true;
                 }
@@ -920,9 +910,9 @@ namespace darmok
 
         [[nodiscard]] std::shared_ptr<Definition> getDefinition(const Resource& res) const noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (auto def = loader.get().getDefinition(res))
+                if(auto def = loader.get().getDefinition(res))
                 {
                     return def;
                 }
@@ -932,9 +922,9 @@ namespace darmok
 
         [[nodiscard]] std::shared_ptr<Resource> getResource(const Definition& def) const noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (auto res = loader.get().getResource(def))
+                if(auto res = loader.get().getResource(def))
                 {
                     return res;
                 }
@@ -944,38 +934,38 @@ namespace darmok
 
         Result loadResource(std::shared_ptr<Definition> def, bool force = false) noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (auto res = loader.get().loadResource(def, force))
+                if(auto res = loader.get().loadResource(def, force))
                 {
                     return res;
                 }
             }
-            return unexpected<Error>{ "no loaders found" };
+            return unexpected<Error>{"no loaders found"};
         }
 
         Result reloadResource(const Definition& def) noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (auto res = loader.get().reloadResource(def))
+                if(auto res = loader.get().reloadResource(def))
                 {
                     return res;
                 }
             }
-            return unexpected<Error>{ "no loaders found" };
+            return unexpected<Error>{"no loaders found"};
         }
 
         DefinitionResult reloadDefinition(const Definition& def) noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (auto res = loader.get().reloadDefinition(def))
+                if(auto res = loader.get().reloadDefinition(def))
                 {
                     return res;
                 }
             }
-            return unexpected<Error>{ "no loaders found" };
+            return unexpected<Error>{"no loaders found"};
         }
 
         DefinitionResult loadDefinition(std::filesystem::path path, bool force = false) noexcept override
@@ -984,20 +974,20 @@ namespace darmok
             for(auto const loader : Base::getLoaders(path))
             {
                 auto result = loader.get().loadDefinition(path, force);
-                if (result)
+                if(result)
                 {
                     return result;
                 }
                 errors.push_back(result.error());
             }
-            return unexpected{ StringUtils::joinErrors(errors) };
+            return unexpected{StringUtils::joinErrors(errors)};
         }
 
         bool releaseDefinitionCache(const Definition& def) noexcept override
         {
-            for (auto& [loader, exts] : Base::_loaders)
+            for(auto& [loader, exts] : Base::_loaders)
             {
-                if (loader.get().releaseDefinitionCache(def))
+                if(loader.get().releaseDefinitionCache(def))
                 {
                     return true;
                 }
@@ -1005,4 +995,4 @@ namespace darmok
             return false;
         }
     };
-}
+} // namespace darmok

@@ -1,14 +1,14 @@
-#include <darmok/vertex.hpp>
+#include <array>
+#include <bgfx/bgfx.h>
+#include <cstdint>
 #include <darmok/color.hpp>
-#include <darmok/utils.hpp>
 #include <darmok/data.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/handle.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/utils.hpp>
+#include <darmok/vertex.hpp>
 #include <darmok/vertex_fwd.hpp>
-#include <array>
-#include <bgfx/bgfx.h>
-#include <cstdint>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -53,7 +53,7 @@ namespace darmok
     }
 
     TransientVertexBuffer::TransientVertexBuffer(bgfx::TransientVertexBuffer bgfx) noexcept
-        : _bgfx{ std::move(bgfx) }
+        : _bgfx{std::move(bgfx)}
     {
     }
 
@@ -69,39 +69,39 @@ namespace darmok
 
     DataView TransientVertexBuffer::data() noexcept
     {
-        return { _bgfx.data, _bgfx.size };
+        return {_bgfx.data, _bgfx.size};
     }
 
     const DataView TransientVertexBuffer::data() const noexcept
     {
-        return { _bgfx.data, _bgfx.size };
+        return {_bgfx.data, _bgfx.size};
     }
 
     expected<TransientVertexBuffer, std::string> TransientVertexBuffer::create(uint32_t vertNum, const bgfx::VertexLayout& layout) noexcept
     {
-        if (vertNum == 0)
+        if(vertNum == 0)
         {
-            return unexpected<std::string>{ "empty" };
+            return unexpected<std::string>{"empty"};
         }
         if(bgfx::getAvailTransientVertexBuffer(vertNum, layout) == 0u)
         {
-            return unexpected<std::string>{ "not enought transient vertex buffer space" };
+            return unexpected<std::string>{"not enought transient vertex buffer space"};
         }
         bgfx::TransientVertexBuffer buffer{};
         bgfx::allocTransientVertexBuffer(&buffer, vertNum, layout);
-        return TransientVertexBuffer{ buffer };
+        return TransientVertexBuffer{buffer};
     }
 
     expected<TransientVertexBuffer, std::string> TransientVertexBuffer::create(DataView data, const bgfx::VertexLayout& layout) noexcept
     {
         auto const stride = layout.getStride();
-        if (stride == 0)
+        if(stride == 0)
         {
-            return unexpected<std::string>{ "empty vertex layout" };
+            return unexpected<std::string>{"empty vertex layout"};
         }
         auto const vertNum = static_cast<uint32_t>(data.size()) / stride;
         auto result = create(vertNum, layout);
-        if (result)
+        if(result)
         {
             result.value().data().fill(data);
         }
@@ -109,7 +109,7 @@ namespace darmok
     }
 
     TransientIndexBuffer::TransientIndexBuffer(bgfx::TransientIndexBuffer bgfx) noexcept
-        : _bgfx{ std::move(bgfx) }
+        : _bgfx{std::move(bgfx)}
     {
     }
 
@@ -122,17 +122,17 @@ namespace darmok
 
     expected<TransientIndexBuffer, std::string> TransientIndexBuffer::create(uint32_t idxNum, bool index32) noexcept
     {
-        if (idxNum == 0)
+        if(idxNum == 0)
         {
-            return unexpected<std::string>{ "empty" };
+            return unexpected<std::string>{"empty"};
         }
         if(bgfx::getAvailTransientIndexBuffer(idxNum, index32) == 0u)
         {
-            return unexpected<std::string>{ "not enought transient index buffer space" };
+            return unexpected<std::string>{"not enought transient index buffer space"};
         }
         bgfx::TransientIndexBuffer buffer{};
         bgfx::allocTransientIndexBuffer(&buffer, idxNum, index32);
-        return TransientIndexBuffer{ buffer };
+        return TransientIndexBuffer{buffer};
     }
 
     expected<TransientIndexBuffer, std::string> TransientIndexBuffer::create(DataView data, bool index32) noexcept
@@ -140,7 +140,7 @@ namespace darmok
         auto const idxSize = index32 ? 4 : sizeof(VertexIndex);
         auto const idxNum = static_cast<uint32_t>(data.size() / idxSize);
         auto result = create(idxNum, index32);
-        if (result)
+        if(result)
         {
             result.value().data().fill(data);
         }
@@ -159,30 +159,28 @@ namespace darmok
 
     DataView TransientIndexBuffer::data() noexcept
     {
-        return { _bgfx.data, _bgfx.size };
+        return {_bgfx.data, _bgfx.size};
     }
 
     const DataView TransientIndexBuffer::data() const noexcept
     {
-        return { _bgfx.data, _bgfx.size };
-    }    
+        return {_bgfx.data, _bgfx.size};
+    }
 
     VertexDataWriter::VertexDataWriter(const bgfx::VertexLayout& layout, uint32_t size, OptionalRef<bx::AllocatorI> alloc) noexcept
-        : _layout(layout)
-        , _size(size)
-        , _data(alloc)
+        : _layout(layout), _size(size), _data(alloc)
     {
     }
 
     bool VertexDataWriter::write(bgfx::Attrib::Enum attr, uint32_t index, const std::array<float, 4>& finput, bool mark) noexcept
     {
-        if (index >= _size || !_layout.has(attr))
+        if(index >= _size || !_layout.has(attr))
         {
             return false;
         }
         auto* dataPtr = prepareData();
         bgfx::vertexPack(&finput.front(), false, attr, _layout, dataPtr, index);
-        if (mark)
+        if(mark)
         {
             markOne(attr, index);
         }
@@ -207,7 +205,7 @@ namespace darmok
     void* VertexDataWriter::prepareData() noexcept
     {
         auto const size = _layout.getSize(_size);
-        if (_data.size() < size)
+        if(_data.size() < size)
         {
             _data.resize(size);
         }
@@ -216,10 +214,10 @@ namespace darmok
 
     Data&& VertexDataWriter::finish() noexcept
     {
-        for (auto i = 0; i < bgfx::Attrib::Count; i++)
+        for(auto i = 0; i < bgfx::Attrib::Count; i++)
         {
             const auto attr = static_cast<bgfx::Attrib::Enum>(i);
-            if (!_layout.has(attr))
+            if(!_layout.has(attr))
             {
                 continue;
             }
@@ -228,29 +226,29 @@ namespace darmok
             bool normalized = false;
             bool asInt = false;
             _layout.decode(attr, num, type, normalized, asInt);
-            
+
             std::array<float, 4> input{};
             input.fill(0.F);
 
-            if (attr == bgfx::Attrib::Normal && num == 3)
+            if(attr == bgfx::Attrib::Normal && num == 3)
             {
                 input.at(2) = 1.F;
             }
-            else if (attr == bgfx::Attrib::Indices)
+            else if(attr == bgfx::Attrib::Indices)
             {
                 input.fill(-1.F); // unused index is -1
             }
-            else if (attr == bgfx::Attrib::Weight)
+            else if(attr == bgfx::Attrib::Weight)
             {
                 input.at(0) = 1.F; // take only first weight
             }
-            else if (attr >= bgfx::Attrib::Color0 && attr <= bgfx::Attrib::Color3)
+            else if(attr >= bgfx::Attrib::Color0 && attr <= bgfx::Attrib::Color3)
             {
                 input.fill(normalized ? Colors::getMaxValue() : 1.F);
             }
-            for (uint32_t j = 0; j < _size; j++)
+            for(uint32_t j = 0; j < _size; j++)
             {
-                if (!wasWritten(attr, j))
+                if(!wasWritten(attr, j))
                 {
                     write(attr, j, input);
                 }
@@ -261,18 +259,18 @@ namespace darmok
 
     bool VertexDataWriter::wasWritten(bgfx::Attrib::Enum attr) const noexcept
     {
-        if (_markedAll.find(attr) != _markedAll.end())
+        if(_markedAll.find(attr) != _markedAll.end())
         {
             return true;
         }
         auto const itr = _marked.find(attr);
-        if (itr == _marked.end())
+        if(itr == _marked.end())
         {
             return false;
         }
-        for (uint32_t index = 0; index < _size; index++)
+        for(uint32_t index = 0; index < _size; index++)
         {
-            if (itr->second.find(index) == itr->second.end())
+            if(itr->second.find(index) == itr->second.end())
             {
                 return false;
             }
@@ -282,12 +280,12 @@ namespace darmok
 
     bool VertexDataWriter::wasWritten(bgfx::Attrib::Enum attr, uint32_t index) const noexcept
     {
-        if (_markedAll.find(attr) != _markedAll.end())
+        if(_markedAll.find(attr) != _markedAll.end())
         {
             return true;
         }
         auto const itr = _marked.find(attr);
-        if (itr == _marked.end())
+        if(itr == _marked.end())
         {
             return false;
         }
@@ -297,9 +295,9 @@ namespace darmok
     void VertexDataWriter::markOne(bgfx::Attrib::Enum attr, uint32_t index) noexcept
     {
         auto const itr = _marked.find(attr);
-        if (itr == _marked.end())
+        if(itr == _marked.end())
         {
-            _marked.emplace(attr, std::unordered_set<uint32_t>{ index });
+            _marked.emplace(attr, std::unordered_set<uint32_t>{index});
         }
         else
         {
@@ -311,4 +309,4 @@ namespace darmok
     {
         _markedAll.emplace(attr);
     }
-}
+} // namespace darmok

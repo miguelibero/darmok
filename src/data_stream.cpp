@@ -1,8 +1,8 @@
-#include <darmok/data_stream.hpp>
-#include <darmok/data.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <darmok/data.hpp>
+#include <darmok/data_stream.hpp>
 #include <ios>
 #include <iosfwd>
 #include <istream>
@@ -20,15 +20,13 @@ namespace darmok
     }
 
     DataInputStream::DataInputStream(const DataView& data) noexcept
-        : std::istream(&_buffer)
-        , _buffer{ data }
+        : std::istream(&_buffer), _buffer{data}
     {
         rdbuf(&_buffer);
     }
 
     DataStreamBuffer::DataStreamBuffer(Data& data, float overflowSizeFactor) noexcept
-        : _data{ data }
-        , _overflowSizeFactor{ overflowSizeFactor }
+        : _data{data}, _overflowSizeFactor{overflowSizeFactor}
     {
         auto* base = static_cast<char*>(data.ptr());
         auto const size = data.size();
@@ -43,7 +41,7 @@ namespace darmok
 
     void DataStreamBuffer::writebin(const void* data, std::size_t size) noexcept
     {
-        sputn(reinterpret_cast<const char *>(data), size);
+        sputn(reinterpret_cast<const char*>(data), size);
     }
 
     std::streampos DataStreamBuffer::seekoff(std::streamoff off, std::ios_base::seekdir way, std::ios_base::openmode which)
@@ -51,22 +49,23 @@ namespace darmok
         if((which & std::ios_base::out) != 0u)
         {
             std::streamoff newpos = 0;
-            if (way == std::ios_base::beg)
+            if(way == std::ios_base::beg)
             {
                 newpos = off;
             }
-            else if (way == std::ios_base::cur)
+            else if(way == std::ios_base::cur)
             {
                 newpos = (pptr() - pbase()) + off;
             }
-            else if (way == std::ios_base::end)
+            else if(way == std::ios_base::end)
             {
                 newpos = size() + off;
             }
-            else {
+            else
+            {
                 return -1;
             }
-            if (newpos < 0 || std::cmp_greater(newpos, size()))
+            if(newpos < 0 || std::cmp_greater(newpos, size()))
             {
                 return -1;
             }
@@ -81,7 +80,7 @@ namespace darmok
     {
         if((which & std::ios_base::out) != 0u)
         {
-            if (pos < 0 || pos > size())
+            if(pos < 0 || pos > size())
             {
                 return -1;
             }
@@ -94,7 +93,7 @@ namespace darmok
 
     DataStreamBuffer::int_type DataStreamBuffer::overflow(int_type ch)
     {
-        if (ch != EOF)
+        if(ch != EOF)
         {
             auto const oldSize = static_cast<int>(pptr() - pbase());
             auto const dataSize = _data.size();
@@ -110,8 +109,7 @@ namespace darmok
     }
 
     DataOutputStream::DataOutputStream(Data& data) noexcept
-        : std::ostream(&_buffer)
-        , _buffer{ data }
+        : std::ostream(&_buffer), _buffer{data}
     {
         rdbuf(&_buffer);
     }
@@ -122,7 +120,7 @@ namespace darmok
     }
 
     DataMemoryBlock::DataMemoryBlock(Data& data) noexcept
-        : _data{ data }
+        : _data{data}
     {
     }
 
@@ -136,4 +134,4 @@ namespace darmok
     {
         return static_cast<uint32_t>(_data.size());
     }
-}
+} // namespace darmok

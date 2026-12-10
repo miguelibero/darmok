@@ -1,13 +1,10 @@
-#include <darmok/math.hpp>
-#include <bx/math.h>
-#include <bgfx/bgfx.h>
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtx/matrix_decompose.hpp>
-#include <glm/gtx/vector_angle.hpp>
 #include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bx/math.h>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <darmok/math.hpp>
 #include <glm/common.hpp>
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
@@ -21,6 +18,9 @@
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/gtx/matrix_decompose.hpp>
+#include <glm/gtx/vector_angle.hpp>
 
 namespace darmok
 {
@@ -81,20 +81,20 @@ namespace darmok
     {
         auto const c = proj[2][2];
         auto const d = proj[3][2];
-        if (!bgfx::getCaps()->homogeneousDepth)
+        if(!bgfx::getCaps()->homogeneousDepth)
         {
-            return glm::vec2( -d / c, -d / (c - 1.F));
+            return glm::vec2(-d / c, -d / (c - 1.F));
         }
-        return glm::vec2( -d / (c + 1.F), -d / (c - 1.F));
+        return glm::vec2(-d / (c + 1.F), -d / (c - 1.F));
     }
 
     glm::vec2 Math::orthoDepthRange(float z, float depth) noexcept
     {
-        if (z == 0.F || depth == 0.F)
+        if(z == 0.F || depth == 0.F)
         {
             return glm::vec2(0.F, 1.F);
         }
-        if (!bgfx::getCaps()->homogeneousDepth)
+        if(!bgfx::getCaps()->homogeneousDepth)
         {
             return glm::vec2(0.F, z / depth);
         }
@@ -105,7 +105,7 @@ namespace darmok
     {
         // glm is configured with GLM_FORCE_DEPTH_ZERO_TO_ONE, remap z to [-1, 1] when the backend needs it
         auto proj = glm::frustum(left, right, bottom, top, near, far);
-        if (bgfx::getCaps()->homogeneousDepth)
+        if(bgfx::getCaps()->homogeneousDepth)
         {
             proj = glm::translate(glm::vec3(0, 0, -1)) * glm::scale(glm::vec3(1, 1, 2)) * proj;
         }
@@ -139,11 +139,11 @@ namespace darmok
         glm::vec3 fixedUp = normUp;
         float angle = glm::angle(normDir, fixedUp);
         auto const p = glm::pi<float>();
-        if (angle < threshold || angle > p - threshold)
+        if(angle < threshold || angle > p - threshold)
         {
             fixedUp = glm::vec3(0.0F, 0.0F, 1.0F);
             angle = glm::angle(normDir, fixedUp);
-            if (angle < threshold || angle > p - threshold)
+            if(angle < threshold || angle > p - threshold)
             {
                 fixedUp = glm::vec3(1.0F, 0.0F, 0.0F);
             }
@@ -163,9 +163,7 @@ namespace darmok
 
     glm::mat4 Math::transform(const glm::vec3& pos, const glm::quat& rot, const glm::vec3& scale) noexcept
     {
-        return glm::translate(pos)
-            * glm::mat4_cast(rot)
-            * glm::scale(scale);
+        return glm::translate(pos) * glm::mat4_cast(rot) * glm::scale(scale);
     }
 
     bool Math::decompose(const glm::mat4& trans, glm::vec3& pos, glm::quat& rot, glm::vec3& scale) noexcept
@@ -189,7 +187,7 @@ namespace darmok
         auto const delta = target - current;
         auto const dist = glm::length(delta);
 
-        if (std::abs(dist) <= maxDistanceDelta)
+        if(std::abs(dist) <= maxDistanceDelta)
         {
             return target;
         }
@@ -197,7 +195,7 @@ namespace darmok
         return current + lerp(glm::vec3(0), delta, t);
     }
 
-    glm::vec3 Math::rotateTowards(const glm::vec3& current, const glm::vec3& target, float maxRadiansDelta, float  /*maxDistanceDelta*/) noexcept
+    glm::vec3 Math::rotateTowards(const glm::vec3& current, const glm::vec3& target, float maxRadiansDelta, float /*maxDistanceDelta*/) noexcept
     {
         // TODO: check this works OK, has not been tested
         auto const normCurrent = glm::normalize(current);
@@ -206,7 +204,7 @@ namespace darmok
         float dot = glm::dot(normCurrent, normTarget);
         dot = clamp(dot, -1.0F, 1.0F);
         float const angle = std::acos(dot);
-        if (std::abs(angle) < maxRadiansDelta)
+        if(std::abs(angle) < maxRadiansDelta)
         {
             return normTarget;
         }
@@ -218,11 +216,11 @@ namespace darmok
 
         return currentQuat * glm::vec3(0.0F, 0.0F, 1.0F);
     }
-        
+
     glm::quat Math::rotateTowards(const glm::quat& current, const glm::quat& target, float maxRadiansDelta) noexcept
     {
         auto const dist = distance(current, target);
-        if (std::abs(dist) < maxRadiansDelta)
+        if(std::abs(dist) < maxRadiansDelta)
         {
             return target;
         }
@@ -276,4 +274,4 @@ namespace darmok
             (std::atan2(dir.z, dir.x) / (2.0F * pi)) + 0.5F,
             0.5F - (std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) / pi)};
     }
-}
+} // namespace darmok

@@ -13,28 +13,28 @@ namespace darmok
     Viewport LuaViewport::tableGet(const VarViewport& vp) noexcept
     {
         const auto* v1 = std::get_if<Viewport>(&vp);
-        if (v1 != nullptr)
+        if(v1 != nullptr)
         {
             return *v1;
         }
         const auto* v2 = std::get_if<glm::uvec4>(&vp);
-        if (v2 != nullptr)
+        if(v2 != nullptr)
         {
             return *v2;
         }
         const auto* v3 = std::get_if<glm::uvec2>(&vp);
-        if (v3 != nullptr)
+        if(v3 != nullptr)
         {
             return *v3;
         }
         auto const v4 = std::get<sol::table>(vp);
-        if (v4.size() == 4)
+        if(v4.size() == 4)
         {
             glm::uvec4 vec;
             LuaGlm::tableInit(vec, v4);
             return vec;
         }
-        if (v4.size() == 2)
+        if(v4.size() == 2)
         {
             glm::uvec2 vec;
             LuaGlm::tableInit(vec, v4);
@@ -45,7 +45,7 @@ namespace darmok
 
     std::optional<Viewport> LuaViewport::tableGet(const std::optional<VarViewport>& vp) noexcept
     {
-        if (vp)
+        if(vp)
         {
             return tableGet(vp.value());
         }
@@ -87,4 +87,4 @@ namespace darmok
                                                           { return vp.ortho(LuaGlm::tableGet(center)); }, [](const Viewport& vp, const VarLuaTable<glm::vec2>& center, float near, float far)
                                                           { return vp.ortho(LuaGlm::tableGet(center), near, far); }));
     }
-}
+} // namespace darmok

@@ -1,21 +1,21 @@
-#include <darmok/protobuf.hpp>
-#include <darmok/stream.hpp>
-#include <darmok/string.hpp>
-#include <google/protobuf/util/json_util.h>
-#include <google/protobuf/any.h>
-#include <magic_enum/magic_enum.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/scene_fwd.hpp>
 #include <bgfx/bgfx.h>
 #include <cstddef>
 #include <cstdint>
+#include <darmok/expected.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/stream.hpp>
+#include <darmok/string.hpp>
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <google/protobuf/any.h>
 #include <google/protobuf/descriptor.h>
+#include <google/protobuf/util/json_util.h>
 #include <ios>
 #include <istream>
+#include <magic_enum/magic_enum.hpp>
 #include <nlohmann/json_fwd.hpp>
 #include <optional>
 #include <ostream>
@@ -30,11 +30,11 @@ namespace darmok
     {
         Format getPathFormat(const std::filesystem::path& path) noexcept
         {
-            if (path.extension() == ".json")
+            if(path.extension() == ".json")
             {
                 return Format::Json;
             }
-            if (path.extension() == ".xml")
+            if(path.extension() == ".xml")
             {
                 return Format::Json;
             }
@@ -43,7 +43,7 @@ namespace darmok
 
         std::string_view getExtension(Format format) noexcept
         {
-            if (format == Format::Json)
+            if(format == Format::Json)
             {
                 return ".json";
             }
@@ -74,13 +74,13 @@ namespace darmok
         std::pair<std::ifstream, Format> createInputStream(const std::filesystem::path& path) noexcept
         {
             auto const format = getPathFormat(path);
-            return { createInputStream(path, format), format };
+            return {createInputStream(path, format), format};
         }
 
         std::ifstream createInputStream(const std::filesystem::path& path, Format format) noexcept
         {
             std::ios_base::openmode mode = std::ios::in;
-            if (format == Format::Binary)
+            if(format == Format::Binary)
             {
                 mode |= std::ios::binary;
             }
@@ -90,12 +90,12 @@ namespace darmok
         std::pair<std::ofstream, Format> createOutputStream(const std::filesystem::path& path) noexcept
         {
             auto const format = getPathFormat(path);
-            return { createOutputStream(path, format), format };
+            return {createOutputStream(path, format), format};
         }
 
         static std::ios_base::openmode getOutputStreamMode(Format format) noexcept
         {
-            if (format == Format::Binary)
+            if(format == Format::Binary)
             {
                 return std::ios::binary;
             }
@@ -104,7 +104,7 @@ namespace darmok
 
         std::ofstream createOutputStream(const std::filesystem::path& path, Format format) noexcept
         {
-            return std::ofstream{ path, getOutputStreamMode(format) };
+            return std::ofstream{path, getOutputStreamMode(format)};
         }
 
         expected<void, std::string> read(Message& msg, const std::filesystem::path& path) noexcept
@@ -115,17 +115,17 @@ namespace darmok
 
         expected<void, std::string> read(Message& msg, std::istream& input, Format format) noexcept
         {
-            if (!input)
+            if(!input)
             {
-                return unexpected{ "could not create input stream" };
+                return unexpected{"could not create input stream"};
             }
-            if (format == Format::Json)
+            if(format == Format::Json)
             {
                 return readJson(msg, input);
             }
             if(!msg.ParseFromIstream(&input))
             {
-                return unexpected{ "failed to parse from binary file" };
+                return unexpected{"failed to parse from binary file"};
             }
             return {};
         }
@@ -133,14 +133,14 @@ namespace darmok
         expected<void, std::string> readJson(Message& msg, std::istream& input) noexcept
         {
             auto readResult = StreamUtils::readString(input);
-            if (!readResult)
+            if(!readResult)
             {
-				return unexpected{ readResult.error() };
+                return unexpected{readResult.error()};
             }
             auto const status = google::protobuf::util::JsonStringToMessage(readResult.value(), &msg);
-            if (!status.ok())
+            if(!status.ok())
             {
-                return unexpected{ "got protobuf error status " + status.ToString() };
+                return unexpected{"got protobuf error status " + status.ToString()};
             }
             return {};
         }
@@ -149,7 +149,7 @@ namespace darmok
         {
             const auto* desc = msg.GetDescriptor();
 
-            for (int i = 0; i < desc->field_count(); ++i)
+            for(int i = 0; i < desc->field_count(); ++i)
             {
                 const auto* field = desc->field(i);
                 if(field == nullptr)
@@ -157,7 +157,7 @@ namespace darmok
                     continue;
                 }
                 auto result = readJson(msg, *field, json);
-                if (!result)
+                if(!result)
                 {
                     return result;
                 }
@@ -174,9 +174,9 @@ namespace darmok
             {
                 return readJsonField(msg, field, json);
             }
-            catch (const std::exception& ex)
+            catch(const std::exception& ex)
             {
-                return unexpected{ "reading json field " + std::string{ field.name() } + ": " + ex.what() };
+                return unexpected{"reading json field " + std::string{field.name()} + ": " + ex.what()};
             }
         }
 
@@ -184,7 +184,7 @@ namespace darmok
         {
             const auto& name = field.name();
             auto const itr = json.find(name);
-            if (itr == json.end())
+            if(itr == json.end())
             {
                 return {};
             }
@@ -192,18 +192,19 @@ namespace darmok
             const auto* desc = msg.GetDescriptor();
             const auto* refl = msg.GetReflection();
 
-            if (jsonVal.is_null())
+            if(jsonVal.is_null())
             {
                 refl->ClearField(&msg, &field);
                 return {};
             }
 
             // maps are repeated fields too
-            if (field.is_repeated() && !field.is_map())
+            if(field.is_repeated() && !field.is_map())
             {
                 for(const auto& jsonElm : jsonVal)
                 {
-                    switch (field.cpp_type()) {
+                    switch(field.cpp_type())
+                    {
                     case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
                         refl->AddInt32(&msg, &field, jsonElm);
                         break;
@@ -233,7 +234,7 @@ namespace darmok
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE:
                         auto result = readJson(*refl->AddMessage(&msg, &field), jsonElm);
-                        if (!result)
+                        if(!result)
                         {
                             return unexpected{result.error()};
                         }
@@ -241,7 +242,7 @@ namespace darmok
                     }
                 }
             }
-            else if (field.is_map())
+            else if(field.is_map())
             {
                 for(const auto& [jsonKey, jsonMapVal] : jsonVal.items())
                 {
@@ -250,7 +251,7 @@ namespace darmok
                     const auto* entryDesc = entry->GetDescriptor();
                     const auto* keyField = entryDesc->map_key();
                     const auto* valField = entryDesc->map_value();
-                    switch (keyField->cpp_type())
+                    switch(keyField->cpp_type())
                     {
                     case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
                         entryRefl->SetString(entry, keyField, jsonKey);
@@ -271,12 +272,12 @@ namespace darmok
                         entryRefl->SetBool(entry, keyField, jsonKey == "true");
                         break;
                     default:
-                        return unexpected{ "unsupported map key type in " + std::string{ name } };
+                        return unexpected{"unsupported map key type in " + std::string{name}};
                     }
                     nlohmann::json valJson;
-                    valJson[std::string{ valField->name() }] = jsonMapVal;
+                    valJson[std::string{valField->name()}] = jsonMapVal;
                     auto result = readJson(*entry, *valField, valJson);
-                    if (!result)
+                    if(!result)
                     {
                         return unexpected{result.error()};
                     }
@@ -284,7 +285,8 @@ namespace darmok
             }
             else
             {
-                switch (field.cpp_type()) {
+                switch(field.cpp_type())
+                {
                 case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
                     refl->SetInt32(&msg, &field, jsonVal);
                     break;
@@ -314,7 +316,7 @@ namespace darmok
                     break;
                 case google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE:
                     auto result = readJson(*refl->MutableMessage(&msg, &field), jsonVal);
-                    if (!result)
+                    if(!result)
                     {
                         return unexpected{result.error()};
                     }
@@ -332,17 +334,17 @@ namespace darmok
 
         expected<void, std::string> write(const Message& msg, std::ostream& output, Format format) noexcept
         {
-            if (!output)
+            if(!output)
             {
-                return unexpected{ "could not create output stream" };
+                return unexpected{"could not create output stream"};
             }
-            if (format == Format::Json)
+            if(format == Format::Json)
             {
                 return writeJson(msg, output);
             }
             if(!msg.SerializeToOstream(&output))
             {
-                return unexpected{ "failed to serialize to binary file" };
+                return unexpected{"failed to serialize to binary file"};
             }
             return {};
         }
@@ -355,9 +357,9 @@ namespace darmok
 
             std::string json;
             auto const status = google::protobuf::util::MessageToJsonString(msg, &json, options);
-            if (!status.ok())
+            if(!status.ok())
             {
-                return unexpected{ "got protobuf error status " + status.ToString() };
+                return unexpected{"got protobuf error status " + status.ToString()};
             }
 
             output << json;
@@ -368,7 +370,7 @@ namespace darmok
         {
             const auto* desc = msg.GetDescriptor();
 
-            for (int i = 0; i < desc->field_count(); ++i)
+            for(int i = 0; i < desc->field_count(); ++i)
             {
                 const auto* field = desc->field(i);
                 if(field == nullptr)
@@ -376,7 +378,7 @@ namespace darmok
                     continue;
                 }
                 auto result = writeJson(msg, *field, json);
-                if (!result)
+                if(!result)
                 {
                     return result;
                 }
@@ -391,19 +393,20 @@ namespace darmok
             const auto* refl = msg.GetReflection();
 
             // HasField is only valid for singular fields, repeated ones are empty arrays
-            if (!field.is_repeated() && !refl->HasField(msg, &field))
+            if(!field.is_repeated() && !refl->HasField(msg, &field))
             {
                 json[name] = nullptr;
                 return {};
             }
 
-            if (field.is_repeated() && !field.is_map())
+            if(field.is_repeated() && !field.is_map())
             {
                 auto const size = refl->FieldSize(msg, &field);
                 auto jsonArray = nlohmann::json::array();
-                for (int i = 0; i < size; ++i)
+                for(int i = 0; i < size; ++i)
                 {
-                    switch (field.cpp_type()) {
+                    switch(field.cpp_type())
+                    {
                     case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
                         jsonArray.push_back(refl->GetRepeatedInt32(msg, &field, i));
                         break;
@@ -434,7 +437,7 @@ namespace darmok
                     case google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE:
                         auto& jsonObj = jsonArray.emplace_back();
                         auto result = writeJson(refl->GetRepeatedMessage(msg, &field, i), jsonObj);
-                        if (!result)
+                        if(!result)
                         {
                             return unexpected{result.error()};
                         }
@@ -443,11 +446,11 @@ namespace darmok
                 }
                 json[name] = jsonArray;
             }
-            else if (field.is_map())
+            else if(field.is_map())
             {
                 auto const size = refl->FieldSize(msg, &field);
                 auto jsonObj = nlohmann::json::object();
-                for (int i = 0; i < size; ++i)
+                for(int i = 0; i < size; ++i)
                 {
                     const auto& entry = refl->GetRepeatedMessage(msg, &field, i);
                     const auto* entryRefl = entry.GetReflection();
@@ -455,7 +458,7 @@ namespace darmok
                     const auto* keyField = entryDesc->map_key();
                     const auto* valField = entryDesc->map_value();
                     std::string jsonKey;
-                    switch (keyField->cpp_type())
+                    switch(keyField->cpp_type())
                     {
                     case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
                         jsonKey = entryRefl->GetString(entry, keyField);
@@ -476,22 +479,23 @@ namespace darmok
                         jsonKey = entryRefl->GetBool(entry, keyField) ? "true" : "false";
                         break;
                     default:
-                        return unexpected{ "unsupported map key type in " + std::string{ name } };
+                        return unexpected{"unsupported map key type in " + std::string{name}};
                     }
                     // the value is written as a field of the entry, then moved to its key
                     nlohmann::json valJson;
                     auto result = writeJson(entry, *valField, valJson);
-                    if (!result)
+                    if(!result)
                     {
                         return unexpected{result.error()};
                     }
-                    jsonObj[jsonKey] = valJson[std::string{ valField->name() }];
+                    jsonObj[jsonKey] = valJson[std::string{valField->name()}];
                 }
                 json[name] = jsonObj;
             }
             else
             {
-                switch (field.cpp_type()) {
+                switch(field.cpp_type())
+                {
                 case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
                     json[name] = refl->GetInt32(msg, &field);
                     break;
@@ -521,7 +525,7 @@ namespace darmok
                     break;
                 case google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE:
                     auto result = writeJson(refl->GetMessage(msg, &field), json[name]);
-                    if (!result)
+                    if(!result)
                     {
                         return unexpected{result.error()};
                     }
@@ -545,21 +549,21 @@ namespace darmok
 
         std::string getFullName(const Message& msg) noexcept
         {
-            if (isAny(msg))
+            if(isAny(msg))
             {
                 auto fullName = static_cast<const google::protobuf::Any&>(msg).type_url();
-                if (fullName.starts_with(typeUrlPrefix))
+                if(fullName.starts_with(typeUrlPrefix))
                 {
                     fullName = fullName.substr(typeUrlPrefix.size());
                 }
                 return fullName;
             }
-            return std::string{ msg.GetDescriptor()->full_name() };
+            return std::string{msg.GetDescriptor()->full_name()};
         }
 
         std::string getTypeUrl(const Message& msg) noexcept
         {
-            if (isAny(msg))
+            if(isAny(msg))
             {
                 return static_cast<const google::protobuf::Any&>(msg).type_url();
             }
@@ -568,7 +572,7 @@ namespace darmok
 
         std::string getTypeUrl(const Descriptor& desc) noexcept
         {
-            return std::string{ typeUrlPrefix } + std::string{ desc.full_name() };
+            return std::string{typeUrlPrefix} + std::string{desc.full_name()};
         }
 
         bool isAny(const Message& msg) noexcept
@@ -581,10 +585,10 @@ namespace darmok
             std::vector<std::string> values;
             auto const prefix = std::string{enumDesc.full_name()} + "_";
             values.reserve(enumDesc.value_count());
-            for (int i = 0; i < enumDesc.value_count(); ++i)
+            for(int i = 0; i < enumDesc.value_count(); ++i)
             {
-                auto value = std::string{ enumDesc.value(i)->name() };
-                if (value.starts_with(prefix))
+                auto value = std::string{enumDesc.value(i)->name()};
+                if(value.starts_with(prefix))
                 {
                     value = value.substr(prefix.size());
                 }
@@ -592,23 +596,23 @@ namespace darmok
             }
             return values;
         }
-    }        
-}
+    } // namespace protobuf
+} // namespace darmok
 
 void to_json(nlohmann::json& json, const google::protobuf::Message& msg)
 {
     auto result = darmok::protobuf::writeJson(msg, json);
-    if (!result)
+    if(!result)
     {
-        throw std::runtime_error{ "failed to write json: " + result.error() };
+        throw std::runtime_error{"failed to write json: " + result.error()};
     }
 }
 
 void from_json(const nlohmann::json& json, google::protobuf::Message& msg)
 {
     auto result = darmok::protobuf::readJson(msg, json);
-    if (!result)
+    if(!result)
     {
-        throw std::runtime_error{ "failed to read json: " + result.error() };
+        throw std::runtime_error{"failed to read json: " + result.error()};
     }
 }

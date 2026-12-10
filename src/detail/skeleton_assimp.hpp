@@ -1,22 +1,22 @@
 #pragma once
 
+#include "scene_assimp.hpp"
 #include <darmok/data.hpp>
 #include <darmok/expected.hpp>
-#include "scene_assimp.hpp"
 
-#include <optional>
-#include <vector>
-#include <string>
 #include <filesystem>
-#include <unordered_map>
 #include <map>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
+#include <assimp/matrix4x4.h>
 #include <bx/allocator.h>
 #include <bx/file.h>
 #include <ozz/animation/offline/raw_skeleton.h>
 #include <ozz/animation/offline/tools/import2ozz.h>
 #include <ozz/animation/runtime/skeleton.h>
-#include <assimp/matrix4x4.h>
 
 namespace ozz::animation::offline
 {
@@ -25,13 +25,13 @@ namespace ozz::animation::offline
     struct RawFloat2Track;
     struct RawFloat3Track;
     struct RawFloat4Track;
-}
+} // namespace ozz::animation::offline
 
 namespace ozz::animation
 {
     class Skeleton;
     class Animation;
-}
+} // namespace ozz::animation
 
 struct aiScene;
 struct aiNode;
@@ -39,7 +39,8 @@ struct aiBone;
 struct aiMesh;
 struct aiAnimation;
 struct aiNodeAnim;
-template<typename TReal> class aiMatrix4x4t;
+template <typename TReal>
+class aiMatrix4x4t;
 typedef float ai_real;
 typedef aiMatrix4x4t<ai_real> aiMatrix4x4;
 
@@ -50,7 +51,7 @@ namespace darmok
 
     class AssimpOzzSkeletonConverter final
     {
-    public:
+      public:
         using Skeleton = ozz::animation::Skeleton;
         using RawSkeleton = ozz::animation::offline::RawSkeleton;
         AssimpOzzSkeletonConverter(const aiScene& scene) noexcept;
@@ -60,7 +61,8 @@ namespace darmok
         AssimpOzzSkeletonConverter& setBoneNames(const std::vector<std::string>& names) noexcept;
         AssimpOzzSkeletonConverter& setBoneNames(const std::unordered_map<std::string, std::string>& names) noexcept;
         AssimpOzzSkeletonConverter& setConfig(const nlohmann::json& config) noexcept;
-    private:
+
+      private:
         const aiScene& _scene;
         std::unordered_map<std::string, std::string> _boneNames;
 
@@ -74,8 +76,7 @@ namespace darmok
 
     class AssimpOzzAnimationConverter final
     {
-    public:
-
+      public:
         struct OptimizationSettings final
         {
             struct Element final
@@ -100,7 +101,8 @@ namespace darmok
         expected<Animation, std::string> createAnimation() noexcept;
         expected<void, std::string> update(const std::string& name, RawAnimation& anim) noexcept;
         std::vector<std::string> getAnimationNames() noexcept;
-    private:
+
+      private:
         OptionalRef<std::ostream> _log;
         const aiScene& _scene;
         std::vector<std::string> _boneNames;
@@ -116,10 +118,9 @@ namespace darmok
         bool logInfo(const aiAnimation& assimpAnim, const std::string& prefix = "") noexcept;
     };
 
-
     class AssimpOzzImporter final : ozz::animation::offline::OzzImporter
     {
-    public:
+      public:
         using OzzSkeleton = ozz::animation::Skeleton;
         using RawSkeleton = ozz::animation::offline::RawSkeleton;
         using RawAnimation = ozz::animation::offline::RawAnimation;
@@ -132,23 +133,24 @@ namespace darmok
         bool Import(RawSkeleton* skeleton, const NodeType& types) override;
         AnimationNames GetAnimationNames() override;
         bool Import(const char* animationName,
-            const OzzSkeleton& skeleton,
-            float samplingRate, RawAnimation* animation) override;
+                    const OzzSkeleton& skeleton,
+                    float samplingRate, RawAnimation* animation) override;
         NodeProperties GetNodeProperties(const char* nodeName) override;
 
         bool Import(const char* animationName, const char* nodeName,
-            const char* trackName, NodeProperty::Type trackType,
-            float samplingRate, RawFloatTrack* track) override;
+                    const char* trackName, NodeProperty::Type trackType,
+                    float samplingRate, RawFloatTrack* track) override;
         bool Import(const char* animationName, const char* nodeName,
-            const char* trackName, NodeProperty::Type trackType,
-            float samplingRate, RawFloat2Track* track)  override;
+                    const char* trackName, NodeProperty::Type trackType,
+                    float samplingRate, RawFloat2Track* track) override;
         bool Import(const char* animationName, const char* nodeName,
-            const char* trackName, NodeProperty::Type trackType,
-            float samplingRate, RawFloat3Track* track)  override;
+                    const char* trackName, NodeProperty::Type trackType,
+                    float samplingRate, RawFloat3Track* track) override;
         bool Import(const char* animationName, const char* nodeName,
-            const char* trackName, NodeProperty::Type trackType,
-            float samplingRate, RawFloat4Track* track)  override;
-    private:
+                    const char* trackName, NodeProperty::Type trackType,
+                    float samplingRate, RawFloat4Track* track) override;
+
+      private:
         std::filesystem::path _path;
         std::shared_ptr<aiScene> _assimpScene;
         AssimpLoader _assimpLoader;
@@ -158,27 +160,29 @@ namespace darmok
 
     class AssimpSkeletonLoaderImpl final
     {
-    public:
+      public:
         using Result = expected<std::shared_ptr<Skeleton>, std::string>;
         AssimpSkeletonLoaderImpl() noexcept = default;
         Result operator()(const std::filesystem::path& path, const Data& data);
-    private:
+
+      private:
         AssimpLoader _assimpLoader;
     };
 
     class AssimpSkeletalAnimationLoaderImpl final
     {
-    public:
-		using Result = expected<std::shared_ptr<SkeletalAnimation>, std::string>;
+      public:
+        using Result = expected<std::shared_ptr<SkeletalAnimation>, std::string>;
         AssimpSkeletalAnimationLoaderImpl() noexcept = default;
         Result operator()(const std::filesystem::path& path, const Data& data);
-    private:
+
+      private:
         AssimpLoader _assimpLoader;
     };
 
     class AssimpSkeletonFileImporterImpl final
     {
-    public:
+      public:
         using Input = FileImportInput;
         using OzzSkeleton = ozz::animation::Skeleton;
         using Effect = FileImportEffect;
@@ -199,7 +203,7 @@ namespace darmok
 
     class AssimpSkeletalAnimationFileImporterImpl final
     {
-    public:
+      public:
         using Input = FileImportInput;
         using Effect = FileImportEffect;
         using Config = FileImportConfig;
@@ -213,7 +217,8 @@ namespace darmok
         expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept;
         expected<Effect, std::string> prepare(const Input& input) noexcept;
         expected<void, std::string> operator()(const Input& input, Config& config) noexcept;
-    private:
+
+      private:
         expected<OzzSkeleton, std::string> loadSkeleton(const std::filesystem::path& path, const nlohmann::json& config);
         OptimizationSettings loadOptimizationSettings(const nlohmann::json& config) noexcept;
         std::filesystem::path getOutputPath(const Input& input, const std::string& animName, const std::string& outputPath) noexcept;
@@ -241,4 +246,4 @@ namespace darmok
         static const std::string _optimizationJointsJsonKey;
         static const std::string _minKeyframeDurationJsonKey;
     };
-}
+} // namespace darmok

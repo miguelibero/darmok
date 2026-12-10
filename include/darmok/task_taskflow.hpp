@@ -26,24 +26,22 @@
 
 namespace darmok
 {
-    template<typename T>
+    template <typename T>
     [[nodiscard]] std::future<TaskOutcome<T>> spawn(tf::Executor& executor, Task<T>&& task)
     {
         std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         auto state = std::make_shared<std::pair<Task<T>, std::promise<TaskOutcome<T>>>>(std::move(task), std::move(promise));
         executor.silent_async([state]
-        {
-            TaskDetail::runRoot<T>(std::move(state->first), std::move(state->second));
-        });
+                              { TaskDetail::runRoot<T>(std::move(state->first), std::move(state->second)); });
         return future;
     }
 
     class [[nodiscard]] ScheduleAwaiter final
     {
-    public:
+      public:
         explicit ScheduleAwaiter(tf::Executor& executor) noexcept
-            : _executor{ executor }
+            : _executor{executor}
         {
         }
 
@@ -52,34 +50,34 @@ namespace darmok
             return false;
         }
 
-        template<typename P = void>
+        template <typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
-            _executor.silent_async([handle] { handle.resume(); });
+            _executor.silent_async([handle]
+                                   { handle.resume(); });
         }
 
         void await_resume() const noexcept
         {
         }
 
-    private:
+      private:
         tf::Executor& _executor;
     };
 
     [[nodiscard]] inline ScheduleAwaiter scheduleOn(tf::Executor& executor) noexcept
     {
-        return ScheduleAwaiter{ executor };
+        return ScheduleAwaiter{executor};
     }
 
-    template<typename F>
+    template <typename F>
     class [[nodiscard]] AsyncAwaiter final
     {
-    public:
+      public:
         using Result = std::invoke_result_t<F&>;
 
         AsyncAwaiter(tf::Executor& executor, F&& func)
-            : _executor{ executor }
-            , _state{ std::make_shared<State>(std::move(func)) }
+            : _executor{executor}, _state{std::make_shared<State>(std::move(func))}
         {
         }
 
@@ -88,12 +86,12 @@ namespace darmok
             return false;
         }
 
-        template<typename P = void>
+        template <typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto target = TaskDetail::ResumeTarget::of(handle);
             _executor.silent_async([state = _state, target]
-            {
+                                   {
                 if (!target.isAlive())
                 {
                     return;
@@ -113,29 +111,32 @@ namespace darmok
                 {
                     state->exception = std::current_exception();
                 }
-                target.resume();
-            });
+                target.resume(); });
         }
 
         Result await_resume()
         {
-            if (_state->exception)
+            if(_state->exception)
             {
                 std::rethrow_exception(_state->exception);
             }
-            if constexpr (!std::is_void_v<Result>)
+            if constexpr(!std::is_void_v<Result>)
             {
                 return std::move(*_state->result);
             }
         }
 
-    private:
-        struct Empty {};
+      private:
+        struct Empty
+        {
+        };
         using Storage = std::conditional_t<std::is_void_v<Result>, Empty, Result>;
 
         struct State final
         {
-            explicit State(F&& f) : func{ std::move(f) } {}
+            explicit State(F&& f) : func{std::move(f)}
+            {
+            }
             F func;
             std::optional<Storage> result;
             std::exception_ptr exception;
@@ -145,18 +146,17 @@ namespace darmok
         std::shared_ptr<State> _state;
     };
 
-    template<typename F>
+    template <typename F>
     [[nodiscard]] AsyncAwaiter<std::decay_t<F>> asyncOn(tf::Executor& executor, F&& func)
     {
-        return AsyncAwaiter<std::decay_t<F>>{ executor, std::decay_t<F>(std::forward<F>(func)) };
+        return AsyncAwaiter<std::decay_t<F>>{executor, std::decay_t<F>(std::forward<F>(func))};
     }
 
     class [[nodiscard]] TaskflowAwaiter final
     {
-    public:
+      public:
         TaskflowAwaiter(tf::Executor& executor, tf::Taskflow& taskflow) noexcept
-            : _executor{ executor }
-            , _taskflow{ taskflow }
+            : _executor{executor}, _taskflow{taskflow}
         {
         }
 
@@ -165,44 +165,43 @@ namespace darmok
             return _taskflow.empty();
         }
 
-        template<typename P = void>
+        template <typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto promise = TaskDetail::promiseOf(handle);
             auto& executor = _executor;
             auto future = std::make_shared<tf::Future<void>>(executor.run(_taskflow));
             executor.silent_async([&executor, future, handle, promise]
-            {
+                                  {
                 executor.corun_until([&future]
                 {
                     return future->wait_for(std::chrono::seconds(0)) == std::future_status::ready;
                 });
-                TaskDetail::resumeOnHome(handle, promise);
-            });
+                TaskDetail::resumeOnHome(handle, promise); });
         }
 
         void await_resume() const noexcept
         {
         }
 
-    private:
+      private:
         tf::Executor& _executor;
         tf::Taskflow& _taskflow;
     };
 
     [[nodiscard]] inline TaskflowAwaiter runOn(tf::Executor& executor, tf::Taskflow& taskflow) noexcept
     {
-        return TaskflowAwaiter{ executor, taskflow };
+        return TaskflowAwaiter{executor, taskflow};
     }
 
     class DARMOK_EXPORT ExecutorCallQueue final : public ICallQueue
     {
-    public:
+      public:
         explicit ExecutorCallQueue(tf::Executor& executor) noexcept;
 
         void enqueueCall(std::function<void()> call) override;
 
-    private:
+      private:
         tf::Executor& _executor;
     };
-}
+} // namespace darmok

@@ -1,7 +1,7 @@
 #pragma once
 
-#include <darmok/glm.hpp>
 #include <darmok/data.hpp>
+#include <darmok/glm.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -130,7 +130,8 @@ namespace darmok
         {
             return DataView{
                 reinterpret_cast<const void*>(_data),
-                length() * sizeof(value_type),};
+                length() * sizeof(value_type),
+            };
         }
 
         template <size_t M = dimension_num>
@@ -154,7 +155,8 @@ namespace darmok
             return MultiArrayView<value_type, SubN, length_type>{
                 _data + (index * _strides[0]),
                 dimensions,
-                strides,};
+                strides,
+            };
         }
 
         template <size_t M = dimension_num>
@@ -178,7 +180,8 @@ namespace darmok
             return MultiArrayView<const value_type, SubN, length_type>{
                 _data + (index * _strides[0]),
                 dimensions,
-                strides,};
+                strides,
+            };
         }
 
         template <size_t M = dimension_num>
@@ -358,7 +361,8 @@ namespace darmok
             return MultiArrayView<value_type, SubN, length_type>{
                 _data.data() + (index * _strides[0]),
                 dimensions,
-                strides,};
+                strides,
+            };
         }
 
         template <size_t M = dimension_num>
@@ -382,7 +386,8 @@ namespace darmok
             return MultiArrayView<const value_type, SubN, length_type>{
                 _data.data() + (index * _strides[0]),
                 dimensions,
-                strides,};
+                strides,
+            };
         }
 
         template <size_t M = dimension_num, typename Self>
@@ -452,7 +457,8 @@ namespace darmok
             return MultiArrayView<value_type, dimension_num, length_type>{
                 _data.data(),
                 _size,
-                _strides,};
+                _strides,
+            };
         }
 
         [[nodiscard]]
@@ -461,7 +467,8 @@ namespace darmok
             return MultiArrayView<const value_type, dimension_num, length_type>{
                 _data.data(),
                 _size,
-                _strides,};
+                _strides,
+            };
         }
 
         [[nodiscard]]
@@ -469,11 +476,11 @@ namespace darmok
         {
             return DataView{
                 reinterpret_cast<const void*>(_data.data()),
-                _data.size() * sizeof(value_type),};
+                _data.size() * sizeof(value_type),
+            };
         }
 
       private:
-
         [[nodiscard]]
         static constexpr size_type
         makeStrides(const size_type& dimensions) noexcept
@@ -496,7 +503,7 @@ namespace darmok
         {
             length_type result = 1;
 
-            for (size_t i = 0; i < dimension_num; ++i)
+            for(size_t i = 0; i < dimension_num; ++i)
             {
                 result *= dimensions[i];
             }
@@ -514,7 +521,7 @@ namespace darmok
 
             length_type result = 0;
 
-            for (size_t i = 0; i < dimension_num; ++i)
+            for(size_t i = 0; i < dimension_num; ++i)
             {
                 result += values[i] * _strides[i];
             }

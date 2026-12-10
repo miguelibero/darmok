@@ -1,32 +1,33 @@
 #pragma once
 
-#include <vector>
 #include <atomic>
-#include <memory>
-#include <mutex>
-#include <deque>
-#include <unordered_map>
+#include <darmok/collection.hpp>
+#include <darmok/convert.hpp>
 #include <darmok/expected.hpp>
-#include <darmok/utils.hpp>
+#include <darmok/glm.hpp>
 #include <darmok/optional_ref.hpp>
-#include <darmok/scene_fwd.hpp>
 #include <darmok/physics3d.hpp>
 #include <darmok/physics3d_character.hpp>
-#include <darmok/glm.hpp>
-#include <darmok/convert.hpp>
-#include <darmok/collection.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/utils.hpp>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
 
 #include <Jolt/Jolt.h>
+
+#include <Jolt/Core/JobSystemWithBarrier.h>
 #include <Jolt/Core/TempAllocator.h>
-#include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/Physics/Body/BodyID.h>
-#include <Jolt/Physics/EPhysicsUpdateError.h>
+#include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
-#include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
-#include <Jolt/Physics/Collision/Shape/Shape.h>
-#include <Jolt/Core/JobSystemWithBarrier.h>
 #include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/Shape/Shape.h>
+#include <Jolt/Physics/EPhysicsUpdateError.h>
+#include <Jolt/Physics/PhysicsSettings.h>
 
 #include <taskflow/taskflow.hpp>
 
@@ -49,126 +50,126 @@ namespace JPH
     class Character;
     class Float2;
     struct RRayCast;
-}
+} // namespace JPH
 
 namespace darmok
 {
     class Transform;
     class Scene;
     class App;
-}
+} // namespace darmok
 
 // conversions between darmok and Jolt types, Jolt is right-handed and darmok is left-handed
 namespace darmok
 {
-    template<>
+    template <>
     struct Converter<JPH::Vec3, glm::vec3>
     {
         static JPH::Vec3 run(const glm::vec3& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<glm::vec3, JPH::Vec3>
     {
         static glm::vec3 run(const JPH::Vec3& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<JPH::Vec4, glm::vec4>
     {
         static JPH::Vec4 run(const glm::vec4& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<glm::vec4, JPH::Vec4>
     {
         static glm::vec4 run(const JPH::Vec4& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<JPH::Mat44, glm::mat4>
     {
         static JPH::Mat44 run(const glm::mat4& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<glm::mat4, JPH::Mat44>
     {
         static glm::mat4 run(const JPH::Mat44& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<JPH::Quat, glm::quat>
     {
         static JPH::Quat run(const glm::quat& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<glm::quat, JPH::Quat>
     {
         static glm::quat run(const JPH::Quat& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<Color, JPH::Color>
     {
         static Color run(const JPH::Color& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<glm::vec2, JPH::Float2>
     {
         static glm::vec2 run(const JPH::Float2& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<glm::vec3, JPH::Float3>
     {
         static glm::vec3 run(const JPH::Float3& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<glm::vec4, JPH::Float4>
     {
         static glm::vec4 run(const JPH::Float4& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<JPH::Triangle, Triangle>
     {
         static JPH::Triangle run(const Triangle& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<JPH::TriangleList, Polygon>
     {
         static JPH::TriangleList run(const Polygon& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<JPH::Plane, Plane>
     {
         static JPH::Plane run(const Plane& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<JPH::AABox, BoundingBox>
     {
         static JPH::AABox run(const BoundingBox& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<BoundingBox, JPH::AABox>
     {
         static BoundingBox run(const JPH::AABox& v) noexcept;
     };
 
-    template<>
+    template <>
     struct Converter<JPH::RRayCast, Ray>
     {
         static JPH::RRayCast run(const Ray& v) noexcept;
     };
-}
+} // namespace darmok
 
 namespace darmok::physics3d
 {
@@ -191,32 +192,33 @@ namespace darmok::physics3d
         expected<JPH::ShapeRefC, std::string> convert(const PhysicsShape& shape, float scale = 1.F) noexcept;
         float getConvexRadius(const glm::vec3& size) noexcept;
 
-        template<typename T>
+        template <typename T>
         bool removeRefVector(std::vector<OptionalRef<T>>& vector, T& elm) noexcept
         {
             auto ptr = &elm;
-            auto itr = std::ranges::find_if(vector, [ptr](auto& ref) { return ref.ptr() == ptr; });
-            if (itr == vector.end())
+            auto itr = std::ranges::find_if(vector, [ptr](auto& ref)
+                                            { return ref.ptr() == ptr; });
+            if(itr == vector.end())
             {
                 return false;
             }
             vector.erase(itr);
             return true;
         }
-    };
+    }; // namespace JoltUtils
 
     // transform of a body relative to the parent of the entity
     struct JoltPose final
     {
-        glm::vec3 position{ 0.F };
-        glm::quat rotation{ 1.F, 0.F, 0.F, 0.F };
+        glm::vec3 position{0.F};
+        glm::quat rotation{1.F, 0.F, 0.F, 0.F};
 
         bool operator==(const JoltPose& other) const noexcept = default;
     };
 
     class JoltJobSystemTaskflow final : public JPH::JobSystemWithBarrier
     {
-    public:
+      public:
         JoltJobSystemTaskflow() noexcept;
         ~JoltJobSystemTaskflow() noexcept override;
 
@@ -229,7 +231,8 @@ namespace darmok::physics3d
         void QueueJob(Job* job) noexcept override;
         void QueueJobs(Job** jobs, JPH::uint numJobs) noexcept override;
         void FreeJob(Job* job) noexcept override;
-    private:
+
+      private:
         OptionalRef<tf::Executor> _taskExecutor;
         // jobs that were sent to the executor and have not finished executing
         std::atomic<uint32_t> _pendingJobs;
@@ -237,7 +240,7 @@ namespace darmok::physics3d
 
     class JoltBroadPhaseLayerInterface final : public JPH::BroadPhaseLayerInterface
     {
-    public:
+      public:
         using Definition = protobuf::PhysicsSystem;
         JoltBroadPhaseLayerInterface(const Definition& def) noexcept;
         [[nodiscard]] JPH::uint GetNumBroadPhaseLayers() const noexcept override;
@@ -247,13 +250,13 @@ namespace darmok::physics3d
             override
 #endif
             ;
-    private:
+      private:
         ConstPhysicsSystemDefinitionWrapper _def;
     };
 
     class JoltObjectVsBroadPhaseLayerFilter final : public JPH::ObjectVsBroadPhaseLayerFilter
     {
-    public:
+      public:
         using Definition = protobuf::PhysicsSystem;
         JoltObjectVsBroadPhaseLayerFilter(const Definition& def) noexcept;
         [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer layer1, JPH::BroadPhaseLayer layer2) const noexcept override;
@@ -264,7 +267,7 @@ namespace darmok::physics3d
 
     class JoltObjectLayerPairFilter final : public JPH::ObjectLayerPairFilter
     {
-    public:
+      public:
         using Definition = protobuf::PhysicsSystem;
         JoltObjectLayerPairFilter(const Definition& def) noexcept;
         [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer object1, JPH::ObjectLayer object2) const noexcept override;
@@ -275,7 +278,7 @@ namespace darmok::physics3d
 
     class JoltBroadPhaseLayerMaskFilter final : public JPH::BroadPhaseLayerFilter
     {
-    public:
+      public:
         JoltBroadPhaseLayerMaskFilter(BroadLayer layer = 0) noexcept;
         [[nodiscard]] bool ShouldCollide(JPH::BroadPhaseLayer layer) const noexcept override;
 
@@ -285,7 +288,7 @@ namespace darmok::physics3d
 
     class JoltObjectLayerMaskFilter final : public JPH::ObjectLayerFilter
     {
-    public:
+      public:
         JoltObjectLayerMaskFilter(LayerMask layers = kAllLayers) noexcept;
         [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer layer) const noexcept override;
 
@@ -297,13 +300,14 @@ namespace darmok::physics3d
     // it falls back to the heap when the stack is full instead of failing like JPH::TempAllocatorImpl
     class JoltTempAllocator final : public JPH::TempAllocator
     {
-    public:
+      public:
         // uses the bx allocator if there is one, the Jolt allocator otherwise
         JoltTempAllocator(JPH::uint size, OptionalRef<bx::AllocatorI> alloc = nullptr) noexcept;
         ~JoltTempAllocator() noexcept override;
         void* Allocate(JPH::uint size) override;
         void Free(void* address, JPH::uint size) override;
-    private:
+
+      private:
         static constexpr JPH::uint _alignment = 16;
         OptionalRef<bx::AllocatorI> _alloc;
         [[nodiscard]] void* alloc(JPH::uint size) const noexcept;
@@ -316,7 +320,7 @@ namespace darmok::physics3d
     template <class ResultTypeArg, class TraitsType>
     class JoltVectorCollisionCollector final : public JPH::CollisionCollector<ResultTypeArg, TraitsType>
     {
-    public:
+      public:
         void AddHit(const ResultTypeArg& result) noexcept override
         {
             _hits.push_back(result);
@@ -326,15 +330,16 @@ namespace darmok::physics3d
         {
             return _hits;
         }
-    private:
+
+      private:
         std::vector<ResultTypeArg> _hits;
     };
 
-    using JoltVectorCastRayCollector = JoltVectorCollisionCollector<JPH::RayCastResult, JPH::CollisionCollectorTraitsCastRay>;    
+    using JoltVectorCastRayCollector = JoltVectorCollisionCollector<JPH::RayCastResult, JPH::CollisionCollectorTraitsCastRay>;
 
     class PhysicsSystemImpl final : public JPH::ContactListener
     {
-    public:
+      public:
         using Definition = protobuf::PhysicsSystem;
         using Shape = protobuf::PhysicsShape;
 
@@ -373,7 +378,7 @@ namespace darmok::physics3d
         OptionalRef<Transform> getRootTransform() noexcept;
 
         void OnContactAdded(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings) noexcept override;
-        void OnContactPersisted(const JPH::Body& body1, const JPH::Body& body2, const  JPH::ContactManifold& manifold, JPH::ContactSettings& settings) noexcept override;
+        void OnContactPersisted(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings) noexcept override;
         void OnContactRemoved(const JPH::SubShapeIDPair& inSubShapePair) noexcept override;
 
         OptionalRef<PhysicsBody> getPhysicsBody(const JPH::BodyID& bodyId) const noexcept;
@@ -391,14 +396,15 @@ namespace darmok::physics3d
         uint32_t getStepCount() const noexcept;
         // how far the rendered frame is between the last two simulation steps (0 to 1)
         float getStepAlpha() const noexcept;
-    private:
+
+      private:
         static constexpr uint32_t _maxStepsPerUpdate = 5;
         uint32_t _stepCount = 0;
         float _stepAlpha = 1.F;
         PhysicsSystem& _system;
         OptionalRef<Scene> _scene;
         OptionalRef<tf::Executor> _taskExecutor;
-        float _deltaTimeRest{ 0.F };
+        float _deltaTimeRest{0.F};
         Definition _def;
         OptionalRef<Transform> _root;
         JoltBroadPhaseLayerInterface _broadPhaseLayer;
@@ -411,11 +417,13 @@ namespace darmok::physics3d
         std::optional<JoltJobSystemTaskflow> _jobSystem;
         OwnRefCollection<IPhysicsUpdater> _updaters;
         OwnRefCollection<ICollisionListener> _listeners;
-        bool _paused{ false };
+        bool _paused{false};
 
         enum class CollisionEventType
         {
-            Enter, Stay, Exit,
+            Enter,
+            Stay,
+            Exit,
         };
 
         struct CollisionEvent
@@ -431,7 +439,7 @@ namespace darmok::physics3d
 
         expected<void, std::string> processPendingCollisionEvents() noexcept;
         static Collision createCollision(const JPH::ContactManifold& manifold) noexcept;
-        
+
         expected<void, std::string> onRigidbodyConstructed(EntityRegistry& registry, Entity entity) noexcept;
         expected<void, std::string> onRigidbodyDestroyed(EntityRegistry& registry, Entity entity) noexcept;
         expected<void, std::string> onCharacterConstructed(EntityRegistry& registry, Entity entity) noexcept;
@@ -449,9 +457,9 @@ namespace darmok::physics3d
 
     class PhysicsBodyImpl final
     {
-    public:
+      public:
         using Definition = protobuf::PhysicsBody;
-		using CharacterDefinition = protobuf::Character;
+        using CharacterDefinition = protobuf::Character;
         using ShapeDefinition = PhysicsBody::ShapeDefinition;
         using MotionType = Definition::MotionType;
 
@@ -463,7 +471,7 @@ namespace darmok::physics3d
         void rebind(PhysicsBody& body) noexcept;
         void shutdown(bool systemShutdown = false) noexcept;
         expected<void, std::string> update(Entity entity, float deltaTime) noexcept;
-        std::string toString() const noexcept;		
+        std::string toString() const noexcept;
 
         OptionalRef<PhysicsSystem> getSystem() const noexcept;
 
@@ -498,7 +506,7 @@ namespace darmok::physics3d
         void addTorque(const glm::vec3& torque) noexcept;
         void addForce(const glm::vec3& force) noexcept;
         void addImpulse(const glm::vec3& impulse) noexcept;
-        void move(const glm::vec3& pos, const glm::quat& rot, float deltaTime ) noexcept;
+        void move(const glm::vec3& pos, const glm::quat& rot, float deltaTime) noexcept;
         void movePosition(const glm::vec3& pos, float deltaTime) noexcept;
 
         void addListener(std::unique_ptr<ICollisionListener>&& listener) noexcept;
@@ -515,7 +523,7 @@ namespace darmok::physics3d
         expected<void, std::string> load(const Definition& def, Entity entity) noexcept;
         expected<void, std::string> load(const CharacterDefinition& def, Entity entity) noexcept;
 
-    private:
+      private:
         OptionalRef<JPH::BodyInterface> getBodyInterface() const noexcept;
         OptionalRef<const JPH::BodyLockInterface> getBodyLockInterface() const noexcept;
         expected<JPH::BodyID, std::string> createBody(const Definition& def, const JoltTransform& trans) noexcept;
@@ -529,7 +537,7 @@ namespace darmok::physics3d
 
         OptionalRef<PhysicsBody> _body;
         OptionalRef<PhysicsSystem> _system;
-        JPH::BodyID _bodyId;        
+        JPH::BodyID _bodyId;
         OwnRefCollection<ICollisionListener> _listeners;
         std::optional<std::variant<Definition, CharacterDefinition>> _def;
         JPH::Ref<JPH::Character> _character;
@@ -541,4 +549,4 @@ namespace darmok::physics3d
         bool _hasPose = false;
         uint32_t _lastStepCount = 0;
     };
-}
+} // namespace darmok::physics3d

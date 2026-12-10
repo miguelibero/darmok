@@ -2,15 +2,15 @@
 
 namespace darmok
 {
-	enum class ImageEncoding
-	{
-		Tga,
-		Png,
-		Jpg,
-		Exr,
-		Hdr,
-		Dds,
-		Ktx,
-		Count,
-	};
-}
+    enum class ImageEncoding
+    {
+        Tga,
+        Png,
+        Jpg,
+        Exr,
+        Hdr,
+        Dds,
+        Ktx,
+        Count,
+    };
+} // namespace darmok

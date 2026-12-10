@@ -13,5 +13,5 @@ namespace darmok
         // Post-process Slang-generated MSL to match bgfx's Metal renderer conventions.
         // entryName is the original Slang entry point name (renamed to "xlatMtlMain").
         expected<std::string, std::string> postProcess(std::string msl, std::string_view entryName) noexcept;
-    }
-}
+    } // namespace MetalCompiler
+} // namespace darmok

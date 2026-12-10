@@ -1,58 +1,59 @@
 #pragma once
 
-#include <optional>
 #include <functional>
+#include <optional>
 
 namespace darmok
 {
-    /*
-     * easier to use std::optional<std::reference_wrapper<T>>
-     */
+/*
+ * easier to use std::optional<std::reference_wrapper<T>>
+ */
 #ifndef DARMOK_INHERIT_OPTIONAL_REF
 
-    template<typename T>
+    template <typename T>
     class OptionalRef final
     {
-    private:
+      private:
         T* _value;
-    public:
+
+      public:
         using std_t = std::optional<std::reference_wrapper<T>>;
 
         OptionalRef() noexcept
-            : _value{ nullptr } 
+            : _value{nullptr}
         {
         }
 
         OptionalRef(std::nullopt_t /*unused*/) noexcept
-            : _value{ nullptr }
+            : _value{nullptr}
         {
         }
 
         OptionalRef(const std_t& value) noexcept
-            : _value{ value ? &value.value().get() : nullptr }
+            : _value{value ? &value.value().get() : nullptr}
         {
         }
 
         OptionalRef(std::reference_wrapper<T> value) noexcept
-            : _value{ &value.get() }
+            : _value{&value.get()}
         {
         }
 
         OptionalRef(const OptionalRef<T>& other) noexcept = default;
 
         OptionalRef(OptionalRef<T>&& other) noexcept
-            : _value{ other._value }
+            : _value{other._value}
         {
             other.reset();
         }
 
         OptionalRef(T* value) noexcept
-            : _value{ value }
+            : _value{value}
         {
         }
 
         OptionalRef(T& value) noexcept
-            : _value{ &value }
+            : _value{&value}
         {
         }
 
@@ -71,7 +72,7 @@ namespace darmok
 
         [[nodiscard]] T* operator->() const
         {
-            if (_value == nullptr)
+            if(_value == nullptr)
             {
                 throw std::bad_optional_access();
             }
@@ -80,7 +81,7 @@ namespace darmok
 
         [[nodiscard]] T& operator*() const
         {
-            if (_value == nullptr)
+            if(_value == nullptr)
             {
                 throw std::bad_optional_access();
             }
@@ -99,7 +100,7 @@ namespace darmok
 
         [[nodiscard]] T& value() const
         {
-            if (!*this)
+            if(!*this)
             {
                 throw std::bad_optional_access();
             }
@@ -113,7 +114,7 @@ namespace darmok
 
         [[nodiscard]] std_t toStd() const noexcept
         {
-            if (_value == nullptr)
+            if(_value == nullptr)
             {
                 return std::nullopt;
             }
@@ -121,8 +122,8 @@ namespace darmok
         }
 
         operator std_t() const noexcept
-        { 
-			return toStd();
+        {
+            return toStd();
         }
 
         operator OptionalRef<const T>() const noexcept
@@ -143,10 +144,10 @@ namespace darmok
 
 #else
 
-    template<typename T>
+    template <typename T>
     class OptionalRef final : public std::optional<std::reference_wrapper<T>>
     {
-    public:
+      public:
         OptionalRef() noexcept
         {
         }
@@ -158,7 +159,7 @@ namespace darmok
         OptionalRef(T* value) noexcept
             : std::optional<std::reference_wrapper<T>>(*value)
         {
-            if (value == nullptr)
+            if(value == nullptr)
             {
                 reset();
             }
@@ -181,7 +182,7 @@ namespace darmok
 
         [[nodiscard]] T* ptr() const noexcept
         {
-            if (!*this)
+            if(!*this)
             {
                 return nullptr;
             }
@@ -215,9 +216,9 @@ namespace darmok
     };
 
 #endif
-}
+} // namespace darmok
 
-template<typename T>
+template <typename T>
 struct std::hash<darmok::OptionalRef<T>>
 {
     std::size_t operator()(const darmok::OptionalRef<T>& key) const noexcept
@@ -226,7 +227,7 @@ struct std::hash<darmok::OptionalRef<T>>
     }
 };
 
-template<typename T>
+template <typename T>
 struct std::hash<std::reference_wrapper<T>>
 {
     std::size_t operator()(const std::reference_wrapper<T>& key) const noexcept
@@ -237,9 +238,9 @@ struct std::hash<std::reference_wrapper<T>>
 
 namespace std
 {
-    template<typename T>
+    template <typename T>
     static bool operator==(const reference_wrapper<T>& a, const reference_wrapper<T>& b) noexcept
     {
         return &a.get() == &b.get();
     }
-}
+} // namespace std

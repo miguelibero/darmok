@@ -1,7 +1,7 @@
 #pragma once
 
-#include <darmok/export.h>
 #include <darmok/color_fwd.hpp>
+#include <darmok/export.h>
 
 #include <functional>
 
@@ -50,12 +50,13 @@ namespace darmok
         Color3 multiply(const Color3& a, const Color3& b) noexcept;
         Color divide(const Color& a, const Color& b) noexcept;
         Color3 divide(const Color3& a, const Color3& b) noexcept;
-    };        
-}
+    }; // namespace Colors
+} // namespace darmok
 
 namespace std
 {
-    template<> struct hash<darmok::Color>
+    template <>
+    struct hash<darmok::Color>
     {
         std::size_t operator()(const darmok::Color& key) const noexcept
         {
@@ -63,11 +64,12 @@ namespace std
         }
     };
 
-    template<> struct hash<darmok::Color3>
+    template <>
+    struct hash<darmok::Color3>
     {
         std::size_t operator()(const darmok::Color3& key) const noexcept
         {
             return darmok::Colors::toNumber(key);
         }
     };
-}
+} // namespace std

@@ -1,46 +1,48 @@
+#include <RmlUi/Debugger/Debugger.h>
+#include <algorithm>
 #include <darmok/expected.hpp>
 #include <darmok/input.hpp>
 #include <darmok/rmlui_debug.hpp>
 #include <darmok/window_fwd.hpp>
-#include <RmlUi/Debugger/Debugger.h>
-#include <algorithm>
 #include <memory>
 #include <string>
 #ifdef _DEBUG
 
 #include "detail/rmlui_debug.hpp"
+
 #include <RmlUi/Debugger.h>
 #include <darmok/rmlui.hpp>
-#include <darmok/window.hpp>
 #include <darmok/scene.hpp>
+#include <darmok/window.hpp>
+
 #include "detail/rmlui.hpp"
 
 namespace darmok
 {
-	RmluiDebuggerComponentImpl::RmluiDebuggerComponentImpl(const Definition& def) noexcept
-        : _def{ def }
-	{
-	}
+    RmluiDebuggerComponentImpl::RmluiDebuggerComponentImpl(const Definition& def) noexcept
+        : _def{def}
+    {
+    }
 
     RmluiDebuggerComponentImpl::~RmluiDebuggerComponentImpl() noexcept = default;
 
     const std::string RmluiDebuggerComponentImpl::_tag = "debugger";
 
     expected<void, std::string> RmluiDebuggerComponentImpl::init(App& app) noexcept
-	{
+    {
         _app = app;
         _originalCursorMode = app.getWindow().getCursorMode();
         app.getInput().addListener(_tag, _def.enable_events(), *this);
         return {};
-	}
+    }
 
     expected<void, std::string> RmluiDebuggerComponentImpl::shutdown() noexcept
     {
-        if (!_app)
+        if(!_app)
         {
-            return unexpected<std::string>{"uninitialized" };
+            return unexpected<std::string>{"uninitialized"};
         }
-        if (_canvas)
+        if(_canvas)
         {
             Rml::Debugger::Shutdown();
             _app->getWindow().requestCursorMode(_originalCursorMode);
@@ -50,7 +52,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> RmluiDebuggerComponentImpl::onInputEvent(const std::string&  /*tag*/) noexcept
+    expected<void, std::string> RmluiDebuggerComponentImpl::onInputEvent(const std::string& /*tag*/) noexcept
     {
         toggle();
         return {};
@@ -65,14 +67,14 @@ namespace darmok
     {
         _canvases.clear();
         auto const comp = _app->getComponent<SceneAppComponent>();
-        if (!comp)
+        if(!comp)
         {
             return;
         }
 
         auto const scene = comp->getScene();
         auto const view = scene->getComponents<RmluiCanvas>();
-        for (auto [entity, canvas] : view.each())
+        for(auto [entity, canvas] : view.each())
         {
             _canvases.emplace_back(canvas);
         }
@@ -80,15 +82,15 @@ namespace darmok
 
     void RmluiDebuggerComponentImpl::toggle() noexcept
     {
-        if (_canvas)
+        if(_canvas)
         {
             Rml::Debugger::Shutdown();
         }
         updateCanvases();
 
-        if (!_canvas)
+        if(!_canvas)
         {
-            if (!_canvases.empty())
+            if(!_canvases.empty())
             {
                 _canvas = _canvases.front().get();
             }
@@ -96,12 +98,13 @@ namespace darmok
         else
         {
             auto* ptr = &_canvas.value();
-            auto itr = std::ranges::find_if(_canvases, [ptr](auto& canvas) { return &canvas.get() == ptr; });
-            if (itr != _canvases.end())
+            auto itr = std::ranges::find_if(_canvases, [ptr](auto& canvas)
+                                            { return &canvas.get() == ptr; });
+            if(itr != _canvases.end())
             {
                 ++itr;
             }
-            if (itr == _canvases.end())
+            if(itr == _canvases.end())
             {
                 _canvas.reset();
             }
@@ -112,7 +115,7 @@ namespace darmok
         }
 
         bool const active = !_canvas.empty();
-        if (active)
+        if(active)
         {
             auto* ctxt = &_canvas->getContext();
             Rml::Debugger::Initialise(ctxt);
@@ -124,7 +127,7 @@ namespace darmok
             Rml::Debugger::Shutdown();
         }
 
-        if (_app)
+        if(_app)
         {
             auto& win = _app->getWindow();
             win.requestCursorMode(active ? WindowCursorMode::Normal : _originalCursorMode);
@@ -132,7 +135,7 @@ namespace darmok
     }
 
     RmluiDebuggerComponent::RmluiDebuggerComponent(const Definition& def) noexcept
-        : _impl{ std::make_unique<RmluiDebuggerComponentImpl>(def) }
+        : _impl{std::make_unique<RmluiDebuggerComponentImpl>(def)}
     {
     }
 
@@ -161,14 +164,14 @@ namespace darmok
     RmluiDebuggerComponent::Definition RmluiDebuggerComponent::createDefinition() noexcept
     {
         Definition def;
-		def.mutable_enable_events()->Add()->mutable_keyboard()->set_key(Keyboard::Definition::KeyF9);
+        def.mutable_enable_events()->Add()->mutable_keyboard()->set_key(Keyboard::Definition::KeyF9);
         return def;
     }
 
-    expected<void, std::string> RmluiDebuggerComponent::load(const Definition&  /*def*/) noexcept
+    expected<void, std::string> RmluiDebuggerComponent::load(const Definition& /*def*/) noexcept
     {
         return {};
     }
-}
+} // namespace darmok
 
 #endif

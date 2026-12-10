@@ -1,17 +1,17 @@
 #pragma once
 
-#include <darmok/text.hpp>
-#include <darmok/glm.hpp>
-#include <darmok/texture.hpp>
-#include <darmok/string.hpp>
+#include <bimg/bimg.h>
 #include <darmok/data.hpp>
-#include <darmok/material.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/glm.hpp>
+#include <darmok/material.hpp>
 #include <darmok/protobuf/texture_atlas.pb.h>
+#include <darmok/string.hpp>
+#include <darmok/text.hpp>
+#include <darmok/texture.hpp>
 #include <map>
 #include <optional>
 #include <string_view>
-#include <bimg/bimg.h>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -26,9 +26,9 @@ namespace darmok
 
     class FreetypeFontLoaderImpl final
     {
-    public:
+      public:
         using Definition = protobuf::FreetypeFont;
-		using Result = expected<std::shared_ptr<IFont>, std::string>;
+        using Result = expected<std::shared_ptr<IFont>, std::string>;
         FreetypeFontLoaderImpl(bx::AllocatorI& alloc) noexcept;
         ~FreetypeFontLoaderImpl() noexcept;
         expected<void, std::string> init(App& app) noexcept;
@@ -43,7 +43,7 @@ namespace darmok
 
     class FreetypeFont final : public IFont
     {
-    public:
+      public:
         using Definition = protobuf::FreetypeFont;
 
         static constexpr FT_UInt DistanceFieldSpread = 8;
@@ -66,25 +66,25 @@ namespace darmok
         std::shared_ptr<Definition> _def;
         FT_Face _face;
         std::shared_ptr<FT_LibraryRec_> _library;
-        uint32_t _revision{ 0 };
+        uint32_t _revision{0};
         std::unordered_set<char32_t> _renderedChars;
         bx::AllocatorI& _alloc;
     };
 
     class FreetypeFontAtlasGenerator final
     {
-    public:
+      public:
         using Atlas = protobuf::TextureAtlas;
-		using Glyph = protobuf::TextureAtlasElement;
+        using Glyph = protobuf::TextureAtlasElement;
 
-		struct ResultData final
-		{
+        struct ResultData final
+        {
             Atlas atlas;
             Image image;
-		};
+        };
 
-		using Error = std::string;
-		using Result = expected<ResultData, Error>;
+        using Error = std::string;
+        using Result = expected<ResultData, Error>;
 
         FreetypeFontAtlasGenerator(FT_Face face, FT_Library library, bx::AllocatorI& alloc) noexcept;
         FreetypeFontAtlasGenerator& setSize(const glm::uvec2& size) noexcept;
@@ -93,13 +93,14 @@ namespace darmok
         glm::uvec2 calcSpace(std::u32string_view chars) noexcept;
         Result operator()(std::u32string_view chars) noexcept;
         Result operator()(std::string_view str) noexcept;
-    private:
+
+      private:
         FT_Face _face;
         FT_Library _library;
         bx::AllocatorI& _alloc;
         glm::uvec2 _size;
-        FT_Render_Mode _renderMode{ FT_RENDER_MODE_NORMAL };
-        bimg::TextureFormat::Enum _imageFormat{ bimg::TextureFormat::A8 };
+        FT_Render_Mode _renderMode{FT_RENDER_MODE_NORMAL};
+        bimg::TextureFormat::Enum _imageFormat{bimg::TextureFormat::A8};
 
         [[nodiscard]] std::map<char32_t, FT_UInt> getIndices(std::u32string_view chars) const noexcept;
         expected<std::reference_wrapper<const FT_Bitmap>, std::string> renderBitmap(FT_UInt index) noexcept;
@@ -107,25 +108,25 @@ namespace darmok
 
     class FreetypeFontFileImporterImpl final
     {
-    public:
+      public:
         using Input = FileImportInput;
         using Effect = FileImportEffect;
         using Config = FileImportConfig;
 
         FreetypeFontFileImporterImpl() noexcept;
         ~FreetypeFontFileImporterImpl() noexcept;
-       
+
         const std::string& getName() const noexcept;
 
         expected<void, std::string> init(OptionalRef<std::ostream> log = nullptr) noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<Effect, std::string> prepare(const Input& input) noexcept;
         expected<void, std::string> operator()(const Input& input, Config& config) noexcept;
-    private:
 
+      private:
         using Atlas = protobuf::TextureAtlas;
-        FT_Face _face{ nullptr };
-        FT_Library _library{ nullptr };
+        FT_Face _face{nullptr};
+        FT_Library _library{nullptr};
         bx::DefaultAllocator _alloc;
         std::optional<protobuf::FreetypeFont> _def;
         std::optional<Atlas> _atlas;
@@ -134,4 +135,4 @@ namespace darmok
         std::filesystem::path _atlasPath;
     };
 
-}
+} // namespace darmok

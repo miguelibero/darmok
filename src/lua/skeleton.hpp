@@ -1,11 +1,11 @@
 #pragma once
 
-#include "lua/lua.hpp"
 #include "lua/glm.hpp"
+#include "lua/lua.hpp"
 
 #include <memory>
-#include <unordered_map>
 #include <string>
+#include <unordered_map>
 
 #include <darmok/optional_ref.hpp>
 
@@ -35,18 +35,19 @@ namespace darmok
     struct LuaSkinnable final
     {
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static Skinnable& addEntityComponent(LuaEntity& entity, const std::shared_ptr<Armature>& armature) noexcept;
         static OptionalRef<Skinnable>::std_t getEntityComponent(LuaEntity& entity) noexcept;
         static std::optional<LuaEntity> getEntity(const Skinnable& skinnable, const std::shared_ptr<Scene>& scene) noexcept;
     };
 
     class LuaSkeletalAnimator final
-	{
-    public:
+    {
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
 
+      private:
         using Definition = protobuf::SkeletalAnimator;
 
         static void setBlendPosition(SkeletalAnimator& animator, const VarLuaVecTable<glm::vec2>& pos) noexcept;
@@ -67,25 +68,27 @@ namespace darmok
     class Mesh;
 
     class LuaRenderableSkeleton final
-	{
-    public:
+    {
+      public:
         static RenderableSkeleton& addEntityComponent1(LuaEntity& entity) noexcept;
         static RenderableSkeleton& addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat) noexcept;
-		static RenderableSkeleton& addEntityComponent3(LuaEntity& entity, const std::shared_ptr<Mesh>& boneMesh, const std::shared_ptr<Material>& mat) noexcept;
-		static OptionalRef<RenderableSkeleton>::std_t getEntityComponent(LuaEntity& entity) noexcept;
-		static std::optional<LuaEntity> getEntity(const RenderableSkeleton& skel, std::shared_ptr<Scene>& scene) noexcept;
-    
+        static RenderableSkeleton& addEntityComponent3(LuaEntity& entity, const std::shared_ptr<Mesh>& boneMesh, const std::shared_ptr<Material>& mat) noexcept;
+        static OptionalRef<RenderableSkeleton>::std_t getEntityComponent(LuaEntity& entity) noexcept;
+        static std::optional<LuaEntity> getEntity(const RenderableSkeleton& skel, std::shared_ptr<Scene>& scene) noexcept;
+
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
     };
 
     class SkeletalAnimationSceneComponent;
 
     class LuaSkeletalAnimationSceneComponent final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static std::reference_wrapper<SkeletalAnimationSceneComponent> addSceneComponent(Scene& scene) noexcept;
         static OptionalRef<SkeletalAnimationSceneComponent>::std_t getSceneComponent(Scene& scene) noexcept;
     };
@@ -95,10 +98,11 @@ namespace darmok
 
     class LuaSkeletalAnimationRenderComponent final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static std::reference_wrapper<SkeletalAnimationRenderComponent> addCameraComponent(Camera& cam) noexcept;
         static OptionalRef<SkeletalAnimationRenderComponent>::std_t getCameraComponent(Camera& cam) noexcept;
     };
-}
+} // namespace darmok

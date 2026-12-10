@@ -3,9 +3,9 @@
 namespace darmok
 {
     enum class RmluiCanvasMousePositionMode
-	{
-		Absolute,
-		Relative,
-		Disabled,
-	};
-}
+    {
+        Absolute,
+        Relative,
+        Disabled,
+    };
+} // namespace darmok

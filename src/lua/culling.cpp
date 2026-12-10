@@ -1,7 +1,7 @@
 #include "lua/culling.hpp"
 #include "lua/utils.hpp"
-#include <darmok/culling.hpp>
 #include <darmok/camera.hpp>
+#include <darmok/culling.hpp>
 #include <darmok/optional_ref.hpp>
 #include <entt/core/type_info.hpp>
 #include <functional>
@@ -11,10 +11,9 @@ namespace darmok
     void LuaOcclusionCuller::bind(sol::state_view& lua) noexcept
     {
         lua.new_usertype<OcclusionCuller>("OcclusionCuller", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<OcclusionCuller>::value),
-            "add_camera_component", &LuaOcclusionCuller::addCameraComponent,
-            "get_camera_component", &LuaOcclusionCuller::getCameraComponent
-        );
+                                          "type_id", sol::property(&entt::type_hash<OcclusionCuller>::value),
+                                          "add_camera_component", &LuaOcclusionCuller::addCameraComponent,
+                                          "get_camera_component", &LuaOcclusionCuller::getCameraComponent);
     }
 
     std::reference_wrapper<OcclusionCuller> LuaOcclusionCuller::addCameraComponent(Camera& cam)
@@ -30,10 +29,9 @@ namespace darmok
     void LuaFrustumCuller::bind(sol::state_view& lua) noexcept
     {
         lua.new_usertype<FrustumCuller>("FrustumCuller", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<FrustumCuller>::value),
-            "add_camera_component", &LuaFrustumCuller::addCameraComponent,
-            "get_camera_component", &LuaFrustumCuller::getCameraComponent
-        );
+                                        "type_id", sol::property(&entt::type_hash<FrustumCuller>::value),
+                                        "add_camera_component", &LuaFrustumCuller::addCameraComponent,
+                                        "get_camera_component", &LuaFrustumCuller::getCameraComponent);
     }
 
     std::reference_wrapper<FrustumCuller> LuaFrustumCuller::addCameraComponent(Camera& cam)
@@ -49,13 +47,9 @@ namespace darmok
     void LuaCullingDebugRenderer::bind(sol::state_view& lua) noexcept
     {
         lua.new_usertype<CullingDebugRenderer>("CullingDebugRenderer", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<CullingDebugRenderer>::value),
-            "add_camera_component", sol::overload(
-                &LuaCullingDebugRenderer::addCameraComponent1,
-                &LuaCullingDebugRenderer::addCameraComponent2
-            ),
-            "get_camera_component", &LuaCullingDebugRenderer::getCameraComponent
-        );
+                                               "type_id", sol::property(&entt::type_hash<CullingDebugRenderer>::value),
+                                               "add_camera_component", sol::overload(&LuaCullingDebugRenderer::addCameraComponent1, &LuaCullingDebugRenderer::addCameraComponent2),
+                                               "get_camera_component", &LuaCullingDebugRenderer::getCameraComponent);
     }
 
     std::reference_wrapper<CullingDebugRenderer> LuaCullingDebugRenderer::addCameraComponent1(Camera& cam)
@@ -72,4 +66,4 @@ namespace darmok
     {
         return cam.getComponent<CullingDebugRenderer>();
     }
-}
+} // namespace darmok

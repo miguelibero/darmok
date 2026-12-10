@@ -1,13 +1,13 @@
 #pragma once
 
+#include <darmok/color.hpp>
+#include <darmok/data.hpp>
 #include <darmok/export.h>
 #include <darmok/glm.hpp>
-#include <darmok/render_scene.hpp>
-#include <darmok/data.hpp>
-#include <darmok/color.hpp>
-#include <darmok/vertex.hpp>
-#include <darmok/shadow_fwd.hpp>
 #include <darmok/protobuf/light.pb.h>
+#include <darmok/render_scene.hpp>
+#include <darmok/shadow_fwd.hpp>
+#include <darmok/vertex.hpp>
 
 #include <unordered_map>
 
@@ -16,11 +16,11 @@ namespace darmok
     struct Material;
 
     using LightDefinition = protobuf::Light;
-	using ShadowType = protobuf::Light::ShadowType;
+    using ShadowType = protobuf::Light::ShadowType;
 
     class DARMOK_EXPORT PointLight final
     {
-    public:
+      public:
         PointLight(float intensity = 1.F, const Color3& color = Colors::white3(), float range = 10.F) noexcept;
 
         PointLight& setIntensity(float intensity) noexcept;
@@ -39,16 +39,16 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-    private:
+      private:
         float _intensity;
         float _range;
         Color3 _color;
-        ShadowType _shadow{ LightDefinition::NoShadow };
+        ShadowType _shadow{LightDefinition::NoShadow};
     };
 
     class DARMOK_EXPORT DirectionalLight final
     {
-    public:
+      public:
         DirectionalLight(float intensity = 1.F) noexcept;
 
         DirectionalLight& setIntensity(float intensity) noexcept;
@@ -65,15 +65,15 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-    private:
+      private:
         float _intensity;
         Color3 _color;
-        ShadowType _shadow{ LightDefinition::NoShadow };
+        ShadowType _shadow{LightDefinition::NoShadow};
     };
 
     class DARMOK_EXPORT SpotLight final
     {
-    public:
+      public:
         SpotLight(float intensity = 1.F, const Color3& color = Colors::white3(), float range = 10.F) noexcept;
 
         SpotLight& setIntensity(float intensity) noexcept;
@@ -96,7 +96,7 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-    private:
+      private:
         float _intensity;
         float _range;
         Color3 _color;
@@ -107,7 +107,7 @@ namespace darmok
 
     class DARMOK_EXPORT AmbientLight final
     {
-    public:
+      public:
         AmbientLight(float intensity = 1.F) noexcept;
 
         AmbientLight& setIntensity(float intensity) noexcept;
@@ -122,15 +122,14 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-    private:
+      private:
         float _intensity;
         Color3 _color;
     };
 
     class DARMOK_EXPORT LightingRenderComponent final : public ITypeCameraComponent<LightingRenderComponent>
     {
-    public:
-
+      public:
         using Definition = protobuf::LightingRenderComponent;
 
         static Definition createDefinition() noexcept;
@@ -141,12 +140,11 @@ namespace darmok
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept override;
-        expected<void, std::string> update(float deltaTime)  noexcept override;
+        expected<void, std::string> update(float deltaTime) noexcept override;
         expected<void, std::string> beforeRenderEntity(Entity entity, const RenderContext& ctx) noexcept override;
         expected<void, std::string> beforeRenderLight(const RenderContext& ctx) noexcept override;
 
-
-    private:
+      private:
         OptionalRef<Scene> _scene;
         OptionalRef<Camera> _cam;
 
@@ -173,4 +171,4 @@ namespace darmok
         void createHandles() noexcept;
         void destroyHandles() noexcept;
     };
-}
+} // namespace darmok

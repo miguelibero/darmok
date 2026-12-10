@@ -1,40 +1,36 @@
-#include <darmok/viewport.hpp>
-#include <darmok/math.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtx/component_wise.hpp>
-#include <bx/math.h>
-#include <stdexcept>
 #include <bgfx/bgfx.h>
+#include <bx/math.h>
+#include <darmok/math.hpp>
+#include <darmok/viewport.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int4.hpp>
 #include <glm/ext/vector_uint4.hpp>
 #include <glm/fwd.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/gtx/component_wise.hpp>
+#include <stdexcept>
 
 namespace darmok
 {
     Viewport::Viewport() noexcept
-        : size{ 1 }
-        , origin{ 0 }
+        : size{1}, origin{0}
     {
     }
 
     Viewport::Viewport(const glm::uvec2& size, const glm::uvec2& origin) noexcept
-        : size{ size }
-        , origin{ origin }
+        : size{size}, origin{origin}
     {
     }
 
     Viewport::Viewport(const glm::uvec4& values) noexcept
-        : size{ values[2], values[3] }
-        , origin{values[0], values[1] }
+        : size{values[2], values[3]}, origin{values[0], values[1]}
     {
     }
 
     Viewport::Viewport(glm::uint x, glm::uint y, glm::uint w, glm::uint h) noexcept
-        : size{ w, h }
-        , origin{ x, y }
+        : size{w, h}, origin{x, y}
     {
     }
 
@@ -61,7 +57,7 @@ namespace darmok
 
     glm::ivec4 Viewport::getValues() const noexcept
     {
-        return glm::ivec4{ origin.x, origin.y, size.x, size.y };
+        return glm::ivec4{origin.x, origin.y, size.x, size.y};
     }
 
     Viewport& Viewport::setValues(const glm::ivec4& values) noexcept
@@ -75,22 +71,22 @@ namespace darmok
 
     glm::vec2 Viewport::screenToViewportPoint(const glm::vec2& point) const noexcept
     {
-        return (point - glm::vec2{ origin }) / glm::vec2{ size };
+        return (point - glm::vec2{origin}) / glm::vec2{size};
     }
 
     glm::vec2 Viewport::viewportToScreenPoint(const glm::vec2& point) const noexcept
     {
-        return glm::vec2{ origin } + (point * glm::vec2{ size });
+        return glm::vec2{origin} + (point * glm::vec2{size});
     }
 
     glm::vec2 Viewport::viewportToScreenDelta(const glm::vec2& delta) const noexcept
     {
-        return delta * glm::vec2{ size };
+        return delta * glm::vec2{size};
     }
 
     glm::vec2 Viewport::screenToViewportDelta(const glm::vec2& delta) const noexcept
     {
-        return delta / glm::vec2{ size };
+        return delta / glm::vec2{size};
     }
 
     glm::vec2 Viewport::project(const glm::vec2& point) const noexcept
@@ -118,4 +114,4 @@ namespace darmok
         auto const topRight = a + ((glm::vec2{1} - center) * s);
         return Math::ortho(botLeft, topRight, near, far);
     }
-}
+} // namespace darmok

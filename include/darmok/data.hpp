@@ -1,17 +1,17 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/optional_ref.hpp>
-#include <darmok/glm.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/export.h>
+#include <darmok/glm.hpp>
+#include <darmok/optional_ref.hpp>
 #include <darmok/task.hpp>
 
-#include <vector>
+#include <filesystem>
+#include <iostream>
 #include <memory>
 #include <string>
-#include <iostream>
-#include <filesystem>
 #include <unordered_set>
+#include <vector>
 
 #include <bgfx/bgfx.h>
 #include <bx/bx.h>
@@ -28,7 +28,7 @@ namespace darmok
 
     class DARMOK_EXPORT DataView final
     {
-    public:
+      public:
         DataView(const void* ptr = nullptr, size_t size = 0) noexcept;
         DataView(std::string_view str) noexcept;
         DataView(const Data& data) noexcept;
@@ -38,21 +38,21 @@ namespace darmok
         DataView(Data& data) noexcept;
         DataView(bgfx::Memory& mem) noexcept;
 
-        template<typename T>
+        template <typename T>
         DataView(const std::vector<T>& v) noexcept
-            : DataView(v.empty() ? nullptr : &v.front(), sizeof(T)* v.size())
+            : DataView(v.empty() ? nullptr : &v.front(), sizeof(T) * v.size())
         {
         }
 
-        template<glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
+        template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
         DataView(const glm::vec<L, T, Q>& v) noexcept
             : DataView(glm::value_ptr(v), L * sizeof(T))
         {
         }
 
-        template<glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q = glm::defaultp>
+        template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q = glm::defaultp>
         DataView(const glm::mat<L1, L2, T, Q>& v) noexcept
-            : DataView(glm::value_ptr(v), L1* L2 * sizeof(T))
+            : DataView(glm::value_ptr(v), L1 * L2 * sizeof(T))
         {
         }
 
@@ -76,13 +76,13 @@ namespace darmok
         expected<size_t, std::string> write(std::istream& in) const noexcept;
         void fill(const DataView& data) noexcept;
 
-        template<typename T>
+        template <typename T>
         [[nodiscard]] static DataView fromStatic(const T& data) noexcept
         {
             return DataView(&data, sizeof(T));
         }
 
-    private:
+      private:
         const void* _ptr;
         size_t _size;
         bool _writable;
@@ -94,27 +94,27 @@ namespace darmok
 
     class DARMOK_EXPORT Data final
     {
-    public:
+      public:
         Data(const OptionalRef<bx::AllocatorI>& alloc) noexcept;
         Data(size_t size = 0, const OptionalRef<bx::AllocatorI>& alloc = nullptr) noexcept;
         Data(const void* ptr, size_t size, const OptionalRef<bx::AllocatorI>& alloc = nullptr) noexcept;
         ~Data() noexcept;
 
-        template<typename T>
+        template <typename T>
         Data(const std::vector<T>& v, const OptionalRef<bx::AllocatorI>& alloc = nullptr) noexcept
-            : Data(v.empty() ? nullptr : &v.front(), sizeof(T)* v.size(), alloc)
+            : Data(v.empty() ? nullptr : &v.front(), sizeof(T) * v.size(), alloc)
         {
         }
 
-        template<glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
+        template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
         Data(const glm::vec<L, T, Q>& v, const OptionalRef<bx::AllocatorI>& alloc = nullptr) noexcept
             : Data(glm::value_ptr(v), L * sizeof(T), alloc)
         {
         }
 
-        template<glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q = glm::defaultp>
+        template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q = glm::defaultp>
         Data(const glm::mat<L1, L2, T, Q>& v, const OptionalRef<bx::AllocatorI>& alloc = nullptr) noexcept
-            : Data(glm::value_ptr(v), L1* L2 * sizeof(T), alloc)
+            : Data(glm::value_ptr(v), L1 * L2 * sizeof(T), alloc)
         {
         }
 
@@ -127,7 +127,7 @@ namespace darmok
         Data(std::string_view str, const OptionalRef<bx::AllocatorI>& alloc = nullptr) noexcept;
         Data& operator=(std::string_view str) noexcept;
         Data& operator=(const char* str) noexcept;
-        
+
         [[nodiscard]] void* ptr() const noexcept;
         [[nodiscard]] void* end() const noexcept;
         [[nodiscard]] size_t size() const noexcept;
@@ -151,7 +151,7 @@ namespace darmok
         [[nodiscard]] static Data fromHex(std::string_view hex, const OptionalRef<bx::AllocatorI>& alloc = nullptr);
         [[nodiscard]] static expected<Data, std::string> fromFile(const std::filesystem::path& path, const OptionalRef<bx::AllocatorI>& alloc = nullptr);
 
-    private:
+      private:
         void* _ptr;
         size_t _size;
         OptionalRef<bx::AllocatorI> _alloc;
@@ -161,7 +161,7 @@ namespace darmok
 
     class DARMOK_EXPORT BX_NO_VTABLE IDataLoader
     {
-    public:
+      public:
         using Resource = Data;
         virtual ~IDataLoader() = default;
 
@@ -170,15 +170,15 @@ namespace darmok
             try
             {
                 auto outcome = blockOn(loadAsync(std::stop_token{}, path));
-                if (!outcome)
+                if(!outcome)
                 {
-                    return unexpected<std::string>{ "stopped" };
+                    return unexpected<std::string>{"stopped"};
                 }
                 return std::move(outcome).value();
             }
-            catch (const std::exception& ex)
+            catch(const std::exception& ex)
             {
-                return unexpected<std::string>{ ex.what() };
+                return unexpected<std::string>{ex.what()};
             }
         }
 
@@ -186,8 +186,8 @@ namespace darmok
     };
 
     class DARMOK_EXPORT FileDataLoader final : public IDataLoader
-	{
-	public:
+    {
+      public:
         using Resource = Data;
         FileDataLoader(const OptionalRef<bx::AllocatorI>& alloc = nullptr);
 
@@ -203,19 +203,20 @@ namespace darmok
         [[nodiscard]] size_t getBlockSize() const noexcept;
 
         [[nodiscard]] Task<expected<Data, std::string>> loadAsync(std::stop_token /*unused*/, std::filesystem::path path) override;
-	private:
+
+      private:
         OptionalRef<ICallQueue> _queue;
         std::filesystem::path _basePath;
         std::unordered_set<std::filesystem::path> _rootPaths;
-		OptionalRef<bx::AllocatorI> _alloc;
-        bool _absolutePathsAllowed{ true };
-        size_t _blockSize{ DefaultBlockSize };
+        OptionalRef<bx::AllocatorI> _alloc;
+        bool _absolutePathsAllowed{true};
+        size_t _blockSize{DefaultBlockSize};
         static constexpr size_t DefaultBlockSize = 1024 * 1024;
 
         [[nodiscard]] expected<std::filesystem::path, std::string> resolvePath(const std::filesystem::path& path) const noexcept;
         static bool isSubpath(const std::filesystem::path& base, const std::filesystem::path& path) noexcept;
-	};
-}
+    };
+} // namespace darmok
 
 DARMOK_EXPORT std::ostream& operator<<(std::ostream& out, const darmok::DataView& data);
 DARMOK_EXPORT std::istream& operator>>(std::istream& in, darmok::Data const& data);

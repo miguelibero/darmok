@@ -4,21 +4,21 @@ using namespace darmok;
 
 class CommandLineFileImporter final : public BaseCommandLineFileImporter
 {
-protected:
-	Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop, const Config& config) const noexcept override
-	{
-		DarmokCoreAssetFileImporter importer{ config };
-		co_return co_await importer.getOutputPaths(stop);
-	}
+  protected:
+    Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop, const Config& config) const noexcept override
+    {
+        DarmokCoreAssetFileImporter importer{config};
+        co_return co_await importer.getOutputPaths(stop);
+    }
 
-	Task<bool> import(std::stop_token stop, const Config& config, std::ostream& log) const noexcept override
-	{
-		DarmokCoreAssetFileImporter importer{ config };
-		co_return co_await importer.run(stop, log);
-	}
+    Task<bool> import(std::stop_token stop, const Config& config, std::ostream& log) const noexcept override
+    {
+        DarmokCoreAssetFileImporter importer{config};
+        co_return co_await importer.run(stop, log);
+    }
 };
 
 int main(int argc, const char* argv[])
 {
-	return CommandLineFileImporter().run(CmdArgs(argv, argc));
+    return CommandLineFileImporter().run(CmdArgs(argv, argc));
 }

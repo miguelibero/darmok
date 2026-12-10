@@ -1,8 +1,8 @@
 #include "lua/freelook.hpp"
 #include "lua/scene.hpp"
+#include "lua/utils.hpp"
 #include <darmok/camera.hpp>
 #include <darmok/freelook.hpp>
-#include "lua/utils.hpp"
 #include <entt/core/type_info.hpp>
 #include <functional>
 
@@ -21,14 +21,10 @@ namespace darmok
     void LuaFreelookController::bind(sol::state_view& lua) noexcept
     {
         lua.new_usertype<FreelookController>("FreelookController", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<FreelookController>::value),
-            "add_scene_component", sol::overload(
-                &LuaFreelookController::addSceneComponent1,
-                &LuaFreelookController::addSceneComponent2
-            ),
-            "enabled", sol::property(&FreelookController::isEnabled,
-                [](FreelookController& self, bool enabled) { LuaUtils::unwrapExpected(self.setEnabled(enabled)); })
-        );
+                                             "type_id", sol::property(&entt::type_hash<FreelookController>::value),
+                                             "add_scene_component", sol::overload(&LuaFreelookController::addSceneComponent1, &LuaFreelookController::addSceneComponent2),
+                                             "enabled", sol::property(&FreelookController::isEnabled, [](FreelookController& self, bool enabled)
+                                                                      { LuaUtils::unwrapExpected(self.setEnabled(enabled)); }));
     }
 
-}
+} // namespace darmok

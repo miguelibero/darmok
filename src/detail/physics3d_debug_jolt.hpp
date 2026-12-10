@@ -2,11 +2,12 @@
 
 #if defined(_DEBUG) && defined(JPH_DEBUG_RENDERER)
 
-#include <darmok/mesh.hpp>
-#include <darmok/material.hpp>
-#include <darmok/physics3d_debug.hpp>
 #include <Jolt/Jolt.h>
+
 #include <Jolt/Renderer/DebugRenderer.h>
+#include <darmok/material.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/physics3d_debug.hpp>
 #include <mutex>
 
 namespace darmok
@@ -17,7 +18,7 @@ namespace darmok
     class Camera;
     class Program;
     class IFont;
-}
+} // namespace darmok
 
 namespace JPH
 {
@@ -40,7 +41,7 @@ namespace darmok::physics3d
 
     class JoltPhysicsDebugRenderer final : public JPH::DebugRenderer
     {
-    public:
+      public:
         using Definition = protobuf::PhysicsDebugRenderer;
 
         static std::shared_ptr<JoltPhysicsDebugRenderer> get() noexcept;
@@ -83,12 +84,12 @@ namespace darmok::physics3d
         expected<void, std::string> renderText() noexcept;
 
         expected<void, std::string> renderMeshBatch(MeshData& meshData, EDrawMode mode = EDrawMode::Solid) noexcept;
-		void onError(std::string_view prefix, std::string_view message) noexcept;
+        void onError(std::string_view prefix, std::string_view message) noexcept;
     };
 
     class PhysicsDebugRendererImpl final : public IInputEventListener
     {
-    public:
+      public:
         using Definition = PhysicsDebugRenderer::Definition;
         PhysicsDebugRendererImpl(const Definition& def = {}) noexcept;
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
@@ -101,7 +102,7 @@ namespace darmok::physics3d
         bool isEnabled() const noexcept;
         void setEnabled(bool enabled) noexcept;
 
-    private:
+      private:
         bool _enabled{false};
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;
@@ -112,7 +113,7 @@ namespace darmok::physics3d
 
         expected<void, std::string> doInit() noexcept;
     };
-}
+} // namespace darmok::physics3d
 
 #else
 
@@ -121,6 +122,6 @@ namespace darmok::physics3d
     class PhysicsDebugRendererImpl final
     {
     };
-}
+} // namespace darmok::physics3d
 
 #endif

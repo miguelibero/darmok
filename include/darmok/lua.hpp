@@ -1,7 +1,7 @@
 #pragma once
 
-#include <darmok/export.h>
 #include <darmok/app.hpp>
+#include <darmok/export.h>
 #include <memory>
 #include <sol/sol.hpp>
 
@@ -11,7 +11,7 @@ namespace darmok
 
     class DARMOK_EXPORT LuaAppDelegate final : public IAppDelegate
     {
-    public:
+      public:
         LuaAppDelegate(App& app) noexcept;
         ~LuaAppDelegate() noexcept override;
         expected<int32_t, std::string> setup(const CmdArgs& args) noexcept override;
@@ -24,4 +24,4 @@ namespace darmok
       private:
         std::unique_ptr<LuaAppDelegateImpl> _impl;
     };
-}
+} // namespace darmok

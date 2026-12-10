@@ -6,7 +6,7 @@
 namespace darmok
 {
     ExecutorCallQueue::ExecutorCallQueue(tf::Executor& executor) noexcept
-        : _executor{ executor }
+        : _executor{executor}
     {
     }
 
@@ -14,4 +14,4 @@ namespace darmok
     {
         _executor.silent_async(std::move(call));
     }
-}
+} // namespace darmok

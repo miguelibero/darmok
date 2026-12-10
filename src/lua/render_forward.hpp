@@ -10,11 +10,11 @@ namespace darmok
 
     class LuaForwardRenderer final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
 
+      private:
         static std::reference_wrapper<ForwardRenderer> addCameraComponent(Camera& cam);
         static OptionalRef<ForwardRenderer>::std_t getCameraComponent(Camera& cam) noexcept;
     };
-}
+} // namespace darmok

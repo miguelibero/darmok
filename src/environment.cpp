@@ -1,24 +1,24 @@
-#include <darmok/environment.hpp>
-#include <darmok/camera.hpp>
-#include <darmok/texture.hpp>
-#include <darmok/mesh.hpp>
-#include <darmok/shape.hpp>
-#include <darmok/program.hpp>
-#include <darmok/program_core.hpp>
-#include <darmok/color.hpp>
-#include <darmok/glm_serialize.hpp>
-#include <darmok/scene_serialize.hpp>
-#include "generated/shaders/core/skybox.h"
-#include "generated/shaders/core/grid.h"
 #include "detail/render_samplers.hpp"
-#include <darmok/color_fwd.hpp>
-#include <darmok/convert.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/math.hpp>
-#include <darmok/mesh_core.hpp>
+#include "generated/shaders/core/grid.h"
+#include "generated/shaders/core/skybox.h"
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <cstdint>
+#include <darmok/camera.hpp>
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/environment.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/glm_serialize.hpp>
+#include <darmok/math.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/program.hpp>
+#include <darmok/program_core.hpp>
+#include <darmok/scene_serialize.hpp>
+#include <darmok/shape.hpp>
+#include <darmok/texture.hpp>
 #include <glm/ext/vector_float4.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <memory>
@@ -28,27 +28,27 @@
 namespace darmok
 {
     SkyboxRenderer::SkyboxRenderer(const std::shared_ptr<Texture>& texture) noexcept
-        : _texture{ texture }
+        : _texture{texture}
     {
     }
 
-    expected<void, std::string> SkyboxRenderer::init(Camera& cam, Scene&  /*scene*/, App&  /*app*/) noexcept
+    expected<void, std::string> SkyboxRenderer::init(Camera& cam, Scene& /*scene*/, App& /*app*/) noexcept
     {
         _cam = cam;
         auto progResult = Program::loadStaticMem(darmok_program_skybox);
-        if (!progResult)
+        if(!progResult)
         {
-            return unexpected{ std::move(progResult).error() };
+            return unexpected{std::move(progResult).error()};
         }
         _program = std::make_unique<Program>(std::move(progResult).value());
-        _texUniform = { "s_texColor", bgfx::UniformType::Sampler };
+        _texUniform = {"s_texColor", bgfx::UniformType::Sampler};
 
-        static const Cube screen{ glm::uvec3{ 2 } };
-        auto meshResult = MeshData{ screen }.createMesh(_program->getVertexLayout());
-        if (!meshResult)
+        static const Cube screen{glm::uvec3{2}};
+        auto meshResult = MeshData{screen}.createMesh(_program->getVertexLayout());
+        if(!meshResult)
         {
-            return unexpected{ std::move(meshResult).error() };
-		}
+            return unexpected{std::move(meshResult).error()};
+        }
         _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
         return {};
     }
@@ -56,9 +56,9 @@ namespace darmok
     expected<void, std::string> SkyboxRenderer::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
         auto texResult = context.getAssets().getTextureLoader().load(def.texture_path());
-        if (!texResult)
+        if(!texResult)
         {
-            return unexpected{ std::move(texResult).error() };
+            return unexpected{std::move(texResult).error()};
         }
         _texture = texResult.value();
         return {};
@@ -76,7 +76,7 @@ namespace darmok
 
     expected<void, std::string> SkyboxRenderer::afterRender(const RenderContext& ctx) noexcept
     {
-        if (!_mesh || !_program || !_texture)
+        if(!_mesh || !_program || !_texture)
         {
             return unexpected<std::string>{"not initialized"};
         }
@@ -84,16 +84,12 @@ namespace darmok
         auto renderResult = _mesh->render(ctx.encoder);
         if(!renderResult)
         {
-            return unexpected{ std::move(renderResult).error() };
-		}
+            return unexpected{std::move(renderResult).error()};
+        }
 
         ctx.encoder.setTexture(RenderSamplers::MATERIAL_ALBEDO, _texUniform, _texture->getHandle());
-        
-        static const uint64_t state = 0
-            | BGFX_STATE_WRITE_RGB
-            | BGFX_STATE_WRITE_Z
-            | BGFX_STATE_DEPTH_TEST_LEQUAL
-            ;
+
+        static const uint64_t state = 0 | BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LEQUAL;
         ctx.encoder.setState(state);
 
         if(_cam)
@@ -117,7 +113,7 @@ namespace darmok
     }
 
     GridRenderer::GridRenderer(const Definition& def) noexcept
-        : _def{ def }
+        : _def{def}
     {
     }
 
@@ -149,29 +145,29 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> GridRenderer::init(Camera& cam, Scene&  /*scene*/, App&  /*app*/) noexcept
+    expected<void, std::string> GridRenderer::init(Camera& cam, Scene& /*scene*/, App& /*app*/) noexcept
     {
         auto progResult = Program::loadStaticMem(darmok_program_grid);
-        if (!progResult)
+        if(!progResult)
         {
-            return unexpected{ std::move(progResult).error() };
+            return unexpected{std::move(progResult).error()};
         }
         _program = std::make_unique<Program>(std::move(progResult).value());
 
         _majorColorUniform = {"u_majorGridColor", bgfx::UniformType::Vec4};
         _minorColorUniform = {"u_minorGridColor", bgfx::UniformType::Vec4};
-        _xColorUniform = { "u_axisXColor", bgfx::UniformType::Vec4 };
+        _xColorUniform = {"u_axisXColor", bgfx::UniformType::Vec4};
         _zColorUniform = {"u_axisZColor", bgfx::UniformType::Vec4};
-        _gridParamsUniform = { "u_gridParams", bgfx::UniformType::Vec4 };
+        _gridParamsUniform = {"u_gridParams", bgfx::UniformType::Vec4};
         _depthParamsUniform = {"u_depthParams", bgfx::UniformType::Vec4};
         _fadeParamsUniform = {"u_fadeParams", bgfx::UniformType::Vec4};
 
         static const Rectangle rect{glm::vec2{2.0F}};
         MeshData const meshData{rect};
         auto meshResult = meshData.createMesh(_program->getVertexLayout());
-        if (!meshResult)
+        if(!meshResult)
         {
-            return unexpected{ std::move(meshResult).error() };
+            return unexpected{std::move(meshResult).error()};
         }
         _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
         _cam = cam;
@@ -195,13 +191,13 @@ namespace darmok
 
     expected<void, std::string> GridRenderer::afterRender(const RenderContext& ctx) noexcept
     {
-        if (!_mesh || !_program)
+        if(!_mesh || !_program)
         {
             return unexpected<std::string>{"uninitialized"};
         }
 
         auto result = _mesh->render(ctx.encoder);
-        if (!result)
+        if(!result)
         {
             return result;
         }
@@ -235,13 +231,7 @@ namespace darmok
         data.z = _def.axis_width();
         ctx.encoder.setUniform(_fadeParamsUniform, glm::value_ptr(data));
 
-        static const uint64_t state = 0
-            | BGFX_STATE_WRITE_RGB
-            | BGFX_STATE_WRITE_A
-            | BGFX_STATE_WRITE_Z
-            | BGFX_STATE_BLEND_ALPHA
-            | BGFX_STATE_DEPTH_TEST_LEQUAL
-            ;
+        static const uint64_t state = 0 | BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z | BGFX_STATE_BLEND_ALPHA | BGFX_STATE_DEPTH_TEST_LEQUAL;
         ctx.encoder.setState(state);
 
         if(_cam)
@@ -251,4 +241,4 @@ namespace darmok
         ctx.encoder.submit(ctx.viewId, _program->getHandle());
         return {};
     }
-}
+} // namespace darmok

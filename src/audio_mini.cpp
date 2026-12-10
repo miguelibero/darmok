@@ -1,14 +1,13 @@
-#include <darmok/audio.hpp>
 #include "detail/audio_mini.hpp"
-#include <stdexcept>
 #include <bx/bx.h>
+#include <darmok/audio.hpp>
 #include <fstream>
+#include <stdexcept>
 
 #ifdef __APPLE__
 #define MA_NO_RUNTIME_LINKING
 #endif
 #define MINIAUDIO_IMPLEMENTATION
-#include <miniaudio.h>
 #include <darmok/audio_fwd.hpp>
 #include <darmok/audio_mini.hpp>
 #include <darmok/data.hpp>
@@ -19,6 +18,7 @@
 #include <functional>
 #include <glm/ext/vector_float3.hpp>
 #include <memory>
+#include <miniaudio.h>
 #include <string>
 #include <utility>
 
@@ -28,35 +28,33 @@ namespace darmok
     {
         static expected<void, std::string> wrapExpected(ma_result result)
         {
-            if (result != MA_SUCCESS)
+            if(result != MA_SUCCESS)
             {
-                return unexpected<std::string>{ ma_result_description(result) };
+                return unexpected<std::string>{ma_result_description(result)};
             }
             return {};
         }
-    };
+    }; // namespace MiniaudioDetail
 
     SoundImpl::SoundImpl(Data data, MiniaudioDecoder decoder, float duration) noexcept
-        : _data{ std::move(data) }
-        , _decoder{ std::move(decoder) }
-        , _duration{ duration }
+        : _data{std::move(data)}, _decoder{std::move(decoder)}, _duration{duration}
     {
     }
 
     expected<SoundImpl, std::string> SoundImpl::create(Data data) noexcept
     {
         auto result = MiniaudioDecoder::create(data);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         auto decoder = std::move(result).value();
         auto duration = decoder.getDuration();
-        if (!duration)
+        if(!duration)
         {
-            return unexpected{ std::move(duration).error() };
+            return unexpected{std::move(duration).error()};
         }
-        return SoundImpl{ std::move(data), std::move(decoder), duration.value() };
+        return SoundImpl{std::move(data), std::move(decoder), duration.value()};
     }
 
     float SoundImpl::getDuration() const noexcept
@@ -92,26 +90,24 @@ namespace darmok
     }
 
     MusicImpl::MusicImpl(Data data, MiniaudioDecoder decoder, float duration) noexcept
-        : _data{ std::move(data) }
-        , _decoder{ std::move(decoder) }
-        , _duration{ duration }
+        : _data{std::move(data)}, _decoder{std::move(decoder)}, _duration{duration}
     {
     }
 
     expected<MusicImpl, std::string> MusicImpl::create(Data data) noexcept
     {
         auto result = MiniaudioDecoder::create(data);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         auto decoder = std::move(result).value();
         auto duration = decoder.getDuration();
-        if (!duration)
+        if(!duration)
         {
-            return unexpected{ std::move(duration).error() };
+            return unexpected{std::move(duration).error()};
         }
-        return MusicImpl{ std::move(data), std::move(decoder), duration.value() };
+        return MusicImpl{std::move(data), std::move(decoder), duration.value()};
     }
 
     float MusicImpl::getDuration() const noexcept
@@ -125,7 +121,7 @@ namespace darmok
     }
 
     Music::Music(std::unique_ptr<MusicImpl> impl) noexcept
-        : _impl{ std::move(impl) }
+        : _impl{std::move(impl)}
     {
     }
 
@@ -147,32 +143,32 @@ namespace darmok
     }
 
     MiniaudioSoundLoader::MiniaudioSoundLoader(IDataLoader& dataLoader) noexcept
-        : DataDecodingLoader<ISoundLoader>{ dataLoader }
+        : DataDecodingLoader<ISoundLoader>{dataLoader}
     {
     }
 
-    MiniaudioSoundLoader::Result MiniaudioSoundLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
+    MiniaudioSoundLoader::Result MiniaudioSoundLoader::decode(const std::filesystem::path& /*path*/, Data&& data) noexcept
     {
         auto implResult = SoundImpl::create(data);
-        if (!implResult)
+        if(!implResult)
         {
-            return unexpected{ std::move(implResult).error() };
+            return unexpected{std::move(implResult).error()};
         }
         auto impl = std::make_unique<SoundImpl>(std::move(implResult).value());
         return std::make_shared<Sound>(std::move(impl));
     }
 
     MiniaudioMusicLoader::MiniaudioMusicLoader(IDataLoader& dataLoader) noexcept
-        : DataDecodingLoader<IMusicLoader>{ dataLoader }
+        : DataDecodingLoader<IMusicLoader>{dataLoader}
     {
     }
 
-    MiniaudioMusicLoader::Result MiniaudioMusicLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
+    MiniaudioMusicLoader::Result MiniaudioMusicLoader::decode(const std::filesystem::path& /*path*/, Data&& data) noexcept
     {
         auto implResult = MusicImpl::create(data);
-        if (!implResult)
+        if(!implResult)
         {
-            return unexpected{ std::move(implResult).error() };
+            return unexpected{std::move(implResult).error()};
         }
         auto impl = std::make_unique<MusicImpl>(std::move(implResult).value());
         return std::make_shared<Music>(std::move(impl));
@@ -183,22 +179,22 @@ namespace darmok
         auto decoder = std::make_unique<ma_decoder>();
         auto const maResult = ma_decoder_init_memory(data.ptr(), data.size(), nullptr, decoder.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
-        if (!initResult)
+        if(!initResult)
         {
-            return unexpected{ std::move(initResult).error() };
+            return unexpected{std::move(initResult).error()};
         }
-        return MiniaudioDecoder{ std::move(decoder) };
+        return MiniaudioDecoder{std::move(decoder)};
     }
 
     MiniaudioDecoder::MiniaudioDecoder(std::unique_ptr<ma_decoder> decoder) noexcept
-        : _decoder{ std::move(decoder) }
+        : _decoder{std::move(decoder)}
     {
         // ma_decoder_seek_to_pcm_frame(_decoder.get(), 0);
     }
 
     bool MiniaudioDecoder::uninit() noexcept
     {
-        if (_decoder)
+        if(_decoder)
         {
             ma_decoder_uninit(_decoder.get());
             _decoder.reset();
@@ -221,21 +217,21 @@ namespace darmok
 
     expected<float, std::string> MiniaudioDecoder::getDuration() const noexcept
     {
-        if (!_decoder)
+        if(!_decoder)
         {
             return unexpected<std::string>{"uninitialized"};
         }
         float len = 0;
         auto const maResult = ma_data_source_get_length_in_seconds(_decoder.get(), &len);
         auto result = MiniaudioDetail::wrapExpected(maResult);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         return len;
     }
 
-    MiniaudioDecoder::operator ma_decoder* () noexcept
+    MiniaudioDecoder::operator ma_decoder*() noexcept
     {
         return _decoder.get();
     }
@@ -245,15 +241,15 @@ namespace darmok
         auto group = std::make_unique<ma_sound_group>();
         auto const maResult = ma_sound_group_init(&engine, flags, nullptr, group.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
-        if (!initResult)
+        if(!initResult)
         {
-            return unexpected{ std::move(initResult).error() };
+            return unexpected{std::move(initResult).error()};
         }
-        return MiniaudioSoundGroup{ std::move(group) };
+        return MiniaudioSoundGroup{std::move(group)};
     }
 
     MiniaudioSoundGroup::MiniaudioSoundGroup(std::unique_ptr<ma_sound_group> group) noexcept
-        : _group{ std::move(group) }
+        : _group{std::move(group)}
     {
     }
 
@@ -266,7 +262,7 @@ namespace darmok
 
     bool MiniaudioSoundGroup::uninit() noexcept
     {
-        if (_group)
+        if(_group)
         {
             ma_sound_group_uninit(_group.get());
             _group.reset();
@@ -287,7 +283,7 @@ namespace darmok
 
     float MiniaudioSoundGroup::getVolume() const noexcept
     {
-        if (!_group)
+        if(!_group)
         {
             return 0.0F;
         }
@@ -296,7 +292,7 @@ namespace darmok
 
     void MiniaudioSoundGroup::setVolume(float v) noexcept
     {
-        if (_group)
+        if(_group)
         {
             ma_sound_group_set_volume(_group.get(), v);
         }
@@ -305,30 +301,29 @@ namespace darmok
     expected<MiniaudioSound, std::string> MiniaudioSound::create(DataView data, ma_engine& engine, const OptionalRef<MiniaudioSoundGroup>& group) noexcept
     {
         auto decoderResult = MiniaudioDecoder::create(data);
-        if (!decoderResult)
+        if(!decoderResult)
         {
-            return unexpected{ std::move(decoderResult).error() };
+            return unexpected{std::move(decoderResult).error()};
         }
         auto decoder = std::move(decoderResult).value();
         auto config = ma_sound_config_init();
         config.pDataSource = decoder;
-        if (group)
+        if(group)
         {
             config.pInitialAttachment = group.value();
         }
         auto sound = std::make_unique<ma_sound>();
         auto const maResult = ma_sound_init_ex(&engine, &config, sound.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
-        if (!initResult)
+        if(!initResult)
         {
-            return unexpected{ std::move(initResult).error() };
+            return unexpected{std::move(initResult).error()};
         }
-        return MiniaudioSound{ std::move(sound), std::move(decoder) };
+        return MiniaudioSound{std::move(sound), std::move(decoder)};
     }
 
     MiniaudioSound::MiniaudioSound(std::unique_ptr<ma_sound> sound, MiniaudioDecoder decoder) noexcept
-        : _sound{ std::move(sound) }
-        , _decoder{ std::move(decoder) }
+        : _sound{std::move(sound)}, _decoder{std::move(decoder)}
     {
     }
 
@@ -339,7 +334,7 @@ namespace darmok
 
     bool MiniaudioSound::uninit() noexcept
     {
-        if (_sound)
+        if(_sound)
         {
             ma_sound_uninit(_sound.get());
             _sound.reset();
@@ -358,7 +353,7 @@ namespace darmok
 
     bool MiniaudioSound::atEnd() const noexcept
     {
-        if (!_sound)
+        if(!_sound)
         {
             return true;
         }
@@ -367,7 +362,7 @@ namespace darmok
 
     bool MiniaudioSound::isPlaying() const noexcept
     {
-        if (!_sound)
+        if(!_sound)
         {
             return false;
         }
@@ -376,7 +371,7 @@ namespace darmok
 
     void MiniaudioSound::setPosition(const glm::vec3& pos) noexcept
     {
-        if (!_sound)
+        if(!_sound)
         {
             return;
         }
@@ -385,7 +380,7 @@ namespace darmok
 
     void MiniaudioSound::setLooping(bool v) noexcept
     {
-        if (!_sound)
+        if(!_sound)
         {
             return;
         }
@@ -394,7 +389,7 @@ namespace darmok
 
     expected<void, std::string> MiniaudioSound::start() noexcept
     {
-        if (!_sound)
+        if(!_sound)
         {
             return unexpected<std::string>{"uninitialized"};
         }
@@ -404,7 +399,7 @@ namespace darmok
 
     expected<void, std::string> MiniaudioSound::stop() noexcept
     {
-        if (!_sound)
+        if(!_sound)
         {
             return unexpected<std::string>{"uninitialized"};
         }
@@ -424,22 +419,22 @@ namespace darmok
         ma_engine_config const config = ma_engine_config_init();
         auto const maResult = ma_engine_init(&config, _engine.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
-        if (!initResult)
+        if(!initResult)
         {
             // the engine was not initialized, shutdown must not uninitialize it
             _engine.reset();
-            return unexpected{ std::move(initResult).error() };
+            return unexpected{std::move(initResult).error()};
         }
         auto groupResult = MiniaudioSoundGroup::create(*_engine);
-        if (!groupResult)
+        if(!groupResult)
         {
-            return unexpected{ std::move(groupResult).error() };
+            return unexpected{std::move(groupResult).error()};
         }
         _soundGroup = std::move(groupResult).value();
         groupResult = MiniaudioSoundGroup::create(*_engine, MA_SOUND_FLAG_STREAM);
-        if (!groupResult)
+        if(!groupResult)
         {
-            return unexpected{ std::move(groupResult).error() };
+            return unexpected{std::move(groupResult).error()};
         }
         _musicGroup = std::move(groupResult).value();
         return {};
@@ -451,7 +446,7 @@ namespace darmok
         _music.reset();
         _soundGroup.reset();
         _musicGroup.reset();
-        if (_engine)
+        if(_engine)
         {
             ma_engine_uninit(&*_engine);
             _engine.reset();
@@ -460,22 +455,21 @@ namespace darmok
 
     void AudioSystemImpl::update() noexcept
     {
-        std::erase_if(_sounds, [](auto& elm) {
-            return elm.miniaudio.atEnd();
-        });
+        std::erase_if(_sounds, [](auto& elm)
+                      { return elm.miniaudio.atEnd(); });
     }
 
     expected<std::reference_wrapper<MiniaudioSound>, std::string> AudioSystemImpl::createMiniaudioSound(const std::shared_ptr<Sound>& sound) noexcept
     {
-        if (!_engine)
+        if(!_engine)
         {
             return unexpected<std::string>{"engine unitialized"};
         }
         auto* soundGroupPtr = _soundGroup ? &*_soundGroup : nullptr;
         auto result = MiniaudioSound::create(sound->getImpl().getData(), *_engine, soundGroupPtr);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         auto& elm = _sounds.emplace_back(std::move(result).value(), sound);
         return std::ref(elm.miniaudio);
@@ -484,9 +478,9 @@ namespace darmok
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Sound>& sound) noexcept
     {
         auto result = createMiniaudioSound(sound);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         auto& maSound = result.value().get();
         return maSound.start();
@@ -495,9 +489,9 @@ namespace darmok
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Sound>& sound, const glm::vec3& pos) noexcept
     {
         auto result = createMiniaudioSound(sound);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         auto& maSound = result.value().get();
         maSound.setPosition(pos);
@@ -506,15 +500,15 @@ namespace darmok
 
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Music>& music) noexcept
     {
-        if (!_engine)
+        if(!_engine)
         {
             return unexpected<std::string>{"engine unitialized"};
         }
         auto* musicGroupPtr = _musicGroup ? &*_musicGroup : nullptr;
         auto result = MiniaudioSound::create(music->getImpl().getData(), *_engine, musicGroupPtr);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         _music = {.miniaudio = std::move(result).value(), .darmok = music};
         auto& maSound = _music->miniaudio;
@@ -524,16 +518,16 @@ namespace darmok
 
     float AudioSystemImpl::getVolume(AudioGroup group) const noexcept
     {
-        switch (group)
+        switch(group)
         {
         case AudioGroup::Sound:
-            if (_soundGroup)
+            if(_soundGroup)
             {
                 return _soundGroup->getVolume();
             }
             break;
         case AudioGroup::Music:
-            if (_musicGroup)
+            if(_musicGroup)
             {
                 return _musicGroup->getVolume();
             }
@@ -544,16 +538,16 @@ namespace darmok
 
     void AudioSystemImpl::setVolume(AudioGroup group, float v) noexcept
     {
-        switch (group)
+        switch(group)
         {
         case AudioGroup::Sound:
-            if (_soundGroup)
+            if(_soundGroup)
             {
                 _soundGroup->setVolume(v);
             }
             break;
         case AudioGroup::Music:
-            if (_musicGroup)
+            if(_musicGroup)
             {
                 _musicGroup->setVolume(v);
             }
@@ -568,24 +562,24 @@ namespace darmok
 
     expected<void, std::string> AudioSystemImpl::pauseMusic() noexcept
     {
-        if (!_music)
+        if(!_music)
         {
-            return unexpected<std::string>{ "music not initialized" };
+            return unexpected<std::string>{"music not initialized"};
         }
         if(_music->miniaudio.isPlaying())
         {
             auto stopResult = _music->miniaudio.stop();
-            if (!stopResult)
+            if(!stopResult)
             {
-                return unexpected{ std::move(stopResult).error() };
+                return unexpected{std::move(stopResult).error()};
             }
         }
         else
         {
             auto startResult = _music->miniaudio.start();
-            if (!startResult)
+            if(!startResult)
             {
-                return unexpected{ std::move(startResult).error() };
+                return unexpected{std::move(startResult).error()};
             }
         }
 
@@ -594,14 +588,13 @@ namespace darmok
 
     MusicState AudioSystemImpl::getMusicState() const noexcept
     {
-        if (!_music)
+        if(!_music)
         {
             return MusicState::Stopped;
         }
         const auto& audio = _music->miniaudio;
         return audio.isPlaying() ? MusicState::Playing : MusicState::Paused;
     }
-
 
     AudioSystem::AudioSystem() noexcept
         : _impl(std::make_unique<AudioSystemImpl>())
@@ -622,7 +615,7 @@ namespace darmok
     {
         return *_impl;
     }
-    
+
     expected<void, std::string> AudioSystem::play(const std::shared_ptr<Sound>& sound) noexcept
     {
         return _impl->play(sound);
@@ -662,4 +655,4 @@ namespace darmok
     {
         return _impl->getMusicState();
     }
-}
+} // namespace darmok

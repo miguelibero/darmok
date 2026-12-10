@@ -1,25 +1,4 @@
 #include "detail/skeleton_ozz.hpp"
-#include <darmok/data.hpp>
-#include <darmok/easing.hpp>
-#include <darmok/glm_serialize.hpp>
-#include <darmok/math.hpp>
-#include <darmok/scene.hpp>
-#include <darmok/scene_serialize.hpp>
-#include <darmok/skeleton_ozz.hpp>
-#include <glm/gtx/quaternion.hpp>
-#include <optional>
-#include <ozz/animation/runtime/local_to_model_job.h>
-#include <ozz/base/io/archive.h>
-#include <ozz/base/maths/simd_math.h>
-#include <ozz/base/span.h>
-#include <ranges>
-#include <sstream>
-#include <utility>
-#include <darmok/convert.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/loader.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/skeleton.hpp>
 #include "ozz/animation/runtime/blending_job.h"
 #include "ozz/animation/runtime/sampling_job.h"
 #include "ozz/base/io/stream.h"
@@ -30,15 +9,36 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <darmok/convert.hpp>
+#include <darmok/data.hpp>
+#include <darmok/easing.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/glm_serialize.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/math.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/scene_serialize.hpp>
+#include <darmok/skeleton.hpp>
+#include <darmok/skeleton_ozz.hpp>
 #include <filesystem>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtx/quaternion.hpp>
 #include <memory>
 #include <numeric>
+#include <optional>
+#include <ozz/animation/runtime/local_to_model_job.h>
+#include <ozz/base/io/archive.h>
+#include <ozz/base/maths/simd_math.h>
+#include <ozz/base/span.h>
+#include <ranges>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace darmok
@@ -51,12 +51,12 @@ namespace darmok
             return Math::flipHandedness((const glm::mat4&)v);
         }
 
-        template<typename T>
+        template <typename T>
         static expected<T, std::string> loadFromData(const DataView& data) noexcept
         {
-            DataOzzStream stream{ data };
+            DataOzzStream stream{data};
             ozz::io::IArchive archive(&stream);
-            if (!archive.TestTag<T>())
+            if(!archive.TestTag<T>())
             {
                 return unexpected<std::string>{"archive does not contain the type"};
             }
@@ -64,10 +64,10 @@ namespace darmok
             archive >> obj;
             return obj;
         }
-    };
+    }; // namespace OzzUtils
 
     Skeleton::Skeleton(std::unique_ptr<SkeletonImpl> impl) noexcept
-        : _impl{ std::move(impl) }
+        : _impl{std::move(impl)}
     {
     }
 
@@ -80,7 +80,7 @@ namespace darmok
     }
 
     SkeletonImpl::SkeletonImpl(ozz::animation::Skeleton skel) noexcept
-        : _skel{ std::move(skel) }
+        : _skel{std::move(skel)}
     {
     }
 
@@ -95,7 +95,7 @@ namespace darmok
     }
 
     SkeletalAnimation::SkeletalAnimation(std::unique_ptr<SkeletalAnimationImpl> impl) noexcept
-        : _impl{ std::move(impl) }
+        : _impl{std::move(impl)}
     {
     }
 
@@ -111,7 +111,7 @@ namespace darmok
     }
 
     SkeletalAnimationImpl::SkeletalAnimationImpl(ozz::animation::Animation anim) noexcept
-        : _anim{ std::move(anim) }
+        : _anim{std::move(anim)}
     {
     }
 
@@ -141,7 +141,7 @@ namespace darmok
     }
 
     DataOzzStream::DataOzzStream(const DataView& data) noexcept
-        : _data{ data }
+        : _data{data}
     {
     }
 
@@ -171,7 +171,8 @@ namespace darmok
     int DataOzzStream::Seek(int offset, Origin origin) noexcept
     {
         size_t pos = 0;
-        switch (origin) {
+        switch(origin)
+        {
         case kCurrent:
             pos = _pos;
             break;
@@ -186,7 +187,7 @@ namespace darmok
         }
         pos += offset;
 
-        if (pos < 0 || pos >= _data.size())
+        if(pos < 0 || pos >= _data.size())
         {
             return -1;
         }
@@ -205,14 +206,14 @@ namespace darmok
     }
 
     OzzSkeletonLoader::OzzSkeletonLoader(IDataLoader& dataLoader) noexcept
-        : DataDecodingLoader<ISkeletonLoader>{ dataLoader }
+        : DataDecodingLoader<ISkeletonLoader>{dataLoader}
     {
     }
 
-    OzzSkeletonLoader::Result OzzSkeletonLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
+    OzzSkeletonLoader::Result OzzSkeletonLoader::decode(const std::filesystem::path& /*path*/, Data&& data) noexcept
     {
         auto skelResult = OzzUtils::loadFromData<ozz::animation::Skeleton>(data);
-        if (!skelResult)
+        if(!skelResult)
         {
             return unexpected<std::string>{skelResult.error()};
         }
@@ -221,14 +222,14 @@ namespace darmok
     }
 
     OzzSkeletalAnimationLoader::OzzSkeletalAnimationLoader(IDataLoader& dataLoader) noexcept
-        : DataDecodingLoader<ISkeletalAnimationLoader>{ dataLoader }
+        : DataDecodingLoader<ISkeletalAnimationLoader>{dataLoader}
     {
     }
 
-    OzzSkeletalAnimationLoader::Result OzzSkeletalAnimationLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
+    OzzSkeletalAnimationLoader::Result OzzSkeletalAnimationLoader::decode(const std::filesystem::path& /*path*/, Data&& data) noexcept
     {
         auto anim = OzzUtils::loadFromData<ozz::animation::Animation>(data);
-        if (!anim)
+        if(!anim)
         {
             return unexpected<std::string>{"archive doesn't contain an animation"};
         }
@@ -243,7 +244,7 @@ namespace darmok
 
     SkeletalAnimatorImpl::~SkeletalAnimatorImpl() noexcept
     {
-        for (auto& listener : _listeners.copy())
+        for(auto& listener : _listeners.copy())
         {
             listener.onAnimatorDestroyed(_animator);
         }
@@ -306,11 +307,11 @@ namespace darmok
 
     OptionalRef<const ISkeletalAnimatorState> SkeletalAnimatorImpl::getCurrentState() const noexcept
     {
-        if (_transition)
+        if(_transition)
         {
             return _transition->getCurrentOzzState();
         }
-        if (!_state)
+        if(!_state)
         {
             return nullptr;
         }
@@ -319,11 +320,11 @@ namespace darmok
 
     OptionalRef<SkeletalAnimatorImpl::State> SkeletalAnimatorImpl::getCurrentOzzState() noexcept
     {
-        if (_transition)
+        if(_transition)
         {
             return _transition->getCurrentOzzState();
         }
-        if (!_state)
+        if(!_state)
         {
             return nullptr;
         }
@@ -332,7 +333,7 @@ namespace darmok
 
     OptionalRef<const ISkeletalAnimatorTransition> SkeletalAnimatorImpl::getCurrentTransition() const noexcept
     {
-        if (!_transition)
+        if(!_transition)
         {
             return nullptr;
         }
@@ -341,7 +342,7 @@ namespace darmok
 
     OptionalRef<SkeletalAnimatorImpl::Transition> SkeletalAnimatorImpl::getCurrentOzzTransition() noexcept
     {
-        if (!_transition)
+        if(!_transition)
         {
             return nullptr;
         }
@@ -354,7 +355,7 @@ namespace darmok
         ConstSkeletalAnimatorDefinitionWrapper const anim{_def};
         if(auto const stateDef = anim.getState(name))
         {
-            if (auto state = State::create(getOzz(), *stateDef, anims))
+            if(auto state = State::create(getOzz(), *stateDef, anims))
             {
                 return state->getDuration();
             }
@@ -366,7 +367,7 @@ namespace darmok
     {
         if(auto const anim = anims.getAnimation(def.name()))
         {
-            return OzzSkeletalAnimatorAnimationState{ skel, def, anim };
+            return OzzSkeletalAnimatorAnimationState{skel, def, anim};
         }
         return std::nullopt;
     }
@@ -379,11 +380,7 @@ namespace darmok
     }
 
     OzzSkeletalAnimatorAnimationState::OzzSkeletalAnimatorAnimationState(OzzSkeletalAnimatorAnimationState&& other) noexcept
-        : _def(std::move(other._def))
-        , _normalizedTime(other._normalizedTime)
-        , _locals(std::move(other._locals))
-        , _looped(other._looped)
-        , _animation(other._animation)
+        : _def(std::move(other._def)), _normalizedTime(other._normalizedTime), _locals(std::move(other._locals)), _looped(other._looped), _animation(other._animation)
     {
         _sampling.Resize((other._sampling.max_soa_tracks() * 4) - 3);
         other._normalizedTime = -bx::kFloatInfinity;
@@ -424,7 +421,7 @@ namespace darmok
 
     expected<void, std::string> OzzSkeletalAnimatorAnimationState::update(float deltaTime) noexcept
     {
-        if (hasFinished())
+        if(hasFinished())
         {
             return {};
         }
@@ -433,7 +430,7 @@ namespace darmok
         auto const normTime = _normalizedTime + normDeltaTime;
         _looped = normTime > 1.F;
 
-        if (hasFinished())
+        if(hasFinished())
         {
             return {};
         }
@@ -445,9 +442,9 @@ namespace darmok
         sampling.context = &_sampling;
         sampling.ratio = _normalizedTime;
         sampling.output = ozz::make_span(_locals);
-        if (!sampling.Run())
+        if(!sampling.Run())
         {
-            return unexpected<std::string>{ "error in the sampling job" };
+            return unexpected<std::string>{"error in the sampling job"};
         }
 
         return {};
@@ -482,32 +479,32 @@ namespace darmok
         states.reserve(def.animations_size());
         for(const auto& animDef : def.animations())
         {
-            if (auto animState = AnimationState::create(skel, animDef, animations))
+            if(auto animState = AnimationState::create(skel, animDef, animations))
             {
                 states.push_back(std::move(*animState));
             }
         }
-        if (states.empty())
+        if(states.empty())
         {
             return std::nullopt;
         }
-        return OzzSkeletalAnimatorState{ skel, def, std::move(states) };
+        return OzzSkeletalAnimatorState{skel, def, std::move(states)};
     }
 
     float OzzSkeletalAnimatorState::calcDuration() const noexcept
     {
-        if (_animationStates.empty())
+        if(_animationStates.empty())
         {
             return 0.F;
         }
         // whole seconds have no fractional digits, and the scale is limited to keep the lcm in range
         constexpr int maxDecimalPlaces = 4;
         long long f = 1;
-        for (const auto& anim : _animationStates)
+        for(const auto& anim : _animationStates)
         {
             auto const d = anim.getDuration();
             auto const frac = d - std::floor(d);
-            if (frac <= 0.F)
+            if(frac <= 0.F)
             {
                 continue;
             }
@@ -516,13 +513,13 @@ namespace darmok
         }
 
         std::vector<long long> scaled;
-        for (const auto& anim : _animationStates)
+        for(const auto& anim : _animationStates)
         {
             scaled.push_back(static_cast<long long>(std::round(anim.getDuration() * f)));
         }
 
         long long d = scaled[0];
-        for (size_t i = 1; i < scaled.size(); ++i)
+        for(size_t i = 1; i < scaled.size(); ++i)
         {
             d = std::lcm(d, scaled[i]);
         }
@@ -548,10 +545,10 @@ namespace darmok
     expected<void, std::string> OzzSkeletalAnimatorState::update(float deltaTime, const glm::vec2& blendPosition) noexcept
     {
         deltaTime *= _speed;
-        for (auto& anim : _animationStates)
+        for(auto& anim : _animationStates)
         {
             auto result = anim.update(deltaTime);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -562,7 +559,7 @@ namespace darmok
         _looped = _normalizedTime > 1.F;
         _normalizedTime = std::fmodf(_normalizedTime, 1.F);
 
-        if (_animationStates.size() <= 1)
+        if(_animationStates.size() <= 1)
         {
             return {};
         }
@@ -572,7 +569,7 @@ namespace darmok
         blending.threshold = _def.threshold();
 
         ConstSkeletalAnimatorTweenDefinitionWrapper const tween{_def.tween()};
-        if (_blendPos != blendPosition)
+        if(_blendPos != blendPosition)
         {
             auto const blendFactor = tween.calcTween(_normalizedTweenTime);
             _oldBlendPos = getBlendedPosition(blendFactor);
@@ -592,30 +589,30 @@ namespace darmok
         auto weights = state.calcBlendWeights(pos);
         for(auto const& anim : _animationStates)
         {
-            if (anim.getBlendPosition() == glm::vec2(0))
+            if(anim.getBlendPosition() == glm::vec2(0))
             {
                 // set blend position (0, 0) as rest pose
                 blending.rest_pose = ozz::make_span(anim.getLocals());
             }
-            if (anim.getBlendPosition() == pos)
+            if(anim.getBlendPosition() == pos)
             {
                 // early exit since one of the animations is just in the blend position
                 _locals = anim.getLocals();
                 return {};
             }
-            if (i < weights.size())
+            if(i < weights.size())
             {
                 _layers[i].weight = weights[i];
             }
             _layers[i].transform = ozz::make_span(anim.getLocals());
             ++i;
         }
-        if (blending.rest_pose.empty())
+        if(blending.rest_pose.empty())
         {
             blending.rest_pose = ozz::make_span(_layers[0].transform);
         }
 
-        if (!blending.Run())
+        if(!blending.Run())
         {
             return unexpected<std::string>{"error in the blending job"};
         }
@@ -629,7 +626,7 @@ namespace darmok
 
     const ozz::vector<ozz::math::SoaTransform>& OzzSkeletalAnimatorState::getLocals() const noexcept
     {
-        if (_animationStates.size() == 1)
+        if(_animationStates.size() == 1)
         {
             return _animationStates.front().getLocals();
         }
@@ -655,7 +652,7 @@ namespace darmok
     {
         for(const auto& anim : _animationStates)
         {
-            if (!anim.hasFinished())
+            if(!anim.hasFinished())
             {
                 return false;
             }
@@ -690,14 +687,14 @@ namespace darmok
 
     expected<void, std::string> OzzSkeletalAnimatorTransition::update(float deltaTime, const glm::vec2& blendPosition) noexcept
     {
-        if (hasFinished())
+        if(hasFinished())
         {
             _locals = _currentState.getLocals();
             return {};
         }
 
         auto updateResult = _previousState.update(deltaTime, blendPosition);
-        if (!updateResult)
+        if(!updateResult)
         {
             return updateResult;
         }
@@ -707,7 +704,7 @@ namespace darmok
             currentStateDeltaTime += _def.offset();
         }
         auto result = _currentState.update(currentStateDeltaTime, blendPosition);
-        if (!result)
+        if(!result)
         {
             return result;
         }
@@ -727,9 +724,9 @@ namespace darmok
         blending.threshold = bx::kFloatSmallest;
         blending.rest_pose = layers[0].transform;
 
-        if (!blending.Run())
+        if(!blending.Run())
         {
-            return unexpected<std::string>{ "error in the blending job" };
+            return unexpected<std::string>{"error in the blending job"};
         }
         return {};
     }
@@ -792,7 +789,7 @@ namespace darmok
     bool SkeletalAnimatorImpl::play(std::string_view name, float stateSpeed) noexcept
     {
         auto const currState = getCurrentOzzState();
-        if (currState && currState->getName() == name)
+        if(currState && currState->getName() == name)
         {
             currState->setSpeed(stateSpeed);
             return false;
@@ -800,17 +797,17 @@ namespace darmok
 
         ConstSkeletalAnimatorDefinitionWrapper const anim{_def};
         auto const stateDef = anim.getState(name);
-        if (!stateDef)
+        if(!stateDef)
         {
             return false;
         }
         std::optional<State> prevState;
-        if (_state)
+        if(_state)
         {
             prevState.emplace(std::move(_state.value()));
             _state.reset();
         }
-        if (_transition)
+        if(_transition)
         {
             prevState.emplace(_transition->finish());
             _transition.reset();
@@ -818,32 +815,32 @@ namespace darmok
 
         auto listeners = _listeners.copy();
 
-        if (prevState)
+        if(prevState)
         {
             ConstSkeletalAnimatorDefinitionWrapper const anim{_def};
             auto const transConfig = anim.getTransition(prevState->getName(), name);
-            if (transConfig)
+            if(transConfig)
             {
                 auto state = State::create(getOzz(), *stateDef, *this);
-                if (!state)
+                if(!state)
                 {
                     return false;
                 }
                 _transition.emplace(transConfig.value(), std::move(*state), std::move(prevState.value()));
-                for (auto& listener : listeners)
+                for(auto& listener : listeners)
                 {
                     listener.onAnimatorStateStarted(_animator, _transition->getCurrentState().getName());
                 }
-                for (auto& listener : listeners)
+                for(auto& listener : listeners)
                 {
                     listener.onAnimatorTransitionStarted(_animator);
                 }
                 return true;
             }
         }
-        if (_state && !_state->hasFinished())
+        if(_state && !_state->hasFinished())
         {
-            for (auto& listener : listeners)
+            for(auto& listener : listeners)
             {
                 listener.onAnimatorStateFinished(_animator, _state->getName());
             }
@@ -851,12 +848,12 @@ namespace darmok
         }
 
         auto state = State::create(getOzz(), *stateDef, *this);
-        if (!state)
+        if(!state)
         {
             return false;
         }
         _state = std::move(state);
-        for (auto& listener : listeners)
+        for(auto& listener : listeners)
         {
             listener.onAnimatorStateStarted(_animator, _state->getName());
         }
@@ -874,7 +871,7 @@ namespace darmok
         stop();
         _speed = 1.F;
         _paused = false;
-		_blendPosition = glm::vec2(0);
+        _blendPosition = glm::vec2(0);
         _transition.reset();
         _state.reset();
     }
@@ -886,11 +883,11 @@ namespace darmok
 
     SkeletalAnimatorImpl::PlaybackState SkeletalAnimatorImpl::getPlaybackState() noexcept
     {
-        if (!_state)
+        if(!_state)
         {
             return PlaybackState::Stopped;
         }
-        if (_paused)
+        if(_paused)
         {
             return PlaybackState::Paused;
         }
@@ -900,7 +897,7 @@ namespace darmok
     std::shared_ptr<SkeletalAnimation> SkeletalAnimatorImpl::getAnimation(std::string_view name) noexcept
     {
         auto const itr = _animations.find(std::string(name));
-        if (itr == _animations.end())
+        if(itr == _animations.end())
         {
             return nullptr;
         }
@@ -911,8 +908,8 @@ namespace darmok
     {
         reset();
 
-		_skeleton = std::move(skeleton);
-		_animations = std::move(animations);
+        _skeleton = std::move(skeleton);
+        _animations = std::move(animations);
         _def = std::move(def);
 
         auto const& skel = getOzz();
@@ -929,14 +926,14 @@ namespace darmok
         auto& assets = ctxt.getAssets();
 
         auto skelResult = assets.getSkeletonLoader().load(def.skeleton_path());
-        if (!skelResult)
+        if(!skelResult)
         {
-			return unexpected{ skelResult.error() };
+            return unexpected{skelResult.error()};
         }
         ConstSkeletalAnimatorDefinitionWrapper const anim{def};
         auto animations = anim.loadAnimations(assets.getSkeletalAnimationLoader());
 
-		load(skelResult.value(), std::move(animations), def);
+        load(skelResult.value(), std::move(animations), def);
 
         return {};
     }
@@ -960,7 +957,7 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimator::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
-		return _impl->load(def, ctxt);
+        return _impl->load(def, ctxt);
     }
 
     SkeletalAnimator::Definition SkeletalAnimator::createDefinition() noexcept
@@ -970,14 +967,14 @@ namespace darmok
 
     glm::mat4 SkeletalAnimatorImpl::getJointModelMatrix(const std::string& joint) const noexcept
     {
-        if (_skeleton == nullptr)
+        if(_skeleton == nullptr)
         {
             return glm::mat4(1);
         }
         auto jointNames = getOzz().joint_names();
-        for (auto [name, model] : std::views::zip(jointNames, _models))
+        for(auto [name, model] : std::views::zip(jointNames, _models))
         {
-            if (name == joint)
+            if(name == joint)
             {
                 return OzzUtils::convert(model);
             }
@@ -993,10 +990,10 @@ namespace darmok
         std::unordered_map<std::string, glm::mat4> matrixes;
         matrixes.reserve(numJoints);
         auto const jointNames = skel.joint_names();
-        for (int i = 0; i < numJoints; ++i)
+        for(int i = 0; i < numJoints; ++i)
         {
             auto const parentId = parents[i];
-            if (parentId == ozz::animation::Skeleton::kNoParent)
+            if(parentId == ozz::animation::Skeleton::kNoParent)
             {
                 continue;
             }
@@ -1018,19 +1015,19 @@ namespace darmok
         deltaTime = _paused ? 0.F : deltaTime * _speed;
         ozz::animation::LocalToModelJob ltm;
 
-        if (_transition)
+        if(_transition)
         {
             auto result = _transition->update(deltaTime, _blendPosition);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
             ltm.input = ozz::make_span(_transition->getLocals());
         }
-        else if (_state)
+        else if(_state)
         {
             auto result = _state->update(deltaTime, _blendPosition);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -1043,9 +1040,9 @@ namespace darmok
 
         ltm.skeleton = &getOzz();
         ltm.output = ozz::make_span(_models);
-        if (!ltm.Run())
+        if(!ltm.Run())
         {
-            return unexpected<std::string>{ "error in the model job" };
+            return unexpected<std::string>{"error in the model job"};
         }
         afterUpdate();
         return {};
@@ -1054,41 +1051,41 @@ namespace darmok
     void SkeletalAnimatorImpl::afterUpdate() noexcept
     {
         auto listeners = _listeners.copy();
-        if (_transition && _transition->hasFinished())
+        if(_transition && _transition->hasFinished())
         {
-            for (auto& listener : listeners)
+            for(auto& listener : listeners)
             {
                 listener.onAnimatorTransitionFinished(_animator);
             }
-            for (auto& listener : listeners)
+            for(auto& listener : listeners)
             {
                 listener.onAnimatorStateFinished(_animator, _transition->getPreviousState().getName());
             }
-            if (_state)
+            if(_state)
             {
                 _state->afterFinished();
             }
             _state.emplace(_transition->finish());
             _transition.reset();
         }
-        if (_state)
+        if(_state)
         {
-            if (_state->hasLooped())
+            if(_state->hasLooped())
             {
-                for (auto& listener : listeners)
+                for(auto& listener : listeners)
                 {
                     listener.onAnimatorStateLooped(_animator, _state->getName());
                 }
             }
-            if (_state->hasFinished())
+            if(_state->hasFinished())
             {
-                for (auto& listener : listeners)
+                for(auto& listener : listeners)
                 {
                     listener.onAnimatorStateFinished(_animator, _state->getName());
                 }
                 _state->afterFinished();
                 const auto& nextState = _state->getNextState();
-                if (!nextState.empty())
+                if(!nextState.empty())
                 {
                     play(nextState);
                 }
@@ -1097,12 +1094,12 @@ namespace darmok
     }
 
     SkeletalAnimator::SkeletalAnimator() noexcept
-        : _impl{ std::make_unique<SkeletalAnimatorImpl>(*this) }
+        : _impl{std::make_unique<SkeletalAnimatorImpl>(*this)}
     {
     }
 
     SkeletalAnimator::SkeletalAnimator(std::shared_ptr<Skeleton> skel, AnimationMap anims, Definition def) noexcept
-        : _impl{ std::make_unique<SkeletalAnimatorImpl>(*this) }
+        : _impl{std::make_unique<SkeletalAnimatorImpl>(*this)}
     {
         _impl->load(std::move(skel), std::move(anims), std::move(def));
     }
@@ -1190,4 +1187,4 @@ namespace darmok
     {
         return _impl->getPlaybackState();
     }
-}
+} // namespace darmok

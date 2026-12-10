@@ -1,29 +1,28 @@
 #pragma once
 
-#include "lua/lua.hpp"
 #include "lua/glm.hpp"
-#include "lua/viewport.hpp"
+#include "lua/lua.hpp"
 #include "lua/utils.hpp"
+#include "lua/viewport.hpp"
 
+#include <darmok/camera.hpp>
+#include <darmok/glm.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/render_scene.hpp>
-#include <darmok/glm.hpp>
 #include <darmok/rmlui.hpp>
-#include <darmok/camera.hpp>
 
-#include <RmlUi/Core/ScrollTypes.h>
+#include <RmlUi/Core/DataVariable.h>
+#include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/EventListener.h>
 #include <RmlUi/Core/EventListenerInstancer.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/DataVariable.h>
+#include <RmlUi/Core/ScrollTypes.h>
 
-#include <unordered_map>
-#include <vector>
 #include <memory>
-#include <string>
 #include <optional>
+#include <string>
+#include <unordered_map>
 #include <variant>
-
+#include <vector>
 
 namespace Rml
 {
@@ -31,7 +30,7 @@ namespace Rml
     class ElementDocument;
     class DataModelHandle;
     class DataModelConstructor;
-}
+} // namespace Rml
 
 namespace darmok
 {
@@ -49,11 +48,12 @@ namespace darmok
 
     class LuaRmluiEventListener final : public Rml::EventListener
     {
-    public:
+      public:
         LuaRmluiEventListener(const sol::object& obj) noexcept;
         void ProcessEvent(Rml::Event& event) noexcept override;
         void OnDetach(Rml::Element* element) noexcept override;
-    private:
+
+      private:
         LuaDelegate _delegate;
     };
 
@@ -61,7 +61,7 @@ namespace darmok
 
     class LuaRmluiVariableDefinition final : public Rml::VariableDefinition
     {
-    public:
+      public:
         LuaRmluiVariableDefinition(const sol::table& table, Rml::DataVariableType type) noexcept;
         bool Get(void* ptr, Rml::Variant& variant) noexcept override;
         bool Set(void* ptr, const Rml::Variant& variant) noexcept override;
@@ -72,7 +72,8 @@ namespace darmok
         using AbsTableKey = std::vector<TableKey>;
 
         void* getKeyPointer(const AbsTableKey& key) noexcept;
-    private:
+
+      private:
         sol::main_table _table;
         std::vector<AbsTableKey> _keys;
 
@@ -84,9 +85,10 @@ namespace darmok
 
     class LuaRmluiEvent final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static glm::vec2 getUnprojectedMouseScreenPosition(const Rml::Event& ev) noexcept;
         static sol::table getParameters(const Rml::Event& ev, sol::this_state ts) noexcept;
         static sol::object getParameter(const Rml::Event& ev, const std::string& key, sol::this_state ts) noexcept;
@@ -95,9 +97,10 @@ namespace darmok
 
     class LuaRmluiElement
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static void addClass(Rml::Element& elm, const std::string& name) noexcept;
         static void removeClass(Rml::Element& elm, const std::string& name) noexcept;
         static std::optional<std::string> getProperty(Rml::Element& elm, const std::string& name) noexcept;
@@ -126,15 +129,16 @@ namespace darmok
 
     class LuaRmluiStyleSheet
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
     };
 
     class LuaRmluiElementDocument
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static void show1(Rml::ElementDocument& doc) noexcept;
         static void show2(Rml::ElementDocument& doc, Rml::ModalFlag modal) noexcept;
         static void show3(Rml::ElementDocument& doc, Rml::ModalFlag modal, Rml::FocusFlag focus) noexcept;
@@ -145,7 +149,7 @@ namespace darmok
 
     class LuaRmluiCanvasDelegate final : public ITypeRmluiCanvasDelegate<LuaRmluiCanvasDelegate>
     {
-    public:
+      public:
         LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua) noexcept;
         ~LuaRmluiCanvasDelegate() override;
 
@@ -154,7 +158,8 @@ namespace darmok
         void update(float deltaTime) override;
         void onRmluiCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element) noexcept override;
         bool loadRmluiScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine) noexcept override;
-    private:
+
+      private:
         sol::state_view _lua;
         sol::environment _env;
         RmluiCanvas& _canvas;
@@ -164,9 +169,10 @@ namespace darmok
 
     class LuaRmluiCanvas final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static void configureCanvas(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua) noexcept;
         static RmluiCanvas& addEntityComponent1(LuaEntity& entity, const std::string& name, sol::this_state ts) noexcept;
         static RmluiCanvas& addEntityComponent2(LuaEntity& entity, const std::string& name, const VarLuaTable<glm::uvec2>& size, sol::this_state ts) noexcept;
@@ -204,22 +210,24 @@ namespace darmok
 
     class LuaRmluiSceneComponent final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static std::reference_wrapper<RmluiSceneComponent> addSceneComponent(Scene& scene) noexcept;
         static OptionalRef<RmluiSceneComponent>::std_t getSceneComponent(Scene& scene) noexcept;
     };
 
     class LuaRmluiRenderer final
     {
-    public:
+      public:
         static void bind(sol::state_view& lua) noexcept;
-    private:
+
+      private:
         static std::reference_wrapper<RmluiRenderer> addCameraComponent(Camera& cam) noexcept;
         static OptionalRef<RmluiRenderer>::std_t getCameraComponent(Camera& cam) noexcept;
 
         static void loadFont1(const std::string& path) noexcept;
         static void loadFont2(const std::string& path, bool fallback) noexcept;
     };
-}
+} // namespace darmok

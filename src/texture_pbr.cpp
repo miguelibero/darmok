@@ -1,16 +1,3 @@
-#include <darmok/texture_pbr.hpp>
-#include <darmok/multiarray.hpp>
-#include <darmok/math.hpp>
-#include <format>
-#include <magic_enum/magic_enum_format.hpp>
-#include <darmok/data.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/image.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/protobuf.hpp>
-#include <darmok/string.hpp>
-#include <darmok/task.hpp>
-#include <darmok/texture.hpp>
 #include <algorithm>
 #include <bx/allocator.h>
 #include <bx/uint32_t.h>
@@ -18,7 +5,19 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/image.hpp>
+#include <darmok/math.hpp>
+#include <darmok/multiarray.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/string.hpp>
+#include <darmok/task.hpp>
+#include <darmok/texture.hpp>
+#include <darmok/texture_pbr.hpp>
 #include <filesystem>
+#include <format>
 #include <glm/common.hpp>
 #include <glm/detail/type_vec2.hpp>
 #include <glm/ext/scalar_constants.hpp>
@@ -26,6 +25,7 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/geometric.hpp>
 #include <iterator>
+#include <magic_enum/magic_enum_format.hpp>
 #include <nlohmann/json_fwd.hpp>
 #include <stop_token>
 #include <utility>
@@ -285,7 +285,7 @@ namespace darmok
 
             const float u =
                 (std::atan2(dir.z, dir.x) /
-                    (2.0F * glm::pi<float>())) +
+                 (2.0F * glm::pi<float>())) +
                 0.5F;
 
             // v=0 is the top of the image (sky), v=1 is the bottom (ground);
@@ -293,7 +293,7 @@ namespace darmok
             const float v =
                 0.5F -
                 (std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) /
-                    glm::pi<float>());
+                 glm::pi<float>());
 
             return {u, v};
         }
@@ -326,7 +326,8 @@ namespace darmok
             const float ty = y - static_cast<float>(y0);
 
             const auto* data = pixels.data();
-            const auto fetch = [&](uint32_t px, uint32_t py) -> glm::vec3 {
+            const auto fetch = [&](uint32_t px, uint32_t py) -> glm::vec3
+            {
                 return glm::vec3(data[(py * width) + px]);
             };
 
@@ -470,7 +471,7 @@ namespace darmok
             return {
                 A * invSampleCount,
                 B * invSampleCount};
-        }        
+        }
 
         static glm::vec3 integratePrefilteredEnvironment(
             const PixelArray2d& hdr,
@@ -546,7 +547,6 @@ namespace darmok
             return def;
         }
 
-
         Definition createAlbedoLutDefinition(uint16_t size, uint32_t sampleCount)
         {
             HalfFloatPixelArray2d pixels{size};
@@ -586,8 +586,7 @@ namespace darmok
 
                     pixels(x, y) = {
                         bx::halfFromFloat(E1),
-                        bx::halfFromFloat(E0)
-                    };
+                        bx::halfFromFloat(E0)};
                 }
             }
 
@@ -627,8 +626,7 @@ namespace darmok
 
                     pixels(x, y) = {
                         bx::halfFromFloat(result.x),
-                        bx::halfFromFloat(result.y)
-                    };
+                        bx::halfFromFloat(result.y)};
                 }
             }
 
@@ -762,9 +760,8 @@ namespace darmok
                     }
                 }
                 result.insert(result.end(),
-                    std::make_move_iterator(mip.begin()),
-                    std::make_move_iterator(mip.end())
-                );
+                              std::make_move_iterator(mip.begin()),
+                              std::make_move_iterator(mip.end()));
             }
 
             Definition def;
@@ -783,7 +780,7 @@ namespace darmok
 
             return def;
         }
-    }
+    } // namespace PbrTextureUtils
 
     void GeneratedTextureConfig::parse(const nlohmann::json& json) noexcept
     {
@@ -840,9 +837,9 @@ namespace darmok
         {
             std::string const val{*itr};
             auto format = protobuf::getFormat(val);
-            if (!format)
+            if(!format)
             {
-                co_return unexpected{ "unknown output format " + val };
+                co_return unexpected{"unknown output format " + val};
             }
             _outputFormat = format.value();
         }
@@ -856,27 +853,27 @@ namespace darmok
     Task<expected<void, std::string>> GeneratedTexturesFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
     {
         size_t i = 0;
-        for (auto& [texType, texConfig] : _textures)
+        for(auto& [texType, texConfig] : _textures)
         {
-            if (config.outputStreams.size() <= i || !config.outputStreams[i])
+            if(config.outputStreams.size() <= i || !config.outputStreams[i])
             {
                 ++i;
                 continue;
             }
             auto& out = *config.outputStreams[i++];
             Texture::Definition def;
-            switch (texType)
+            switch(texType)
             {
-                case TextureType::AlbedoLut:
-                {
-                    def = PbrTextureUtils::createAlbedoLutDefinition(texConfig.size, texConfig.samples);
-                    break;
-                }
-                case TextureType::BrdfLut:
-                {
-                    def = PbrTextureUtils::createBrdfLutDefinition(texConfig.size, texConfig.samples);
-                    break;
-                }
+            case TextureType::AlbedoLut:
+            {
+                def = PbrTextureUtils::createAlbedoLutDefinition(texConfig.size, texConfig.samples);
+                break;
+            }
+            case TextureType::BrdfLut:
+            {
+                def = PbrTextureUtils::createBrdfLutDefinition(texConfig.size, texConfig.samples);
+                break;
+            }
             }
             auto result = protobuf::write(def, out, _outputFormat);
             if(!result)
@@ -893,7 +890,7 @@ namespace darmok
         return name;
     }
 
-    EnvironmentTextureFileImporter::EnvironmentTextureFileImporter(OptionalRef<bx::AllocatorI> alloc) noexcept 
+    EnvironmentTextureFileImporter::EnvironmentTextureFileImporter(OptionalRef<bx::AllocatorI> alloc) noexcept
         : _alloc{alloc}
     {
     }
@@ -938,9 +935,9 @@ namespace darmok
         {
             std::string const val{*itr};
             auto format = protobuf::getFormat(val);
-            if (!format)
+            if(!format)
             {
-                co_return unexpected{ "unknown output format " + val };
+                co_return unexpected{"unknown output format " + val};
             }
             _outputFormat = format.value();
         }
@@ -962,7 +959,7 @@ namespace darmok
             co_return unexpected{std::format("Failed to read file: {}", dataResult.error())};
         }
         auto imgResult = Image::load(dataResult.value(), alloc);
-        if (!imgResult)
+        if(!imgResult)
         {
             co_return unexpected{std::format("Failed to load image: {}", imgResult.error())};
         }
@@ -975,9 +972,9 @@ namespace darmok
         auto const pixels = std::move(arrayResult).value();
 
         size_t i = 0;
-        for (auto& [texType, texConfig] : _textures)
+        for(auto& [texType, texConfig] : _textures)
         {
-            if (config.outputStreams.size() <= i || !config.outputStreams[i])
+            if(config.outputStreams.size() <= i || !config.outputStreams[i])
             {
                 ++i;
                 continue;
@@ -986,16 +983,16 @@ namespace darmok
             Texture::Definition def;
             switch(texType)
             {
-                case TextureType::Irradiance:
-                {
-                    def = createEnvironmentIrradianceDefinition(pixels, texConfig.size, texConfig.samples);
-                    break;
-                }
-                case TextureType::Prefiltered:
-                {
-                    def = createEnvironmentPrefilteredDefinition(pixels, texConfig.size, texConfig.samples);
-                    break;
-                }
+            case TextureType::Irradiance:
+            {
+                def = createEnvironmentIrradianceDefinition(pixels, texConfig.size, texConfig.samples);
+                break;
+            }
+            case TextureType::Prefiltered:
+            {
+                def = createEnvironmentPrefilteredDefinition(pixels, texConfig.size, texConfig.samples);
+                break;
+            }
             }
             auto result = protobuf::write(def, out, _outputFormat);
             if(!result)
@@ -1011,4 +1008,4 @@ namespace darmok
         static const std::string name = "env_texture";
         return name;
     }
-}
+} // namespace darmok

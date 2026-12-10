@@ -12,9 +12,10 @@ namespace darmok
 {
     class DARMOK_EXPORT MeshDefinitionFromSourceLoader final : public FromDefinitionLoader<IMeshDefinitionFromSourceLoader, IMeshSourceLoader>
     {
-    public:
+      public:
         MeshDefinitionFromSourceLoader(IMeshSourceLoader& srcLoader) noexcept;
-    private:
+
+      private:
         Result create(std::shared_ptr<Mesh::Source> src) noexcept override;
     };
-}
+} // namespace darmok

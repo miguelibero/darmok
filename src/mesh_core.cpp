@@ -1,19 +1,13 @@
-#include <darmok/mesh_core.hpp>
-#include <ranges>
-#include <darmok/vertex.hpp>
-#include <darmok/shape.hpp>
 #include <darmok/data.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/mesh_core.hpp>
 #include <darmok/protobuf/program.pb.h>
+#include <darmok/shape.hpp>
+#include <darmok/vertex.hpp>
 #include <glm/gtx/component_wise.hpp>
+#include <ranges>
 
 #include "detail/mesh_core.hpp"
-#include <meshoptimizer.h>
-#include <darmok/color.hpp>
-#include <darmok/color_fwd.hpp>
-#include <darmok/convert.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/vertex_fwd.hpp>
 #include <algorithm>
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
@@ -21,6 +15,11 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/vertex_fwd.hpp>
 #include <functional>
 #include <glm/common.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
@@ -31,6 +30,7 @@
 #include <glm/gtc/constants.hpp>
 #include <glm/trigonometric.hpp>
 #include <memory>
+#include <meshoptimizer.h>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -41,236 +41,231 @@
 
 namespace darmok
 {
-	uint16_t MeshConfig::getFlags() const noexcept
-	{
-		uint16_t flags = 0;
-		if (index32)
-		{
-			flags |= BGFX_BUFFER_INDEX32;
-		}
-		return flags;
-	}
+    uint16_t MeshConfig::getFlags() const noexcept
+    {
+        uint16_t flags = 0;
+        if(index32)
+        {
+            flags |= BGFX_BUFFER_INDEX32;
+        }
+        return flags;
+    }
 
-	size_t MeshConfig::getIndexSize() const noexcept
-	{
-		if (index32)
-		{
-			return 4;
-		}
-		return sizeof(VertexIndex);
-	}
+    size_t MeshConfig::getIndexSize() const noexcept
+    {
+        if(index32)
+        {
+            return 4;
+        }
+        return sizeof(VertexIndex);
+    }
 
-	MeshConfig MeshConfig::fromDefinition(const Definition& def) noexcept
-	{
-		return {
-			.type = def.type(),
-			.index32 = def.index32(),
-		};
-	}
+    MeshConfig MeshConfig::fromDefinition(const Definition& def) noexcept
+    {
+        return {
+            .type = def.type(),
+            .index32 = def.index32(),
+        };
+    }
 
-	expected<Mesh::StaticMode, std::string> Mesh::StaticMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
-	{
-		StaticMode mode;
-		if (vertices.empty())
-		{
-			return mode;
-		}
+    expected<Mesh::StaticMode, std::string> Mesh::StaticMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
+    {
+        StaticMode mode;
+        if(vertices.empty())
+        {
+            return mode;
+        }
         auto const flags = config.getFlags();
-        mode.vertexBuffer = { vertices.copyMem(), layout, flags };
-		if (!indices.empty())
-		{
-			mode.indexBuffer = { indices.copyMem(), flags };
-		}
-		return mode;
-	}
+        mode.vertexBuffer = {vertices.copyMem(), layout, flags};
+        if(!indices.empty())
+        {
+            mode.indexBuffer = {indices.copyMem(), flags};
+        }
+        return mode;
+    }
 
-	expected<void, std::string> Mesh::StaticMode::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
-	{
-		if (!vertexBuffer)
-		{
-			return unexpected<std::string>{"invalid vertex buffer"};
-		}
-		encoder.setVertexBuffer(config.vertexStream, vertexBuffer, config.startVertex, config.numVertices);
-		if (indexBuffer)
-		{
-			encoder.setIndexBuffer(indexBuffer, config.startIndex, config.numIndices);
-		}
-		return {};
-	}
+    expected<void, std::string> Mesh::StaticMode::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
+    {
+        if(!vertexBuffer)
+        {
+            return unexpected<std::string>{"invalid vertex buffer"};
+        }
+        encoder.setVertexBuffer(config.vertexStream, vertexBuffer, config.startVertex, config.numVertices);
+        if(indexBuffer)
+        {
+            encoder.setIndexBuffer(indexBuffer, config.startIndex, config.numIndices);
+        }
+        return {};
+    }
 
-	expected<Mesh::DynamicMode, std::string> Mesh::DynamicMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
-	{
+    expected<Mesh::DynamicMode, std::string> Mesh::DynamicMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
+    {
         uint16_t const flags = config.getFlags() | BGFX_BUFFER_ALLOW_RESIZE;
-        if (vertices.empty())
-		{
-			return unexpected<std::string>{"empty vertex data"};
-		}
-		DynamicMode mode;
-		mode.vertexBuffer = { vertices.copyMem(), layout, flags };
-		if (!indices.empty())
-		{
-			mode.indexBuffer = { indices.copyMem(), flags };
-		}
-		return mode;
-	}
+        if(vertices.empty())
+        {
+            return unexpected<std::string>{"empty vertex data"};
+        }
+        DynamicMode mode;
+        mode.vertexBuffer = {vertices.copyMem(), layout, flags};
+        if(!indices.empty())
+        {
+            mode.indexBuffer = {indices.copyMem(), flags};
+        }
+        return mode;
+    }
 
-	expected<void, std::string> Mesh::DynamicMode::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
-	{
-		if (!vertexBuffer)
-		{
-			return unexpected<std::string>{"invalid vertex buffer"};
-		}
-		encoder.setVertexBuffer(config.vertexStream, vertexBuffer, config.startVertex, config.numVertices);
-		if (indexBuffer)
-		{
-			encoder.setIndexBuffer(indexBuffer, config.startIndex, config.numIndices);
-		}
-		return {};
-	}
+    expected<void, std::string> Mesh::DynamicMode::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
+    {
+        if(!vertexBuffer)
+        {
+            return unexpected<std::string>{"invalid vertex buffer"};
+        }
+        encoder.setVertexBuffer(config.vertexStream, vertexBuffer, config.startVertex, config.numVertices);
+        if(indexBuffer)
+        {
+            encoder.setIndexBuffer(indexBuffer, config.startIndex, config.numIndices);
+        }
+        return {};
+    }
 
-	expected<Mesh::TransientMode, std::string> Mesh::TransientMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
-	{
-		TransientMode mode;
-		auto vertexResult = TransientVertexBuffer::create(vertices, layout);
-		if (!vertexResult)
-		{
-			return unexpected{ std::move(vertexResult).error() };
-		}
-		mode.vertexBuffer = std::move(vertexResult).value();
-		
-		if (!indices.empty())
-		{
-			auto indexResult = TransientIndexBuffer::create(indices, config.index32);
-			if (!indexResult)
-			{
-				return unexpected{ std::move(indexResult).error() };
-			}
-			mode.indexBuffer = std::move(indexResult).value();
-		}
-		return mode;
-	}
+    expected<Mesh::TransientMode, std::string> Mesh::TransientMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
+    {
+        TransientMode mode;
+        auto vertexResult = TransientVertexBuffer::create(vertices, layout);
+        if(!vertexResult)
+        {
+            return unexpected{std::move(vertexResult).error()};
+        }
+        mode.vertexBuffer = std::move(vertexResult).value();
 
-	expected<void, std::string> Mesh::TransientMode::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
-	{
-		encoder.setVertexBuffer(config.vertexStream, &vertexBuffer.get(), config.startVertex, config.numVertices);
-		if (config.numIndices > 0)
-		{
-			encoder.setIndexBuffer(&indexBuffer.get(), config.startIndex, config.numIndices);
-		}
-		return {};
-	}
+        if(!indices.empty())
+        {
+            auto indexResult = TransientIndexBuffer::create(indices, config.index32);
+            if(!indexResult)
+            {
+                return unexpected{std::move(indexResult).error()};
+            }
+            mode.indexBuffer = std::move(indexResult).value();
+        }
+        return mode;
+    }
 
-	expected<Mesh, std::string> Mesh::load(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
-	{
-		auto modeResult = createMode(config.type, layout, vertices, indices, config);
-		if(!modeResult)
-		{
-			return unexpected(modeResult.error());
-		}
-		return Mesh{ config.type, std::move(modeResult).value(), layout,
-			layout.getStride() != 0 ? vertices.size() / layout.getStride() : 0,
-			config.getIndexSize() != 0 ? indices.size() / config.getIndexSize() : 0
-		};
-	}
+    expected<void, std::string> Mesh::TransientMode::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
+    {
+        encoder.setVertexBuffer(config.vertexStream, &vertexBuffer.get(), config.startVertex, config.numVertices);
+        if(config.numIndices > 0)
+        {
+            encoder.setIndexBuffer(&indexBuffer.get(), config.startIndex, config.numIndices);
+        }
+        return {};
+    }
 
-	expected<Mesh, std::string> Mesh::load(const bgfx::VertexLayout& layout, DataView vertices, Config config) noexcept
-	{
-		return load(layout, vertices, DataView{}, config);
-	}
+    expected<Mesh, std::string> Mesh::load(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
+    {
+        auto modeResult = createMode(config.type, layout, vertices, indices, config);
+        if(!modeResult)
+        {
+            return unexpected(modeResult.error());
+        }
+        return Mesh{config.type, std::move(modeResult).value(), layout,
+                    layout.getStride() != 0 ? vertices.size() / layout.getStride() : 0,
+                    config.getIndexSize() != 0 ? indices.size() / config.getIndexSize() : 0};
+    }
 
-	expected<Mesh, std::string> Mesh::load(const Definition& def) noexcept
-	{
-		return load(ConstVertexLayoutWrapper{ def.layout() }.getBgfx(),
-			DataView{ def.vertices() }, DataView{ def.indices() }, Config::fromDefinition(def));
-	}
+    expected<Mesh, std::string> Mesh::load(const bgfx::VertexLayout& layout, DataView vertices, Config config) noexcept
+    {
+        return load(layout, vertices, DataView{}, config);
+    }
 
-	expected<Mesh::Mode, std::string> Mesh::createMode(Type  /*type*/, const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
-	{
+    expected<Mesh, std::string> Mesh::load(const Definition& def) noexcept
+    {
+        return load(ConstVertexLayoutWrapper{def.layout()}.getBgfx(),
+                    DataView{def.vertices()}, DataView{def.indices()}, Config::fromDefinition(def));
+    }
+
+    expected<Mesh::Mode, std::string> Mesh::createMode(Type /*type*/, const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
+    {
         auto const flags = config.getFlags();
-        switch (config.type)
-		{
-			case Definition::Dynamic:
-				return DynamicMode::create(layout, vertices, indices, config);
-			case Definition::Transient:
-				return TransientMode::create(layout, vertices, indices, config);
-			case Definition::Static:
-				return StaticMode::create(layout, vertices, indices, config);
-			default:
-				return unexpected<std::string>{ "unknown mesh type" };
-		}
-	}
+        switch(config.type)
+        {
+        case Definition::Dynamic:
+            return DynamicMode::create(layout, vertices, indices, config);
+        case Definition::Transient:
+            return TransientMode::create(layout, vertices, indices, config);
+        case Definition::Static:
+            return StaticMode::create(layout, vertices, indices, config);
+        default:
+            return unexpected<std::string>{"unknown mesh type"};
+        }
+    }
 
-	Mesh::Mesh(Type type, Mode mode, const bgfx::VertexLayout& layout, size_t vertNum, size_t idxNum) noexcept
-		: _type{ type }
-		, _mode{ std::move(mode) }
-		, _layout{ layout }
-		, _vertNum{ vertNum }
-		, _idxNum{ idxNum }
-	{
-	}
+    Mesh::Mesh(Type type, Mode mode, const bgfx::VertexLayout& layout, size_t vertNum, size_t idxNum) noexcept
+        : _type{type}, _mode{std::move(mode)}, _layout{layout}, _vertNum{vertNum}, _idxNum{idxNum}
+    {
+    }
 
-	const bgfx::VertexLayout& Mesh::getVertexLayout() const noexcept
-	{
-		return _layout;
-	}
+    const bgfx::VertexLayout& Mesh::getVertexLayout() const noexcept
+    {
+        return _layout;
+    }
 
-	Mesh::Source Mesh::createSource() noexcept
-	{
-		Source src;
-		src.set_name("Default Shape");
-		auto& sphere = *src.mutable_sphere();
+    Mesh::Source Mesh::createSource() noexcept
+    {
+        Source src;
+        src.set_name("Default Shape");
+        auto& sphere = *src.mutable_sphere();
         sphere.mutable_shape()->set_radius(1.F);
         sphere.set_lod(32);
-		return src;
-	}
+        return src;
+    }
 
-	Mesh::Definition Mesh::createDefinition() noexcept
-	{
-		Definition def;
-		// TODO:
-		return def;
-	}
+    Mesh::Definition Mesh::createDefinition() noexcept
+    {
+        Definition def;
+        // TODO:
+        return def;
+    }
 
-	std::string Mesh::toString() const noexcept
-	{
+    std::string Mesh::toString() const noexcept
+    {
         auto const stride = _layout.getStride();
-        return "Mesh(" + std::to_string(_vertNum) + " vertices, "
-			+ std::to_string(stride) + " stride, "
-			+ std::to_string(_idxNum) + " indices)";
-	}
+        return "Mesh(" + std::to_string(_vertNum) + " vertices, " + std::to_string(stride) + " stride, " + std::to_string(_idxNum) + " indices)";
+    }
 
-	void MeshRenderConfig::fix(uint32_t maxVertices, uint32_t maxIndices) noexcept
-	{
-		auto max = maxVertices - startVertex;
-		if (numVertices == 0 || numVertices > max)
-		{
-			numVertices = max;
-		}
-		max = maxIndices - startIndex;
-		if (numIndices == 0 || numIndices > max)
-		{
-			numIndices = max;
-		}
-	}
+    void MeshRenderConfig::fix(uint32_t maxVertices, uint32_t maxIndices) noexcept
+    {
+        auto max = maxVertices - startVertex;
+        if(numVertices == 0 || numVertices > max)
+        {
+            numVertices = max;
+        }
+        max = maxIndices - startIndex;
+        if(numIndices == 0 || numIndices > max)
+        {
+            numIndices = max;
+        }
+    }
 
-	expected<void, std::string> Mesh::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
-	{
-		config.fix(static_cast<uint32_t>(_vertNum), static_cast<uint32_t>(_idxNum));
-		if (config.numVertices == 0)
-		{
-			return {};
-		}
-		return std::visit([&](const auto& mode) { return mode.render(encoder, config); }, _mode);
-	}
+    expected<void, std::string> Mesh::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
+    {
+        config.fix(static_cast<uint32_t>(_vertNum), static_cast<uint32_t>(_idxNum));
+        if(config.numVertices == 0)
+        {
+            return {};
+        }
+        return std::visit([&](const auto& mode)
+                          { return mode.render(encoder, config); }, _mode);
+    }
 
-	bool Mesh::empty() const noexcept
-	{
-		return _vertNum == 0;
-	}
+    bool Mesh::empty() const noexcept
+    {
+        return _vertNum == 0;
+    }
 
-	uint16_t Mesh::getVertexHandleIndex() const noexcept
-	{
-		return std::visit([](const auto& data) {
+    uint16_t Mesh::getVertexHandleIndex() const noexcept
+    {
+        return std::visit([](const auto& data)
+                          {
 			if constexpr (std::is_same_v<std::decay_t<decltype(data)>, StaticMode>)
 			{
 				return data.vertexBuffer.idx();
@@ -282,169 +277,197 @@ namespace darmok
 			else
 			{
 				return data.vertexBuffer.idx();
-			}
-		}, _mode);
-	}
+			} }, _mode);
+    }
 
-	expected<void, std::string> Mesh::updateVertices(DataView data, uint32_t offset) noexcept
-	{
+    expected<void, std::string> Mesh::updateVertices(DataView data, uint32_t offset) noexcept
+    {
         if(auto const* dynamic = std::get_if<DynamicMode>(&_mode))
         {
-			bgfx::update(dynamic->vertexBuffer, offset, data.copyMem());
-			return {};
-		}
-		return unexpected<std::string>{ "mesh is not dynamic" };
-	}
+            bgfx::update(dynamic->vertexBuffer, offset, data.copyMem());
+            return {};
+        }
+        return unexpected<std::string>{"mesh is not dynamic"};
+    }
 
-	expected<void, std::string> Mesh::updateIndices(DataView data, uint32_t offset) noexcept
-	{
+    expected<void, std::string> Mesh::updateIndices(DataView data, uint32_t offset) noexcept
+    {
         if(auto const* dynamic = std::get_if<DynamicMode>(&_mode))
         {
-			bgfx::update(dynamic->indexBuffer, offset, data.copyMem());
-			return {};
-		}
-		return unexpected<std::string>{ "mesh is not dynamic" };
-	}	
+            bgfx::update(dynamic->indexBuffer, offset, data.copyMem());
+            return {};
+        }
+        return unexpected<std::string>{"mesh is not dynamic"};
+    }
 
-	MeshData::MeshData(MeshType type) noexcept
-		: type{ type }
-	{
-	}
+    MeshData::MeshData(MeshType type) noexcept
+        : type{type}
+    {
+    }
 
-	const bgfx::VertexLayout& MeshData::getDefaultVertexLayout() noexcept
-	{
-		static bgfx::VertexLayout layout;
-		if (layout.getStride() == 0)
-		{
-			layout.begin()
-				.add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
-				.add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
-				.add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
-				.add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
-				.add(bgfx::Attrib::Tangent, 3, bgfx::AttribType::Float)
-				.add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
-				.end();
-		}
-		return layout;
-	}
+    const bgfx::VertexLayout& MeshData::getDefaultVertexLayout() noexcept
+    {
+        static bgfx::VertexLayout layout;
+        if(layout.getStride() == 0)
+        {
+            layout.begin()
+                .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+                .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
+                .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
+                .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
+                .add(bgfx::Attrib::Tangent, 3, bgfx::AttribType::Float)
+                .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
+                .end();
+        }
+        return layout;
+    }
 
-	bool MeshData::empty() const noexcept
-	{
-		return vertices.empty();
-	}
+    bool MeshData::empty() const noexcept
+    {
+        return vertices.empty();
+    }
 
-	void MeshData::clear() noexcept
-	{
-		vertices.clear();
-		indices.clear();
-	}
+    void MeshData::clear() noexcept
+    {
+        vertices.clear();
+        indices.clear();
+    }
 
-	MeshData& MeshData::setName(std::string_view name) noexcept
-	{
-		_name = name;
-		return *this;
-	}
+    MeshData& MeshData::setName(std::string_view name) noexcept
+    {
+        _name = name;
+        return *this;
+    }
 
-	const std::string& MeshData::getName() const noexcept
-	{
-		return _name;
-	}
+    const std::string& MeshData::getName() const noexcept
+    {
+        return _name;
+    }
 
-	void MeshData::exportData(const bgfx::VertexLayout& vertexLayout, Data& vertexData, Data& indexData) const noexcept
-	{
-		VertexDataWriter writer{ vertexLayout, static_cast<uint32_t>(vertices.size()) };
+    void MeshData::exportData(const bgfx::VertexLayout& vertexLayout, Data& vertexData, Data& indexData) const noexcept
+    {
+        VertexDataWriter writer{vertexLayout, static_cast<uint32_t>(vertices.size())};
 
-		uint32_t i = 0;
+        uint32_t i = 0;
         for(const auto& vertex : vertices)
         {
-			writer.write(bgfx::Attrib::Position, i, vertex.position);
-			writer.write(bgfx::Attrib::TexCoord0, i, vertex.texCoord);
-			writer.write(bgfx::Attrib::Normal, i, vertex.normal);
-			writer.write(bgfx::Attrib::Tangent, i, vertex.tangent);
+            writer.write(bgfx::Attrib::Position, i, vertex.position);
+            writer.write(bgfx::Attrib::TexCoord0, i, vertex.texCoord);
+            writer.write(bgfx::Attrib::Normal, i, vertex.normal);
+            writer.write(bgfx::Attrib::Tangent, i, vertex.tangent);
             writer.write(bgfx::Attrib::Bitangent, i, vertex.bitangent);
-			writer.write(bgfx::Attrib::Color0, i, vertex.color);
+            writer.write(bgfx::Attrib::Color0, i, vertex.color);
 
-			glm::vec4 weights{ 1, 0, 0, 0 };
-			glm::vec4 indices{ -1 };
-			int j = 0;
-			auto weightVector = vertex.weights;
+            glm::vec4 weights{1, 0, 0, 0};
+            glm::vec4 indices{-1};
+            int j = 0;
+            auto weightVector = vertex.weights;
             std::ranges::sort(weightVector, std::greater{}, &MeshDataWeight::value);
             for(auto const& weight : weightVector)
             {
                 if(weight.value <= 0.F)
                 {
-					continue;
-				}
-				indices[j] = weight.boneIndex;
-				weights[j] = weight.value;
-				if (++j > 3)
-				{
-					// TODO: maybe return error?
-					break;
-				}
-			}
-			writer.write(bgfx::Attrib::Indices, i, indices);
-			writer.write(bgfx::Attrib::Weight, i, weights);
+                    continue;
+                }
+                indices[j] = weight.boneIndex;
+                weights[j] = weight.value;
+                if(++j > 3)
+                {
+                    // TODO: maybe return error?
+                    break;
+                }
+            }
+            writer.write(bgfx::Attrib::Indices, i, indices);
+            writer.write(bgfx::Attrib::Weight, i, weights);
 
-			++i;
-		}
+            ++i;
+        }
 
-		vertexData = writer.finish();
-		
-		// TODO: support int32 indices
-		indexData = DataView{ indices };
-	}
+        vertexData = writer.finish();
 
-	Mesh::Definition MeshData::createDefinition(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
-	{
-		Mesh::Definition def;
-		def.set_name(_name);
-		def.set_type(type);
-		def.set_index32(config.index32);
+        // TODO: support int32 indices
+        indexData = DataView{indices};
+    }
 
-		VertexLayoutWrapper{ *def.mutable_layout() }.read(vertexLayout);
+    Mesh::Definition MeshData::createDefinition(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
+    {
+        Mesh::Definition def;
+        def.set_name(_name);
+        def.set_type(type);
+        def.set_index32(config.index32);
 
-		Data vertices;
-		Data indices;
-		exportData(vertexLayout, vertices, indices);
-		*def.mutable_vertices() = std::move(vertices).toString();
-		*def.mutable_indices() = std::move(indices).toString();
-		*def.mutable_bounds() = convert<protobuf::BoundingBox>(getBounds());
-		return def;
-	}
+        VertexLayoutWrapper{*def.mutable_layout()}.read(vertexLayout);
 
-	expected<Mesh, std::string> MeshData::createMesh(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
-	{
-		return Mesh::load(createDefinition(vertexLayout, config));
-	}
+        Data vertices;
+        Data indices;
+        exportData(vertexLayout, vertices, indices);
+        *def.mutable_vertices() = std::move(vertices).toString();
+        *def.mutable_indices() = std::move(indices).toString();
+        *def.mutable_bounds() = convert<protobuf::BoundingBox>(getBounds());
+        return def;
+    }
 
-	std::shared_ptr<Mesh::Definition> MeshData::createSharedDefinition(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
-	{
-		return std::make_shared<Mesh::Definition>(std::move(createDefinition(vertexLayout, config)));
-	}
+    expected<Mesh, std::string> MeshData::createMesh(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
+    {
+        return Mesh::load(createDefinition(vertexLayout, config));
+    }
 
-	expected<std::shared_ptr<Mesh>, std::string> MeshData::createSharedMesh(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
-	{
-		auto result = Mesh::load(createDefinition(vertexLayout, config));
-		if(!result)
-		{
-			return unexpected{ std::move(result).error() };
-		}
-		return std::make_shared<Mesh>(std::move(result).value());
-	}
+    std::shared_ptr<Mesh::Definition> MeshData::createSharedDefinition(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
+    {
+        return std::make_shared<Mesh::Definition>(std::move(createDefinition(vertexLayout, config)));
+    }
 
-	const std::vector<MeshData::Index> MeshData::_cuboidTriangleIndices
-	{
-		0,   2,  1,  2,  0,  3,
-		4,   6,  5,  6,  4,  7,
-		8,  10,  9, 10,  8, 11,
-		12, 14, 13, 14, 12, 15,
-		16, 18, 17, 18, 16, 19,
-		20, 22, 21, 22, 20, 23,
-	};
+    expected<std::shared_ptr<Mesh>, std::string> MeshData::createSharedMesh(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
+    {
+        auto result = Mesh::load(createDefinition(vertexLayout, config));
+        if(!result)
+        {
+            return unexpected{std::move(result).error()};
+        }
+        return std::make_shared<Mesh>(std::move(result).value());
+    }
 
-	MeshData::MeshData(const Cube& cube, FillType type) noexcept
-	{
+    const std::vector<MeshData::Index> MeshData::_cuboidTriangleIndices{
+        0,
+        2,
+        1,
+        2,
+        0,
+        3,
+        4,
+        6,
+        5,
+        6,
+        4,
+        7,
+        8,
+        10,
+        9,
+        10,
+        8,
+        11,
+        12,
+        14,
+        13,
+        14,
+        12,
+        15,
+        16,
+        18,
+        17,
+        18,
+        16,
+        19,
+        20,
+        22,
+        21,
+        22,
+        20,
+        23,
+    };
+
+    MeshData::MeshData(const Cube& cube, FillType type) noexcept
+    {
         const static std::vector<Vertex> basicVertices = {
             {.position = {1, 1, 1}, .texCoord = {0, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
             {.position = {0, 1, 1}, .texCoord = {1, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
@@ -469,84 +492,86 @@ namespace darmok
             {.position = {0, 1, 1}, .texCoord = {0, 0}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}},
             {.position = {0, 1, 0}, .texCoord = {1, 0}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}},
             {.position = {0, 0, 0}, .texCoord = {1, 1}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}},
-            {.position = {0, 0, 1}, .texCoord = {0, 1}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}},};
+            {.position = {0, 0, 1}, .texCoord = {0, 1}, .normal = {-1, 0, 0}, .tangent = {0, -1, 0}},
+        };
 
         vertices = basicVertices;
-		indices = _cuboidTriangleIndices;
+        indices = _cuboidTriangleIndices;
 
-		if (type == Mesh::Definition::FillOutline)
-		{
-			convertQuadIndicesToLine();
-		}
+        if(type == Mesh::Definition::FillOutline)
+        {
+            convertQuadIndicesToLine();
+        }
 
-		if (cube.size.x == 0.F || cube.size.y == 0.F || cube.size.z == 0.F)
-		{
-			for (auto& vertex : vertices)
-			{
-				vertex.position = cube.origin;
-			}
-			return;
-		}
+        if(cube.size.x == 0.F || cube.size.y == 0.F || cube.size.z == 0.F)
+        {
+            for(auto& vertex : vertices)
+            {
+                vertex.position = cube.origin;
+            }
+            return;
+        }
 
-		auto trans = glm::scale(glm::mat4(1), cube.size);
+        auto trans = glm::scale(glm::mat4(1), cube.size);
         trans = glm::translate(trans, (cube.origin / cube.size) - glm::vec3(0.5F));
         *this *= trans;
-	}
+    }
 
-	MeshData::MeshData(const BoundingBox& bbox, FillType type) noexcept
-		: MeshData(Cube{ bbox }, type)
-	{
-	}
+    MeshData::MeshData(const BoundingBox& bbox, FillType type) noexcept
+        : MeshData(Cube{bbox}, type)
+    {
+    }
 
-	void MeshData::setupBasicRectangle() noexcept
-	{
+    void MeshData::setupBasicRectangle() noexcept
+    {
         static const std::vector<MeshData::Vertex> basicVertices = {
             {.position = {0.5F, 0.5F, 0}, .texCoord = {1, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
             {.position = {0.5F, -0.5F, 0}, .texCoord = {1, 1}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
             {.position = {-0.5F, -0.5F, 0}, .texCoord = {0, 1}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
-            {.position = {-0.5F, 0.5F, 0}, .texCoord = {0, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},};
-        static const std::vector<Index> basicIndices = { 0, 2, 1, 2, 0, 3 };
-		vertices = basicVertices;
-		indices = basicIndices;
-	}
+            {.position = {-0.5F, 0.5F, 0}, .texCoord = {0, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+        };
+        static const std::vector<Index> basicIndices = {0, 2, 1, 2, 0, 3};
+        vertices = basicVertices;
+        indices = basicIndices;
+    }
 
-	MeshData::MeshData(const Rectangle& rect, FillType type) noexcept
-	{
-		setupBasicRectangle();
+    MeshData::MeshData(const Rectangle& rect, FillType type) noexcept
+    {
+        setupBasicRectangle();
 
-		if (type == Mesh::Definition::FillOutline)
-		{
-			convertQuadIndicesToLine();
-		}
+        if(type == Mesh::Definition::FillOutline)
+        {
+            convertQuadIndicesToLine();
+        }
 
-		if (rect.size.x == 0.F || rect.size.y == 0.F)
-		{
-			for (auto& vertex : vertices)
-			{
-				vertex.position = glm::vec3{ rect.origin, 0 };
-			}
-			return;
-		}
+        if(rect.size.x == 0.F || rect.size.y == 0.F)
+        {
+            for(auto& vertex : vertices)
+            {
+                vertex.position = glm::vec3{rect.origin, 0};
+            }
+            return;
+        }
 
-		auto trans = glm::scale(glm::mat4{ 1 }, glm::vec3{ rect.size, 1.F });
-		trans = glm::translate(trans, glm::vec3{ rect.origin / rect.size, 0 });
-		*this *= trans;
-	}
+        auto trans = glm::scale(glm::mat4{1}, glm::vec3{rect.size, 1.F});
+        trans = glm::translate(trans, glm::vec3{rect.origin / rect.size, 0});
+        *this *= trans;
+    }
 
-	MeshData::MeshData(const Circle& circle, FillType type, unsigned int lod) noexcept
-	{
-		// the center vertex comes first when filling, the ring starts after it
-		const unsigned int ringOffset = type == Mesh::Definition::FillTriangles ? 1 : 0;
-		if (type == Mesh::Definition::FillTriangles)
-		{
+    MeshData::MeshData(const Circle& circle, FillType type, unsigned int lod) noexcept
+    {
+        // the center vertex comes first when filling, the ring starts after it
+        const unsigned int ringOffset = type == Mesh::Definition::FillTriangles ? 1 : 0;
+        if(type == Mesh::Definition::FillTriangles)
+        {
             vertices.emplace_back(
                 glm::vec3{0.0F, 0.0F, 0.0F},
                 glm::vec2{0.5F, 0.5F},
                 glm::vec3{0.0F, 0.0F, 1.0F});
         }
 
-		for (int i = 0; std::cmp_less(i, lod); ++i)
-		{
+        for(int i = 0; std::cmp_less(i, lod); ++i)
+        {
             float const angle = 2.0F * glm::pi<float>() * i / lod;
             float const x = std::cos(angle) * circle.radius;
             float const y = std::sin(angle) * circle.radius;
@@ -558,33 +583,33 @@ namespace darmok
                     ((y / circle.radius) + 1.0F) * 0.5F},
                 glm::vec3{0.0F, 0.0F, 1.0F});
 
-            if (type == Mesh::Definition::FillTriangles)
-			{
-				indices.push_back(0);
-			}
-			indices.push_back(ringOffset + i);
-			indices.push_back(ringOffset + ((i + 1) % lod));
-		}
+            if(type == Mesh::Definition::FillTriangles)
+            {
+                indices.push_back(0);
+            }
+            indices.push_back(ringOffset + i);
+            indices.push_back(ringOffset + ((i + 1) % lod));
+        }
 
-		translatePositions(glm::vec3{ circle.origin / circle.radius, 0 });
-	}
+        translatePositions(glm::vec3{circle.origin / circle.radius, 0});
+    }
 
-	MeshData::MeshData(const Plane& plane, FillType type, float scale) noexcept
-	{
-		setupBasicRectangle();
+    MeshData::MeshData(const Plane& plane, FillType type, float scale) noexcept
+    {
+        setupBasicRectangle();
 
-		if (type == Mesh::Definition::FillOutline)
-		{
-			convertQuadIndicesToLine();
-		}
+        if(type == Mesh::Definition::FillOutline)
+        {
+            convertQuadIndicesToLine();
+        }
 
-		scalePositions(glm::vec3(scale));
+        scalePositions(glm::vec3(scale));
 
-		*this *= plane.getTransform();
-	}
+        *this *= plane.getTransform();
+    }
 
-	MeshData::MeshData(const Frustum& frust, FillType type) noexcept
-	{
+    MeshData::MeshData(const Frustum& frust, FillType type) noexcept
+    {
         vertices = {
             {.position = frust.getCorner(Frustum::CornerType::FarTopRight), .texCoord = {0, 0}},
             {.position = frust.getCorner(Frustum::CornerType::FarTopLeft), .texCoord = {1, 0}},
@@ -609,147 +634,148 @@ namespace darmok
             {.position = frust.getCorner(Frustum::CornerType::FarTopLeft), .texCoord = {0, 0}},
             {.position = frust.getCorner(Frustum::CornerType::NearTopLeft), .texCoord = {1, 0}},
             {.position = frust.getCorner(Frustum::CornerType::NearBottomLeft), .texCoord = {1, 1}},
-            {.position = frust.getCorner(Frustum::CornerType::FarBottomLeft), .texCoord = {0, 1}},};
+            {.position = frust.getCorner(Frustum::CornerType::FarBottomLeft), .texCoord = {0, 1}},
+        };
 
         indices = _cuboidTriangleIndices;
 
-		if (type == Mesh::Definition::FillOutline)
-		{
-			convertQuadIndicesToLine();
-		}
-		else
-		{
-			calcNormals();
-			calcTangents();
-		}
-	}
+        if(type == Mesh::Definition::FillOutline)
+        {
+            convertQuadIndicesToLine();
+        }
+        else
+        {
+            calcNormals();
+            calcTangents();
+        }
+    }
 
-	MeshData& MeshData::convertQuadIndicesToLine() noexcept
-	{
-		std::vector<Index> v(indices);
-		indices.clear();
-		indices.reserve(v.size() * 8 / 6);
-		for (size_t i = 0; i < v.size() - 5; i += 6)
-		{
-			indices.push_back(v[i]);
-			indices.push_back(v[i + 5]);
-			indices.push_back(v[i + 5]);
-			indices.push_back(v[i + 1]);
-			indices.push_back(v[i + 1]);
-			indices.push_back(v[i + 2]);
-			indices.push_back(v[i + 2]);
-			indices.push_back(v[i]);
-		}
+    MeshData& MeshData::convertQuadIndicesToLine() noexcept
+    {
+        std::vector<Index> v(indices);
+        indices.clear();
+        indices.reserve(v.size() * 8 / 6);
+        for(size_t i = 0; i < v.size() - 5; i += 6)
+        {
+            indices.push_back(v[i]);
+            indices.push_back(v[i + 5]);
+            indices.push_back(v[i + 5]);
+            indices.push_back(v[i + 1]);
+            indices.push_back(v[i + 1]);
+            indices.push_back(v[i + 2]);
+            indices.push_back(v[i + 2]);
+            indices.push_back(v[i]);
+        }
 
-		//0, 2, 1, 2, 0, 3,
+        // 0, 2, 1, 2, 0, 3,
 
-		return *this;
-	}
+        return *this;
+    }
 
-	MeshData& MeshData::subdivide(size_t amount) noexcept
-	{
-		vertices.reserve(vertices.size() * (3 + amount) / 3);
-		indices.reserve(indices.size() * (1 + amount));
-		for (size_t i = 0; i < amount; ++i)
-		{
+    MeshData& MeshData::subdivide(size_t amount) noexcept
+    {
+        vertices.reserve(vertices.size() * (3 + amount) / 3);
+        indices.reserve(indices.size() * (1 + amount));
+        for(size_t i = 0; i < amount; ++i)
+        {
             auto const size = indices.size() / 3;
-            for (auto j = 0; std::cmp_less(j, size); ++j)
-			{
-				doSubdivide(j, 0.F);
-			}
-		}
-		return *this;
-	}
+            for(auto j = 0; std::cmp_less(j, size); ++j)
+            {
+                doSubdivide(j, 0.F);
+            }
+        }
+        return *this;
+    }
 
-	size_t MeshData::subdivideDensity(float maxDistance) noexcept
-	{
+    size_t MeshData::subdivideDensity(float maxDistance) noexcept
+    {
         float const maxv = -bx::kFloatInfinity;
         bool found = true;
-		size_t count = 0;
-		while(found)
-		{
-			found = false;
-			for (auto i = 0; i < indices.size() / 3; ++i)
-			{
-				if (doSubdivide(i, maxDistance))
-				{
-					found = true;
-					++count;
-					break;
-				}
-			}
-		}
-		return count;
-	}
+        size_t count = 0;
+        while(found)
+        {
+            found = false;
+            for(auto i = 0; i < indices.size() / 3; ++i)
+            {
+                if(doSubdivide(i, maxDistance))
+                {
+                    found = true;
+                    ++count;
+                    break;
+                }
+            }
+        }
+        return count;
+    }
 
-	bool MeshData::doSubdivide(size_t i, float maxDistance) noexcept
-	{
-		i *= 3;
-		const Index i1 = indices[i];
-		const Index i2 = indices[i + 1];
-		const Index i3 = indices[i + 2];
-		const Index i4 = vertices.size();
-		const Vertex v1 = vertices[i1];
-		const Vertex v2 = vertices[i2];
-		const Vertex v3 = vertices[i3];
+    bool MeshData::doSubdivide(size_t i, float maxDistance) noexcept
+    {
+        i *= 3;
+        const Index i1 = indices[i];
+        const Index i2 = indices[i + 1];
+        const Index i3 = indices[i + 2];
+        const Index i4 = vertices.size();
+        const Vertex v1 = vertices[i1];
+        const Vertex v2 = vertices[i2];
+        const Vertex v3 = vertices[i3];
 
         auto const d = glm::vec3(
             glm::distance(v2.position, v1.position),
             glm::distance(v3.position, v2.position),
             glm::distance(v1.position, v3.position));
         auto const maxd = glm::compMax(d);
-        if (maxd < maxDistance)
-		{
-			return false;
-		}
+        if(maxd < maxDistance)
+        {
+            return false;
+        }
 
-		auto& v4 = vertices.emplace_back();
-		if (maxd == d.x)
-		{
-			v4 = mix(v1, v2, 0.5F);
-			indices[i + 1] = i4;
-			indices.push_back(i4);
-			indices.push_back(i2);
-			indices.push_back(i3);
-		}
-		else if (maxd == d.y)
-		{
-			v4 = mix(v2, v3, 0.5F);
-			indices[i + 2] = i4;
-			indices.push_back(i1);
-			indices.push_back(i4);
-			indices.push_back(i3);
-		}
-		else if (maxd == d.z)
-		{
-			v4 = mix(v3, v1, 0.5F);
-			indices[i + 2] = i4;
-			indices.push_back(i4);
-			indices.push_back(i2);
-			indices.push_back(i3);
-		}
+        auto& v4 = vertices.emplace_back();
+        if(maxd == d.x)
+        {
+            v4 = mix(v1, v2, 0.5F);
+            indices[i + 1] = i4;
+            indices.push_back(i4);
+            indices.push_back(i2);
+            indices.push_back(i3);
+        }
+        else if(maxd == d.y)
+        {
+            v4 = mix(v2, v3, 0.5F);
+            indices[i + 2] = i4;
+            indices.push_back(i1);
+            indices.push_back(i4);
+            indices.push_back(i3);
+        }
+        else if(maxd == d.z)
+        {
+            v4 = mix(v3, v1, 0.5F);
+            indices[i + 2] = i4;
+            indices.push_back(i4);
+            indices.push_back(i2);
+            indices.push_back(i3);
+        }
 
-		return true;
-	}
+        return true;
+    }
 
-	MeshData::Vertex MeshData::mix(const Vertex& v1, const Vertex& v2, float f) noexcept
-	{
-		return {
-			.position = glm::mix(v1.position, v2.position, f),
-			.texCoord = glm::mix(v1.texCoord, v2.texCoord, f),
-			.normal = glm::normalize(glm::mix(v1.normal, v2.normal, f)),
-			.tangent = glm::normalize(glm::mix(v1.tangent, v2.tangent, f)),
-			.color = glm::mix(v1.color, v2.color, f),
-		};
-	}
+    MeshData::Vertex MeshData::mix(const Vertex& v1, const Vertex& v2, float f) noexcept
+    {
+        return {
+            .position = glm::mix(v1.position, v2.position, f),
+            .texCoord = glm::mix(v1.texCoord, v2.texCoord, f),
+            .normal = glm::normalize(glm::mix(v1.normal, v2.normal, f)),
+            .tangent = glm::normalize(glm::mix(v1.tangent, v2.tangent, f)),
+            .color = glm::mix(v1.color, v2.color, f),
+        };
+    }
 
     MeshData::MeshData(const Sphere& sphere, unsigned int lod) noexcept
         : MeshData(Capsule{0.F, sphere.radius, sphere.origin}, lod)
     {
-	}
+    }
 
-	MeshData::MeshData(const Capsule& capsule, unsigned int lod) noexcept
-	{
+    MeshData::MeshData(const Capsule& capsule, unsigned int lod) noexcept
+    {
         unsigned int const radialSegments = lod;
         unsigned int const capSegments = lod;
         auto const halfLength = capsule.cylinderHeight / capsule.radius * 0.5F;
@@ -758,20 +784,20 @@ namespace darmok
         {
             int const baseIndex = static_cast<int>(vertices.size());
             float const f = topCap ? 1.F : -1.F;
-            for (int i = 0; std::cmp_less_equal(i, capSegments); ++i)
-			{
+            for(int i = 0; std::cmp_less_equal(i, capSegments); ++i)
+            {
                 float const v = static_cast<float>(i) / capSegments;
                 float const theta = v * glm::half_pi<float>();
                 float const sinTheta = glm::sin(theta);
                 float const cosTheta = glm::cos(theta);
 
-                for (int j = 0; std::cmp_less_equal(j, radialSegments); ++j)
-				{
-					float u = static_cast<float>(j) / radialSegments;
-					if (!topCap)
-					{
-						u = 1.F - u;
-					}
+                for(int j = 0; std::cmp_less_equal(j, radialSegments); ++j)
+                {
+                    float u = static_cast<float>(j) / radialSegments;
+                    if(!topCap)
+                    {
+                        u = 1.F - u;
+                    }
                     float const phi = u * glm::two_pi<float>();
                     float const sinPhi = glm::sin(phi);
                     float const cosPhi = glm::cos(phi);
@@ -788,101 +814,112 @@ namespace darmok
                         normPos,
                         tangent);
 
-                    if (std::cmp_less(j, radialSegments) && std::cmp_less(i, capSegments))
-					{
-						int current = baseIndex + (i * (radialSegments + 1)) + j;
-						int next = current + radialSegments + 1;
+                    if(std::cmp_less(j, radialSegments) && std::cmp_less(i, capSegments))
+                    {
+                        int current = baseIndex + (i * (radialSegments + 1)) + j;
+                        int next = current + radialSegments + 1;
 
-						indices.push_back(current);
-						indices.push_back(current + 1);
-						indices.push_back(next);
+                        indices.push_back(current);
+                        indices.push_back(current + 1);
+                        indices.push_back(next);
 
-						indices.push_back(current + 1);
-						indices.push_back(next + 1);
-						indices.push_back(next);
-					}
-				}
-			}
+                        indices.push_back(current + 1);
+                        indices.push_back(next + 1);
+                        indices.push_back(next);
+                    }
+                }
+            }
         };
 
         calcCapVertices(true);
-		calcCapVertices(false);
+        calcCapVertices(false);
 
-		// body
+        // body
         int const baseIndex = static_cast<int>(vertices.size());
-        for (int i = 0; i < 2; ++i)
-		{
+        for(int i = 0; i < 2; ++i)
+        {
             float const v = static_cast<float>(i);
             float const y = ((v * 2.F) - 1.F) * halfLength;
 
-            for (int j = 0; std::cmp_less_equal(j, radialSegments); ++j)
-			{
+            for(int j = 0; std::cmp_less_equal(j, radialSegments); ++j)
+            {
                 float const u = static_cast<float>(j) / radialSegments;
                 float const phi = u * glm::two_pi<float>();
                 float const sinPhi = glm::sin(phi);
                 float const cosPhi = glm::cos(phi);
 
                 vertices.emplace_back(
-					glm::vec3(cosPhi, y, sinPhi),
-					glm::vec2(u, (1.F + v) * 0.5F),
-					glm::vec3(cosPhi, 0, sinPhi),
-					glm::vec3(-sinPhi, 0, cosPhi)
-				);
+                    glm::vec3(cosPhi, y, sinPhi),
+                    glm::vec2(u, (1.F + v) * 0.5F),
+                    glm::vec3(cosPhi, 0, sinPhi),
+                    glm::vec3(-sinPhi, 0, cosPhi));
 
-				if (std::cmp_less(j, radialSegments) && i == 0)
-				{
-					int current = baseIndex + j;
-					int next = current + radialSegments + 1;
+                if(std::cmp_less(j, radialSegments) && i == 0)
+                {
+                    int current = baseIndex + j;
+                    int next = current + radialSegments + 1;
 
-					indices.push_back(current);
-					indices.push_back(current + 1);
-					indices.push_back(next);
+                    indices.push_back(current);
+                    indices.push_back(current + 1);
+                    indices.push_back(next);
 
-					indices.push_back(current + 1);
-					indices.push_back(next + 1);
-					indices.push_back(next);
-				}
-			}
-		}
+                    indices.push_back(current + 1);
+                    indices.push_back(next + 1);
+                    indices.push_back(next);
+                }
+            }
+        }
 
         auto const trans = glm::translate(glm::mat4{capsule.radius}, capsule.origin / capsule.radius);
         *this *= trans;
     }
 
-	 MeshData::MeshData(const Ray& ray) noexcept
-		 : MeshData(ray.toLine(), Mesh::Definition::Arrow)
-	 {
-	 }
+    MeshData::MeshData(const Ray& ray) noexcept
+        : MeshData(ray.toLine(), Mesh::Definition::Arrow)
+    {
+    }
 
-	MeshData::MeshData(const Line& line, LineType type) noexcept
-	{
-		if (type == Mesh::Definition::Line)
-		{
-			vertices.emplace_back(line.points[0], glm::vec2{ 0, 0 });
-			vertices.emplace_back(line.points[1], glm::vec2{ 1, 1 });
-			return;
-		}
+    MeshData::MeshData(const Line& line, LineType type) noexcept
+    {
+        if(type == Mesh::Definition::Line)
+        {
+            vertices.emplace_back(line.points[0], glm::vec2{0, 0});
+            vertices.emplace_back(line.points[1], glm::vec2{1, 1});
+            return;
+        }
 
-		if (type == Mesh::Definition::Arrow)
-		{
+        if(type == Mesh::Definition::Arrow)
+        {
             *this = MeshData{Cone{0.2F, 0.05F, glm::vec3{0.F, 0.2F, 0.F}}};
             *this += MeshData{Cylinder{1.F, 0.01F, glm::vec3{0.F, 0.5F, 0.F}}};
-            glm::mat4 trans{ 1 };
+            glm::mat4 trans{1};
             trans = glm::rotate(trans, glm::radians(90.0F), glm::vec3{1, 0, 0});
             trans = line.getTransform() * trans;
-			*this *= trans;
-			return;
-		}
+            *this *= trans;
+            return;
+        }
 
-		if (type == Mesh::Definition::Bone)
-		{
-			static const float kInter = .2f;
+        if(type == Mesh::Definition::Bone)
+        {
+            static const float kInter = .2f;
 
             static const std::vector<glm::vec3> pos = {
-                {0.F, 0.F, 1.F}, {.1f, .1f, kInter}, {-.1f, .1f, kInter}, {-.1f, -.1f, kInter}, {.1f, -.1f, kInter}, {0.F, 0.F, 0.F},};
+                {0.F, 0.F, 1.F},
+                {.1f, .1f, kInter},
+                {-.1f, .1f, kInter},
+                {-.1f, -.1f, kInter},
+                {.1f, -.1f, kInter},
+                {0.F, 0.F, 0.F},
+            };
 
             static const std::vector<glm::vec2> tex = {
-                {0.F, 0.F}, {.1f, .1f}, {.1f, -.1f}, {-.1f, -.1f}, {-.1f, .1f}, {0.F, 0.F},};
+                {0.F, 0.F},
+                {.1f, .1f},
+                {.1f, -.1f},
+                {-.1f, -.1f},
+                {-.1f, .1f},
+                {0.F, 0.F},
+            };
             vertices = {
                 {
                     {.position = pos[0], .texCoord = tex[0]},
@@ -912,85 +949,91 @@ namespace darmok
                 }};
 
             *this *= line.getTransform();
-			calcNormals();
-			calcTangents();
-		}
-	}
+            calcNormals();
+            calcTangents();
+        }
+    }
 
-	MeshData::MeshData(const Triangle& tri) noexcept
-	{
-		auto const n = tri.getNormal();
+    MeshData::MeshData(const Triangle& tri) noexcept
+    {
+        auto const n = tri.getNormal();
         vertices = {
-            {{.position = tri.vertices[0], .texCoord = {0, 0}, .normal = n},
-             {.position = tri.vertices[1], .texCoord = {1, 0}, .normal = n},
-             {.position = tri.vertices[2], .texCoord = {1, 1}, .normal = n},}};
+            {
+                {.position = tri.vertices[0], .texCoord = {0, 0}, .normal = n},
+                {.position = tri.vertices[1], .texCoord = {1, 0}, .normal = n},
+                {.position = tri.vertices[2], .texCoord = {1, 1}, .normal = n},
+            }};
         calcTangents();
-	}
+    }
 
-	MeshData::MeshData(const Polygon& poly) noexcept
-	{
+    MeshData::MeshData(const Polygon& poly) noexcept
+    {
         for(const auto& tri : poly.triangles)
         {
-			*this += MeshData(tri);
-		}
-		*this *= glm::translate(glm::mat4(1), poly.origin);
-	}
+            *this += MeshData(tri);
+        }
+        *this *= glm::translate(glm::mat4(1), poly.origin);
+    }
 
-	MeshData::MeshData(const Grid& grid) noexcept
-	{
-		auto dx = grid.getAlong();		
-		auto dy = glm::cross(dx, grid.normal);
-		dx *= grid.separation.x;
-		dy *= grid.separation.y;
+    MeshData::MeshData(const Grid& grid) noexcept
+    {
+        auto dx = grid.getAlong();
+        auto dy = glm::cross(dx, grid.normal);
+        dx *= grid.separation.x;
+        dy *= grid.separation.y;
         auto const amount = glm::vec2{grid.amount} * 0.5F;
         vertices.reserve(2 * (static_cast<size_t>(grid.amount.x) + grid.amount.y));
 
         auto const addVertex = [&](float x, float y)
         {
             auto const p = grid.origin + (dx * x) + (dy * y);
-            vertices.emplace_back(p, glm::vec2{ x, y }, grid.normal);
+            vertices.emplace_back(p, glm::vec2{x, y}, grid.normal);
         };
 
-        for (float x = -amount.x; x <= amount.x; ++x)
-		{
-			auto i = vertices.size();
-			addVertex(x, -amount.y);
-			addVertex(x, +amount.y);
-			indices.push_back(i);
-			indices.push_back(i + 1);
-		}
-		for (float y = -amount.y; y <= amount.y; ++y)
-		{
-			auto i = vertices.size();
-			addVertex(-amount.x, y);
-			addVertex(amount.x, y);
-			indices.push_back(i);
-			indices.push_back(i + 1);
-		}
-	}
+        for(float x = -amount.x; x <= amount.x; ++x)
+        {
+            auto i = vertices.size();
+            addVertex(x, -amount.y);
+            addVertex(x, +amount.y);
+            indices.push_back(i);
+            indices.push_back(i + 1);
+        }
+        for(float y = -amount.y; y <= amount.y; ++y)
+        {
+            auto i = vertices.size();
+            addVertex(-amount.x, y);
+            addVertex(amount.x, y);
+            indices.push_back(i);
+            indices.push_back(i + 1);
+        }
+    }
 
-	MeshData::MeshData(const Cone& cone, unsigned int lod) noexcept
-	{
-		const uint32_t apexIndex = 0;
-		const uint32_t baseCenterIndex = 1;
+    MeshData::MeshData(const Cone& cone, unsigned int lod) noexcept
+    {
+        const uint32_t apexIndex = 0;
+        const uint32_t baseCenterIndex = 1;
         float const coneRatio = cone.radius / cone.height;
         float const angleFactor = 2.0F * glm::pi<float>() / lod;
 
         vertices.reserve((lod * 2) + 3);
-		indices.reserve(lod * 6);
+        indices.reserve(lod * 6);
 
-        vertices.push_back({.position = glm::vec3{0.0F, cone.height * 0.5F, 0.0F},
-                            .texCoord = glm::vec2{0.5F, 1.0F},
-                            .normal = glm::vec3{0.0F, 1.0F, 0.0F},});
+        vertices.push_back({
+            .position = glm::vec3{0.0F, cone.height * 0.5F, 0.0F},
+            .texCoord = glm::vec2{0.5F, 1.0F},
+            .normal = glm::vec3{0.0F, 1.0F, 0.0F},
+        });
 
-        vertices.push_back({.position = glm::vec3{0.0F, -cone.height * 0.5F, 0.0F},
-                            .texCoord = glm::vec2{0.5F, 0.5F},
-                            .normal = glm::vec3{0.0F, -1.0F, 0.0F},});
+        vertices.push_back({
+            .position = glm::vec3{0.0F, -cone.height * 0.5F, 0.0F},
+            .texCoord = glm::vec2{0.5F, 0.5F},
+            .normal = glm::vec3{0.0F, -1.0F, 0.0F},
+        });
 
         uint32_t startIndex = 2;
 
-		for (int i = 0; std::cmp_less_equal(i, lod); ++i)
-		{
+        for(int i = 0; std::cmp_less_equal(i, lod); ++i)
+        {
             float const angle = angleFactor * i;
             float const x = cone.radius * std::cos(angle);
             float const z = cone.radius * std::sin(angle);
@@ -1001,43 +1044,43 @@ namespace darmok
             vertices.push_back({.position = pos, .texCoord = uv, .normal = normal});
 
             indices.push_back(apexIndex);
-			indices.push_back(startIndex + i);
-			indices.push_back(startIndex + i + 1);
-		}
+            indices.push_back(startIndex + i);
+            indices.push_back(startIndex + i + 1);
+        }
 
-		startIndex += (lod + 1);
+        startIndex += (lod + 1);
 
         glm::vec3 const baseNormal{0.0F, -1.0F, 0.0F};
 
         const float epsilon = 0.0001F;
 
-        for (int i = 0; std::cmp_less(i, lod); ++i)
-		{
-			glm::vec3 pos = vertices[2 + i].position;
-			pos.y -= epsilon;
+        for(int i = 0; std::cmp_less(i, lod); ++i)
+        {
+            glm::vec3 pos = vertices[2 + i].position;
+            pos.y -= epsilon;
             glm::vec2 const uv{
                 (pos.x / (2.0F * cone.radius)) + 0.5F,
                 (pos.z / (2.0F * cone.radius)) + 0.5F};
             vertices.push_back({.position = pos, .texCoord = uv, .normal = baseNormal});
 
             indices.push_back(baseCenterIndex);
-			indices.push_back(startIndex + ((i + 1) % lod));
-			indices.push_back(startIndex + i);
-		}
+            indices.push_back(startIndex + ((i + 1) % lod));
+            indices.push_back(startIndex + i);
+        }
 
-		translatePositions(cone.origin / cone.height);
-		calcTangents();
-	}
+        translatePositions(cone.origin / cone.height);
+        calcTangents();
+    }
 
-	MeshData::MeshData(const Cylinder& cylinder, unsigned int lod) noexcept
-	{
+    MeshData::MeshData(const Cylinder& cylinder, unsigned int lod) noexcept
+    {
         float const halfH = cylinder.height * 0.5F;
 
         vertices.reserve((lod * 2) + 2);
-		indices.reserve(lod * 12);
+        indices.reserve(lod * 12);
 
-		for (int i = 0; std::cmp_less_equal(i, lod); ++i)
-		{
+        for(int i = 0; std::cmp_less_equal(i, lod); ++i)
+        {
             float const u = static_cast<float>(i) / lod;
             float const angle = u * 2.0F * glm::pi<float>();
 
@@ -1056,10 +1099,10 @@ namespace darmok
                 glm::vec3{x, halfH, z},
                 glm::vec2{u, 1.0F},
                 glm::vec3{nx, 0.0F, nz});
-            if (std::cmp_equal(i, lod))
-			{
-				break;
-			}
+            if(std::cmp_equal(i, lod))
+            {
+                break;
+            }
 
             Index const i0 = i * 2;
             Index const i1 = i0 + 1;
@@ -1067,13 +1110,13 @@ namespace darmok
             Index const i3 = i0 + 3;
 
             indices.push_back(i0);
-			indices.push_back(i2);
-			indices.push_back(i1);
+            indices.push_back(i2);
+            indices.push_back(i1);
 
-			indices.push_back(i1);
-			indices.push_back(i2);
-			indices.push_back(i3);
-		}
+            indices.push_back(i1);
+            indices.push_back(i2);
+            indices.push_back(i3);
+        }
 
         Index const bottomCenterIndex = vertices.size();
         vertices.emplace_back(
@@ -1086,67 +1129,67 @@ namespace darmok
             glm::vec2{0.0F, 1.0F},
             glm::vec3{0.0F, 0.5F, 0.5F});
 
-        for (int i = 0; std::cmp_less(i, lod); ++i)
-		{
+        for(int i = 0; std::cmp_less(i, lod); ++i)
+        {
             Index const current = i * 2;
             Index const next = ((i + 1) % lod) * 2;
             indices.push_back(bottomCenterIndex);
-			indices.push_back(next);
-			indices.push_back(current);
-		}
+            indices.push_back(next);
+            indices.push_back(current);
+        }
 
-		for (int i = 0; std::cmp_less(i, lod); ++i)
-		{
+        for(int i = 0; std::cmp_less(i, lod); ++i)
+        {
             Index const current = (i * 2) + 1;
             Index const next = (((i + 1) % lod) * 2) + 1;
             indices.push_back(topCenterIndex);
-			indices.push_back(current);
-			indices.push_back(next);
-		}
+            indices.push_back(current);
+            indices.push_back(next);
+        }
 
-		translatePositions(cylinder.origin / cylinder.height);
-		calcTangents();
-	}
+        translatePositions(cylinder.origin / cylinder.height);
+        calcTangents();
+    }
 
-	MeshData::MeshData(const Definition& def) noexcept
-	{
-		if (def.has_sphere())
-		{
-			*this = { def.sphere() };
-		}
-		else if (def.has_cube())
-		{
-			*this = { def.cube() };
-		}
-		else if (def.has_capsule())
-		{
-			*this = { def.capsule() };
-		}
-		else if (def.has_rectangle())
-		{
-			*this = { def.rectangle() };
-		}
-		else if (def.has_cone())
-		{
-			*this = { def.cone() };
-		}
-		else if (def.has_cylinder())
-		{
-			*this = { def.cylinder() };
-		}
-		else if (def.has_data())
-		{
-			*this = { def.data() };
-		}
-		_name = def.name();
-	}
+    MeshData::MeshData(const Definition& def) noexcept
+    {
+        if(def.has_sphere())
+        {
+            *this = {def.sphere()};
+        }
+        else if(def.has_cube())
+        {
+            *this = {def.cube()};
+        }
+        else if(def.has_capsule())
+        {
+            *this = {def.capsule()};
+        }
+        else if(def.has_rectangle())
+        {
+            *this = {def.rectangle()};
+        }
+        else if(def.has_cone())
+        {
+            *this = {def.cone()};
+        }
+        else if(def.has_cylinder())
+        {
+            *this = {def.cylinder()};
+        }
+        else if(def.has_data())
+        {
+            *this = {def.data()};
+        }
+        _name = def.name();
+    }
 
-	MeshData::MeshData(const DataDefinition& def) noexcept
-	: indices{ std::ranges::to<decltype(indices)>(def.indices()) }
-	{
-		std::unordered_map<size_t, std::vector<MeshDataWeight>> weightsByVertex;
+    MeshData::MeshData(const DataDefinition& def) noexcept
+        : indices{std::ranges::to<decltype(indices)>(def.indices())}
+    {
+        std::unordered_map<size_t, std::vector<MeshDataWeight>> weightsByVertex;
 
-		size_t boneIndex = 0;
+        size_t boneIndex = 0;
         for(const auto& bone : def.bones())
         {
             for(const auto& weight : bone.weights())
@@ -1154,21 +1197,20 @@ namespace darmok
                 auto const v = weight.value();
                 if(v <= 0.F)
                 {
-					continue;
-				}
+                    continue;
+                }
 
-				auto i = weight.vertex_id();
-				weightsByVertex[i].push_back(MeshDataWeight
-					{
-						.boneIndex = boneIndex,
-						.value = v,
-					});
-			}
-			++boneIndex;
-		}
+                auto i = weight.vertex_id();
+                weightsByVertex[i].push_back(MeshDataWeight{
+                    .boneIndex = boneIndex,
+                    .value = v,
+                });
+            }
+            ++boneIndex;
+        }
 
-		vertices.reserve(def.vertices_size());
-		size_t vertexIndex = 0;
+        vertices.reserve(def.vertices_size());
+        size_t vertexIndex = 0;
         bool hasNormals = true;
         bool hasTangents = true;
         bool hasBitangents = true;
@@ -1176,12 +1218,12 @@ namespace darmok
         {
             auto const itr = weightsByVertex.find(vertexIndex);
             std::vector<MeshDataWeight> weights;
-			if (itr != weightsByVertex.end())
-			{
-				weights = std::move(itr->second);
-			}
+            if(itr != weightsByVertex.end())
+            {
+                weights = std::move(itr->second);
+            }
 
-            if (!v.has_normal())
+            if(!v.has_normal())
             {
                 hasNormals = false;
             }
@@ -1194,17 +1236,19 @@ namespace darmok
                 hasBitangents = false;
             }
 
-			vertices.push_back({.position = convert<glm::vec3>(v.position()),
-                                .texCoord = convert<glm::vec2>(v.tex_coord()),
-                                .normal = convert<glm::vec3>(v.normal()),
-                                .tangent = convert<glm::vec3>(v.tangent()),
-                                .bitangent = convert<glm::vec3>(v.bitangent()),
-                                .color = convert<Color>(v.color()),
-                                .weights = std::move(weights),});
+            vertices.push_back({
+                .position = convert<glm::vec3>(v.position()),
+                .texCoord = convert<glm::vec2>(v.tex_coord()),
+                .normal = convert<glm::vec3>(v.normal()),
+                .tangent = convert<glm::vec3>(v.tangent()),
+                .bitangent = convert<glm::vec3>(v.bitangent()),
+                .color = convert<Color>(v.color()),
+                .weights = std::move(weights),
+            });
 
-			++vertexIndex;
-		}
-        if (!hasNormals)
+            ++vertexIndex;
+        }
+        if(!hasNormals)
         {
             calcNormals();
         }
@@ -1212,193 +1256,191 @@ namespace darmok
         {
             calcTangents();
         }
-	}
+    }
 
-	MeshData::MeshData(const CubeDefinition& def) noexcept
-		: MeshData(convert<Cube>(def.shape()), def.type())
-	{
-	}
+    MeshData::MeshData(const CubeDefinition& def) noexcept
+        : MeshData(convert<Cube>(def.shape()), def.type())
+    {
+    }
 
-	MeshData::MeshData(const SphereDefinition& def) noexcept
-		: MeshData(convert<Sphere>(def.shape()), def.lod())
-	{
-	}
+    MeshData::MeshData(const SphereDefinition& def) noexcept
+        : MeshData(convert<Sphere>(def.shape()), def.lod())
+    {
+    }
 
-	MeshData::MeshData(const CapsuleDefinition& def) noexcept
-		: MeshData(convert<Capsule>(def.shape()), def.lod())
-	{
-	}
+    MeshData::MeshData(const CapsuleDefinition& def) noexcept
+        : MeshData(convert<Capsule>(def.shape()), def.lod())
+    {
+    }
 
-	MeshData::MeshData(const RectangleDefinition& def) noexcept
-		: MeshData(convert<Rectangle>(def.shape()), def.type())
-	{
-	}
+    MeshData::MeshData(const RectangleDefinition& def) noexcept
+        : MeshData(convert<Rectangle>(def.shape()), def.type())
+    {
+    }
 
-	MeshData::MeshData(const ConeDefinition& def) noexcept
-		: MeshData(convert<Cone>(def.shape()), def.lod())
-	{
-	}
+    MeshData::MeshData(const ConeDefinition& def) noexcept
+        : MeshData(convert<Cone>(def.shape()), def.lod())
+    {
+    }
 
-	MeshData::MeshData(const CylinderDefinition& def) noexcept
-		: MeshData(convert<Cylinder>(def.shape()), def.lod())
-	{
-	}
+    MeshData::MeshData(const CylinderDefinition& def) noexcept
+        : MeshData(convert<Cylinder>(def.shape()), def.lod())
+    {
+    }
 
-	MeshData MeshData::operator+(const MeshData& other) const noexcept
-	{
-		MeshData r{ *this };
-		r += other;
-		return r;
-	}
+    MeshData MeshData::operator+(const MeshData& other) const noexcept
+    {
+        MeshData r{*this};
+        r += other;
+        return r;
+    }
 
-	void MeshData::doCreateIndices(std::vector<Index>& indices, size_t size) noexcept
-	{
-		indices.reserve(size);
-		for (size_t i = 0; i < size; ++i)
-		{
-			indices.push_back(i);
-		}
-	}
+    void MeshData::doCreateIndices(std::vector<Index>& indices, size_t size) noexcept
+    {
+        indices.reserve(size);
+        for(size_t i = 0; i < size; ++i)
+        {
+            indices.push_back(i);
+        }
+    }
 
-	MeshData& MeshData::createIndices() noexcept
-	{
-		doCreateIndices(indices, vertices.size());
-		return *this;
-	}
+    MeshData& MeshData::createIndices() noexcept
+    {
+        doCreateIndices(indices, vertices.size());
+        return *this;
+    }
 
-	MeshData& MeshData::operator+=(const MeshData& other) noexcept
-	{
+    MeshData& MeshData::operator+=(const MeshData& other) noexcept
+    {
         auto const offset = vertices.size();
         auto otherIndices = other.indices;
-		if (indices.empty() && !otherIndices.empty())
-		{
-			createIndices();
-		}
-		if (!indices.empty() && otherIndices.empty())
-		{
-			doCreateIndices(otherIndices, other.vertices.size());
-		}
-		indices.reserve(indices.size() + otherIndices.size());
+        if(indices.empty() && !otherIndices.empty())
+        {
+            createIndices();
+        }
+        if(!indices.empty() && otherIndices.empty())
+        {
+            doCreateIndices(otherIndices, other.vertices.size());
+        }
+        indices.reserve(indices.size() + otherIndices.size());
         for(auto const& idx : otherIndices)
         {
-			indices.push_back(offset + idx);
-		}
-		vertices.reserve(vertices.size() + other.vertices.size());
-		vertices.insert(vertices.end(), other.vertices.begin(), other.vertices.end());
+            indices.push_back(offset + idx);
+        }
+        vertices.reserve(vertices.size() + other.vertices.size());
+        vertices.insert(vertices.end(), other.vertices.begin(), other.vertices.end());
 
-		return *this;
-	}
+        return *this;
+    }
 
-	MeshData& MeshData::operator*=(const glm::mat4& trans) noexcept
-	{
-		for (auto& vertex : vertices)
-		{
-			vertex.position = trans * glm::vec4(vertex.position, 1.F);
-			vertex.normal = trans * glm::vec4(vertex.normal, 0.F);
-			vertex.normal = glm::normalize(vertex.normal);
-			vertex.tangent = trans * glm::vec4(vertex.tangent, 0.F);
-			vertex.tangent = glm::normalize(vertex.tangent);
-		}
-		return *this;
-	}
+    MeshData& MeshData::operator*=(const glm::mat4& trans) noexcept
+    {
+        for(auto& vertex : vertices)
+        {
+            vertex.position = trans * glm::vec4(vertex.position, 1.F);
+            vertex.normal = trans * glm::vec4(vertex.normal, 0.F);
+            vertex.normal = glm::normalize(vertex.normal);
+            vertex.tangent = trans * glm::vec4(vertex.tangent, 0.F);
+            vertex.tangent = glm::normalize(vertex.tangent);
+        }
+        return *this;
+    }
 
-	MeshData& MeshData::operator*=(const Color& color) noexcept
-	{
+    MeshData& MeshData::operator*=(const Color& color) noexcept
+    {
         auto const ncolor = Colors::normalize(color);
-        for (auto& vertex : vertices)
-		{
-			vertex.color = glm::vec4(vertex.color) * ncolor;
-		}
-		return *this;
-	}
+        for(auto& vertex : vertices)
+        {
+            vertex.color = glm::vec4(vertex.color) * ncolor;
+        }
+        return *this;
+    }
 
-	MeshData& MeshData::scalePositions(const glm::vec3& scale) noexcept
-	{
-		for (auto& vertex : vertices)
-		{
-			vertex.position *= scale;
-		}
-		return *this;
-	}
+    MeshData& MeshData::scalePositions(const glm::vec3& scale) noexcept
+    {
+        for(auto& vertex : vertices)
+        {
+            vertex.position *= scale;
+        }
+        return *this;
+    }
 
-	MeshData& MeshData::translatePositions(const glm::vec3& pos) noexcept
-	{
-		for (auto& vertex : vertices)
-		{
-			vertex.position += pos;
-		}
-		return *this;
-	}
+    MeshData& MeshData::translatePositions(const glm::vec3& pos) noexcept
+    {
+        for(auto& vertex : vertices)
+        {
+            vertex.position += pos;
+        }
+        return *this;
+    }
 
-	MeshData& MeshData::scaleTexCoords(const glm::vec2& scale) noexcept
-	{
-		for (auto& vertex : vertices)
-		{
-			vertex.texCoord *= scale;
-		}
-		return *this;
-	}
-	MeshData& MeshData::translateTexCoords(const glm::vec2& pos) noexcept
-	{
-		for (auto& vertex : vertices)
-		{
-			vertex.texCoord += pos;
-		}
-		return *this;
-	}
+    MeshData& MeshData::scaleTexCoords(const glm::vec2& scale) noexcept
+    {
+        for(auto& vertex : vertices)
+        {
+            vertex.texCoord *= scale;
+        }
+        return *this;
+    }
+    MeshData& MeshData::translateTexCoords(const glm::vec2& pos) noexcept
+    {
+        for(auto& vertex : vertices)
+        {
+            vertex.texCoord += pos;
+        }
+        return *this;
+    }
 
-	MeshData& MeshData::setColor(const Color& color) noexcept
-	{
-		for (auto& vertex : vertices)
-		{
-			vertex.color = color;
-		}
-		return *this;
-	}
+    MeshData& MeshData::setColor(const Color& color) noexcept
+    {
+        for(auto& vertex : vertices)
+        {
+            vertex.color = color;
+        }
+        return *this;
+    }
 
-	MeshData& MeshData::shiftIndices(Index offset) noexcept
-	{
-		for (auto& idx : indices)
-		{
-			idx += offset;
-		}
-		return *this;
-	}
+    MeshData& MeshData::shiftIndices(Index offset) noexcept
+    {
+        for(auto& idx : indices)
+        {
+            idx += offset;
+        }
+        return *this;
+    }
 
-
-	MeshData& MeshData::calcTangents() noexcept
-	{
+    MeshData& MeshData::calcTangents() noexcept
+    {
         auto const vertCount = vertices.size();
         auto const idxCount = indices.empty() ? vertCount : indices.size();
 
         std::vector<float> positions(vertCount * 3);
-		std::vector<float> normals(vertCount * 3);
-		std::vector<float> uvs(vertCount * 2);
-		for (size_t i = 0; i < vertCount; ++i)
-		{
+        std::vector<float> normals(vertCount * 3);
+        std::vector<float> uvs(vertCount * 2);
+        for(size_t i = 0; i < vertCount; ++i)
+        {
             auto const& v = vertices[i];
             positions[(i * 3) + 0] = v.position.x;
-			positions[(i * 3) + 1] = v.position.y;
-			positions[(i * 3) + 2] = v.position.z;
-			normals[(i * 3) + 0] = v.normal.x;
-			normals[(i * 3) + 1] = v.normal.y;
-			normals[(i * 3) + 2] = v.normal.z;
-			uvs[(i * 2) + 0] = v.texCoord.x;
-			uvs[(i * 2) + 1] = v.texCoord.y;
-		}
+            positions[(i * 3) + 1] = v.position.y;
+            positions[(i * 3) + 2] = v.position.z;
+            normals[(i * 3) + 0] = v.normal.x;
+            normals[(i * 3) + 1] = v.normal.y;
+            normals[(i * 3) + 2] = v.normal.z;
+            uvs[(i * 2) + 0] = v.texCoord.x;
+            uvs[(i * 2) + 1] = v.texCoord.y;
+        }
 
-		std::vector<float> tangents(idxCount * 4);
-		meshopt_generateTangents(
-			tangents.data(),
-			indices.empty() ? nullptr : indices.data(), idxCount,
-			positions.data(), vertCount, sizeof(float) * 3,
-			normals.data(), sizeof(float) * 3,
-			uvs.data(), sizeof(float) * 2,
-			0
-		);
+        std::vector<float> tangents(idxCount * 4);
+        meshopt_generateTangents(
+            tangents.data(),
+            indices.empty() ? nullptr : indices.data(), idxCount,
+            positions.data(), vertCount, sizeof(float) * 3,
+            normals.data(), sizeof(float) * 3,
+            uvs.data(), sizeof(float) * 2,
+            0);
 
-		for (size_t i = 0; i < idxCount; ++i)
-		{
+        for(size_t i = 0; i < idxCount; ++i)
+        {
             auto const vertIdx = indices.empty() ? i : static_cast<size_t>(indices[i]);
             auto& vert = vertices[vertIdx];
             auto const tx = tangents[(i * 4) + 0];
@@ -1406,86 +1448,86 @@ namespace darmok
             auto const tz = tangents[(i * 4) + 2];
             auto const tw = tangents[(i * 4) + 3];
             vert.tangent = glm::vec3(tx, ty, tz);
-			vert.bitangent = glm::cross(vert.normal, vert.tangent) * tw;
-		}
+            vert.bitangent = glm::cross(vert.normal, vert.tangent) * tw;
+        }
 
-		return *this;
-	}
+        return *this;
+    }
 
-	MeshData& MeshData::calcNormals() noexcept
-	{
-		for (auto& face : getFaces())
-		{
-			auto& vert1 = vertices[face[0]];
-			auto& vert2 = vertices[face[1]];
-			auto& vert3 = vertices[face[2]];
+    MeshData& MeshData::calcNormals() noexcept
+    {
+        for(auto& face : getFaces())
+        {
+            auto& vert1 = vertices[face[0]];
+            auto& vert2 = vertices[face[1]];
+            auto& vert3 = vertices[face[2]];
             auto const edge1 = vert2.position - vert1.position;
             auto const edge2 = vert3.position - vert1.position;
 
             auto normal = glm::cross(edge1, edge2);
-			normal = glm::normalize(normal);
+            normal = glm::normalize(normal);
 
-			vert1.normal = normal;
-			vert2.normal = normal;
-			vert3.normal = normal;
-		}
-		return *this;
-	}
+            vert1.normal = normal;
+            vert2.normal = normal;
+            vert3.normal = normal;
+        }
+        return *this;
+    }
 
-	std::vector<MeshData::Face> MeshData::getFaces() const noexcept
-	{
-		std::vector<Face> faces;
-		if (indices.empty())
-		{
-			faces.reserve(vertices.size() / 3);
-			for (Index i = 0; i < vertices.size(); i += 3)
-			{
-				Face face = { i, static_cast<Index>(i + 1), static_cast<Index>(i + 2) };
-				faces.push_back(std::move(face));
-			}
-		}
-		else
-		{
-			faces.reserve(indices.size() / 3);
-			for (size_t i = 0; i < indices.size() - 2; i += 3)
-			{
-				Face face = { indices[i], indices[i + 1], indices[i + 2] };
-				faces.push_back(std::move(face));
-			}
-		}
+    std::vector<MeshData::Face> MeshData::getFaces() const noexcept
+    {
+        std::vector<Face> faces;
+        if(indices.empty())
+        {
+            faces.reserve(vertices.size() / 3);
+            for(Index i = 0; i < vertices.size(); i += 3)
+            {
+                Face face = {i, static_cast<Index>(i + 1), static_cast<Index>(i + 2)};
+                faces.push_back(std::move(face));
+            }
+        }
+        else
+        {
+            faces.reserve(indices.size() / 3);
+            for(size_t i = 0; i < indices.size() - 2; i += 3)
+            {
+                Face face = {indices[i], indices[i + 1], indices[i + 2]};
+                faces.push_back(std::move(face));
+            }
+        }
 
-		return faces;
-	}
+        return faces;
+    }
 
-	BoundingBox MeshData::getBounds() const noexcept
-	{
-		BoundingBox bb;
+    BoundingBox MeshData::getBounds() const noexcept
+    {
+        BoundingBox bb;
 
-		if (indices.empty())
-		{
-			if (!vertices.empty())
-			{
-				bb.min = vertices[0].position;
-				bb.max = bb.min;
-			}
+        if(indices.empty())
+        {
+            if(!vertices.empty())
+            {
+                bb.min = vertices[0].position;
+                bb.max = bb.min;
+            }
             for(const auto& vert : vertices)
             {
-				bb.expandToPosition(vert.position);
-			}
-		}
-		else
-		{
-			bb.min = vertices[indices[0]].position;
-			bb.max = bb.min;
+                bb.expandToPosition(vert.position);
+            }
+        }
+        else
+        {
+            bb.min = vertices[indices[0]].position;
+            bb.max = bb.min;
 
             for(const auto& idx : indices)
             {
                 const auto& vert = vertices[idx];
                 bb.expandToPosition(vert.position);
-			}
-		}
+            }
+        }
 
-		return bb;
-	}
+        return bb;
+    }
 
-}
+} // namespace darmok

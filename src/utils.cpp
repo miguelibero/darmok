@@ -1,18 +1,18 @@
-#include <darmok/utils.hpp>
 #include <darmok/string.hpp>
+#include <darmok/utils.hpp>
 #include <process.hpp>
 
-#include <sstream>
-#include <stdexcept>
-#include <cstdio>
-#include <array>
-#include <fstream>
 #include <algorithm>
+#include <array>
 #include <bx/error.h>
 #include <cstdint>
+#include <cstdio>
 #include <entt/core/fwd.hpp>
 #include <filesystem>
+#include <fstream>
 #include <optional>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <variant>
 #include <vector>
@@ -25,21 +25,21 @@
 
 namespace darmok
 {
-std::optional<std::string> checkError(bx::Error const& err) noexcept
-{
-    if(err.isOk())
+    std::optional<std::string> checkError(bx::Error const& err) noexcept
     {
-        return std::nullopt;
+        if(err.isOk())
+        {
+            return std::nullopt;
+        }
+        const auto& msg = err.getMessage();
+        std::stringstream ss;
+        ss << std::string_view(msg.getCPtr(), msg.getLength());
+        ss << "( " << err.get().code << ")";
+        return ss.str();
     }
-    const auto& msg = err.getMessage();
-    std::stringstream ss;
-    ss << std::string_view(msg.getCPtr(), msg.getLength());
-    ss << "( " << err.get().code << ")";
-    return ss.str();
-}
 
     RandomGenerator::RandomGenerator(uint32_t seed) noexcept
-        : _seed{ seed }
+        : _seed{seed}
     {
     }
 
@@ -60,19 +60,19 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
             bool needsQuotes = false;
             for(char const c : arg)
             {
-                if (c == ' ' || c == '\t' || c == '"' || c == '\\')
+                if(c == ' ' || c == '\t' || c == '"' || c == '\\')
                 {
                     needsQuotes = true;
                     break;
                 }
             }
 
-            if (needsQuotes)
+            if(needsQuotes)
             {
                 oss << '"';
                 for(char const c : arg)
                 {
-                    if (c == '"' || c == '\\')
+                    if(c == '"' || c == '\\')
                     {
                         oss << '\\';
                     }
@@ -91,7 +91,7 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
         std::string argsToString(const std::vector<Arg>& args)
         {
             std::ostringstream ss;
-            for (const auto& arg : args)
+            for(const auto& arg : args)
             {
                 std::string strArg;
                 if(const auto* path = std::get_if<std::filesystem::path>(&arg))
@@ -117,16 +117,15 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
             auto const cmd = argsToString(args);
             std::ostringstream out;
             std::ostringstream err;
-            TinyProcessLib::Process process{ cmd, path.string(),
-                [&out](const char* bytes, size_t n)
-                {
-                    out.write(bytes, n);
-                },
-                [&err](const char* bytes, size_t n)
-                {
-                    err.write(bytes, n);
-                }
-            };
+            TinyProcessLib::Process process{cmd, path.string(),
+                                            [&out](const char* bytes, size_t n)
+                                            {
+                                                out.write(bytes, n);
+                                            },
+                                            [&err](const char* bytes, size_t n)
+                                            {
+                                                err.write(bytes, n);
+                                            }};
             auto const code = process.get_exit_status();
             return Result{
                 .out = out.str(),
@@ -134,7 +133,7 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
                 .returnCode = code,
             };
         }
-    }
+    } // namespace Exec
 
     std::filesystem::path getTempPath(std::string_view prefix) noexcept
     {
@@ -153,9 +152,9 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
         }
 #endif
         path = &data.front();
-        if (!std::filesystem::exists(path))
+        if(!std::filesystem::exists(path))
         {
-            std::ofstream{ path }.close();
+            std::ofstream{path}.close();
         }
         return path;
     }
@@ -164,4 +163,4 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
     {
         return static_cast<entt::id_type>((uintptr_t)ptr);
     }
-}
+} // namespace darmok

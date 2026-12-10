@@ -4,10 +4,10 @@
 #include <darmok/glm.hpp>
 #include <darmok/protobuf/material.pb.h>
 
-#include <variant>
-#include <string>
 #include <random>
+#include <string>
 #include <unordered_map>
+#include <variant>
 
 #include <bgfx/bgfx.h>
 
@@ -17,7 +17,7 @@ namespace darmok
 
     struct DARMOK_EXPORT UniformHandle final
     {
-    public:
+      public:
         UniformHandle() noexcept;
         UniformHandle(const std::string& name, bgfx::UniformType::Enum type, uint16_t num = 1) noexcept;
         ~UniformHandle() noexcept;
@@ -53,13 +53,13 @@ namespace darmok
         UniformValue& operator=(const Variant& val) noexcept;
         UniformValue& operator=(Variant&& val) noexcept;
 
-        template<typename V>
+        template <typename V>
         operator V()
         {
             return std::get<V>(_value);
         }
 
-        template<typename V>
+        template <typename V>
         operator V&&()
         {
             return std::get<V>(std::move(_value));
@@ -74,10 +74,9 @@ namespace darmok
 
     using TextureUniformKey = protobuf::TextureUniformKey;
 
-
     class BasicUniforms final
     {
-    public:
+      public:
         BasicUniforms() noexcept;
         BasicUniforms(const BasicUniforms& other) = delete;
         BasicUniforms& operator=(const BasicUniforms& other) = delete;
@@ -87,7 +86,8 @@ namespace darmok
         void clear() noexcept;
         void update(float deltaTime) noexcept;
         void configure(bgfx::Encoder& encoder) const noexcept;
-    private:
+
+      private:
         std::mt19937 _randomEngine;
         std::uniform_real_distribution<float> _randomDistFloat;
         std::uniform_int_distribution<int> _randomDistInt;
@@ -105,7 +105,7 @@ namespace darmok
 
     class UniformHandleContainer final
     {
-    public:
+      public:
         UniformHandleContainer() = default;
         UniformHandleContainer(const UniformHandleContainer& other) = delete;
         UniformHandleContainer& operator=(const UniformHandleContainer& other) = delete;
@@ -117,8 +117,8 @@ namespace darmok
         void configure(bgfx::Encoder& encoder, const TextureUniformKey& key, const TextureHandle& texHandle) const noexcept;
         void configure(bgfx::Encoder& encoder, const std::string& name, const UniformValue& val) const noexcept;
         void clear() noexcept;
-    private:
 
+      private:
         struct Key final
         {
             std::string name;
@@ -142,4 +142,4 @@ namespace darmok
 
         mutable std::unordered_map<Key, UniformHandle, Key::Hash> _handles;
     };
-}
+} // namespace darmok

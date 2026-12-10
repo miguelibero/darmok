@@ -1,11 +1,11 @@
 #pragma once
 
-#include <darmok/export.h>
-#include <darmok/render_scene.hpp>
 #include <darmok/color.hpp>
+#include <darmok/export.h>
 #include <darmok/mesh.hpp>
 #include <darmok/program.hpp>
 #include <darmok/protobuf/camera.pb.h>
+#include <darmok/render_scene.hpp>
 
 #include <memory>
 #include <vector>
@@ -17,7 +17,7 @@ namespace darmok
 
     class DARMOK_EXPORT SkyboxRenderer final : public ITypeCameraComponent<SkyboxRenderer>
     {
-    public:
+      public:
         using Definition = protobuf::SkyboxRenderer;
 
         SkyboxRenderer(const std::shared_ptr<Texture>& texture = nullptr) noexcept;
@@ -28,7 +28,8 @@ namespace darmok
         void setDefines(const ProgramDefines& defines) noexcept;
 
         static Definition createDefinition() noexcept;
-    private:
+
+      private:
         OptionalRef<Camera> _cam;
         std::unique_ptr<Mesh> _mesh;
         UniformHandle _texUniform;
@@ -37,10 +38,9 @@ namespace darmok
         ProgramDefines _defines;
     };
 
-
     class GridRenderer final : public ITypeCameraComponent<GridRenderer>
     {
-    public:
+      public:
         using Definition = protobuf::GridRenderer;
 
         static Definition createDefinition() noexcept;
@@ -50,7 +50,8 @@ namespace darmok
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> afterRender(const RenderContext& ctx) noexcept override;
-    private:
+
+      private:
         Definition _def;
         OptionalRef<Camera> _cam;
         std::unique_ptr<Program> _program;
@@ -66,6 +67,6 @@ namespace darmok
 
     class DARMOK_EXPORT EnvironmentMap final
     {
-    public:
+      public:
     };
-}
+} // namespace darmok

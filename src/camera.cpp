@@ -1,39 +1,39 @@
-#include <darmok/camera.hpp>
-#include <darmok/transform.hpp>
-#include <darmok/window.hpp>
-#include <darmok/shape.hpp>
-#include <darmok/texture.hpp>
-#include <darmok/scene.hpp>
 #include <darmok/app.hpp>
+#include <darmok/camera.hpp>
+#include <darmok/glm_serialize.hpp>
 #include <darmok/math.hpp>
-#include <darmok/string.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/render_scene.hpp>
-#include <darmok/glm_serialize.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/shape.hpp>
+#include <darmok/string.hpp>
+#include <darmok/texture.hpp>
+#include <darmok/transform.hpp>
+#include <darmok/window.hpp>
 
 #include "detail/scene.hpp"
 
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtx/string_cast.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bx/bx.h>
 #include <bx/math.h>
-#include <format>
+#include <cstdint>
 #include <darmok/convert.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/scene_fwd.hpp>
 #include <darmok/utils.hpp>
-#include <algorithm>
-#include <bgfx/bgfx.h>
-#include <bx/bx.h>
-#include <cstdint>
 #include <entt/core/fwd.hpp>
 #include <entt/entity/entity.hpp>
+#include <format>
 #include <functional>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_projection.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_uint2.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/gtx/string_cast.hpp>
 #include <glm/matrix.hpp>
 #include <glm/trigonometric.hpp>
 #include <memory>
@@ -48,7 +48,7 @@ using namespace entt::literals;
 namespace darmok
 {
     ConstCameraDefinitionWrapper::ConstCameraDefinitionWrapper(const Definition& def) noexcept
-        : _def{ def }
+        : _def{def}
     {
     }
 
@@ -56,7 +56,7 @@ namespace darmok
     {
         const auto& components = _def->components();
         auto const itr = components.find(typeId);
-        if (itr == components.end())
+        if(itr == components.end())
         {
             return std::nullopt;
         }
@@ -70,15 +70,13 @@ namespace darmok
         return itr != components.end();
     }
 
-
     std::vector<std::reference_wrapper<const ConstCameraDefinitionWrapper::Any>> ConstCameraDefinitionWrapper::getComponents() const noexcept
     {
         return protobuf::mapToSortedVector(_def->components());
     }
 
     CameraDefinitionWrapper::CameraDefinitionWrapper(Definition& def) noexcept
-        : ConstCameraDefinitionWrapper(def)
-        , _def{ def }
+        : ConstCameraDefinitionWrapper(def), _def{def}
     {
     }
 
@@ -87,13 +85,13 @@ namespace darmok
         auto typeId = protobuf::getTypeId(comp);
         auto const result = _def->mutable_components()->try_emplace(typeId);
         auto& component = result.first->second;
-        if (protobuf::isAny(comp))
+        if(protobuf::isAny(comp))
         {
             component = static_cast<const Any&>(comp);
         }
         else
         {
-            if (!component.PackFrom(comp))
+            if(!component.PackFrom(comp))
             {
                 return false;
             }
@@ -112,24 +110,17 @@ namespace darmok
     }
 
     BaseCamera::BaseCamera(const glm::mat4& projMatrix) noexcept
-        : _view{ 1.F }
-        , _proj{ projMatrix }
-        , _projInv{ glm::inverse(projMatrix) }
-        , _projData{ CameraOrthoData{} }
-        , _viewport{ 0.F, 0.F, 1.F, 1.F }
-        , _posUniform{"u_camPos", bgfx::UniformType::Vec4}
+        : _view{1.F}, _proj{projMatrix}, _projInv{glm::inverse(projMatrix)}, _projData{CameraOrthoData{}}, _viewport{0.F, 0.F, 1.F, 1.F}, _posUniform{"u_camPos", bgfx::UniformType::Vec4}
     {
     }
 
     Camera::Camera(const glm::mat4& projMatrix) noexcept
-        : BaseCamera(projMatrix)
-            , _renderChain{*this}
+        : BaseCamera(projMatrix), _renderChain{*this}
     {
     }
 
     Camera::Camera(Camera&& other) noexcept
-        : BaseCamera(std::move(other))
-        , _renderChain{ *this }
+        : BaseCamera(std::move(other)), _renderChain{*this}
     {
     }
 
@@ -164,7 +155,7 @@ namespace darmok
 
     bool Camera::isEnabled() const noexcept
     {
-        if (_updateEnabled)
+        if(_updateEnabled)
         {
             return _updateEnabled.value();
         }
@@ -190,11 +181,11 @@ namespace darmok
     expected<bool, std::string> Camera::setRenderOutputSize(const glm::uvec2& size) noexcept
     {
         auto result = getRenderChain().setOutputSize(size);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
-        setBaseViewport(Viewport{ size });
+        setBaseViewport(Viewport{size});
         return result;
     }
 
@@ -215,7 +206,7 @@ namespace darmok
 
     glm::mat4 Camera::getViewProjectionMatrix() const noexcept
     {
-       return getProjectionMatrix() * getViewMatrix();
+        return getProjectionMatrix() * getViewMatrix();
     }
 
     glm::mat4 Camera::getViewProjectionInverse() const noexcept
@@ -233,7 +224,7 @@ namespace darmok
         auto const topRight = dtr ? topRightRay * dtr.value() : glm::vec3(bx::kFloatInfinity);
 
         auto const centerRay = viewportPointToRay(glm::vec3(0.5));
-        return { botLeft, topRight };
+        return {botLeft, topRight};
     }
 
     const CameraProjectionData& Camera::getProjection() const noexcept
@@ -244,7 +235,7 @@ namespace darmok
     Camera& Camera::setProjection(const CameraProjectionData& data) noexcept
     {
         _projData = data;
-        if (_app)
+        if(_app)
         {
             updateProjection();
         }
@@ -253,7 +244,7 @@ namespace darmok
 
     bool Camera::updateProjection() noexcept
     {
-        if (!_app)
+        if(!_app)
         {
             return false;
         }
@@ -277,7 +268,7 @@ namespace darmok
 
     void Camera::setProjectionMatrix(const glm::mat4& matrix) noexcept
     {
-        if (_proj == matrix)
+        if(_proj == matrix)
         {
             return;
         }
@@ -311,7 +302,7 @@ namespace darmok
         _app = app;
 
         auto result = _renderChain.init();
-        if (!result)
+        if(!result)
         {
             return result;
         }
@@ -323,7 +314,7 @@ namespace darmok
             if(!result)
             {
                 errors.emplace_back(std::move(result).error());
-			}
+            }
         }
         return StringUtils::joinExpectedErrors(errors);
     }
@@ -332,36 +323,36 @@ namespace darmok
     {
         updateProjection();
         auto beforeResult = _renderChain.beforeRenderReset(viewId);
-        if (!beforeResult)
+        if(!beforeResult)
         {
-			return unexpected{ std::move(beforeResult).error() };
+            return unexpected{std::move(beforeResult).error()};
         }
         viewId = beforeResult.value();
         for(auto const& comp : copyComponents())
         {
             auto result = comp->renderReset(viewId);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
             viewId = result.value();
         }
         auto result = _renderChain.renderReset(viewId);
-        if (!result)
+        if(!result)
         {
             return result;
         }
-		viewId = result.value();
+        viewId = result.value();
         return viewId;
     }
 
     expected<void, std::string> Camera::render() noexcept
     {
-        if (!_enabled)
+        if(!_enabled)
         {
             return {};
         }
-        if (!_renderChain.valid())
+        if(!_renderChain.valid())
         {
             return {};
         }
@@ -369,34 +360,34 @@ namespace darmok
         for(auto const& comp : copyComponents())
         {
             auto result = comp->render();
-            if (!result)
+            if(!result)
             {
-				errors.push_back(std::move(result).error());
+                errors.push_back(std::move(result).error());
             }
         }
         auto result = _renderChain.render();
-        if (!result)
+        if(!result)
         {
             errors.push_back(std::move(result).error());
         }
 
-		return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors);
     }
 
     expected<void, std::string> Camera::shutdown() noexcept
     {
         std::vector<std::string> errors;
         auto components = copyComponents();
-        for (auto itr = components.rbegin(); itr != components.rend(); ++itr)
+        for(auto itr = components.rbegin(); itr != components.rend(); ++itr)
         {
             auto result = (*itr)->shutdown();
-            if (!result)
+            if(!result)
             {
                 errors.push_back(std::move(result).error());
             }
         }
         auto result = _renderChain.shutdown();
-        if (!result)
+        if(!result)
         {
             errors.push_back(std::move(result).error());
         }
@@ -405,7 +396,7 @@ namespace darmok
 
     expected<void, std::string> Camera::update(float deltaTime) noexcept
     {
-        if (_updateEnabled)
+        if(_updateEnabled)
         {
             _enabled = _updateEnabled.value();
             _updateEnabled.reset();
@@ -416,37 +407,37 @@ namespace darmok
         for(auto const& comp : copyComponents())
         {
             auto result = comp->update(deltaTime);
-            if (!result)
+            if(!result)
             {
-				errors.push_back(std::move(result).error());
+                errors.push_back(std::move(result).error());
             }
         }
         auto result = _renderChain.update(deltaTime);
-        if (!result)
+        if(!result)
         {
             errors.push_back(std::move(result).error());
         }
 
         auto const view = getViewMatrix();
-        if (_view != view)
+        if(_view != view)
         {
             _view = view;
             _transformChanged = true;
         }
 
-        if (_transformChanged)
+        if(_transformChanged)
         {
             _transformChanged = false;
             onTransformChanged();
         }
 
-		return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors);
     }
 
     std::string Camera::getViewName(std::string_view baseName) const noexcept
     {
         auto name = "Camera " + getName() + ": " + std::string{baseName};
-        if (_scene)
+        if(_scene)
         {
             name = "Scene " + _scene->getImpl().getDescName() + ": " + name;
         }
@@ -458,7 +449,7 @@ namespace darmok
         bgfx::setViewName(viewId, getViewName(name).c_str());
         bgfx::setViewClear(viewId, clearFlags, 1.F, 0U);
         auto const writeBuffer = _renderChain.getInput();
-        if (writeBuffer)
+        if(writeBuffer)
         {
             writeBuffer->configureView(viewId);
         }
@@ -475,18 +466,18 @@ namespace darmok
     void Camera::setEntityTransform(Entity entity, bgfx::Encoder& encoder, std::optional<glm::mat4> additionalTransform) const noexcept
     {
         std::optional<glm::mat4> mat;
-        if (_scene)
+        if(_scene)
         {
             if(auto const trans = _scene->getComponentInParent<const Transform>(entity))
             {
                 mat = trans->getWorldMatrix();
             }
         }
-        if (additionalTransform)
+        if(additionalTransform)
         {
-            mat = mat ? *mat * *additionalTransform: additionalTransform;
+            mat = mat ? *mat * *additionalTransform : additionalTransform;
         }
-        if (mat)
+        if(mat)
         {
             encoder.setTransform(glm::value_ptr(*mat));
         }
@@ -495,23 +486,23 @@ namespace darmok
     expected<void, std::string> Camera::afterRender(const RenderContext& ctx) const noexcept
     {
         setViewTransform(ctx.viewId);
-		std::vector<std::string> errors;
+        std::vector<std::string> errors;
         for(auto const& comp : copyComponents())
         {
             auto result = comp->afterRender(ctx);
-            if (!result)
+            if(!result)
             {
-				errors.push_back(std::move(result).error());
+                errors.push_back(std::move(result).error());
             }
         }
-		return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors);
     }
 
     bool Camera::shouldEntityBeCulled(Entity entity) const noexcept
     {
         for(auto const& comp : copyComponents())
         {
-            if (comp->shouldEntityBeCulled(entity))
+            if(comp->shouldEntityBeCulled(entity))
             {
                 return true;
             }
@@ -537,16 +528,16 @@ namespace darmok
     {
         setEntityTransform(entity, ctx.encoder);
 
-		std::vector<std::string> errors;
+        std::vector<std::string> errors;
         for(auto const& comp : copyComponents())
         {
             auto result = comp->beforeRenderEntity(entity, ctx);
-            if (!result)
+            if(!result)
             {
-				errors.push_back(std::move(result).error());    
+                errors.push_back(std::move(result).error());
             }
         }
-		return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors);
     }
 
     expected<void, std::string> Camera::beforeRenderLight(const RenderContext& ctx) const noexcept
@@ -567,18 +558,18 @@ namespace darmok
 
     expected<void, std::string> Camera::addComponent(std::unique_ptr<ICameraComponent> component) noexcept
     {
-        if (auto type = component->getCameraComponentType())
+        if(auto type = component->getCameraComponentType())
         {
             auto result = removeComponent(type->hash());
-            if (!result)
+            if(!result)
             {
-                return unexpected{ std::move(result).error() };
+                return unexpected{std::move(result).error()};
             }
         }
-        if (_scene)
+        if(_scene)
         {
             auto result = component->init(*this, _scene.value(), _app.value());
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -593,7 +584,7 @@ namespace darmok
 
         bool operator()(const std::shared_ptr<ICameraComponent>& comp) const noexcept
         {
-            if (auto typeInfo = comp->getCameraComponentType())
+            if(auto typeInfo = comp->getCameraComponentType())
             {
                 return typeInfo->hash() == type;
             }
@@ -609,27 +600,27 @@ namespace darmok
     Camera::Components::iterator Camera::findComponent(entt::id_type type) noexcept
     {
         return std::ranges::find_if(_components,
-            CameraComponentTypeHashFinder{ type });
+                                    CameraComponentTypeHashFinder{type});
     }
 
     Camera::Components::const_iterator Camera::findComponent(entt::id_type type) const noexcept
     {
         return std::ranges::find_if(_components,
-            CameraComponentTypeHashFinder{ type });
+                                    CameraComponentTypeHashFinder{type});
     }
 
     expected<bool, std::string> Camera::removeComponent(entt::id_type type) noexcept
     {
         auto const itr = findComponent(type);
-        if (itr == _components.end())
+        if(itr == _components.end())
         {
             return false;
         }
         auto result = (*itr)->shutdown();
         _components.erase(itr);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         return true;
     }
@@ -643,7 +634,7 @@ namespace darmok
     OptionalRef<ICameraComponent> Camera::getComponent(entt::id_type type) noexcept
     {
         auto const itr = findComponent(type);
-        if (itr == _components.end())
+        if(itr == _components.end())
         {
             return nullptr;
         }
@@ -653,7 +644,7 @@ namespace darmok
     OptionalRef<const ICameraComponent> Camera::getComponent(entt::id_type type) const noexcept
     {
         auto const itr = findComponent(type);
-        if (itr == _components.end())
+        if(itr == _components.end())
         {
             return nullptr;
         }
@@ -684,7 +675,7 @@ namespace darmok
 
     Camera& Camera::setViewport(const glm::vec4& viewport) noexcept
     {
-        if (_viewport != viewport)
+        if(_viewport != viewport)
         {
             _viewport = viewport;
             updateProjection();
@@ -716,15 +707,15 @@ namespace darmok
     Viewport Camera::getCombinedViewport() const noexcept
     {
         Viewport vp;
-        if (_baseViewport)
+        if(_baseViewport)
         {
             vp = _baseViewport.value();
         }
-        else if (_scene)
+        else if(_scene)
         {
             vp = _scene->getCurrentViewport();
         }
-        else if (_app)
+        else if(_app)
         {
             vp = Viewport(_app->getWindow().getSize());
         }
@@ -733,13 +724,12 @@ namespace darmok
 
     OptionalRef<Transform> Camera::getTransform() const noexcept
     {
-        if (!_scene)
+        if(!_scene)
         {
             return nullptr;
-        }
-        ;
+        };
         auto const entity = _scene->getEntity(*this);
-        if (entity == entt::null)
+        if(entity == entt::null)
         {
             return nullptr;
         }
@@ -828,7 +818,7 @@ namespace darmok
 
     OptionalRef<RenderChain> Camera::getRenderChainParent() const noexcept
     {
-        if (_scene)
+        if(_scene)
         {
             return _scene->getRenderChain();
         }
@@ -837,7 +827,7 @@ namespace darmok
 
     void Camera::onRenderChainChanged() noexcept
     {
-        if (_app)
+        if(_app)
         {
             _app->requestRenderReset();
         }
@@ -845,13 +835,13 @@ namespace darmok
 
     expected<void, std::string> Camera::load(const Definition& def) noexcept
     {
-        if (def.has_perspective_fovy())
+        if(def.has_perspective_fovy())
         {
-			setPerspective(def.perspective_fovy(), def.near(), def.far());
+            setPerspective(def.perspective_fovy(), def.near(), def.far());
         }
         else
         {
-			setOrtho(convert<glm::vec2>(def.ortho_center()), def.near(), def.far());
+            setOrtho(convert<glm::vec2>(def.ortho_center()), def.near(), def.far());
         }
         return {};
     }
@@ -879,5 +869,5 @@ namespace darmok
     EntityView Camera::getEntities(const EntityFilter& filter) const noexcept
     {
         return getScene().getEntities(filter & getCullingFilter());
-    }    
-}
+    }
+} // namespace darmok

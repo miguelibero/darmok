@@ -1,40 +1,39 @@
-#include <darmok/shape.hpp>
-#include <ranges>
-#include <darmok/string.hpp>
-#include <darmok/math.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/math.hpp>
+#include <darmok/shape.hpp>
+#include <darmok/string.hpp>
+#include <ranges>
 
 #include <cmath>
 
-#include <glm/ext/matrix_projection.hpp>
-#include <glm/gtc/matrix_inverse.hpp>
-#include <glm/gtx/intersect.hpp>
-#include <glm/gtx/string_cast.hpp>
-#include <glm/gtx/matrix_operation.hpp>
-#include <glm/gtx/norm.hpp>
-#include <format>
-#include <bx/bx.h>
+#include <array>
 #include <bgfx/bgfx.h>
+#include <bx/bx.h>
 #include <darmok/convert.hpp>
+#include <darmok/protobuf/mesh.pb.h>
 #include <darmok/utils.hpp>
 #include <darmok/viewport.hpp>
-#include <darmok/protobuf/mesh.pb.h>
-#include <math.h>
-#include <array>
+#include <format>
 #include <glm/common.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_projection.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_uint2.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtc/matrix_inverse.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <glm/gtx/intersect.hpp>
+#include <glm/gtx/matrix_operation.hpp>
+#include <glm/gtx/norm.hpp>
+#include <glm/gtx/string_cast.hpp>
 #include <glm/matrix.hpp>
 #include <limits>
+#include <math.h>
 #include <optional>
 #include <string>
 #include <vector>
-
 
 namespace darmok
 {
@@ -45,14 +44,12 @@ namespace darmok
     }
 
     Rectangle::Rectangle(const glm::vec2& size, const glm::vec2& origin) noexcept
-        : size{ size }
-        , origin{ origin }
+        : size{size}, origin{origin}
     {
     }
 
     Rectangle::Rectangle(const Definition& def) noexcept
-        : size{ convert<glm::vec2>(def.size()) }
-        , origin{ convert<glm::vec2>(def.origin()) }
+        : size{convert<glm::vec2>(def.size())}, origin{convert<glm::vec2>(def.origin())}
     {
     }
 
@@ -80,7 +77,7 @@ namespace darmok
         auto const v1 = v0 + glm::vec3{size.x, 0, 0};
         auto const v2 = v0 + glm::vec3{size.x, size.y, 0};
         auto const v3 = v0 + glm::vec3{0, size.y, 0};
-        return { Line{ v0, v1 }, Line{ v1, v2 }, Line{ v2, v3 }, Line{ v3, v0 } };
+        return {Line{v0, v1}, Line{v1, v2}, Line{v2, v3}, Line{v3, v0}};
     }
 
     Rectangle& Rectangle::operator*=(float scale) noexcept
@@ -92,26 +89,23 @@ namespace darmok
 
     Rectangle Rectangle::operator*(float scale) const noexcept
     {
-        Rectangle copy{ *this };
+        Rectangle copy{*this};
         copy *= scale;
         return copy;
     }
 
     Circle::Circle(const glm::vec2& origin, float radius) noexcept
-        : radius{ radius }
-        , origin{ origin }
+        : radius{radius}, origin{origin}
     {
     }
 
     Circle::Circle(float radius, const glm::vec2& origin) noexcept
-        : radius{ radius }
-        , origin{ origin }
+        : radius{radius}, origin{origin}
     {
     }
 
     Circle::Circle(const Definition& def) noexcept
-        : radius{ def.radius() }
-        , origin{ convert<glm::vec2>(def.origin()) }
+        : radius{def.radius()}, origin{convert<glm::vec2>(def.origin())}
     {
     }
 
@@ -143,26 +137,23 @@ namespace darmok
 
     Circle Circle::operator*(float scale) const noexcept
     {
-        Circle copy{ *this };
+        Circle copy{*this};
         copy *= scale;
         return copy;
     }
 
     Cube::Cube(const glm::vec3& size, const glm::vec3& origin) noexcept
-        : size{ size }
-        , origin{ origin }
+        : size{size}, origin{origin}
     {
     }
 
     Cube::Cube(const BoundingBox& bbox) noexcept
-        : size{ bbox.max - bbox.min }
-        , origin{ bbox.min + (size * 0.5F) }
+        : size{bbox.max - bbox.min}, origin{bbox.min + (size * 0.5F)}
     {
     }
 
     Cube::Cube(const Definition& def) noexcept
-        : size{ convert<glm::vec3>(def.size()) }
-        , origin{ convert<glm::vec3>(def.origin()) }
+        : size{convert<glm::vec3>(def.size())}, origin{convert<glm::vec3>(def.origin())}
     {
     }
 
@@ -204,27 +195,27 @@ namespace darmok
 
     Cube Cube::operator*(float scale) const noexcept
     {
-        Cube cube{ *this };
+        Cube cube{*this};
         cube *= scale;
         return cube;
     }
 
     Triangle::Triangle(const glm::vec3& vert1, const glm::vec3& vert2, const glm::vec3& vert3) noexcept
-        : vertices{ vert1, vert2, vert3 }
+        : vertices{vert1, vert2, vert3}
     {
     }
 
     Triangle::Triangle(const Vertices& vertices) noexcept
-        : vertices{ vertices }
+        : vertices{vertices}
     {
     }
 
     Triangle::Triangle(const Definition& def) noexcept
         : vertices{
-            convert<glm::vec3>(def.vertex1()),
-            convert<glm::vec3>(def.vertex2()),
-            convert<glm::vec3>(def.vertex3()),
-        }
+              convert<glm::vec3>(def.vertex1()),
+              convert<glm::vec3>(def.vertex2()),
+              convert<glm::vec3>(def.vertex3()),
+          }
     {
     }
 
@@ -259,7 +250,7 @@ namespace darmok
 
         glm::vec3 tangent;
         float const r = (deltaUV1.x * deltaUV2.y) - (deltaUV2.x * deltaUV1.y);
-        if (r != 0.0F)
+        if(r != 0.0F)
         {
             tangent.x = ((deltaUV2.y * edge1.x) - (deltaUV1.y * edge2.x)) / r;
             tangent.y = ((deltaUV2.y * edge1.y) - (deltaUV1.y * edge2.y)) / r;
@@ -273,7 +264,7 @@ namespace darmok
     {
         auto tangent = getTangent(texTri);
         auto const d = glm::dot(normal, tangent);
-        if (!std::isnan(d))
+        if(!std::isnan(d))
         {
             tangent = glm::normalize(tangent - normal * d);
         }
@@ -282,7 +273,7 @@ namespace darmok
 
     Triangle& Triangle::operator*=(float scale) noexcept
     {
-        for (auto& vert : vertices)
+        for(auto& vert : vertices)
         {
             vert *= scale;
         }
@@ -297,12 +288,12 @@ namespace darmok
     }
 
     TextureTriangle::TextureTriangle(const glm::vec2& coord1, const glm::vec2& coord2, const glm::vec2& coord3) noexcept
-        : coordinates{ coord1, coord2, coord3 }
+        : coordinates{coord1, coord2, coord3}
     {
     }
 
     TextureTriangle::TextureTriangle(const Coordinates& coordinates) noexcept
-        : coordinates{ coordinates }
+        : coordinates{coordinates}
     {
     }
 
@@ -313,7 +304,7 @@ namespace darmok
 
     TextureTriangle& TextureTriangle::operator*=(float scale) noexcept
     {
-        for (auto& coord : coordinates)
+        for(auto& coord : coordinates)
         {
             coord *= scale;
         }
@@ -328,18 +319,16 @@ namespace darmok
     }
 
     Polygon::Polygon(const Triangles& tris, const glm::vec3& origin) noexcept
-        : triangles{ tris }
-        , origin{ origin }
+        : triangles{tris}, origin{origin}
     {
     }
 
     Polygon::Polygon(const Definition& def) noexcept
-        : triangles{ std::ranges::to<decltype(triangles)>(def.triangles()) }
-        , origin{ convert<glm::vec3>(def.origin()) }
+        : triangles{std::ranges::to<decltype(triangles)>(def.triangles())}, origin{convert<glm::vec3>(def.origin())}
     {
     }
 
-    Polygon::Polygon(const protobuf::Mesh&  /*meshDef*/) noexcept
+    Polygon::Polygon(const protobuf::Mesh& /*meshDef*/) noexcept
     {
     }
 
@@ -351,7 +340,7 @@ namespace darmok
     Polygon::operator Definition() const noexcept
     {
         Definition def;
-        for (const auto& tri : triangles)
+        for(const auto& tri : triangles)
         {
             *def.add_triangles() = static_cast<protobuf::Triangle>(tri);
         }
@@ -366,7 +355,7 @@ namespace darmok
 
     Polygon& Polygon::operator*=(float scale) noexcept
     {
-        for (auto& tri : triangles)
+        for(auto& tri : triangles)
         {
             tri *= scale;
         }
@@ -392,20 +381,17 @@ namespace darmok
     }
 
     Sphere::Sphere(const glm::vec3& origin, float radius) noexcept
-        : radius{ radius }
-        , origin{ origin }
+        : radius{radius}, origin{origin}
     {
     }
 
     Sphere::Sphere(float radius, const glm::vec3& origin) noexcept
-        : radius{ radius }
-        , origin{ origin }
+        : radius{radius}, origin{origin}
     {
     }
 
     Sphere::Sphere(const Definition& def) noexcept
-        : radius{ def.radius() }
-        , origin{ convert<glm::vec3>(def.origin()) }
+        : radius{def.radius()}, origin{convert<glm::vec3>(def.origin())}
     {
     }
 
@@ -437,20 +423,17 @@ namespace darmok
     }
 
     Plane::Plane(const glm::vec3& normal, float distance) noexcept
-        : normal(normal)
-        , distance(distance)
+        : normal(normal), distance(distance)
     {
     }
 
     Plane::Plane(const Triangle& tri) noexcept
-        : normal{ glm::normalize(tri.getNormal()) }
-        , distance{ glm::dot(normal, tri.vertices[0]) }
+        : normal{glm::normalize(tri.getNormal())}, distance{glm::dot(normal, tri.vertices[0])}
     {
     }
 
     Plane::Plane(const Definition& def) noexcept
-        : normal{ convert<glm::vec3>(def.normal()) }
-        , distance{ def.distance() }
+        : normal{convert<glm::vec3>(def.normal())}, distance{def.distance()}
     {
     }
 
@@ -482,7 +465,7 @@ namespace darmok
     {
         for(auto const& corner : bbox.getCorners())
         {
-            if (signedDistanceTo(corner) <= 0.F)
+            if(signedDistanceTo(corner) <= 0.F)
             {
                 return false;
             }
@@ -536,7 +519,7 @@ namespace darmok
         auto const relPos = pos - getOrigin();
         auto const u = getAlong();
         auto const v = glm::cross(u, normal);
-        return { glm::dot(u, relPos), glm::dot(v, relPos) };
+        return {glm::dot(u, relPos), glm::dot(v, relPos)};
     }
 
     Plane Plane::operator*(const glm::mat4& transform) const noexcept
@@ -559,14 +542,12 @@ namespace darmok
     }
 
     Ray::Ray(const glm::vec3& origin, const glm::vec3& dir) noexcept
-        : origin(origin)
-        , direction(dir)
+        : origin(origin), direction(dir)
     {
     }
 
     Ray::Ray(const Line& line) noexcept
-        : origin(line.points[0])
-        , direction(line.points[1] - line.points[0])
+        : origin(line.points[0]), direction(line.points[1] - line.points[0])
     {
     }
 
@@ -604,7 +585,7 @@ namespace darmok
     std::optional<float> Ray::intersect(const Plane& plane) const noexcept
     {
         float dist = NAN;
-        if (glm::intersectRayPlane(origin, direction, plane.getOrigin(), plane.normal, dist))
+        if(glm::intersectRayPlane(origin, direction, plane.getOrigin(), plane.normal, dist))
         {
             return dist;
         }
@@ -614,7 +595,7 @@ namespace darmok
     std::optional<float> Ray::intersect(const Sphere& sphere) const noexcept
     {
         float dist = NAN;
-        if (glm::intersectRaySphere(origin, direction, sphere.origin, sphere.radius, dist))
+        if(glm::intersectRaySphere(origin, direction, sphere.origin, sphere.radius, dist))
         {
             return dist;
         }
@@ -624,7 +605,7 @@ namespace darmok
     std::optional<NormalIntersection> Ray::intersectNormal(const Sphere& sphere) const noexcept
     {
         NormalIntersection intersect;
-        if (glm::intersectRaySphere(origin, direction, sphere.origin, sphere.radius, intersect.position, intersect.normal))
+        if(glm::intersectRaySphere(origin, direction, sphere.origin, sphere.radius, intersect.position, intersect.normal))
         {
             return intersect;
         }
@@ -634,7 +615,7 @@ namespace darmok
     std::optional<DistanceIntersection> Ray::intersect(const Triangle& tri) const noexcept
     {
         DistanceIntersection intersect;
-        if (glm::intersectRayTriangle(origin, direction, tri.vertices[0], tri.vertices[1], tri.vertices[2], intersect.position, intersect.distance))
+        if(glm::intersectRayTriangle(origin, direction, tri.vertices[0], tri.vertices[1], tri.vertices[2], intersect.position, intersect.distance))
         {
             return intersect;
         }
@@ -655,7 +636,7 @@ namespace darmok
     }
 
     Line::Line(const glm::vec3& point1, const glm::vec3& point2) noexcept
-        : points{ point1, point2 }
+        : points{point1, point2}
     {
     }
 
@@ -665,7 +646,7 @@ namespace darmok
     }
 
     Line::Line(const Ray& ray) noexcept
-        : points{ ray.origin, ray.origin + ray.direction }
+        : points{ray.origin, ray.origin + ray.direction}
     {
     }
 
@@ -692,8 +673,8 @@ namespace darmok
     std::optional<std::array<NormalIntersection, 2>> Line::intersect(const Sphere& sphere) const noexcept
     {
         std::array<NormalIntersection, 2> intersect;
-        if (glm::intersectLineSphere(points[0], points[1], sphere.origin, sphere.radius,
-            intersect[0].position, intersect[0].normal, intersect[1].position, intersect[1].normal))
+        if(glm::intersectLineSphere(points[0], points[1], sphere.origin, sphere.radius,
+                                    intersect[0].position, intersect[0].normal, intersect[1].position, intersect[1].normal))
         {
             return intersect;
         }
@@ -713,7 +694,7 @@ namespace darmok
     std::optional<glm::vec3> Line::intersect(const Triangle& tri) const noexcept
     {
         glm::vec3 pos;
-        if (glm::intersectLineTriangle(points[0], points[1], tri.vertices[0], tri.vertices[1], tri.vertices[2], pos))
+        if(glm::intersectLineTriangle(points[0], points[1], tri.vertices[0], tri.vertices[1], tri.vertices[2], pos))
         {
             return pos;
         }
@@ -729,31 +710,24 @@ namespace darmok
     {
         auto const diff = points[1] - points[0];
         auto const len = glm::length(diff);
-        auto mtx = glm::translate(glm::mat4{ 1.F }, points[0]);
-        if (len > 0.F)
+        auto mtx = glm::translate(glm::mat4{1.F}, points[0]);
+        if(len > 0.F)
         {
             mtx *= glm::mat4_cast(Math::quatLookAt(diff / len, up));
-            mtx = glm::scale(mtx, glm::vec3{ len });
+            mtx = glm::scale(mtx, glm::vec3{len});
         }
         return mtx;
     }
 
-    Grid::Grid(const glm::vec2& separation
-        , const glm::uvec2& amount
-        , const glm::vec3& normal
-        , const glm::vec3& origin
-    ) noexcept
-        : separation(separation)
-        , amount(amount)
-        , normal(normal)
-        , origin(origin)
+    Grid::Grid(const glm::vec2& separation, const glm::uvec2& amount, const glm::vec3& normal, const glm::vec3& origin) noexcept
+        : separation(separation), amount(amount), normal(normal), origin(origin)
     {
     }
 
     std::string Grid::toString() const noexcept
     {
         return std::format("Grid(separation={}, amount={}, normal={}, origin={})",
-            separation, amount, normal, origin);
+                           separation, amount, normal, origin);
     }
 
     glm::vec3 Grid::getAlong() const noexcept
@@ -762,16 +736,12 @@ namespace darmok
     }
 
     Capsule::Capsule(float cylinderHeight, float radius, const glm::vec3& origin) noexcept
-        : cylinderHeight{ cylinderHeight }
-        , radius{ radius }
-        , origin{ origin }
+        : cylinderHeight{cylinderHeight}, radius{radius}, origin{origin}
     {
     }
 
     Capsule::Capsule(const Definition& def) noexcept
-        : cylinderHeight{ def.cylinder_height() }
-        , radius{ def.radius() }
-        , origin{ convert<glm::vec3>(def.origin()) }
+        : cylinderHeight{def.cylinder_height()}, radius{def.radius()}, origin{convert<glm::vec3>(def.origin())}
     {
     }
 
@@ -787,7 +757,7 @@ namespace darmok
     std::string Capsule::toString() const noexcept
     {
         return std::format("Capsule(cylinderHeight={}, radius={}, origin={})",
-            cylinderHeight, radius, origin);
+                           cylinderHeight, radius, origin);
     }
 
     Capsule::Definition Capsule::createDefinition() noexcept
@@ -811,7 +781,7 @@ namespace darmok
 
     Capsule Capsule::operator*(float scale) const noexcept
     {
-        Capsule copy{ *this };
+        Capsule copy{*this};
         copy *= scale;
         return copy;
     }
@@ -822,16 +792,12 @@ namespace darmok
     }
 
     Cylinder::Cylinder(float height, float radius, const glm::vec3& origin) noexcept
-        : height{ height }
-        , radius{ radius }
-        , origin{ origin }
+        : height{height}, radius{radius}, origin{origin}
     {
     }
 
     Cylinder::Cylinder(const Definition& def) noexcept
-        : height{ def.height() }
-        , radius{ def.radius() }
-        , origin{ convert<glm::vec3>(def.origin()) }
+        : height{def.height()}, radius{def.radius()}, origin{convert<glm::vec3>(def.origin())}
     {
     }
 
@@ -865,7 +831,7 @@ namespace darmok
 
     Cylinder Cylinder::operator*(float scale) const noexcept
     {
-        Cylinder copy{ *this };
+        Cylinder copy{*this};
         copy *= scale;
         return copy;
     }
@@ -876,16 +842,12 @@ namespace darmok
     }
 
     Cone::Cone(float height, float radius, const glm::vec3& origin) noexcept
-        : height{ height }
-        , radius{ radius }
-        , origin{ origin }
+        : height{height}, radius{radius}, origin{origin}
     {
     }
 
     Cone::Cone(const Definition& def) noexcept
-        : height{ def.height() }
-        , radius{ def.radius() }
-        , origin{ convert<glm::vec3>(def.origin()) }
+        : height{def.height()}, radius{def.radius()}, origin{convert<glm::vec3>(def.origin())}
     {
     }
 
@@ -919,7 +881,7 @@ namespace darmok
 
     Cone Cone::operator*(float scale) const noexcept
     {
-        Cone copy{ *this };
+        Cone copy{*this};
         copy *= scale;
         return copy;
     }
@@ -930,12 +892,12 @@ namespace darmok
     }
 
     BoundingBox::BoundingBox() noexcept
-        : min{ 0 }, max{ 0 }
+        : min{0}, max{0}
     {
     }
 
     BoundingBox::BoundingBox(const glm::vec3& min, const glm::vec3& max) noexcept
-        : min{ min }, max{ max }
+        : min{min}, max{max}
     {
     }
 
@@ -962,10 +924,9 @@ namespace darmok
     }
 
     BoundingBox::BoundingBox(const Polygon& poly) noexcept
-        : min{ bx::kFloatInfinity }
-        , max{-bx::kFloatInfinity}
+        : min{bx::kFloatInfinity}, max{-bx::kFloatInfinity}
     {
-        if (poly.triangles.empty())
+        if(poly.triangles.empty())
         {
             max = min = glm::vec3(0.F);
         }
@@ -979,8 +940,7 @@ namespace darmok
     }
 
     BoundingBox::BoundingBox(const Triangle& tri) noexcept
-        : min{ bx::kFloatInfinity }
-        , max{ -bx::kFloatInfinity }
+        : min{bx::kFloatInfinity}, max{-bx::kFloatInfinity}
     {
         for(const auto& v : tri.vertices)
         {
@@ -989,8 +949,7 @@ namespace darmok
     }
 
     BoundingBox::BoundingBox(const Frustum& frust) noexcept
-        : min{ bx::kFloatInfinity }
-        , max{ -bx::kFloatInfinity }
+        : min{bx::kFloatInfinity}, max{-bx::kFloatInfinity}
     {
         for(const auto& corner : frust.corners)
         {
@@ -999,8 +958,7 @@ namespace darmok
     }
 
     BoundingBox::BoundingBox(const Definition& def) noexcept
-        : min{ convert<glm::vec3>(def.min()) }
-		, max{ convert<glm::vec3>(def.max()) }
+        : min{convert<glm::vec3>(def.min())}, max{convert<glm::vec3>(def.max())}
     {
     }
 
@@ -1010,7 +968,7 @@ namespace darmok
         *def.mutable_min() = convert<protobuf::Vec3>(min);
         *def.mutable_max() = convert<protobuf::Vec3>(max);
         return def;
-	}
+    }
 
     BoundingBox& BoundingBox::operator+=(const BoundingBox& bb) noexcept
     {
@@ -1070,14 +1028,12 @@ namespace darmok
         return *this;
     }
 
-
     BoundingBox BoundingBox::operator+(const Triangle& tri) const noexcept
     {
         BoundingBox r(*this);
         r += tri;
         return r;
     }
-
 
     std::array<glm::vec3, 8> BoundingBox::getCorners() const noexcept
     {
@@ -1105,7 +1061,7 @@ namespace darmok
         min = glm::vec3(bx::kFloatInfinity);
         max = glm::vec3(-bx::kFloatInfinity);
 
-        for (auto& corner : corners)
+        for(auto& corner : corners)
         {
             corner = trans * glm::vec4(corner, 1.0F);
             expandToPosition(corner);
@@ -1155,7 +1111,7 @@ namespace darmok
 
     std::string BoundingBox::toString() const noexcept
     {
-		return std::format("BoundingBox(min={}, max={})", min, max);
+        return std::format("BoundingBox(min={}, max={})", min, max);
     }
 
     glm::mat4 BoundingBox::getOrtho() const noexcept
@@ -1169,18 +1125,18 @@ namespace darmok
 
         corners = {
             glm::vec3{-1, -1, nd},
-            glm::vec3{ 1, -1, nd},
-            glm::vec3{-1,  1, nd},
-            glm::vec3{ 1,  1, nd},
+            glm::vec3{1, -1, nd},
+            glm::vec3{-1, 1, nd},
+            glm::vec3{1, 1, nd},
             glm::vec3{-1, -1, 1},
-            glm::vec3{ 1, -1, 1}, 
-            glm::vec3{-1,  1, 1},
-            glm::vec3{ 1,  1, 1},
+            glm::vec3{1, -1, 1},
+            glm::vec3{-1, 1, 1},
+            glm::vec3{1, 1, 1},
         };
 
         auto const invProj = inverse ? mtx : glm::inverse(mtx);
 
-        for (auto& corner : corners)
+        for(auto& corner : corners)
         {
             auto const tcorner = invProj * glm::vec4(corner, 1.0);
             corner = tcorner / tcorner.w;
@@ -1207,15 +1163,15 @@ namespace darmok
         const auto& topLeft = getCorner(CornerType::NearTopLeft);
         const auto& topRight = getCorner(CornerType::NearTopRight);
 
-        frust.getCorner(CornerType::NearBottomLeft)     = botLeft   + (slopes[0] * nearFactor);
-        frust.getCorner(CornerType::NearBottomRight)    = botRight  + (slopes[1] * nearFactor);
-        frust.getCorner(CornerType::NearTopLeft)        = topLeft   + (slopes[2] * nearFactor);
-        frust.getCorner(CornerType::NearTopRight)       = topRight  + (slopes[3] * nearFactor);
+        frust.getCorner(CornerType::NearBottomLeft) = botLeft + (slopes[0] * nearFactor);
+        frust.getCorner(CornerType::NearBottomRight) = botRight + (slopes[1] * nearFactor);
+        frust.getCorner(CornerType::NearTopLeft) = topLeft + (slopes[2] * nearFactor);
+        frust.getCorner(CornerType::NearTopRight) = topRight + (slopes[3] * nearFactor);
 
-        frust.getCorner(CornerType::FarBottomLeft)      = botLeft   + (slopes[0] * farFactor);
-        frust.getCorner(CornerType::FarBottomRight)     = botRight  + (slopes[1] * farFactor);
-        frust.getCorner(CornerType::FarTopLeft)         = topLeft   + (slopes[2] * farFactor);
-        frust.getCorner(CornerType::FarTopRight)        = topRight  + (slopes[3] * farFactor);
+        frust.getCorner(CornerType::FarBottomLeft) = botLeft + (slopes[0] * farFactor);
+        frust.getCorner(CornerType::FarBottomRight) = botRight + (slopes[1] * farFactor);
+        frust.getCorner(CornerType::FarTopLeft) = topLeft + (slopes[2] * farFactor);
+        frust.getCorner(CornerType::FarTopRight) = topRight + (slopes[3] * farFactor);
 
         return frust;
     }
@@ -1239,7 +1195,7 @@ namespace darmok
     {
         for(auto const& plane : getPlanes())
         {
-            if (plane.isInFront(bbox))
+            if(plane.isInFront(bbox))
             {
                 return false;
             }
@@ -1264,7 +1220,7 @@ namespace darmok
             return Plane(Triangle(getCorner(a), getCorner(b), getCorner(c)));
         };
 
-        switch (type)
+        switch(type)
         {
         case PlaneType::Near:
             return createPlane(CornerType::NearTopRight, CornerType::NearBottomRight, CornerType::NearBottomLeft);
@@ -1300,8 +1256,7 @@ namespace darmok
     {
         BoundingBox bb(
             glm::vec3(bx::kFloatInfinity),
-            glm::vec3(-bx::kFloatInfinity)
-        );
+            glm::vec3(-bx::kFloatInfinity));
 
         for(const auto& corner : corners)
         {
@@ -1326,9 +1281,8 @@ namespace darmok
     {
         std::string str = "Frustum(";
         auto planes = getPlanes();
-        str += StringUtils::join(", ", planes.begin(), planes.end(), [](auto& plane) {
-            return plane.toString();
-        });
+        str += StringUtils::join(", ", planes.begin(), planes.end(), [](auto& plane)
+                                 { return plane.toString(); });
         return str + ")";
     }
 
@@ -1341,10 +1295,10 @@ namespace darmok
 
     Frustum& Frustum::operator*=(const glm::mat4& trans) noexcept
     {
-        for (auto& corner : corners)
+        for(auto& corner : corners)
         {
             corner = trans * glm::vec4(corner, 1.0F);
         }
         return *this;
     }
-}
+} // namespace darmok

@@ -1,15 +1,15 @@
+#include "lua/glm.hpp"
 #include "lua/physics3d.hpp"
+#include "lua/protobuf.hpp"
 #include "lua/scene.hpp"
 #include "lua/utils.hpp"
-#include "lua/protobuf.hpp"
+#include <darmok/convert.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/optional_ref.hpp>
 #include <darmok/physics3d.hpp>
 #include <darmok/physics3d_character.hpp>
-#include <darmok/convert.hpp>
-#include <darmok/optional_ref.hpp>
 #include <darmok/protobuf/math.pb.h>
 #include <darmok/shape.hpp>
-#include "lua/glm.hpp"
 #include <entt/core/type_info.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/fwd.hpp>
@@ -122,84 +122,73 @@ namespace darmok::physics3d
     {
         return LuaScene::getEntity(scene, body);
     }
-    
+
     void LuaPhysicsBody::bind(sol::state_view& lua) noexcept
     {
         lua.new_enum<MotionType>("Physics3dMotionType", {
-            { "Static", Definition::Static },
-            { "Dynamic", Definition::Dynamic },
-            { "Kinematic", Definition::Kinematic },
-        });
+                                                            {"Static", Definition::Static},
+                                                            {"Dynamic", Definition::Dynamic},
+                                                            {"Kinematic", Definition::Kinematic},
+                                                        });
         lua.new_enum<GroundState>("Physics3dGroundState", {
-            { "Grounded", GroundState::Grounded },
-            { "GroundedSteep", GroundState::GroundedSteep },
-            { "NotSupported", GroundState::NotSupported },
-            { "Air", GroundState::Air },
-        });
+                                                              {"Grounded", GroundState::Grounded},
+                                                              {"GroundedSteep", GroundState::GroundedSteep},
+                                                              {"NotSupported", GroundState::NotSupported},
+                                                              {"Air", GroundState::Air},
+                                                          });
 
         auto shapeDef = lua.new_usertype<ShapeDefinition>("Physics3dShape",
-            sol::factories(
-                [] { return PhysicsBody::createShapeDefinition(); }
-            )
-        );
-        LuaProtobufBinding{ std::move(shapeDef) }
+                                                          sol::factories(
+                                                              []
+                                                              { return PhysicsBody::createShapeDefinition(); }));
+        LuaProtobufBinding{std::move(shapeDef)}
             .convertProtobufProperty<Cube>("cube")
             .convertProtobufProperty<Sphere>("sphere")
             .convertProtobufProperty<Capsule>("capsule")
             .convertProtobufProperty<Polygon>("polygon")
-            .convertProtobufProperty<BoundingBox>("bounding_box")
-            ;
+            .convertProtobufProperty<BoundingBox>("bounding_box");
 
-        auto def = lua.new_usertype<Definition>("Physics3dBodyDefinition", 
-            sol::factories(
-                [] { return PhysicsBody::createDefinition(); }
-            ));
-        LuaProtobufBinding{ std::move(def) }
-            .protobufProperty<ShapeDefinition>("shape")
-            ;
+        auto def = lua.new_usertype<Definition>("Physics3dBodyDefinition",
+                                                sol::factories(
+                                                    []
+                                                    { return PhysicsBody::createDefinition(); }));
+        LuaProtobufBinding{std::move(def)}
+            .protobufProperty<ShapeDefinition>("shape");
 
         auto charDef = lua.new_usertype<CharacterDefinition>("Physics3dCharacterDefinition",
-            sol::factories(
-                [] { return PhysicsBody::createCharacterDefinition(); }
-            ));
-        LuaProtobufBinding{ std::move(charDef) }
+                                                             sol::factories(
+                                                                 []
+                                                                 { return PhysicsBody::createCharacterDefinition(); }));
+        LuaProtobufBinding{std::move(charDef)}
             .convertProtobufProperty<PhysicsShape, protobuf::PhysicsShape>("shape")
             .convertProtobufProperty<glm::vec3, darmok::protobuf::Vec3>("up")
-            .convertProtobufProperty<Plane>("supporting_plane")
-            ;
+            .convertProtobufProperty<Plane>("supporting_plane");
 
         lua.new_usertype<PhysicsBody>("Physics3dBody", sol::no_constructor,
-            "type_id", sol::property(&entt::type_hash<PhysicsBody>::value),
-            sol::meta_function::to_string, &PhysicsBody::toString,
-            "add_entity_component", sol::overload(
-                &LuaPhysicsBody::addEntityComponent1,
-                &LuaPhysicsBody::addEntityComponent2,
-                &LuaPhysicsBody::addEntityComponent3,
-                &LuaPhysicsBody::addEntityComponent4,
-                &LuaPhysicsBody::addEntityComponent5
-            ),
-            "get_entity_component", &LuaPhysicsBody::getEntityComponent,
-            "get_entity", &LuaPhysicsBody::getEntity,
-            "add_listener", &LuaPhysicsBody::addListener,
-            "remove_listener", &LuaPhysicsBody::removeListener,
-            "grounded", sol::property(&PhysicsBody::isGrounded),
-            "ground_state", sol::property(&PhysicsBody::getGroundState),
-            "shape", sol::property(&PhysicsBody::getShape),
-            "motion_type", sol::property(&PhysicsBody::getMotionType),
-            "position", sol::property(&PhysicsBody::getPosition, &LuaPhysicsBody::setPosition),
-            "rotation", sol::property(&PhysicsBody::getRotation, &LuaPhysicsBody::setRotation),
-            "linear_velocity", sol::property(&PhysicsBody::getLinearVelocity, &LuaPhysicsBody::setLinearVelocity),
-            "inverse_mass", sol::property(&PhysicsBody::getInverseMass, &PhysicsBody::setInverseMass),
-            "active", sol::property(&PhysicsBody::isActive),
-            "system", sol::property(&LuaPhysicsBody::getSystem),
-            "activate", &PhysicsBody::activate,
-            "deactivate", &PhysicsBody::deactivate,
-            "enabled", sol::property(&PhysicsBody::isEnabled, &PhysicsBody::setEnabled),
-            "add_torque", &LuaPhysicsBody::addTorque,
-            "add_force", &LuaPhysicsBody::addForce,
-            "add_impulse", &LuaPhysicsBody::addImpulse,
-            "move", sol::overload(&LuaPhysicsBody::move1, &LuaPhysicsBody::move2),
-            "move_position", sol::overload(&LuaPhysicsBody::movePosition1, &LuaPhysicsBody::movePosition2)
-        );
+                                      "type_id", sol::property(&entt::type_hash<PhysicsBody>::value),
+                                      sol::meta_function::to_string, &PhysicsBody::toString,
+                                      "add_entity_component", sol::overload(&LuaPhysicsBody::addEntityComponent1, &LuaPhysicsBody::addEntityComponent2, &LuaPhysicsBody::addEntityComponent3, &LuaPhysicsBody::addEntityComponent4, &LuaPhysicsBody::addEntityComponent5),
+                                      "get_entity_component", &LuaPhysicsBody::getEntityComponent,
+                                      "get_entity", &LuaPhysicsBody::getEntity,
+                                      "add_listener", &LuaPhysicsBody::addListener,
+                                      "remove_listener", &LuaPhysicsBody::removeListener,
+                                      "grounded", sol::property(&PhysicsBody::isGrounded),
+                                      "ground_state", sol::property(&PhysicsBody::getGroundState),
+                                      "shape", sol::property(&PhysicsBody::getShape),
+                                      "motion_type", sol::property(&PhysicsBody::getMotionType),
+                                      "position", sol::property(&PhysicsBody::getPosition, &LuaPhysicsBody::setPosition),
+                                      "rotation", sol::property(&PhysicsBody::getRotation, &LuaPhysicsBody::setRotation),
+                                      "linear_velocity", sol::property(&PhysicsBody::getLinearVelocity, &LuaPhysicsBody::setLinearVelocity),
+                                      "inverse_mass", sol::property(&PhysicsBody::getInverseMass, &PhysicsBody::setInverseMass),
+                                      "active", sol::property(&PhysicsBody::isActive),
+                                      "system", sol::property(&LuaPhysicsBody::getSystem),
+                                      "activate", &PhysicsBody::activate,
+                                      "deactivate", &PhysicsBody::deactivate,
+                                      "enabled", sol::property(&PhysicsBody::isEnabled, &PhysicsBody::setEnabled),
+                                      "add_torque", &LuaPhysicsBody::addTorque,
+                                      "add_force", &LuaPhysicsBody::addForce,
+                                      "add_impulse", &LuaPhysicsBody::addImpulse,
+                                      "move", sol::overload(&LuaPhysicsBody::move1, &LuaPhysicsBody::move2),
+                                      "move_position", sol::overload(&LuaPhysicsBody::movePosition1, &LuaPhysicsBody::movePosition2));
     }
-}
+} // namespace darmok::physics3d

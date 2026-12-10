@@ -14,61 +14,61 @@
 
 namespace darmok
 {
-	class DARMOK_EXPORT FrameCoroutine final : public IAppUpdater
-	{
-	public:
-		using Result = expected<void, std::string>;
-		using Function = std::function<Task<Result>(std::stop_token, FrameCoroutine&)>;
+    class DARMOK_EXPORT FrameCoroutine final : public IAppUpdater
+    {
+      public:
+        using Result = expected<void, std::string>;
+        using Function = std::function<Task<Result>(std::stop_token, FrameCoroutine&)>;
 
-		FrameCoroutine(Function func, OptionalRef<ICallQueue> home = nullptr, std::stop_token parentStop = {}) noexcept;
-		~FrameCoroutine() noexcept override;
+        FrameCoroutine(Function func, OptionalRef<ICallQueue> home = nullptr, std::stop_token parentStop = {}) noexcept;
+        ~FrameCoroutine() noexcept override;
 
-		// awaits a number of seconds, resumes with the frame delta time
-		// only valid inside the task run by this updater
-		class FrameAwaiter final
-		{
-		public:
-          FrameAwaiter(FrameCoroutine& updater, float seconds = 0.F) noexcept;
-          [[nodiscard]] bool await_ready() const noexcept;
-          void await_suspend(std::coroutine_handle<> handle) noexcept;
-          [[nodiscard]] float await_resume() const noexcept;
+        // awaits a number of seconds, resumes with the frame delta time
+        // only valid inside the task run by this updater
+        class FrameAwaiter final
+        {
+          public:
+            FrameAwaiter(FrameCoroutine& updater, float seconds = 0.F) noexcept;
+            [[nodiscard]] bool await_ready() const noexcept;
+            void await_suspend(std::coroutine_handle<> handle) noexcept;
+            [[nodiscard]] float await_resume() const noexcept;
 
-        private:
-			FrameCoroutine& _updater;
-			float _seconds;
-		};
+          private:
+            FrameCoroutine& _updater;
+            float _seconds;
+        };
 
-		void stop() noexcept;
+        void stop() noexcept;
 
-		[[nodiscard]] std::stop_token getStopToken() const noexcept;
+        [[nodiscard]] std::stop_token getStopToken() const noexcept;
 
-		[[nodiscard]] FrameAwaiter nextFrame() noexcept;
-		[[nodiscard]] FrameAwaiter waitForSeconds(float seconds) noexcept;
+        [[nodiscard]] FrameAwaiter nextFrame() noexcept;
+        [[nodiscard]] FrameAwaiter waitForSeconds(float seconds) noexcept;
 
-		template<typename Rep, typename Period>
-		[[nodiscard]] FrameAwaiter waitFor(std::chrono::duration<Rep, Period> duration) noexcept
-		{
-			return waitForSeconds(std::chrono::duration_cast<std::chrono::duration<float>>(duration).count());
-		}
+        template <typename Rep, typename Period>
+        [[nodiscard]] FrameAwaiter waitFor(std::chrono::duration<Rep, Period> duration) noexcept
+        {
+            return waitForSeconds(std::chrono::duration_cast<std::chrono::duration<float>>(duration).count());
+        }
 
-		expected<void, std::string> update(float dt) noexcept override;
+        expected<void, std::string> update(float dt) noexcept override;
 
-	private:
-		struct Waiter final
-		{
-			std::coroutine_handle<> handle;
-			float remaining{};
-		};
+      private:
+        struct Waiter final
+        {
+            std::coroutine_handle<> handle;
+            float remaining{};
+        };
 
-		Function _func;
-		OptionalRef<ICallQueue> _home;
-		Task<Result> _task;
-		bool _started = false;
-		std::vector<Waiter> _waiters;
-		ScopedStopSource _stop;
-		std::optional<std::stop_callback<std::function<void()>>> _parentStop;
+        Function _func;
+        OptionalRef<ICallQueue> _home;
+        Task<Result> _task;
+        bool _started = false;
+        std::vector<Waiter> _waiters;
+        ScopedStopSource _stop;
+        std::optional<std::stop_callback<std::function<void()>>> _parentStop;
         float _dt = 0.F;
 
         void scheduleFrame(std::coroutine_handle<> handle, float seconds) noexcept;
-	};
-}
+    };
+} // namespace darmok

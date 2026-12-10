@@ -2,16 +2,16 @@
 
 #include <darmok/glm.hpp>
 #include <darmok/optional_ref.hpp>
-#include <darmok/scene_fwd.hpp>
-#include <darmok/scene_filter.hpp>
 #include <darmok/render_chain.hpp>
+#include <darmok/scene_filter.hpp>
+#include <darmok/scene_fwd.hpp>
 
-#include <vector>
 #include <memory>
 #include <unordered_set>
+#include <vector>
 
-#include <entt/entt.hpp>
 #include <bgfx/bgfx.h>
+#include <entt/entt.hpp>
 
 namespace darmok
 {
@@ -26,7 +26,7 @@ namespace darmok
 
     class SceneImpl final : IRenderChainDelegate
     {
-    public:
+      public:
         SceneImpl(Scene& scene) noexcept;
         ~SceneImpl() noexcept override;
 
@@ -81,10 +81,10 @@ namespace darmok
         using Components = std::vector<std::shared_ptr<ISceneComponent>>;
 
         std::unordered_set<Entity> _pendingDestroy;
-        bool _pendingDestroyAll{ false };
+        bool _pendingDestroyAll{false};
         EntityFilter _pendingDestroyFilter;
         std::string _name;
-        bool _paused{ false };
+        bool _paused{false};
         Components _components;
         EntityRegistry _registry;
         Scene& _scene;
@@ -104,4 +104,4 @@ namespace darmok
         void onRenderChainChanged() noexcept override;
         void destroyPendingEntities() noexcept;
     };
-}
+} // namespace darmok

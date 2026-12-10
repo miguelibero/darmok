@@ -1,12 +1,12 @@
 #include "detail/metal.hpp"
 #include <array>
-#include <regex>
-#include <string_view>
-#include <darmok/expected.hpp>
 #include <bgfx/bgfx.h>
 #include <cstddef>
+#include <darmok/expected.hpp>
 #include <exception>
+#include <regex>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace darmok
@@ -36,7 +36,7 @@ namespace darmok
             static const std::regex kStructPat(
                 "struct (_MatrixStorage_(float[34]x[34])_ColMajornatural_\\d+)\\s*\\{[^}]*\\};\\s*\n?");
             std::smatch match;
-            while (std::regex_search(msl, match, kStructPat))
+            while(std::regex_search(msl, match, kStructPat))
             {
                 std::string const storageType = match[1].str();
                 std::string const metalType = match[2].str();
@@ -58,12 +58,12 @@ namespace darmok
         {
             const std::string tag = ")->" + fieldName + "[";
             size_t pos = 0;
-            while ((pos = msl.find(tag, pos)) != std::string::npos)
+            while((pos = msl.find(tag, pos)) != std::string::npos)
             {
                 int depth = 1;
                 size_t scan = pos;
                 bool matched = false;
-                while (scan > 0)
+                while(scan > 0)
                 {
                     --scan;
                     char const c = msl[scan];
@@ -73,9 +73,9 @@ namespace darmok
                     }
                     else if(c == '(')
                     {
-                        if (--depth == 0)
+                        if(--depth == 0)
                         {
-                            if (scan + 1 < msl.size() && msl[scan + 1] == '&')
+                            if(scan + 1 < msl.size() && msl[scan + 1] == '&')
                             {
                                 msl.replace(pos, tag.size(), "[");
                                 msl.erase(scan, 2); // remove '(&'
@@ -97,10 +97,9 @@ namespace darmok
         {
             // Match a struct _Array_* containing exactly one array<float4x4, int(N)> field.
             static const std::regex kStructPat(
-                "struct (_Array_\\S+)\\s*\\{\\s*array<float4x4, int\\((\\d+)\\)> (\\w+);\\s*\\};"
-            );
+                "struct (_Array_\\S+)\\s*\\{\\s*array<float4x4, int\\((\\d+)\\)> (\\w+);\\s*\\};");
             std::smatch match;
-            while (std::regex_search(msl, match, kStructPat))
+            while(std::regex_search(msl, match, kStructPat))
             {
                 std::string const structName = match[1].str();
                 std::string const numStr = match[2].str();
@@ -117,8 +116,8 @@ namespace darmok
 
                 // Replace the wrapper type name with metal::array (temporarily)
                 msl = std::regex_replace(msl,
-                    std::regex("\\b" + structName + "\\b"),
-                    "array<float4x4, int(" + numStr + ")>");
+                                         std::regex("\\b" + structName + "\\b"),
+                                         "array<float4x4, int(" + numStr + ")>");
 
                 // Fix Slang's (&expr)->fieldName[ -> expr[ (handles nested parens)
                 fixArrayFieldAccess(msl, fieldName);
@@ -126,8 +125,8 @@ namespace darmok
             // Convert "array<float4x4, int(N)> VARNAME;" struct field declarations to C-style
             // "float4x4 VARNAME[N];" so Metal reflection reports MTLDataTypeArray not MTLDataTypeStruct.
             msl = std::regex_replace(msl,
-                std::regex("array<float4x4, int\\((\\d+)\\)> (\\w+);"),
-                "float4x4 $2[$1];");
+                                     std::regex("array<float4x4, int\\((\\d+)\\)> (\\w+);"),
+                                     "float4x4 $2[$1];");
         }
 
         // Rename the [[buffer(0)]] parameter to "_mtl_u" so bgfx's Metal renderer can find
@@ -136,7 +135,7 @@ namespace darmok
         {
             static const std::regex kBufferPat("(\\w+)\\s*\\[\\[buffer\\(0\\)\\]\\]");
             std::smatch match;
-            if (std::regex_search(msl, match, kBufferPat))
+            if(std::regex_search(msl, match, kBufferPat))
             {
                 std::string const origName = match[1].str();
                 if(origName != "_mtl_u")
@@ -152,17 +151,30 @@ namespace darmok
         static void demangleAttributes(std::string& msl)
         {
             static const std::array<std::string_view, 18> kAttribs = {
-                "a_position", "a_normal", "a_tangent", "a_bitangent",
-                "a_color0",   "a_color1", "a_color2",  "a_color3",
-                "a_indices",  "a_weight",
-                "a_texcoord0", "a_texcoord1", "a_texcoord2", "a_texcoord3",
-                "a_texcoord4", "a_texcoord5", "a_texcoord6", "a_texcoord7",
+                "a_position",
+                "a_normal",
+                "a_tangent",
+                "a_bitangent",
+                "a_color0",
+                "a_color1",
+                "a_color2",
+                "a_color3",
+                "a_indices",
+                "a_weight",
+                "a_texcoord0",
+                "a_texcoord1",
+                "a_texcoord2",
+                "a_texcoord3",
+                "a_texcoord4",
+                "a_texcoord5",
+                "a_texcoord6",
+                "a_texcoord7",
             };
             for(auto const attrib : kAttribs)
             {
                 msl = std::regex_replace(msl,
-                    std::regex(std::string(attrib) + "_0(?![a-zA-Z0-9_])"),
-                    std::string(attrib));
+                                         std::regex(std::string(attrib) + "_0(?![a-zA-Z0-9_])"),
+                                         std::string(attrib));
             }
         }
 
@@ -175,11 +187,11 @@ namespace darmok
             std::string result;
             auto const begin = std::sregex_iterator(msl.begin(), msl.end(), kPat);
             size_t last = 0;
-            for (auto it = begin; it != std::sregex_iterator(); ++it)
+            for(auto it = begin; it != std::sregex_iterator(); ++it)
             {
                 result.append(msl, last, it->position() - last);
                 auto index = std::stoi((*it)[1].str());
-                if (index > 0)
+                if(index > 0)
                 {
                     ++index;
                 }
@@ -202,10 +214,10 @@ namespace darmok
                 demangleAttributes(msl);
                 return msl;
             }
-            catch (const std::exception& e)
+            catch(const std::exception& e)
             {
-                return unexpected<std::string>{ e.what() };
+                return unexpected<std::string>{e.what()};
             }
         }
-    }
-}
+    } // namespace MetalCompiler
+} // namespace darmok

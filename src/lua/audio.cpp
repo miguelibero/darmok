@@ -1,8 +1,8 @@
 #include "lua/audio.hpp"
+#include "lua/glm.hpp"
 #include "lua/utils.hpp"
 #include <darmok/audio.hpp>
 #include <darmok/audio_fwd.hpp>
-#include "lua/glm.hpp"
 #include <glm/ext/vector_float3.hpp>
 #include <memory>
 
@@ -71,31 +71,24 @@ namespace darmok
     void LuaAudioSystem::bind(sol::state_view& lua) noexcept
     {
         lua.new_enum<MusicState>("MusicState", {
-            { "Stopped", MusicState::Stopped },
-            { "Playing", MusicState::Playing },
-            { "Paused", MusicState::Paused },
-        });
+                                                   {"Stopped", MusicState::Stopped},
+                                                   {"Playing", MusicState::Playing},
+                                                   {"Paused", MusicState::Paused},
+                                               });
 
-        lua.new_usertype<Sound>("Sound", sol::no_constructor
-        );
+        lua.new_usertype<Sound>("Sound", sol::no_constructor);
 
-        lua.new_usertype<Music>("Music", sol::no_constructor
-        );
+        lua.new_usertype<Music>("Music", sol::no_constructor);
 
         lua.new_usertype<AudioSystem>("AudioSystem", sol::no_constructor,
-            "play", sol::overload(
-                &LuaAudioSystem::play1,
-                &LuaAudioSystem::play2,
-                &LuaAudioSystem::play3
-            ),
-			"sound_volume", sol::property(&LuaAudioSystem::getSoundVolume, &LuaAudioSystem::setSoundVolume),
-            "music_volume", sol::property(&LuaAudioSystem::getMusicVolume, &LuaAudioSystem::setMusicVolume),
-            "stop_music", &LuaAudioSystem::stopMusic,
-            "pause_music", &LuaAudioSystem::pauseMusic,
-			"music_state", sol::property(&AudioSystem::getMusicState),
-            "music_paused", sol::property(&LuaAudioSystem::getMusicPaused),
-            "music_playing", sol::property(&LuaAudioSystem::getMusicPlaying),
-            "music_stopped", sol::property(&LuaAudioSystem::getMusicStopped)
-		);
+                                      "play", sol::overload(&LuaAudioSystem::play1, &LuaAudioSystem::play2, &LuaAudioSystem::play3),
+                                      "sound_volume", sol::property(&LuaAudioSystem::getSoundVolume, &LuaAudioSystem::setSoundVolume),
+                                      "music_volume", sol::property(&LuaAudioSystem::getMusicVolume, &LuaAudioSystem::setMusicVolume),
+                                      "stop_music", &LuaAudioSystem::stopMusic,
+                                      "pause_music", &LuaAudioSystem::pauseMusic,
+                                      "music_state", sol::property(&AudioSystem::getMusicState),
+                                      "music_paused", sol::property(&LuaAudioSystem::getMusicPaused),
+                                      "music_playing", sol::property(&LuaAudioSystem::getMusicPlaying),
+                                      "music_stopped", sol::property(&LuaAudioSystem::getMusicStopped));
     }
-}
+} // namespace darmok

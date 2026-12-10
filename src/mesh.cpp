@@ -1,9 +1,9 @@
-#include <darmok/mesh.hpp>
-#include <darmok/program.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/loader.hpp>
-#include <darmok/mesh_core.hpp>
 #include <bgfx/bgfx.h>
+#include <darmok/loader.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/program.hpp>
 #include <memory>
 #include <string>
 #include <utility>
@@ -11,20 +11,20 @@
 namespace darmok
 {
     MeshDefinitionFromSourceLoader::MeshDefinitionFromSourceLoader(IMeshSourceLoader& srcLoader) noexcept
-		: FromDefinitionLoader(srcLoader)
+        : FromDefinitionLoader(srcLoader)
 
-	{
-	}
+    {
+    }
 
-	MeshDefinitionFromSourceLoader::Result MeshDefinitionFromSourceLoader::create(std::shared_ptr<Mesh::Source> src) noexcept
-	{
-		if (!src)
-		{
-			return unexpected<std::string>{ "Mesh source is null" };
-		}
+    MeshDefinitionFromSourceLoader::Result MeshDefinitionFromSourceLoader::create(std::shared_ptr<Mesh::Source> src) noexcept
+    {
+        if(!src)
+        {
+            return unexpected<std::string>{"Mesh source is null"};
+        }
         bgfx::VertexLayout vertexLayout;
 
-        if (src->has_vertex_layout())
+        if(src->has_vertex_layout())
         {
             vertexLayout = ConstVertexLayoutWrapper{src->vertex_layout()}.getBgfx();
         }
@@ -40,6 +40,6 @@ namespace darmok
 
         MeshConfig const config{.index32 = src->index32()};
         auto def = MeshData{*src}.createSharedDefinition(vertexLayout, config);
-		return def;
-	}
-}
+        return def;
+    }
+} // namespace darmok

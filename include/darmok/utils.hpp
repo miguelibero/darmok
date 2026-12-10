@@ -2,12 +2,12 @@
 
 #include <darmok/export.h>
 
-#include <type_traits>
-#include <vector>
-#include <string>
-#include <variant>
 #include <filesystem>
 #include <optional>
+#include <string>
+#include <type_traits>
+#include <variant>
+#include <vector>
 
 #include <bx/error.h>
 #include <entt/entt.hpp>
@@ -24,17 +24,17 @@ namespace darmok
 
     class DARMOK_EXPORT RandomGenerator final
     {
-    public:
+      public:
         RandomGenerator(uint32_t seed) noexcept;
 
-        template<typename T>
+        template <typename T>
         T operator()() noexcept
         {
             _seed = hash(_seed);
             return (T)_seed / (T)UINT32_MAX;
         }
 
-    private:
+      private:
         uint32_t _seed;
 
         static uint32_t hash(uint32_t input) noexcept;
@@ -52,7 +52,7 @@ namespace darmok
         using Arg = std::variant<const char*, std::string, std::filesystem::path>;
         Result run(const std::vector<Arg>& args, const std::filesystem::path& path = "");
         std::string argsToString(const std::vector<Arg>& args);
-    };
+    }; // namespace DARMOK_EXPORT Exec
 
     std::filesystem::path getTempPath(std::string_view prefix = "") noexcept;
 
@@ -75,5 +75,4 @@ namespace darmok
 
     entt::id_type getPtrId(const void* ptr) noexcept;
 
-
-}
+} // namespace darmok

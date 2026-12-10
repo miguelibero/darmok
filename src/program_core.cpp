@@ -1,31 +1,31 @@
-#include <darmok/program_core.hpp>
+#include "detail/program_core.hpp"
 #include <darmok/data_stream.hpp>
-#include <darmok/string.hpp>
+#include <darmok/program_core.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/stream.hpp>
-#include "detail/program_core.hpp"
+#include <darmok/string.hpp>
 
-#include <format>
-#include <magic_enum/magic_enum_format.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bx/platform.h>
+#include <cstddef>
 #include <darmok/collection.hpp>
 #include <darmok/convert.hpp>
 #include <darmok/data.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/loader.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/protobuf/program.pb.h>
 #include <darmok/task.hpp>
 #include <darmok/utils.hpp>
 #include <darmok/varying.hpp>
-#include <darmok/protobuf/program.pb.h>
-#include <algorithm>
-#include <bgfx/bgfx.h>
-#include <bx/platform.h>
-#include <cstddef>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <google/protobuf/repeated_ptr_field.h>
 #include <istream>
+#include <magic_enum/magic_enum_format.hpp>
 #include <memory>
 #include <nlohmann/json_fwd.hpp>
 #include <optional>
@@ -43,10 +43,10 @@ namespace darmok
 {
     bgfx::RendererType::Enum Converter<bgfx::RendererType::Enum, protobuf::Program::Renderer>::run(const protobuf::Program::Renderer& v) noexcept
     {
-        switch (v)
+        switch(v)
         {
         case protobuf::Program::Direct3D11:
-			return bgfx::RendererType::Direct3D11;
+            return bgfx::RendererType::Direct3D11;
         case protobuf::Program::Direct3D12:
             return bgfx::RendererType::Direct3D12;
         case protobuf::Program::Metal:
@@ -60,12 +60,12 @@ namespace darmok
         default:
             break;
         }
-		return bgfx::RendererType::Noop;
+        return bgfx::RendererType::Noop;
     }
 
     protobuf::Program::Renderer Converter<protobuf::Program::Renderer, bgfx::RendererType::Enum>::run(const bgfx::RendererType::Enum& v) noexcept
     {
-        switch (v)
+        switch(v)
         {
         case bgfx::RendererType::Direct3D11:
             return protobuf::Program::Direct3D11;
@@ -86,7 +86,7 @@ namespace darmok
     }
 
     ConstProgramDefinitionWrapper::ConstProgramDefinitionWrapper(const Definition& def) noexcept
-        : _def{ def }
+        : _def{def}
     {
     }
 
@@ -97,17 +97,16 @@ namespace darmok
 
         for(const auto& rendererProgram : _def.renderers())
         {
-            if (rendererProgram.renderer() == protoRender)
+            if(rendererProgram.renderer() == protoRender)
             {
                 return rendererProgram;
             }
         }
-        return unexpected{ std::format("renderer {} not found", render) };
+        return unexpected{std::format("renderer {} not found", render)};
     }
 
     ProgramDefinitionWrapper::ProgramDefinitionWrapper(Definition& def) noexcept
-        : ConstProgramDefinitionWrapper(def)
-        , _def{def}
+        : ConstProgramDefinitionWrapper(def), _def{def}
     {
     }
 
@@ -115,24 +114,24 @@ namespace darmok
     {
         auto const protoRenderer = darmok::convert<protobuf::Program::Renderer>(renderer);
         OptionalRef<protobuf::RendererProgram> rendererProgram;
-        for (auto& r : *_def.mutable_renderers())
+        for(auto& r : *_def.mutable_renderers())
         {
-            if (r.renderer() == protoRenderer)
+            if(r.renderer() == protoRenderer)
             {
                 rendererProgram = r;
                 break;
             }
         }
-        if (!rendererProgram)
+        if(!rendererProgram)
         {
             rendererProgram = _def.add_renderers();
             rendererProgram->set_renderer(protoRenderer);
         }
         return *rendererProgram;
     }
-    
+
     ProgramSourceWrapper::ProgramSourceWrapper(Source& src) noexcept
-        : _src{ src }
+        : _src{src}
     {
     }
 
@@ -141,47 +140,47 @@ namespace darmok
         auto jsonResult = StreamUtils::parseJson(path);
         if(!jsonResult)
         {
-            return unexpected{ jsonResult.error() };
-		}
+            return unexpected{jsonResult.error()};
+        }
         auto const basePath = path.parent_path();
         return read(*jsonResult, basePath);
     }
 
     expected<void, std::string> ProgramSourceWrapper::read(const nlohmann::ordered_json& json, const std::filesystem::path& basePath) noexcept
-    {       
+    {
         auto itr = json.find("name");
-        if (itr != json.end())
+        if(itr != json.end())
         {
             _src.set_name(itr->get<std::string>());
         }
         itr = json.find("vertexShader");
-        if (itr != json.end())
+        if(itr != json.end())
         {
             auto const vertPath = basePath / itr->get<std::string>();
             auto readResult = StreamUtils::readString(vertPath);
-            if (!readResult)
+            if(!readResult)
             {
-				return unexpected{ readResult.error() };
+                return unexpected{readResult.error()};
             }
             *_src.mutable_vertex_shader() = std::move(readResult).value();
         }
         itr = json.find("fragmentShader");
-        if (itr != json.end())
+        if(itr != json.end())
         {
             auto const fragPath = basePath / itr->get<std::string>();
             auto readResult = StreamUtils::readString(fragPath);
-            if (!readResult)
+            if(!readResult)
             {
-                return unexpected{ readResult.error() };
+                return unexpected{readResult.error()};
             }
             *_src.mutable_fragment_shader() = std::move(readResult).value();
         }
         expected<void, std::string> result;
         itr = json.find("varyingDef");
-        VaryingDefinitionWrapper varying{ *_src.mutable_varying() };
-        if (itr != json.end())
+        VaryingDefinitionWrapper varying{*_src.mutable_varying()};
+        if(itr != json.end())
         {
-            if (itr->is_string())
+            if(itr->is_string())
             {
                 auto const varyingPath = basePath / itr->get<std::string>();
                 result = std::move(varying.read(varyingPath));
@@ -199,22 +198,22 @@ namespace darmok
     }
 
     ShaderParser::ShaderParser(const IncludePaths& includePaths) noexcept
-        : _includePaths{ includePaths }
+        : _includePaths{includePaths}
     {
     }
 
     ShaderType ShaderParser::getType(const std::string& name) noexcept
     {
         auto const lowerName = StringUtils::toLower(name);
-        if (lowerName == "vertex")
+        if(lowerName == "vertex")
         {
             return ShaderType::Vertex;
         }
-        if (lowerName == "fragment")
+        if(lowerName == "fragment")
         {
             return ShaderType::Fragment;
         }
-        if (lowerName == "compute")
+        if(lowerName == "compute")
         {
             return ShaderType::Compute;
         }
@@ -223,7 +222,7 @@ namespace darmok
 
     std::string ShaderParser::getTypeName(ShaderType type) noexcept
     {
-        switch (type)
+        switch(type)
         {
         case ShaderType::Vertex:
             return "vertex";
@@ -238,21 +237,20 @@ namespace darmok
 
     const std::unordered_map<bgfx::RendererType::Enum, std::string> ShaderParser::_rendererExtensions{
 
-        { bgfx::RendererType::Direct3D11,   ".dx11" },
-        { bgfx::RendererType::Direct3D12,   ".dx12" },
-        { bgfx::RendererType::Metal,        ".mtl" },
-        { bgfx::RendererType::OpenGLES,     ".essl" },
-        { bgfx::RendererType::OpenGL,       ".glsl" },
-        { bgfx::RendererType::Vulkan,       ".spv" },
+        {bgfx::RendererType::Direct3D11, ".dx11"},
+        {bgfx::RendererType::Direct3D12, ".dx12"},
+        {bgfx::RendererType::Metal, ".mtl"},
+        {bgfx::RendererType::OpenGLES, ".essl"},
+        {bgfx::RendererType::OpenGL, ".glsl"},
+        {bgfx::RendererType::Vulkan, ".spv"},
     };
-
 
     const std::regex ShaderParser::_includeRegex = std::regex("#include <([^>]+)>");
 
     std::optional<std::filesystem::path> ShaderParser::readDependency(const std::string& line) const noexcept
     {
         std::smatch match;
-        if (!std::regex_search(line, match, _includeRegex))
+        if(!std::regex_search(line, match, _includeRegex))
         {
             return std::nullopt;
         }
@@ -260,7 +258,7 @@ namespace darmok
         for(const auto& include : _includePaths)
         {
             auto path = include / name;
-            if (std::filesystem::exists(path))
+            if(std::filesystem::exists(path))
             {
                 return path;
             }
@@ -278,21 +276,21 @@ namespace darmok
     {
         std::string line;
         size_t count = 0;
-        while (std::getline(in, line))
+        while(std::getline(in, line))
         {
-            if (auto path = readDependency(line))
+            if(auto path = readDependency(line))
             {
-                if (deps.insert(path.value()).second)
+                if(deps.insert(path.value()).second)
                 {
                     count++;
                 }
             }
         }
         // the recursion adds to deps, so iterate over a snapshot
-        const std::vector<std::filesystem::path> snapshot{ deps.begin(), deps.end() };
+        const std::vector<std::filesystem::path> snapshot{deps.begin(), deps.end()};
         for(const auto& path : snapshot)
         {
-            if (checkedPaths.contains(path))
+            if(checkedPaths.contains(path))
             {
                 continue;
             }
@@ -309,12 +307,12 @@ namespace darmok
     std::optional<std::string> ShaderParser::readDefine(const std::string& line) noexcept
     {
         std::smatch match;
-        if (!std::regex_search(line, match, _ifdefRegex))
+        if(!std::regex_search(line, match, _ifdefRegex))
         {
             return std::nullopt;
         }
         auto const define = match[2].str();
-        if (!define.starts_with(_definePrefix))
+        if(!define.starts_with(_definePrefix))
         {
             return std::nullopt;
         }
@@ -333,28 +331,28 @@ namespace darmok
         size_t count = 0;
 
         Dependencies deps;
-        while (std::getline(in, line))
+        while(std::getline(in, line))
         {
-            if (auto define = readDefine(line))
+            if(auto define = readDefine(line))
             {
-                if (defines.insert(define.value()).second)
+                if(defines.insert(define.value()).second)
                 {
                     count++;
                 }
             }
-            else if (auto path = readDependency(line))
+            else if(auto path = readDependency(line))
             {
                 deps.insert(path.value());
             }
         }
         for(const auto& path : deps)
         {
-            if (checkedPaths.contains(path))
+            if(checkedPaths.contains(path))
             {
                 continue;
             }
             checkedPaths.insert(path);
-            std::ifstream in{ path };
+            std::ifstream in{path};
             count += getDefines(in, defines, checkedPaths);
         }
         return count;
@@ -374,7 +372,7 @@ namespace darmok
     std::string ShaderParser::getRendererProfile(bgfx::RendererType::Enum renderer) noexcept
     {
         auto const itr = _rendererProfiles.find(renderer);
-        if (itr != _rendererProfiles.end())
+        if(itr != _rendererProfiles.end())
         {
             return itr->second;
         }
@@ -389,7 +387,7 @@ namespace darmok
         for(auto const& ext : exts)
         {
             auto const type = getType(ext);
-            if (type != ShaderType::Unknown)
+            if(type != ShaderType::Unknown)
             {
                 return type;
             }
@@ -398,39 +396,41 @@ namespace darmok
     }
 
     const ShaderParser::RendererProfileMap ShaderParser::_rendererProfiles = {
-            { bgfx::RendererType::Direct3D11,   "s_5_0"},
-            { bgfx::RendererType::Direct3D12,   "s_5_0"},
-            { bgfx::RendererType::Metal,        "metal"},
-            { bgfx::RendererType::OpenGLES,     "300_es"},
-            { bgfx::RendererType::OpenGL,       "430"},
-            { bgfx::RendererType::Vulkan,       "spirv"},
+        {bgfx::RendererType::Direct3D11, "s_5_0"},
+        {bgfx::RendererType::Direct3D12, "s_5_0"},
+        {bgfx::RendererType::Metal, "metal"},
+        {bgfx::RendererType::OpenGLES, "300_es"},
+        {bgfx::RendererType::OpenGL, "430"},
+        {bgfx::RendererType::Vulkan, "spirv"},
     };
 
     const std::vector<bgfx::RendererType::Enum> ShaderParser::_renderers = {
 #if BX_PLATFORM_WINDOWS
-            bgfx::RendererType::Direct3D11, bgfx::RendererType::Direct3D12, bgfx::RendererType::Vulkan,
+        bgfx::RendererType::Direct3D11,
+        bgfx::RendererType::Direct3D12,
+        bgfx::RendererType::Vulkan,
 #elif BX_PLATFORM_OSX
-            bgfx::RendererType::Metal,
+        bgfx::RendererType::Metal,
 #elif BX_PLATFORM_LINUX
-            bgfx::RendererType::Vulkan,
+        bgfx::RendererType::Vulkan,
 #endif
-            bgfx::RendererType::OpenGL, bgfx::RendererType::OpenGLES,
+        bgfx::RendererType::OpenGL,
+        bgfx::RendererType::OpenGLES,
     };
-
 
     expected<std::vector<ShaderParser::CompilerOperation>, std::string> ShaderParser::prepareCompilerOperations(const CompilerConfig& config, const DataView& shader, const std::filesystem::path& baseOutputPath) const noexcept
     {
-        if (config.path.empty())
+        if(config.path.empty())
         {
-            return unexpected<std::string>{ "empty path" };
+            return unexpected<std::string>{"empty path"};
         }
         auto result = shader.write(config.path);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::string{"error writing shader: "} + result.error() };
+            return unexpected{std::string{"error writing shader: "} + result.error()};
         }
         ShaderDefines defines;
-        DataInputStream in{ shader };
+        DataInputStream in{shader};
         getDefines(in, defines);
         return getCompilerOperations(config, defines, baseOutputPath);
     }
@@ -454,7 +454,7 @@ namespace darmok
                 const auto& profile = itr->second;
                 std::string profileExt = "." + profile;
                 auto const itr = _rendererExtensions.find(renderer);
-                if (itr != _rendererExtensions.end())
+                if(itr != _rendererExtensions.end())
                 {
                     profileExt = itr->second;
                 }
@@ -475,25 +475,25 @@ namespace darmok
 
     expected<std::reference_wrapper<protobuf::Shader>, std::string> ShaderParser::getShader(protobuf::Program& def, ShaderType shaderType, const CompilerOperation& op) noexcept
     {
-        auto& rendererProgram = ProgramDefinitionWrapper{ def }.getRendererProgram(op.renderer);
+        auto& rendererProgram = ProgramDefinitionWrapper{def}.getRendererProgram(op.renderer);
 
         google::protobuf::RepeatedPtrField<protobuf::Shader>* shaders = nullptr;
 
-        switch (shaderType)
+        switch(shaderType)
         {
         case ShaderType::Fragment:
             shaders = rendererProgram.mutable_fragment_shaders();
             break;
-		case ShaderType::Vertex:
+        case ShaderType::Vertex:
             shaders = rendererProgram.mutable_vertex_shaders();
             break;
         default:
-			return unexpected<std::string>{ "unsupported shader type" };
+            return unexpected<std::string>{"unsupported shader type"};
         }
 
         auto const itr2 = std::find_if(shaders->begin(), shaders->end(), [&op](auto& shader)
                                        { return shader.defines() == op.defines; });
-        if (itr2 != shaders->end())
+        if(itr2 != shaders->end())
         {
             return *itr2;
         }
@@ -506,25 +506,25 @@ namespace darmok
         return shader;
     }
 
-    std::filesystem::path ShaderParser::getDefaultOutputFile(const CompilerConfig&  /*config*/, const CompilerOperation& op) noexcept
+    std::filesystem::path ShaderParser::getDefaultOutputFile(const CompilerConfig& /*config*/, const CompilerOperation& op) noexcept
     {
-        auto suffix = StringUtils::join("-", op.defines.begin(), op.defines.end(), [](std::string define) {
+        auto suffix = StringUtils::join("-", op.defines.begin(), op.defines.end(), [](std::string define)
+                                        {
             define = StringUtils::toLower(define);
             if (define.ends_with(_enableDefineSuffix))
             {
                 define = define.substr(0, define.size() - _enableDefineSuffix.size());
             }
-            return define;
-        });        
-        if (!suffix.empty())
+            return define; });
+        if(!suffix.empty())
         {
             suffix = "-" + suffix;
         }
-        return suffix + op.profile + std::string{ protobuf::getExtension() };
+        return suffix + op.profile + std::string{protobuf::getExtension()};
     }
 
     ShaderCompiler::ShaderCompiler(const Config& config) noexcept
-        : _config{ config }
+        : _config{config}
     {
     }
 
@@ -563,11 +563,17 @@ namespace darmok
         }
         std::vector<Exec::Arg> args{
             _config.programConfig.shadercPath,
-            "-p", op.profile,
-            "-f", _config.path,
-            "-o", outputPath,
-            "--type", ShaderParser::getTypeName(shaderType),
-            "--varyingdef", varyingPath,};
+            "-p",
+            op.profile,
+            "-f",
+            _config.path,
+            "-o",
+            outputPath,
+            "--type",
+            ShaderParser::getTypeName(shaderType),
+            "--varyingdef",
+            varyingPath,
+        };
 
         if(_config.includeDebugInfo)
         {
@@ -617,13 +623,13 @@ namespace darmok
 #ifdef _DEBUG
         args.push_back("--debug");
 #endif
-        if (!op.defines.empty())
+        if(!op.defines.empty())
         {
             args.emplace_back("--define");
             args.emplace_back(ShaderParser::getDefinesArgument(op.defines));
         }
 
-        if (!inputDir.empty())
+        if(!inputDir.empty())
         {
             args.push_back("-i");
             args.push_back(inputDir);
@@ -636,7 +642,7 @@ namespace darmok
         }
 
         auto const r = Exec::run(args);
-        if (r.returnCode != 0 || StringUtils::contains(r.out, "Failed to build shader."))
+        if(r.returnCode != 0 || StringUtils::contains(r.out, "Failed to build shader."))
         {
             if(auto const log = _config.programConfig.log)
             {
@@ -647,7 +653,7 @@ namespace darmok
                 *log << "shaderc error output:" << '\n';
                 *log << r.err;
             }
-            return unexpected{ "failed to build shader" };
+            return unexpected{"failed to build shader"};
         }
         return {};
     }
@@ -656,23 +662,23 @@ namespace darmok
     {
         // maybe switch to arrays to avoid ordered_json
         auto const basePath = path.parent_path();
-        ProgramSourceWrapper srcWrapper{ src };
-        if (std::filesystem::is_regular_file(path) && path.extension() == ".json")
+        ProgramSourceWrapper srcWrapper{src};
+        if(std::filesystem::is_regular_file(path) && path.extension() == ".json")
         {
             auto pathJsonResult = StreamUtils::parseOrderedJson(path);
             if(!pathJsonResult)
             {
-                return unexpected{ pathJsonResult.error() };
-			}
+                return unexpected{pathJsonResult.error()};
+            }
             auto result = srcWrapper.read(*pathJsonResult, basePath);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
         }
 
         auto result = srcWrapper.read(json, basePath);
-        if (!result)
+        if(!result)
         {
             return result;
         }
@@ -681,36 +687,36 @@ namespace darmok
         auto stem = fileName.stem().string();
         stem = stem.substr(0, stem.find_first_of('.'));
 
-        if (src.name().empty())
+        if(src.name().empty())
         {
             src.set_name(stem);
         }
-        if (src.vertex_shader().empty())
+        if(src.vertex_shader().empty())
         {
             auto const vertPath = basePath / (stem + ".vertex.sc");
             auto readResult = StreamUtils::readString(vertPath);
-            if (!readResult)
+            if(!readResult)
             {
-				return unexpected{ readResult.error() };
+                return unexpected{readResult.error()};
             }
             *src.mutable_vertex_shader() = std::move(readResult).value();
         }
-        if (src.fragment_shader().empty())
+        if(src.fragment_shader().empty())
         {
             auto const fragPath = basePath / (stem + ".fragment.sc");
             auto readResult = StreamUtils::readString(fragPath);
-            if (!readResult)
+            if(!readResult)
             {
-                return unexpected{ readResult.error() };
+                return unexpected{readResult.error()};
             }
             *src.mutable_fragment_shader() = std::move(readResult).value();
         }
-        if (!src.has_varying())
+        if(!src.has_varying())
         {
             auto const varyingPath = basePath / (stem + ".varyingdef");
-            VaryingDefinitionWrapper varying{ *src.mutable_varying() };
+            VaryingDefinitionWrapper varying{*src.mutable_varying()};
             auto result = varying.read(varyingPath);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -723,38 +729,38 @@ namespace darmok
     {
         auto const fixPath = [&config](const std::filesystem::path& path)
         {
-            if (path.string().starts_with("/"))
+            if(path.string().starts_with("/"))
             {
                 return config.rootPath / path.relative_path();
             }
             return config.basePath / path;
         };
         auto itr = json.find("includeDirs");
-        if (itr != json.end())
+        if(itr != json.end())
         {
             for(std::filesystem::path const path : *itr)
             {
                 includePaths.insert(fixPath(path));
             }
         }
-        if (!config.rootPath.empty())
+        if(!config.rootPath.empty())
         {
             includePaths.insert(config.rootPath);
         }
-        if (!config.basePath.empty())
+        if(!config.basePath.empty())
         {
             includePaths.insert(config.basePath);
         }
 
         itr = json.find("shadercPath");
-        if (itr != json.end())
+        if(itr != json.end())
         {
             shadercPath = fixPath(*itr);
         }
     }
-    
+
     ProgramCompiler::ProgramCompiler(const Config& config) noexcept
-        : _config{ config }
+        : _config{config}
     {
     }
 
@@ -765,30 +771,29 @@ namespace darmok
         *def.mutable_varying() = src.varying();
         std::string const prefix = "darmok." + src.name() + ".";
         auto const varyingDefPath = getTempPath(prefix + "varyingdef.");
-        ConstVaryingDefinitionWrapper varying{ src.varying() };
+        ConstVaryingDefinitionWrapper varying{src.varying()};
         varying.writeBgfx(varyingDefPath);
 
-        ShaderCompilerConfig shaderConfig
-        {
+        ShaderCompilerConfig shaderConfig{
             .programConfig = _config,
             .varyingPath = varyingDefPath,
             .includeDebugInfo = _config.includeDebugInfo,
             .optimizationLevel = _config.optimizationLevel,
         };
-        ShaderParser shaderParser{ _config.includePaths };
+        ShaderParser shaderParser{_config.includePaths};
 
         auto const compileShaders = [&](DataView srcData) -> std::optional<std::string>
         {
             auto opsResult = shaderParser.prepareCompilerOperations(shaderConfig, srcData);
-            if (!opsResult)
+            if(!opsResult)
             {
                 return opsResult.error();
             }
             ShaderCompiler const shaderCompiler{shaderConfig};
-            for (auto& op : opsResult.value())
+            for(auto& op : opsResult.value())
             {
                 auto compileResult = shaderCompiler(op);
-                if (!compileResult)
+                if(!compileResult)
                 {
                     return std::format("compiling {} profile {}: {}", shaderConfig.type, op.profile, compileResult.error());
                 }
@@ -796,13 +801,13 @@ namespace darmok
                 if(!shaderResult)
                 {
                     return std::format("getting shader {} profile {}: {}", shaderConfig.type, op.profile, shaderResult.error());
-				}
+                }
                 auto readResult = StreamUtils::readString(op.outputPath);
-				if (!readResult)
-				{
-					return std::format("reading file {}: {}", op.outputPath.string(), readResult.error());
-				}
-				auto& shader = shaderResult.value().get();
+                if(!readResult)
+                {
+                    return std::format("reading file {}: {}", op.outputPath.string(), readResult.error());
+                }
+                auto& shader = shaderResult.value().get();
                 *shader.mutable_data() = std::move(readResult).value();
                 std::filesystem::remove(op.outputPath);
             }
@@ -812,22 +817,22 @@ namespace darmok
 
         shaderConfig.type = ShaderType::Fragment;
         shaderConfig.path = getTempPath(prefix + "fragment.");
-        auto error = compileShaders(DataView{ src.fragment_shader() });
-        if (error)
+        auto error = compileShaders(DataView{src.fragment_shader()});
+        if(error)
         {
-			return unexpected{ *error };
+            return unexpected{*error};
         }
 
         shaderConfig.type = ShaderType::Vertex;
         shaderConfig.path = getTempPath(prefix + "vertex.");
-        error = compileShaders(DataView{ src.vertex_shader() });
-        if (error)
+        error = compileShaders(DataView{src.vertex_shader()});
+        if(error)
         {
-            return unexpected{ *error };
+            return unexpected{*error};
         }
 
         std::filesystem::remove(varyingDefPath);
-        
+
         return def;
     }
 
@@ -865,9 +870,9 @@ namespace darmok
     expected<ProgramFileImporterImpl::Effect, std::string> ProgramFileImporterImpl::prepare(const Input& input) noexcept
     {
         Effect effect;
-        if (input.config.is_null())
+        if(input.config.is_null())
         {
-            if (!input.path.string().ends_with(".program.json"))
+            if(!input.path.string().ends_with(".program.json"))
             {
                 return effect;
             }
@@ -876,14 +881,15 @@ namespace darmok
         _config = _defaultConfig;
         ProgramCompilerConfig::ReadConfig const readConfig{
             .rootPath = input.basePath,
-            .basePath = input.basePath / input.getRelativePath().parent_path(),};
+            .basePath = input.basePath / input.getRelativePath().parent_path(),
+        };
 
         _config->read(input.dirConfig, readConfig);
         _config->read(input.config, readConfig);
 
         _src.emplace();
         auto const result = readSource(*_src, input.config, input.path);
-        if (!result)
+        if(!result)
         {
             return effect;
         }
@@ -892,11 +898,11 @@ namespace darmok
 
         ShaderParser const parser{_config ? _config->includePaths : ShaderParser::IncludePaths{}};
         {
-            std::istringstream in{ _src->vertex_shader() };
+            std::istringstream in{_src->vertex_shader()};
             parser.getDependencies(in, effect.dependencies);
         }
         {
-            std::istringstream in{ _src->fragment_shader() };
+            std::istringstream in{_src->fragment_shader()};
             parser.getDependencies(in, effect.dependencies);
         }
         return effect;
@@ -904,30 +910,30 @@ namespace darmok
 
     expected<void, std::string> ProgramFileImporterImpl::operator()(const Input& input, ImportConfig& config) noexcept
     {
-        if (!_src || !_config)
+        if(!_src || !_config)
         {
             return {};
         }
 
-        ProgramCompiler compiler{ _config.value() };
+        ProgramCompiler compiler{_config.value()};
         auto compileResult = compiler(_src.value());
-        if (!compileResult)
+        if(!compileResult)
         {
-            return unexpected{ "failed to compile program: " + compileResult.error() };
+            return unexpected{"failed to compile program: " + compileResult.error()};
         }
         auto const& def = compileResult.value();
         auto const format = protobuf::getPathFormat(input.getOutputPath());
 
-        for (auto& optOut : config.outputStreams)
+        for(auto& optOut : config.outputStreams)
         {
-            if (!optOut)
+            if(!optOut)
             {
                 continue;
             }
             auto const writeResult = protobuf::write(def, *optOut, format);
-            if (!writeResult)
+            if(!writeResult)
             {
-                return unexpected{ "failed to write program file" };
+                return unexpected{"failed to write program file"};
             }
         }
         return {};
@@ -935,12 +941,12 @@ namespace darmok
 
     const std::string& ProgramFileImporterImpl::getName() const noexcept
     {
-        static const std::string name{ "program" };
+        static const std::string name{"program"};
         return name;
     }
 
     ProgramSourceLoader::ProgramSourceLoader(IDataLoader& dataLoader) noexcept
-        : DataDecodingLoader<IProgramSourceLoader>{ dataLoader }
+        : DataDecodingLoader<IProgramSourceLoader>{dataLoader}
     {
     }
 
@@ -953,18 +959,17 @@ namespace darmok
         }
 
         auto src = std::make_shared<protobuf::ProgramSource>();
-        auto readResult = ProgramSourceWrapper{ *src }.read(jsonResult.value(), path.parent_path());
-        if (!readResult)
+        auto readResult = ProgramSourceWrapper{*src}.read(jsonResult.value(), path.parent_path());
+        if(!readResult)
         {
-            return unexpected{ readResult.error() };
+            return unexpected{readResult.error()};
         }
 
         return src;
     }
 
     ProgramDefinitionFromSourceLoader::ProgramDefinitionFromSourceLoader(IProgramSourceLoader& srcLoader, const ProgramCompilerConfig& compilerConfig) noexcept
-        : FromDefinitionLoader{ srcLoader }
-        , _compiler{ compilerConfig }
+        : FromDefinitionLoader{srcLoader}, _compiler{compilerConfig}
     {
     }
 
@@ -973,13 +978,13 @@ namespace darmok
         auto result = _compiler(*src);
         if(!result)
         {
-            return unexpected{ result.error() };
-		}
-		return std::make_shared<protobuf::Program>(std::move(result.value()));
+            return unexpected{result.error()};
+        }
+        return std::make_shared<protobuf::Program>(std::move(result.value()));
     }
 
     ProgramFileImporter::ProgramFileImporter() noexcept
-        : _impl{ std::make_unique<ProgramFileImporterImpl>() }
+        : _impl{std::make_unique<ProgramFileImporterImpl>()}
     {
     }
 
@@ -1009,8 +1014,7 @@ namespace darmok
         return *this;
     }
 
-
-    expected<void, std::string> ProgramFileImporter::init(OptionalRef<std::ostream>  /*log*/) noexcept
+    expected<void, std::string> ProgramFileImporter::init(OptionalRef<std::ostream> /*log*/) noexcept
     {
         return _impl->init();
     }
@@ -1029,4 +1033,4 @@ namespace darmok
     {
         return _impl->getName();
     }
-}
+} // namespace darmok

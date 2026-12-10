@@ -1,16 +1,16 @@
 #pragma once
 
 #include <darmok/export.h>
-#include <darmok/render_scene.hpp>
 #include <darmok/optional_ref.hpp>
-#include <darmok/render_debug.hpp>
 #include <darmok/protobuf/camera.pb.h>
+#include <darmok/render_debug.hpp>
+#include <darmok/render_scene.hpp>
 
-#include <unordered_set>
-#include <unordered_map>
-#include <optional>
-#include <vector>
 #include <memory>
+#include <optional>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 
 #include <bgfx/bgfx.h>
 
@@ -24,7 +24,7 @@ namespace darmok
 
     class DARMOK_EXPORT OcclusionCuller final : public ITypeCameraComponent<OcclusionCuller>
     {
-    public:
+      public:
         using Definition = protobuf::OcclusionCuller;
 
         static Definition createDefinition() noexcept;
@@ -37,7 +37,8 @@ namespace darmok
         expected<void, std::string> render() noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         bool shouldEntityBeCulled(Entity entity) noexcept override;
-    private:
+
+      private:
         struct QueryData
         {
             bgfx::OcclusionQueryHandle handle;
@@ -58,7 +59,7 @@ namespace darmok
 
         expected<void, std::string> updateQueries() noexcept;
         expected<void, std::string> submitBox(bgfx::Encoder& encoder, bgfx::ViewId viewId, Entity entity,
-            const BoundingBox& bounds, uint64_t state, std::optional<bgfx::OcclusionQueryHandle> query = std::nullopt) noexcept;
+                                              const BoundingBox& bounds, uint64_t state, std::optional<bgfx::OcclusionQueryHandle> query = std::nullopt) noexcept;
         QueryData& getQuery(Entity entity) noexcept;
         void updateQueryState(QueryData& query) noexcept;
         void onRenderableDestroyed(EntityRegistry& registry, Entity entity) noexcept;
@@ -67,7 +68,7 @@ namespace darmok
 
     class DARMOK_EXPORT FrustumCuller final : public ITypeCameraComponent<FrustumCuller>
     {
-    public:
+      public:
         using Definition = protobuf::FrustumCuller;
 
         static Definition createDefinition() noexcept;
@@ -77,7 +78,8 @@ namespace darmok
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> update(float deltaTime) noexcept override;
         bool shouldEntityBeCulled(Entity entity) noexcept override;
-    private:
+
+      private:
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;
         std::unordered_set<Entity> _culled;
@@ -87,7 +89,7 @@ namespace darmok
 
     class DARMOK_EXPORT CullingDebugRenderer final : public ITypeCameraComponent<CullingDebugRenderer>
     {
-    public:
+      public:
         using Definition = protobuf::CullingDebugRenderer;
 
         static Definition createDefinition() noexcept;
@@ -97,10 +99,11 @@ namespace darmok
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> afterRender(const RenderContext& ctx) noexcept override;
-    private:
+
+      private:
         OptionalRef<const Camera> _mainCam;
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;
         DebugRenderer _debugRender;
     };
-}
+} // namespace darmok

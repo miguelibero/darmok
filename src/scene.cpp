@@ -1,24 +1,24 @@
 #include "detail/scene.hpp"
-#include <darmok/scene.hpp>
 #include <darmok/asset.hpp>
-#include <darmok/transform.hpp>
 #include <darmok/camera.hpp>
-#include <darmok/window.hpp>
-#include <darmok/utils.hpp>
+#include <darmok/scene.hpp>
 #include <darmok/scene_filter.hpp>
 #include <darmok/string.hpp>
+#include <darmok/transform.hpp>
+#include <darmok/utils.hpp>
+#include <darmok/window.hpp>
 
-#include <glm/gtc/type_ptr.hpp>
 #include <format>
+#include <glm/gtc/type_ptr.hpp>
 
 #include "detail/camera.hpp"
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <cstddef>
 #include <darmok/expected.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/scene_fwd.hpp>
 #include <darmok/transform_fwd.hpp>
-#include <algorithm>
-#include <bgfx/bgfx.h>
-#include <cstddef>
 #include <entt/core/fwd.hpp>
 #include <entt/entity/entity.hpp>
 #include <memory>
@@ -31,9 +31,7 @@
 namespace darmok
 {
     SceneImpl::SceneImpl(Scene& scene) noexcept
-        : _scene{ scene }
-        , _renderChain{ *this }
-        , _pendingDestroyFilter{ {}, EntityFilterOperation::Or }
+        : _scene{scene}, _renderChain{*this}, _pendingDestroyFilter{{}, EntityFilterOperation::Or}
     {
     }
 
@@ -51,7 +49,7 @@ namespace darmok
 
     std::string SceneImpl::getDescName() const noexcept
     {
-        if (!_name.empty())
+        if(!_name.empty())
         {
             return _name;
         }
@@ -60,18 +58,18 @@ namespace darmok
 
     expected<void, std::string> SceneImpl::addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept
     {
-        if (auto type = component->getSceneComponentType())
+        if(auto type = component->getSceneComponentType())
         {
             auto result = removeSceneComponent(type->hash());
-            if (!result)
+            if(!result)
             {
-                return unexpected{ std::move(result).error() };
+                return unexpected{std::move(result).error()};
             }
         }
-        if (_app)
+        if(_app)
         {
             auto result = component->init(_scene, _app.value());
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -83,15 +81,15 @@ namespace darmok
     expected<bool, std::string> SceneImpl::removeSceneComponent(entt::id_type type) noexcept
     {
         auto const itr = findSceneComponent(type);
-        if (itr == _components.end())
+        if(itr == _components.end())
         {
             return false;
         }
         auto result = (*itr)->shutdown();
         _components.erase(itr);
-        if (!result)
+        if(!result)
         {
-            return unexpected{ std::move(result).error() };
+            return unexpected{std::move(result).error()};
         }
         return true;
     }
@@ -105,7 +103,7 @@ namespace darmok
     OptionalRef<ISceneComponent> SceneImpl::getSceneComponent(entt::id_type type) noexcept
     {
         auto const itr = findSceneComponent(type);
-        if (itr == _components.end())
+        if(itr == _components.end())
         {
             return nullptr;
         }
@@ -115,7 +113,7 @@ namespace darmok
     OptionalRef<const ISceneComponent> SceneImpl::getSceneComponent(entt::id_type type) const noexcept
     {
         auto const itr = findSceneComponent(type);
-        if (itr == _components.end())
+        if(itr == _components.end())
         {
             return nullptr;
         }
@@ -128,7 +126,7 @@ namespace darmok
 
         bool operator()(const std::shared_ptr<ISceneComponent>& comp) const noexcept
         {
-            if (auto typeInfo = comp->getSceneComponentType())
+            if(auto typeInfo = comp->getSceneComponentType())
             {
                 return typeInfo->hash() == type;
             }
@@ -144,13 +142,13 @@ namespace darmok
     SceneImpl::Components::iterator SceneImpl::findSceneComponent(entt::id_type type) noexcept
     {
         return std::ranges::find_if(_components,
-            SceneComponentTypeHashFinder{ type });
+                                    SceneComponentTypeHashFinder{type});
     }
 
     SceneImpl::Components::const_iterator SceneImpl::findSceneComponent(entt::id_type type) const noexcept
     {
         return std::ranges::find_if(_components,
-            SceneComponentTypeHashFinder{ type });
+                                    SceneComponentTypeHashFinder{type});
     }
 
     SceneComponentRefs SceneImpl::getSceneComponents() noexcept
@@ -168,7 +166,7 @@ namespace darmok
     {
         ConstSceneComponentRefs comps;
         comps.reserve(_components.size());
-        for (const auto& comp : _components)
+        for(const auto& comp : _components)
         {
             comps.emplace_back(*comp);
         }
@@ -202,12 +200,12 @@ namespace darmok
 
     void SceneImpl::setViewport(const std::optional<Viewport>& vport) noexcept
     {
-        if (_viewport == vport)
+        if(_viewport == vport)
         {
             return;
         }
         _viewport = vport;
-        if (_app)
+        if(_app)
         {
             _app->requestRenderReset();
         }
@@ -215,13 +213,13 @@ namespace darmok
 
     Viewport SceneImpl::getCurrentViewport() const noexcept
     {
-        if (_viewport)
+        if(_viewport)
         {
             return _viewport.value();
         }
-        if (_app)
+        if(_app)
         {
-            return { _app->getWindow().getPixelSize() };
+            return {_app->getWindow().getPixelSize()};
         }
         return {};
     }
@@ -251,7 +249,7 @@ namespace darmok
         std::vector<Entity> roots;
         for(auto const entity : _scene.getEntities<Transform>())
         {
-            if (!_scene.getComponent<const Transform>(entity)->getParent())
+            if(!_scene.getComponent<const Transform>(entity)->getParent())
             {
                 roots.push_back(entity);
             }
@@ -261,15 +259,15 @@ namespace darmok
 
     expected<void, std::string> SceneImpl::init(App& app) noexcept
     {
-        if (_app == app)
+        if(_app == app)
         {
             return {};
         }
 
-        if (_app)
+        if(_app)
         {
             auto result = shutdown();
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -277,7 +275,7 @@ namespace darmok
 
         _app = app;
         auto result = _renderChain.init();
-        if (!result)
+        if(!result)
         {
             return result;
         }
@@ -285,17 +283,17 @@ namespace darmok
         for(auto const& comp : copySceneComponents())
         {
             auto result = comp->init(_scene, app);
-            if (!result)
+            if(!result)
             {
                 errors.push_back(std::move(result).error());
             }
         }
 
         auto& cams = _registry.storage<Camera>();
-        for (auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
+        for(auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
         {
             auto result = itr->init(_scene, app);
-            if (!result)
+            if(!result)
             {
                 errors.push_back(std::move(result).error());
             }
@@ -314,7 +312,7 @@ namespace darmok
 
     void SceneImpl::onRenderChainChanged() noexcept
     {
-        if (_app)
+        if(_app)
         {
             _app->requestRenderReset();
         }
@@ -322,7 +320,7 @@ namespace darmok
 
     expected<void, std::string> SceneImpl::onCameraConstructed(EntityRegistry& registry, Entity entity) noexcept
     {
-        if (_app)
+        if(_app)
         {
             auto& cam = registry.get<Camera>(entity);
             return cam.init(_scene, _app.value());
@@ -332,7 +330,7 @@ namespace darmok
 
     expected<void, std::string> SceneImpl::onCameraDestroyed(EntityRegistry& registry, Entity entity) noexcept
     {
-        if (_app)
+        if(_app)
         {
             auto& cam = registry.get<Camera>(entity);
             return cam.shutdown();
@@ -344,16 +342,16 @@ namespace darmok
     {
         auto& cams = _registry.storage<Camera>();
         std::vector<std::string> errors;
-        for (auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
+        for(auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
         {
             auto result = itr->render();
-            if (!result)
+            if(!result)
             {
                 errors.push_back(std::move(result).error());
             }
         }
         auto result = _renderChain.render();
-        if (!result)
+        if(!result)
         {
             errors.push_back(std::move(result).error());
         }
@@ -365,16 +363,16 @@ namespace darmok
         _registry.clear();
         std::vector<std::string> errors;
         auto components = copySceneComponents();
-        for (auto itr = components.rbegin(); itr != components.rend(); ++itr)
+        for(auto itr = components.rbegin(); itr != components.rend(); ++itr)
         {
             auto result = (*itr)->shutdown();
-            if (!result)
+            if(!result)
             {
                 errors.push_back(std::move(result).error());
             }
         }
         auto result = _renderChain.shutdown();
-        if (!result)
+        if(!result)
         {
             errors.push_back(std::move(result).error());
         }
@@ -389,18 +387,18 @@ namespace darmok
     expected<bgfx::ViewId, std::string> SceneImpl::renderReset(bgfx::ViewId viewId) noexcept
     {
         auto beforeResult = _renderChain.beforeRenderReset(viewId);
-        if (!beforeResult)
+        if(!beforeResult)
         {
-            return unexpected{ std::move(beforeResult).error() };
+            return unexpected{std::move(beforeResult).error()};
         }
 
         viewId = beforeResult.value();
 
         auto components = copySceneComponents();
-        for (auto itr = components.rbegin(); itr != components.rend(); ++itr)
+        for(auto itr = components.rbegin(); itr != components.rend(); ++itr)
         {
             auto result = (*itr)->renderReset(viewId);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -409,10 +407,10 @@ namespace darmok
 
         // iteration in reverse to maintain the order in which the cameras where added
         auto& cams = _registry.storage<Camera>();
-        for (auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
+        for(auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
         {
             auto result = itr->renderReset(viewId);
-            if (!result)
+            if(!result)
             {
                 return result;
             }
@@ -420,7 +418,7 @@ namespace darmok
         }
 
         auto result = _renderChain.renderReset(viewId);
-        if (!result)
+        if(!result)
         {
             return result;
         }
@@ -431,21 +429,20 @@ namespace darmok
     void SceneImpl::destroyEntityImmediate(Entity entity, bool destroyChildren) noexcept
     {
         // forEachChild skips entities without a transform, so always include the entity itself
-        std::vector<Entity> entities{ entity };
-        if (destroyChildren)
+        std::vector<Entity> entities{entity};
+        if(destroyChildren)
         {
             _scene.forEachChild(entity, [&entities, entity](auto child, auto& /* trans */)
-                {
+                                {
                     if (child != entity)
                     {
                         entities.push_back(child);
                     }
-                    return false;
-                });
+                    return false; });
         }
         for(auto const& e : entities)
         {
-            if (_registry.valid(e))
+            if(_registry.valid(e))
             {
                 _registry.destroy(e);
             }
@@ -468,20 +465,20 @@ namespace darmok
 
     void SceneImpl::destroyPendingEntities() noexcept
     {
-        if (_pendingDestroyAll)
+        if(_pendingDestroyAll)
         {
             _pendingDestroyAll = false;
             destroyEntitiesImmediate();
             return;
         }
-        if (!_pendingDestroyFilter.empty())
+        if(!_pendingDestroyFilter.empty())
         {
             // take the filter before clearing it, a reference would be emptied too
             auto const filter = std::move(_pendingDestroyFilter);
             _pendingDestroyFilter = {};
             destroyEntitiesImmediate(filter);
         }
-        if (!_pendingDestroy.empty())
+        if(!_pendingDestroy.empty())
         {
             auto const entities{_pendingDestroy};
             _pendingDestroy.clear();
@@ -506,18 +503,18 @@ namespace darmok
         for(auto const entity : _scene.getUpdateEntities<Camera>())
         {
             auto result = _scene.getComponent<Camera>(entity)->update(deltaTime);
-            if (!result)
+            if(!result)
             {
                 errors.push_back(std::move(result).error());
             }
         }
 
-        if (!_paused)
+        if(!_paused)
         {
             for(auto const& comp : copySceneComponents())
             {
                 auto result = comp->update(deltaTime);
-                if (!result)
+                if(!result)
                 {
                     errors.push_back(std::move(result).error());
                 }
@@ -525,7 +522,7 @@ namespace darmok
         }
 
         auto result = _renderChain.update(deltaTime);
-        if (!result)
+        if(!result)
         {
             errors.push_back(std::move(result).error());
         }
@@ -545,13 +542,12 @@ namespace darmok
     void SceneImpl::destroyEntity(Entity entity, bool destroyChildren) noexcept
     {
         _pendingDestroy.insert(entity);
-        if (destroyChildren)
+        if(destroyChildren)
         {
             _scene.forEachChild(entity, [this](auto child, auto& /* trans */)
-                {
+                                {
                     _pendingDestroy.insert(child);
-                    return false;
-                });
+                    return false; });
         }
     }
 
@@ -573,7 +569,7 @@ namespace darmok
     }
 
     Scene::Scene() noexcept
-        : _impl{ std::make_unique<SceneImpl>(*this) }
+        : _impl{std::make_unique<SceneImpl>(*this)}
     {
     }
 
@@ -658,15 +654,15 @@ namespace darmok
         }
 
         // TODO: is there a faster way that does not require to iterate over the entities?
-        for (auto itr = storage->rbegin(), last = storage->rend(); itr < last; ++itr)
+        for(auto itr = storage->rbegin(), last = storage->rend(); itr < last; ++itr)
         {
             auto const entity = *itr;
-            if (!storage->contains(entity))
+            if(!storage->contains(entity))
             {
                 continue;
             }
             const auto* comp = storage->value(entity);
-            if (comp == ptr)
+            if(comp == ptr)
             {
                 return entity;
             }
@@ -687,9 +683,9 @@ namespace darmok
     std::unordered_map<entt::type_info, const void*> Scene::getComponents(Entity entity) const noexcept
     {
         std::unordered_map<entt::type_info, const void*> ptrs;
-        for (auto [typeId, storage] : getRegistry().storage())
+        for(auto [typeId, storage] : getRegistry().storage())
         {
-            if (storage.contains(entity))
+            if(storage.contains(entity))
             {
                 const auto* ptr = storage.value(entity);
                 ptrs.emplace(storage.info(), ptr);
@@ -701,9 +697,9 @@ namespace darmok
     std::unordered_map<entt::type_info, void*> Scene::getComponents(Entity entity) noexcept
     {
         std::unordered_map<entt::type_info, void*> ptrs;
-        for (auto [typeId, storage] : getRegistry().storage())
+        for(auto [typeId, storage] : getRegistry().storage())
         {
-            if (storage.contains(entity))
+            if(storage.contains(entity))
             {
                 auto* ptr = storage.value(entity);
                 ptrs.emplace(storage.info(), ptr);
@@ -724,11 +720,11 @@ namespace darmok
 
     EntityView Scene::getEntities(const EntityFilter& filter, entt::id_type typeId) const noexcept
     {
-        if (typeId == 0)
+        if(typeId == 0)
         {
-            return { getRegistry(), filter };
+            return {getRegistry(), filter};
         }
-        return { getRegistry(), EntityFilter(typeId) & filter };
+        return {getRegistry(), EntityFilter(typeId) & filter};
     }
 
     bool Scene::isEntityAlive(Entity entity) const noexcept
@@ -1034,4 +1030,4 @@ namespace darmok
         }
         return StringUtils::joinExpectedErrors(errors);
     }
-    }
+} // namespace darmok

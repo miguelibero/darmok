@@ -1,16 +1,15 @@
-#include <darmok/optional_ref.hpp>
 #include "lua/utils.hpp"
+#include <darmok/optional_ref.hpp>
 #include <functional>
 #ifdef _DEBUG
 
+#include "lua/protobuf.hpp"
 #include "lua/rmlui.hpp"
 #include "lua/rmlui_debug.hpp"
-#include "lua/protobuf.hpp"
 
 #include <darmok/app.hpp>
 #include <darmok/rmlui.hpp>
 #include <darmok/rmlui_debug.hpp>
-#include <darmok/app.hpp>
 
 namespace darmok
 {
@@ -29,20 +28,16 @@ namespace darmok
         return app.getComponent<RmluiDebuggerComponent>();
     }
 
-	void LuaRmluiDebuggerComponent::bind(sol::state_view& lua) noexcept
-	{
-		LuaProtobufBinding<RmluiDebuggerComponent::Definition>(lua, "RmluiDebuggerComponentDefinition");
+    void LuaRmluiDebuggerComponent::bind(sol::state_view& lua) noexcept
+    {
+        LuaProtobufBinding<RmluiDebuggerComponent::Definition>(lua, "RmluiDebuggerComponentDefinition");
 
         lua.new_usertype<RmluiDebuggerComponent>("RmluiDebuggerComponent", sol::no_constructor,
-            "toggle", &RmluiDebuggerComponent::toggle,
-            "enabled", sol::property(&RmluiDebuggerComponent::isEnabled),
-            "get_app_component", &LuaRmluiDebuggerComponent::getAppComponent,
-            "add_app_component", sol::overload(
-                &LuaRmluiDebuggerComponent::addAppComponent1,
-                &LuaRmluiDebuggerComponent::addAppComponent2
-            )
-        );
-	}
-}
+                                                 "toggle", &RmluiDebuggerComponent::toggle,
+                                                 "enabled", sol::property(&RmluiDebuggerComponent::isEnabled),
+                                                 "get_app_component", &LuaRmluiDebuggerComponent::getAppComponent,
+                                                 "add_app_component", sol::overload(&LuaRmluiDebuggerComponent::addAppComponent1, &LuaRmluiDebuggerComponent::addAppComponent2));
+    }
+} // namespace darmok
 
 #endif

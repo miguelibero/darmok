@@ -14,14 +14,15 @@ namespace darmok
 
     class AssimpMeshSourceConverterImpl final
     {
-    public:
+      public:
         using Definition = AssimpMeshSourceConverter::Definition;
 
         AssimpMeshSourceConverterImpl(const aiMesh& assimpMesh, Definition& def) noexcept;
 
         expected<void, std::string> operator()() noexcept;
-    private:
+
+      private:
         const aiMesh& _assimpMesh;
         Definition& _def;
     };
-}
+} // namespace darmok
