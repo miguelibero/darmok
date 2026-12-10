@@ -257,7 +257,7 @@ namespace darmok
 
         auto const armature = skinnable->getArmature();
         _skinning.clear();
-        _skinning.emplace_back(1);
+        _skinning.push_back(glm::mat4(1.0f));
         if(armature)
         {
             const auto& joints = armature->getJoints();
