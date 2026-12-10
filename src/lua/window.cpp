@@ -89,18 +89,18 @@ namespace darmok
 		lua.new_enum<WindowScreenMode>("WindowScreenMode", {
 			{ "Normal", WindowScreenMode::Normal },
 			{ "Fullscreen", WindowScreenMode::Fullscreen },
-			{ "WindowedFullscreen", WindowScreenMode::WindowedFullscreen }
+			{ "WindowedFullscreen", WindowScreenMode::WindowedFullscreen },
 		});
 
 		lua.new_enum<WindowCursorMode>("WindowCursorMode", {
 			{ "Normal", WindowCursorMode::Normal },
 			{ "Disabled", WindowCursorMode::Disabled },
-			{ "Hidden", WindowCursorMode::Hidden }
+			{ "Hidden", WindowCursorMode::Hidden },
 		});
 
         lua.new_usertype<VideoMode>("VideoMode",
                                     sol::factories(
-                                        []()
+                                        []
                                         { return VideoMode(); },
                                         [](const VarLuaTable<glm::uvec2>& size)
                                         { return VideoMode{.size = LuaGlm::tableGet(size)}; },

@@ -64,7 +64,7 @@ namespace darmok
 
     void ManualCallQueue::enqueueCall(std::function<void()> call)
     {
-        std::lock_guard const lock{_mutex};
+        std::scoped_lock const lock{_mutex};
         _calls.push_back(std::move(call));
     }
 
@@ -72,7 +72,7 @@ namespace darmok
     {
         std::vector<std::function<void()>> calls;
         {
-            std::lock_guard const lock{_mutex};
+            std::scoped_lock const lock{_mutex};
             calls.swap(_calls);
         }
         for(auto const& call : calls)
@@ -176,7 +176,7 @@ namespace darmok
             }
             if (goHome && _home && std::this_thread::get_id() != _homeThread)
             {
-                _home->enqueueCall([this, handle, alive = getAlive()]()
+                _home->enqueueCall([this, handle, alive = getAlive()]
                 {
                     // the task can be destroyed while waiting for its home queue
                     if (!alive->load())

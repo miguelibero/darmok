@@ -30,7 +30,7 @@ namespace darmok
         static Definition createDefinition() noexcept;
 
         explicit OcclusionCuller(const Definition& def = createDefinition()) noexcept;
-        ~OcclusionCuller() noexcept;
+        ~OcclusionCuller() noexcept override;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept override;

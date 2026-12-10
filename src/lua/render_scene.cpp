@@ -54,7 +54,7 @@ namespace darmok
 	void LuaRenderable::bind(sol::state_view& lua) noexcept
 	{
 		auto def = lua.new_usertype<Renderable::Definition>("RenderableDefinition",
-			sol::factories([]() {
+			sol::factories([] {
 				return Renderable::createDefinition();
 				}),
 			"get_entity_component", [](LuaEntityDefinition& entity)

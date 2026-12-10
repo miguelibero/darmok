@@ -109,7 +109,7 @@ namespace darmok
             fixedTextures.push_back(FixedTextureConfig{
                 .stage = stage,
                 .uniform = {name, bgfx::UniformType::Sampler},
-                .texture = tex
+                .texture = tex,
             });
             return fixedTextures.back();
         };
@@ -173,7 +173,7 @@ namespace darmok
         void renderBind(bgfx::Encoder& encoder, OptionalRef<const RenderConfig> config = nullptr) const noexcept;
         void shadowRenderBind(bgfx::Encoder& encoder, OptionalRef<const RenderConfig> config = nullptr) const noexcept;
 
-        static uint16_t getDepthTestFlag(Definition::DepthTest) noexcept;
+        static uint16_t getDepthTestFlag(Definition::DepthTest /*depthTest*/) noexcept;
     };
 
     class DARMOK_EXPORT MaterialAppComponent : public ITypeAppComponent<MaterialAppComponent>

@@ -11,6 +11,6 @@ namespace darmok
 		Hdr,
 		Dds,
 		Ktx,
-		Count
+		Count,
 	};
 }

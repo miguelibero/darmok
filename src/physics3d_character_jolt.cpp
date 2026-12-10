@@ -98,7 +98,7 @@ namespace darmok::physics3d
         {
             return GroundState::NotSupported;
         }
-        return (GroundState)_jolt->GetGroundState();
+        return static_cast<GroundState>(_jolt->GetGroundState());
     }
 
     glm::vec3 CharacterControllerImpl::getPosition() const noexcept
@@ -232,7 +232,7 @@ namespace darmok::physics3d
         return scene->getComponent<PhysicsBody>(entity);
     }
 
-    void CharacterControllerImpl::OnAdjustBodyVelocity(const JPH::CharacterVirtual* character, const JPH::Body& body2, JPH::Vec3& linearVelocity, JPH::Vec3& angularVelocity) noexcept
+    void CharacterControllerImpl::OnAdjustBodyVelocity(const JPH::CharacterVirtual*  /*character*/, const JPH::Body& body2, JPH::Vec3& linearVelocity, JPH::Vec3& angularVelocity) noexcept
     {
         if (!_delegate || !_ctrl || !_system)
         {
@@ -255,7 +255,7 @@ namespace darmok::physics3d
         angularVelocity = convert<JPH::Vec3>(angv);
     }
 
-    bool CharacterControllerImpl::OnContactValidate(const JPH::CharacterVirtual* inCharacter, const JPH::CharacterContact& inContact) noexcept
+    bool CharacterControllerImpl::OnContactValidate(const JPH::CharacterVirtual*  /*inCharacter*/, const JPH::CharacterContact& inContact) noexcept
     {
         if (!_delegate || !_ctrl || !_system)
         {
@@ -275,7 +275,7 @@ namespace darmok::physics3d
         return result.value();
     }
 
-    void CharacterControllerImpl::OnContactAdded(const JPH::CharacterVirtual* inCharacter, const JPH::CharacterContact& inContact, JPH::CharacterContactSettings& ioSettings) noexcept
+    void CharacterControllerImpl::OnContactAdded(const JPH::CharacterVirtual*  /*inCharacter*/, const JPH::CharacterContact& inContact, JPH::CharacterContactSettings& ioSettings) noexcept
     {
         if (!_delegate || !_ctrl || !_system)
         {
@@ -289,7 +289,7 @@ namespace darmok::physics3d
 
         Contact const contact{.position = convert<glm::vec3>(inContact.mPosition), .normal = convert<glm::vec3>(inContact.mContactNormal)};
         CharacterContactSettings darmokSettings{
-            .canPushCharacter = ioSettings.mCanPushCharacter, .canReceiveImpulses = ioSettings.mCanReceiveImpulses};
+            .canPushCharacter = ioSettings.mCanPushCharacter, .canReceiveImpulses = ioSettings.mCanReceiveImpulses,};
         auto result = _delegate->onContactAdded(_ctrl.value(), body.value(), contact, darmokSettings);
         if (!result)
         {
@@ -299,7 +299,7 @@ namespace darmok::physics3d
         ioSettings.mCanReceiveImpulses = darmokSettings.canReceiveImpulses;
     }
 
-    void CharacterControllerImpl::OnContactSolve(const JPH::CharacterVirtual* character, const JPH::BodyID& bodyID2, const JPH::SubShapeID& subShapeID2, JPH::RVec3Arg contactPosition, JPH::Vec3Arg contactNormal, JPH::Vec3Arg contactVelocity, const JPH::PhysicsMaterial* contactMaterial, JPH::Vec3Arg characterVelocity, JPH::Vec3& newCharacterVelocity) noexcept
+    void CharacterControllerImpl::OnContactSolve(const JPH::CharacterVirtual*  /*character*/, const JPH::BodyID& bodyID2, const JPH::SubShapeID&  /*subShapeID2*/, JPH::RVec3Arg contactPosition, JPH::Vec3Arg contactNormal, JPH::Vec3Arg contactVelocity, const JPH::PhysicsMaterial*  /*contactMaterial*/, JPH::Vec3Arg characterVelocity, JPH::Vec3& newCharacterVelocity) noexcept
     {
         if (!_delegate || !_ctrl || !_system)
         {
@@ -351,7 +351,7 @@ namespace darmok::physics3d
         settings->mMaxSlopeAngle = _def.max_slope_angle();
 		settings->mMaxStrength = _def.max_strength();
         settings->mShape = convertResult.value();
-        settings->mBackFaceMode = (JPH::EBackFaceMode)_def.back_face_mode();
+        settings->mBackFaceMode = static_cast<JPH::EBackFaceMode>(_def.back_face_mode());
         settings->mCharacterPadding = _def.padding();
         settings->mPenetrationRecoverySpeed = _def.penetration_recovery_speed();
         settings->mPredictiveContactDistance = _def.predictive_contact_distance();
@@ -501,7 +501,7 @@ namespace darmok::physics3d
 
     std::string CharacterController::getGroundStateName(GroundState state) noexcept
     {
-        return JPH::CharacterBase::sToString((JPH::CharacterBase::EGroundState)state);
+        return JPH::CharacterBase::sToString(static_cast<JPH::CharacterBase::EGroundState>(state));
     }
 
     CharacterController::Definition CharacterController::createDefinition() noexcept

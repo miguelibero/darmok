@@ -57,13 +57,13 @@ namespace darmok
         {
             return 0;
         };
-        virtual expected<void, std::string> onWindowSize(const glm::uvec2& size) noexcept { return {}; };
-		virtual expected<void, std::string> onWindowPixelSize(const glm::uvec2& size) noexcept { return {}; };
-		virtual expected<void, std::string> onWindowPhase(WindowPhase phase) noexcept { return {}; };
-		virtual expected<void, std::string> onWindowVideoMode(const VideoMode& mode) noexcept { return {}; };
-		virtual expected<void, std::string> onWindowCursorMode(WindowCursorMode mode) noexcept { return {}; };
-		virtual expected<void, std::string> onWindowVideoModeInfo(const VideoModeInfo& info) noexcept { return {}; };
-		virtual expected<void, std::string> onWindowError(const std::string& error) noexcept { return {}; };
+        virtual expected<void, std::string> onWindowSize(const glm::uvec2&  /*size*/) noexcept { return {}; };
+		virtual expected<void, std::string> onWindowPixelSize(const glm::uvec2&  /*size*/) noexcept { return {}; };
+		virtual expected<void, std::string> onWindowPhase(WindowPhase  /*phase*/) noexcept { return {}; };
+		virtual expected<void, std::string> onWindowVideoMode(const VideoMode&  /*mode*/) noexcept { return {}; };
+		virtual expected<void, std::string> onWindowCursorMode(WindowCursorMode  /*mode*/) noexcept { return {}; };
+		virtual expected<void, std::string> onWindowVideoModeInfo(const VideoModeInfo&  /*info*/) noexcept { return {}; };
+		virtual expected<void, std::string> onWindowError(const std::string&  /*error*/) noexcept { return {}; };
 	};
 
 	template<typename T>
@@ -88,7 +88,7 @@ namespace darmok
 	enum class FileDialogType
 	{
 		Open,
-		Save
+		Save,
 	};
 
 	struct DARMOK_EXPORT FileDialogOptions final

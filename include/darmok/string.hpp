@@ -73,7 +73,7 @@ namespace darmok
             return {};
         }
 
-        [[nodiscard]] bool containsGlobPattern(std::string_view glob) noexcept;
+        [[nodiscard]] bool containsGlobPattern(std::string_view sv) noexcept;
         [[nodiscard]] std::string globToRegex(std::string_view glob) noexcept;
         
         [[nodiscard]] std::string_view trimLeft(std::string_view str) noexcept;

@@ -80,7 +80,7 @@ namespace darmok
 
 	private:
 		Platform& _plat;
-		GLFWwindow* _window;
+		GLFWwindow* _window{nullptr};
 		WindowFrameSize _winFrameSize;
 		PlatformEventQueue _events;
 		MainThreadEntry _mte;
@@ -91,7 +91,7 @@ namespace darmok
 
 		static void destroyWindow(GLFWwindow* window) noexcept;
 		[[nodiscard]] static GLFWwindow* createWindow(const glm::uvec2& size, const char* title) noexcept;
-		static KeyboardModifiers translateKeyModifiers(int mods) noexcept;
+		static KeyboardModifiers translateKeyModifiers(int glfw) noexcept;
 
 		using KeyMap = std::array<KeyboardKey, GLFW_KEY_LAST + 1>;
 		static KeyMap createKeyMap() noexcept;
@@ -116,7 +116,7 @@ namespace darmok
 		void errorCallback(int error, const char* description);
 		void keyCallback(GLFWwindow* window, int32_t key, int32_t chr, int32_t action, int32_t mods) noexcept;
 		void charCallback(GLFWwindow* window, uint32_t chr) noexcept;
-		void scrollCallback(GLFWwindow* window, double dx, double dy) noexcept;
+		void scrollCallback(GLFWwindow* window, double scrollx, double scrolly) noexcept;
 		void cursorPosCallback(GLFWwindow* window, double x, double y) noexcept;
 		void cursorEnterCallback(GLFWwindow* window, int entered) noexcept;
 		void mouseButtonCallback(GLFWwindow* window, int32_t button, int32_t action, int32_t mods) noexcept;
@@ -178,7 +178,7 @@ namespace darmok
 	{
 	public:
 		ChangeWindowVideoModeCmd(VideoMode mode) noexcept;
-		void process(PlatformEventQueue& events, GLFWwindow* glfw, const WindowFrameSize& frame) noexcept;
+		void process(PlatformEventQueue& events, GLFWwindow* win, const WindowFrameSize& frame) noexcept;
 	private:
 		VideoMode _mode;
 
@@ -207,7 +207,7 @@ namespace darmok
 	{
 	public:
 		OpenFileDialogCmd(FileDialogOptions options, FileDialogCallback callback) noexcept;
-		~OpenFileDialogCmd();
+		~OpenFileDialogCmd() override;
 		void process(PlatformEventQueue& events, GLFWwindow* glfw) noexcept;
 	private:
 		FileDialogOptions _options;

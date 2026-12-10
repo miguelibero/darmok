@@ -50,7 +50,7 @@ namespace darmok
         };
 
         using Arg = std::variant<const char*, std::string, std::filesystem::path>;
-        Result run(const std::vector<Arg>& args, const std::filesystem::path& cwd = "");
+        Result run(const std::vector<Arg>& args, const std::filesystem::path& path = "");
         std::string argsToString(const std::vector<Arg>& args);
     };
 

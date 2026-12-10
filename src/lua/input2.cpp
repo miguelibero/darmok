@@ -87,7 +87,7 @@ namespace darmok
 	bool LuaInput::checkEvents(const Input& input, const sol::table& evs) noexcept
 	{
         auto const size = evs.size();
-        for(auto i = 1; i <= size; ++i)
+        for(auto i = 1; std::cmp_less_equal(i, size); ++i)
 		{
 			if(checkEvent(input, evs[i]))
 			{
@@ -111,7 +111,7 @@ namespace darmok
 		{
 			auto tab = val.as<sol::table>();
             auto const size = tab.size();
-            for (auto i = 1; i <= size; ++i)
+            for (auto i = 1; std::cmp_less_equal(i, size); ++i)
 			{
 				auto ev = readEvent(tab[i]);
 				if (ev)
@@ -213,7 +213,7 @@ namespace darmok
 		{
 			auto tab = val.as<sol::table>();
             auto const size = tab.size();
-            for(auto i = 1; i <= size; ++i)
+            for(auto i = 1; std::cmp_less_equal(i, size); ++i)
 			{
 				auto dir = readDir(tab[i]);
 				if (dir)

@@ -174,7 +174,7 @@ namespace darmok
 		{
             return {
                 .size = convert<glm::uvec2>(elm.original_size()),
-                .offset = convert<glm::vec2>(elm.offset())};
+                .offset = convert<glm::vec2>(elm.offset()),};
         }
 
 		size_t getVertexAmount(const Element& elm) noexcept
@@ -240,7 +240,7 @@ namespace darmok
 					{
                         auto const texPos = convert<glm::uvec2>(elm.positions()[i]);
                         auto const texCoord = convert<glm::uvec2>(elm.texture_coords()[i]);
-                        auto const pos = (elmOffset + glm::vec3(texPos.x, float(originalSize.y) - texPos.y, 0)) * config.scale;
+                        auto const pos = (elmOffset + glm::vec3(texPos.x, static_cast<float>(originalSize.y) - texPos.y, 0)) * config.scale;
                         writer.write(bgfx::Attrib::Position, vertexIndex + i, pos);
                         auto const ftexCoord = glm::vec2(texCoord) / fatlasSize;
                         writer.write(bgfx::Attrib::TexCoord0, vertexIndex + i, ftexCoord);
@@ -340,7 +340,7 @@ namespace darmok
 					glm::uvec2{ size.x(), 0 },
 					convert<glm::uvec2>(size),
 					glm::uvec2{ 0, size.y() },
-					glm::uvec2{ 0 }
+					glm::uvec2{ 0 },
 				};
 			}
 
@@ -738,7 +738,7 @@ namespace darmok
 	const std::string TexturePackerAtlasFileImporter::_rmluiSpriteNameFormatOption = "rmluiSpriteNameFormat";
 	const std::string TexturePackerAtlasFileImporter::_rmluiBoxNameFormatOption = "rmluiBoxNameFormat";
 
-	Task<expected<TexturePackerAtlasFileImporter::Effect, std::string>> TexturePackerAtlasFileImporter::prepare(std::stop_token, const Input& input) noexcept
+	Task<expected<TexturePackerAtlasFileImporter::Effect, std::string>> TexturePackerAtlasFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
 	{
 		Effect effect;
 		if (input.config.is_null())
@@ -827,7 +827,7 @@ namespace darmok
 		co_return effect;
 	}
 
-	Task<expected<void, std::string>> TexturePackerAtlasFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+	Task<expected<void, std::string>> TexturePackerAtlasFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
 	{
 		auto tempSheetPath = getTempPath();
 		auto tempTexturePath = getTempPath();
@@ -836,7 +836,7 @@ namespace darmok
 			_exePath, input.path,
 			"--sheet", tempTexturePath,
 			"--data", tempSheetPath,
-			"--verbose"
+			"--verbose",
 		};
 
         auto const convertRmlui = _sheetFormat == "rmlui";

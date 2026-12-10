@@ -1,6 +1,7 @@
 #pragma once
 
 #include <darmok/protobuf/easing.pb.h>
+#include <math.h>
 #include <glm/gtc/constants.hpp>
 #include <cmath>
 #include <unordered_map>
@@ -18,7 +19,7 @@ namespace darmok
         using Type = EasingType;
 
         template<typename T>
-        static constexpr T stepped(float position, T start, T end)
+        static constexpr T stepped(float  /*position*/, T start, T  /*end*/)
         {
             return start;
         }
@@ -26,19 +27,19 @@ namespace darmok
         template<typename T>
         static constexpr T linear(float position, T start, T end)
         {
-            return static_cast<T>((end - start) * position + start);
+            return static_cast<T>(((end - start) * position) + start);
         }
 
         template<typename T>
         static constexpr T quadraticIn(float position, T start, T end)
         {
-            return static_cast<T>((end - start) * position * position + start);
+            return static_cast<T>(((end - start) * position * position) + start);
         }
 
         template<typename T>
         static constexpr T quadraticOut(float position, T start, T end)
         {
-            return static_cast<T>((-(end - start)) * position * (position - 2) + start);
+            return static_cast<T>(((-(end - start)) * position * (position - 2)) + start);
         }
 
         template<typename T>
@@ -47,24 +48,24 @@ namespace darmok
             position *= 2;
             if (position < 1)
             {
-                return static_cast<T>(((end - start) / 2) * position * position + start);
+                return static_cast<T>((((end - start) / 2) * position * position) + start);
             }
 
             --position;
-            return static_cast<T>((-(end - start) / 2) * (position * (position - 2) - 1) + start);
+            return static_cast<T>(((-(end - start) / 2) * ((position * (position - 2)) - 1)) + start);
         }
 
         template<typename T>
         static constexpr T cubicIn(float position, T start, T end)
         {
-            return static_cast<T>((end - start) * position * position * position + start);
+            return static_cast<T>(((end - start) * position * position * position) + start);
         }
 
         template<typename T>
         static constexpr T cubicOut(float position, T start, T end)
         {
             --position;
-            return static_cast<T>((end - start) * (position * position * position + 1) + start);
+            return static_cast<T>(((end - start) * ((position * position * position) + 1)) + start);
         }
 
         template<typename T>
@@ -73,23 +74,23 @@ namespace darmok
             position *= 2;
             if (position < 1)
             {
-                return static_cast<T>(((end - start) / 2) * position * position * position + start);
+                return static_cast<T>((((end - start) / 2) * position * position * position) + start);
             }
             position -= 2;
-            return static_cast<T>(((end - start) / 2) * (position * position * position + 2) + start);
+            return static_cast<T>((((end - start) / 2) * ((position * position * position) + 2)) + start);
         }
 
         template<typename T>
         static constexpr T quarticIn(float position, T start, T end)
         {
-            return static_cast<T>((end - start) * position * position * position * position + start);
+            return static_cast<T>(((end - start) * position * position * position * position) + start);
         }
 
         template<typename T>
         static constexpr T quarticOut(float position, T start, T end)
         {
             --position;
-            return static_cast<T>( -(end - start) * (position * position * position * position - 1) + start);
+            return static_cast<T>( (-(end - start) * ((position * position * position * position) - 1)) + start);
         }
 
         template<typename T>
@@ -98,25 +99,25 @@ namespace darmok
             position *= 2;
             if (position < 1)
             {
-                return static_cast<T>(((end - start) / 2) * (position * position * position * position) +
+                return static_cast<T>((((end - start) / 2) * (position * position * position * position)) +
                                         start);
             }
             position -= 2;
-            return static_cast<T>((-(end - start) / 2) * (position * position * position * position - 2) +
+            return static_cast<T>(((-(end - start) / 2) * ((position * position * position * position) - 2)) +
                                     start);
         }
 
         template<typename T>
         static constexpr T quinticIn(float position, T start, T end)
         {
-            return static_cast<T>((end - start) * position * position * position * position * position + start);
+            return static_cast<T>(((end - start) * position * position * position * position * position) + start);
         }
 
         template<typename T>
         static constexpr T quinticOut(float position, T start, T end)
         {
             position--;
-            return static_cast<T>((end - start) * (position * position * position * position * position + 1) +
+            return static_cast<T>(((end - start) * ((position * position * position * position * position) + 1)) +
                                         start);
         }
 
@@ -127,43 +128,43 @@ namespace darmok
             if (position < 1)
             {
                 return static_cast<T>(
-                    ((end - start) / 2) * (position * position * position * position * position) +
+                    (((end - start) / 2) * (position * position * position * position * position)) +
                     start);
             }
             position -= 2;
             return static_cast<T>(
-                ((end - start) / 2) * (position * position * position * position * position + 2) +
+                (((end - start) / 2) * ((position * position * position * position * position) + 2)) +
                 start);
         }
 
         template<typename T>
         static constexpr T sinusoidalIn(float position, T start, T end)
         {
-            return static_cast<T>(-(end - start) * std::cosf(position * glm::half_pi<float>()) + (end - start) + start);
+            return static_cast<T>((-(end - start) * std::cosf(position * glm::half_pi<float>())) + (end - start) + start);
         }
 
         template<typename T>
         static constexpr T sinusoidalOut(float position, T start, T end)
         {
-            return static_cast<T>((end - start) * std::sinf(position * glm::half_pi<float>()) + start);
+            return static_cast<T>(((end - start) * std::sinf(position * glm::half_pi<float>())) + start);
         }
 
         template<typename T>
         static constexpr T sinusoidalInOut(float position, T start, T end)
         {
-            return static_cast<T>((-(end - start) / 2) * (std::cosf(position * glm::pi<float>()) - 1) + start);
+            return static_cast<T>(((-(end - start) / 2) * (std::cosf(position * glm::pi<float>()) - 1)) + start);
         }
 
         template<typename T>
         static constexpr T exponentialIn(float position, T start, T end)
         {
-            return static_cast<T>((end - start) * std::powf(2, 10 * (position - 1)) + start);
+            return static_cast<T>(((end - start) * std::powf(2, 10 * (position - 1))) + start);
         }
 
         template<typename T>
         static constexpr T exponentialOut(float position, T start, T end)
         {
-            return static_cast<T>((end - start) * (-std::powf(2, -10 * position) + 1) + start);
+            return static_cast<T>(((end - start) * (-std::powf(2, -10 * position) + 1)) + start);
         }
 
         template<typename T>
@@ -172,23 +173,23 @@ namespace darmok
             position *= 2;
             if (position < 1)
             {
-                return static_cast<T>(((end - start) / 2) * std::powf(2, 10 * (position - 1)) + start);
+                return static_cast<T>((((end - start) / 2) * std::powf(2, 10 * (position - 1))) + start);
             }
             --position;
-            return static_cast<T>(((end - start) / 2) * (-std::powf(2, -10 * position) + 2) + start);
+            return static_cast<T>((((end - start) / 2) * (-std::powf(2, -10 * position) + 2)) + start);
         }
 
         template<typename T>
         static constexpr T circularIn(float position, T start, T end)
         {
-            return static_cast<T>( -(end - start) * (sqrtf(1 - position * position) - 1) + start );
+            return static_cast<T>( (-(end - start) * (sqrtf(1 - (position * position)) - 1)) + start );
         }
 
         template<typename T>
         static constexpr T circularOut(float position, T start, T end)
         {
             --position;
-            return static_cast<T>((end - start) * (sqrtf(1 - position * position)) + start);
+            return static_cast<T>(((end - start) * (sqrtf(1 - (position * position)))) + start);
         }
 
         template<typename T>
@@ -197,11 +198,11 @@ namespace darmok
             position *= 2;
             if (position < 1)
             {
-                return static_cast<T>((-(end - start) / 2) * (sqrtf(1 - position * position) - 1) + start);
+                return static_cast<T>(((-(end - start) / 2) * (sqrtf(1 - (position * position)) - 1)) + start);
             }
 
             position -= 2;
-            return static_cast<T>(((end - start) / 2) * (sqrtf(1 - position * position) + 1) + start);
+            return static_cast<T>((((end - start) / 2) * (sqrtf(1 - (position * position)) + 1)) + start);
         }
 
         template<typename T>
@@ -216,22 +217,22 @@ namespace darmok
             T c = end - start;
             if(position < (1 / 2.75F))
             {
-                return static_cast<T>(c * (7.5625F * position * position) + start);
+                return static_cast<T>((c * (7.5625F * position * position)) + start);
             }
             if(position < (2.0F / 2.75F))
             {
                 float const postFix = position -= (1.5F / 2.75F);
-                return static_cast<T>(c * (7.5625F * (postFix)*position + .75f) + start);
+                return static_cast<T>((c * ((7.5625F * (postFix)*position) + .75f)) + start);
             }
             else if(position < (2.5F / 2.75F))
             {
                 float const postFix = position -= (2.25F / 2.75F);
-                return static_cast<T>(c * (7.5625F * (postFix)*position + .9375f) + start);
+                return static_cast<T>((c * ((7.5625F * (postFix)*position) + .9375f)) + start);
             }
             else
             {
                 float const postFix = position -= (2.625F / 2.75F);
-                return static_cast<T>(c * (7.5625F * (postFix)*position + .984375f) + start);
+                return static_cast<T>((c * ((7.5625F * (postFix)*position) + .984375f)) + start);
             }
         }
 
@@ -240,9 +241,9 @@ namespace darmok
         {
             if(position < 0.5F)
             {
-                return static_cast<T>(bounceIn(position * 2, T(), (end - start)) * .5f + start);
+                return static_cast<T>((bounceIn(position * 2, T(), (end - start)) * .5f) + start);
             }
-            return static_cast<T>(bounceOut((position * 2 - 1), T(), (end - start)) * .5f + (end - start) * .5f + start);
+            return static_cast<T>((bounceOut(((position * 2) - 1), T(), (end - start)) * .5f) + ((end - start) * .5f) + start);
         }
 
         template<typename T>
@@ -277,7 +278,7 @@ namespace darmok
             float const p = .3f;
             auto const a = end - start;
             float const s = p / 4;
-            return static_cast<T>(a * std::powf(2, -10 * position) * std::sinf((position - s) * glm::two_pi<float>() / p) + end);
+            return static_cast<T>((a * std::powf(2, -10 * position) * std::sinf((position - s) * glm::two_pi<float>() / p)) + end);
         }
 
         template<typename T>
@@ -295,15 +296,15 @@ namespace darmok
             float const p = (.3f * 1.5F);
             auto const a = end - start;
             float const s = p / 4;
-            float postFix;
+            float postFix = NAN;
 
             if (position < 1)
             {
                 postFix = a * std::powf(2, 10 * (position -= 1));
-                return static_cast<T>(-0.5F * (postFix * std::sinf((position - s) * glm::two_pi<float>() / p)) + start);
+                return static_cast<T>((-0.5F * (postFix * std::sinf((position - s) * glm::two_pi<float>() / p))) + start);
             }
             postFix = a * std::powf(2, -10 * (position -= 1));
-            return static_cast<T>(postFix * std::sinf((position - s) * glm::two_pi<float>() / p) * .5f + end);
+            return static_cast<T>((postFix * std::sinf((position - s) * glm::two_pi<float>() / p) * .5f) + end);
         }
 
         template<typename T>
@@ -311,7 +312,7 @@ namespace darmok
         {
             float const s = 1.70158F;
             float const postFix = position;
-            return static_cast<T>((end - start) * (postFix) * position * ((s + 1) * position - s) + start);
+            return static_cast<T>(((end - start) * (postFix) * position * (((s + 1) * position) - s)) + start);
         }
 
         template<typename T>
@@ -319,7 +320,7 @@ namespace darmok
         {
             float const s = 1.70158F;
             position -= 1;
-            return static_cast<T>((end - start) * ((position) * position * ((s + 1) * position + s) + 1) + start);
+            return static_cast<T>(((end - start) * (((position) * position * (((s + 1) * position) + s)) + 1)) + start);
         }
 
         template<typename T>
@@ -333,10 +334,10 @@ namespace darmok
             s *= (1.525F);
             if ((t /= d / 2) < 1)
             {
-                return static_cast<T>(c / 2 * (t * t * (((s) + 1) * t - s)) + b);
+                return static_cast<T>((c / 2 * (t * t * ((((s) + 1) * t) - s))) + b);
             }
             float const postFix = t -= 2;
-            return static_cast<T>(c / 2 * ((postFix) * t * (((s) + 1) * t + s) + 2) + b);
+            return static_cast<T>((c / 2 * (((postFix) * t * ((((s) + 1) * t) + s)) + 2)) + b);
         }
 
 

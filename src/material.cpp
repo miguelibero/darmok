@@ -287,7 +287,7 @@ namespace darmok
 			std::shared_ptr<Texture> tex;
 			if (itr != textures.end())
 			{
-				hasTextures.x += 1 << (int)type;
+				hasTextures.x += 1 << static_cast<int>(type);
 				tex = itr->second;
 			}
 			else

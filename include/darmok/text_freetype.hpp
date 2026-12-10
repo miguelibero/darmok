@@ -42,7 +42,7 @@ namespace darmok
     {
     public:
         FreetypeFontLoader(IFreetypeFontDefinitionLoader& defLoader, bx::AllocatorI& alloc) noexcept;
-        ~FreetypeFontLoader() noexcept;
+        ~FreetypeFontLoader() noexcept override;
         expected<void, std::string> init(App& app) noexcept;
         expected<void, std::string> shutdown() noexcept;
 
@@ -59,7 +59,7 @@ namespace darmok
     {
     public:
         FreetypeFontFileImporter() noexcept;
-        ~FreetypeFontFileImporter() noexcept;
+        ~FreetypeFontFileImporter() noexcept override;
         [[nodiscard]] const std::string& getName() const noexcept override;
 
         expected<void, std::string> init(OptionalRef<std::ostream> log) noexcept override;

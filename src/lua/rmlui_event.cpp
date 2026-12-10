@@ -340,7 +340,7 @@ namespace darmok
             { "None", Rml::EventPhase::None },
             { "Capture", Rml::EventPhase::Capture },
             { "Target", Rml::EventPhase::Target },
-            { "Bubble", Rml::EventPhase::Bubble }
+            { "Bubble", Rml::EventPhase::Bubble },
         });
 
         lua.new_enum<Rml::Input::KeyIdentifier>("RmluiKeyId", {
@@ -585,7 +585,7 @@ namespace darmok
             { "Tabchange", Rml::EventId::Tabchange },
             { "NumDefinedIds", Rml::EventId::NumDefinedIds },
             { "FirstCustomId", Rml::EventId::FirstCustomId },
-            { "MaxNumIds", Rml::EventId::MaxNumIds }
+            { "MaxNumIds", Rml::EventId::MaxNumIds },
         });
 
         lua.new_usertype<Rml::Event>("RmluiEvent", sol::no_constructor,
@@ -627,7 +627,7 @@ namespace darmok
             LuaUtils::logError("running rmlui event listener", sol::error{ ex.what() });
         }
     }
-    void LuaRmluiEventListener::OnDetach(Rml::Element* element) noexcept
+    void LuaRmluiEventListener::OnDetach(Rml::Element*  /*element*/) noexcept
     {
         delete this;
     }

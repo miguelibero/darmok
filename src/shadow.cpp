@@ -48,9 +48,6 @@
 namespace darmok
 {
     ShadowRenderPass::ShadowRenderPass()
-        : _fb{ bgfx::kInvalidHandle }
-        , _lightEntity{ entt::null }
-        , _part{ 0 }
     {
     }
 
@@ -69,7 +66,7 @@ namespace darmok
     {
         _renderer = renderer;
 
-        bgfx::Attachment attach;
+        bgfx::Attachment attach{};
         attach.init(renderer.getTextureHandle(), bgfx::Access::Write, index);
         _fb = bgfx::createFrameBuffer(1, &attach);
     }
@@ -234,9 +231,6 @@ namespace darmok
     ShadowRenderer::ShadowRenderer(const Definition& def) noexcept
         : _def{ def }
         , _crop{ 1 }
-        , _dirAmount{ 0 }
-        , _spotAmount{ 0 }
-        , _pointAmount{ 0 }
     {
         _shadowTransLayout.begin()
             .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Float)
@@ -361,7 +355,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> ShadowRenderer::update(float deltaTime) noexcept
+    expected<void, std::string> ShadowRenderer::update(float  /*deltaTime*/) noexcept
     {
         updateLights();
         updateCamera();
@@ -395,7 +389,7 @@ namespace darmok
             {
                 return false;
             }
-            for (auto i = 0; i < passAmount; ++i)
+            for (auto i = 0; std::cmp_less(i, passAmount); ++i)
             {
                 _passes[passIdx].configure(entity, i);
                 ++passIdx;
@@ -458,7 +452,7 @@ namespace darmok
         auto const view = _cam->getViewMatrix();
         Frustum const frust{_cam->getProjectionInverse(), true};
 
-        auto const step = 1.F / float(_def.cascade_amount());
+        auto const step = 1.F / static_cast<float>(_def.cascade_amount());
         auto const easing = _def.cascade_easing();
         auto const cascSliceDistri = [step, easing](int casc)
         {
@@ -491,7 +485,7 @@ namespace darmok
     {
         Dir,
         Spot,
-        Point
+        Point,
     };
 
     uint32_t ShadowRenderer::getDirectionalLightShadowMapIndex(entt::entity entity) const
@@ -523,7 +517,7 @@ namespace darmok
         _pointShadowMapIndices.clear();
         _spotShadowMapIndices.clear();
 
-        auto const addElement = [&transWriter, &index](Entity entity, const glm::mat4& mtx, ShadowLightType lightType, ShadowType shadowType)
+        auto const addElement = [&transWriter, &index](Entity  /*entity*/, const glm::mat4& mtx, ShadowLightType  /*lightType*/, ShadowType  /*shadowType*/)
         {
             // not sure why but the shader reads the data by rows
             // TODO: try to set trans buffer type to mat4
@@ -562,7 +556,7 @@ namespace darmok
             }
             _pointShadowMapIndices[entity] = index;
             auto const lightTrans = _scene->getComponent<const Transform>(entity);
-            for(auto face = 0; face < _pointLightFaceAmount; ++face)
+            for(auto face = 0; std::cmp_less(face, _pointLightFaceAmount); ++face)
             {
                 auto const mtx = getPointLightMapMatrix(light.value(), lightTrans, face);
                 addElement(entity, mtx, ShadowLightType::Point, shadowType);
@@ -675,7 +669,7 @@ namespace darmok
             radius = glm::max(radius, glm::distance(center, corner));
         }
 
-        auto const snapSize = float(_def.map_size());
+        auto const snapSize = static_cast<float>(_def.map_size());
         auto const texelSize = (2.F * radius) / snapSize;
         auto const snappedX = glm::round(center.x / texelSize) * texelSize;
         auto const snappedY = glm::round(center.y / texelSize) * texelSize;
@@ -803,7 +797,7 @@ namespace darmok
         return _debugRender.init(app);
     }
 
-    expected<void, std::string> ShadowDebugRenderer::load(const Definition& def) noexcept
+    expected<void, std::string> ShadowDebugRenderer::load(const Definition&  /*def*/) noexcept
     {
         return {};
     }
@@ -849,7 +843,7 @@ namespace darmok
         {
             meshData.clear();
             auto const lightTrans = _scene->getComponent<const Transform>(entity);
-            for (auto casc = 0; casc < cascadeAmount; ++casc)
+            for (auto casc = 0; std::cmp_less(casc, cascadeAmount); ++casc)
             {
                 auto const mtx = renderer->getDirLightMatrix(lightTrans, casc);
                 meshData += MeshData{ Frustum{mtx}, Mesh::Definition::FillOutline };

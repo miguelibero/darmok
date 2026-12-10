@@ -51,8 +51,8 @@ namespace darmok
         {
             return 0;
         };
-        virtual expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept { return {}; };
-		virtual expected<void, std::string> onKeyboardChar(char32_t chr) noexcept { return {}; };
+        virtual expected<void, std::string> onKeyboardKey(KeyboardKey  /*key*/, const KeyboardModifiers&  /*modifiers*/, bool  /*down*/) noexcept { return {}; };
+		virtual expected<void, std::string> onKeyboardChar(char32_t  /*chr*/) noexcept { return {}; };
 	};
 
 	template<typename T>
@@ -121,10 +121,10 @@ namespace darmok
         {
             return 0;
         };
-        virtual expected<void, std::string> onMouseActive(bool active) noexcept { return {}; };
-		virtual expected<void, std::string> onMousePositionChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept { return {}; };
-		virtual expected<void, std::string> onMouseScrollChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept { return {}; };
-		virtual expected<void, std::string> onMouseButton(MouseButton button, bool down) noexcept { return {}; };
+        virtual expected<void, std::string> onMouseActive(bool  /*active*/) noexcept { return {}; };
+		virtual expected<void, std::string> onMousePositionChange(const glm::vec2&  /*delta*/, const glm::vec2&  /*absolute*/) noexcept { return {}; };
+		virtual expected<void, std::string> onMouseScrollChange(const glm::vec2&  /*delta*/, const glm::vec2&  /*absolute*/) noexcept { return {}; };
+		virtual expected<void, std::string> onMouseButton(MouseButton  /*button*/, bool  /*down*/) noexcept { return {}; };
 	};
 
 	template<typename T>
@@ -192,10 +192,10 @@ namespace darmok
         {
             return 0;
         };
-        virtual expected<void, std::string> onGamepadStickChange(uint8_t num, GamepadStick stick, const glm::vec3& delta, const glm::vec3& absolute) noexcept { return {}; };
-		virtual expected<void, std::string> onGamepadStickDir(uint8_t num, GamepadStick stick, InputDirType dir, bool active) noexcept { return {}; };
-		virtual expected<void, std::string> onGamepadButton(uint8_t num, GamepadButton button, bool down) noexcept { return {}; };
-		virtual expected<void, std::string> onGamepadConnect(uint8_t num, bool connected) noexcept { return {}; };
+        virtual expected<void, std::string> onGamepadStickChange(uint8_t  /*num*/, GamepadStick  /*stick*/, const glm::vec3&  /*delta*/, const glm::vec3&  /*absolute*/) noexcept { return {}; };
+		virtual expected<void, std::string> onGamepadStickDir(uint8_t  /*num*/, GamepadStick  /*stick*/, InputDirType  /*dir*/, bool  /*active*/) noexcept { return {}; };
+		virtual expected<void, std::string> onGamepadButton(uint8_t  /*num*/, GamepadButton  /*button*/, bool  /*down*/) noexcept { return {}; };
+		virtual expected<void, std::string> onGamepadConnect(uint8_t  /*num*/, bool  /*connected*/) noexcept { return {}; };
 	};
 
 	template<typename T>

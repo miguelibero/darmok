@@ -38,7 +38,7 @@ namespace darmok
             return 0.F;
         }
 
-        [[nodiscard]] virtual expected<void, std::string> update(const std::unordered_set<char32_t>& chars) noexcept
+        [[nodiscard]] virtual expected<void, std::string> update(const std::unordered_set<char32_t>&  /*chars*/) noexcept
         {
             return {};
         };
@@ -91,10 +91,10 @@ namespace darmok
     private:
         std::shared_ptr<IFont> _font;
         std::optional<Mesh> _mesh;
-        bool _changed;
-        uint32_t _fontRevision;
-        uint32_t _vertexNum;
-        uint32_t _indexNum;
+        bool _changed{ false };
+        uint32_t _fontRevision{ 0 };
+        uint32_t _vertexNum{ 0 };
+        uint32_t _indexNum{ 0 };
         Definition _def;
 
         static glm::vec2 getGlyphAdvanceFactor(const Definition& def) noexcept;

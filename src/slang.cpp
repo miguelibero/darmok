@@ -99,7 +99,7 @@ namespace darmok
         {
             auto const consecutive = [semanticIndex](protobuf::Bgfx::Attrib base, int max) -> expected<std::optional<protobuf::Bgfx::Attrib>, std::string>
             {
-                if (semanticIndex >= max)
+                if (std::cmp_greater_equal(semanticIndex, max))
                 {
                     return unexpected{std::format("unsupported index {} for attrib type {}", semanticIndex, base)};
                 }
@@ -971,7 +971,7 @@ namespace darmok
                     .name = name,
                     .value = {.kind = slang::CompilerOptionValueKind::Int,
                               .intValue0 = value0,
-                              .intValue1 = value1}});
+                              .intValue1 = value1,},});
             };
 
             const auto addStringOption = [&options](Option name, const char* value0, const char* value1 = nullptr)
@@ -980,7 +980,7 @@ namespace darmok
                     .name = name,
                     .value = {.kind = slang::CompilerOptionValueKind::String,
                               .stringValue0 = value0,
-                              .stringValue1 = value1}});
+                              .stringValue1 = value1,},});
             };
 
             if(config.optimizationLevel)
@@ -1213,7 +1213,7 @@ namespace darmok
         }
     };
 
-    expected<Slang::ComPtr<slang::IComponentType>, std::string> SlangProgramCompilerImpl::linkProgram(const Source& src, bgfx::RendererType::Enum renderer, SlangStage stage, slang::ISession& session) noexcept
+    expected<Slang::ComPtr<slang::IComponentType>, std::string> SlangProgramCompilerImpl::linkProgram(const Source& src, bgfx::RendererType::Enum  /*renderer*/, SlangStage stage, slang::ISession& session) noexcept
     {
         using namespace SlangBgfxShaderUtils;
 
@@ -1440,7 +1440,7 @@ namespace darmok
         _config = _defaultConfig;
         SlangProgramCompilerConfig::ReadConfig const readConfig{
             .rootPath = input.basePath,
-            .basePath = input.basePath / input.getRelativePath().parent_path()};
+            .basePath = input.basePath / input.getRelativePath().parent_path(),};
 
         _config->read(input.dirConfig, readConfig);
         _config->read(input.config, readConfig);
@@ -1537,12 +1537,12 @@ namespace darmok
 		return _impl->init(log);
     }
 
-    Task<expected<SlangProgramFileImporter::Effect, std::string>> SlangProgramFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<SlangProgramFileImporter::Effect, std::string>> SlangProgramFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
 		co_return _impl->prepare(input);
     }
 
-    Task<expected<void, std::string>> SlangProgramFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> SlangProgramFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
     {
 		co_return (*_impl)(input, config);
     }

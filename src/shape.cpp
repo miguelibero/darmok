@@ -19,6 +19,7 @@
 #include <darmok/utils.hpp>
 #include <darmok/viewport.hpp>
 #include <darmok/protobuf/mesh.pb.h>
+#include <math.h>
 #include <array>
 #include <glm/common.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
@@ -222,7 +223,7 @@ namespace darmok
         : vertices{
             convert<glm::vec3>(def.vertex1()),
             convert<glm::vec3>(def.vertex2()),
-            convert<glm::vec3>(def.vertex3())
+            convert<glm::vec3>(def.vertex3()),
         }
     {
     }
@@ -338,7 +339,7 @@ namespace darmok
     {
     }
 
-    Polygon::Polygon(const protobuf::Mesh& meshDef) noexcept
+    Polygon::Polygon(const protobuf::Mesh&  /*meshDef*/) noexcept
     {
     }
 
@@ -602,7 +603,7 @@ namespace darmok
 
     std::optional<float> Ray::intersect(const Plane& plane) const noexcept
     {
-        float dist;
+        float dist = NAN;
         if (glm::intersectRayPlane(origin, direction, plane.getOrigin(), plane.normal, dist))
         {
             return dist;
@@ -612,7 +613,7 @@ namespace darmok
 
     std::optional<float> Ray::intersect(const Sphere& sphere) const noexcept
     {
-        float dist;
+        float dist = NAN;
         if (glm::intersectRaySphere(origin, direction, sphere.origin, sphere.radius, dist))
         {
             return dist;
@@ -1088,7 +1089,7 @@ namespace darmok
             glm::vec3(max.x, min.y, min.z),
             glm::vec3(max.x, max.y, min.z),
             glm::vec3(max.x, min.y, max.z),
-            glm::vec3(max.x, max.y, max.z)
+            glm::vec3(max.x, max.y, max.z),
         };
     }
 
@@ -1174,7 +1175,7 @@ namespace darmok
             glm::vec3{-1, -1, 1},
             glm::vec3{ 1, -1, 1}, 
             glm::vec3{-1,  1, 1},
-            glm::vec3{ 1,  1, 1}
+            glm::vec3{ 1,  1, 1},
         };
 
         auto const invProj = inverse ? mtx : glm::inverse(mtx);
@@ -1192,7 +1193,7 @@ namespace darmok
             getCorner(CornerType::FarBottomLeft) - getCorner(CornerType::NearBottomLeft),
             getCorner(CornerType::FarBottomRight) - getCorner(CornerType::NearBottomRight),
             getCorner(CornerType::FarTopLeft) - getCorner(CornerType::NearTopLeft),
-            getCorner(CornerType::FarTopRight) - getCorner(CornerType::NearTopRight)
+            getCorner(CornerType::FarTopRight) - getCorner(CornerType::NearTopRight),
         };
     }
 
@@ -1318,7 +1319,7 @@ namespace darmok
         {
             center += corner;
         }
-        return center / float(corners.size());
+        return center / static_cast<float>(corners.size());
     }
 
     std::string Frustum::toString() const noexcept

@@ -88,7 +88,7 @@ namespace darmok
 
         static aiMatrix4x4 getWorldTransform(const aiNode& node)
         {
-            auto* parent = node.mParent;
+            auto const* parent = node.mParent;
             aiMatrix4x4 trans = node.mTransformation;
             while (parent != nullptr)
             {
@@ -144,7 +144,7 @@ namespace darmok
         std::vector<std::string> names;
         for (size_t i = 0; i < _scene.mNumMeshes; ++i)
         {
-            auto* mesh = _scene.mMeshes[i];
+            auto const* mesh = _scene.mMeshes[i];
             if (!mesh->HasBones())
             {
                 names.emplace_back(mesh->mName.C_Str());
@@ -158,7 +158,7 @@ namespace darmok
         bool found = false;
         for (size_t i = 0; i < _scene.mNumMeshes ; ++i)
         {
-            auto* mesh = _scene.mMeshes[i];
+            auto const* mesh = _scene.mMeshes[i];
             if (mesh == nullptr || !mesh->HasBones())
             {
                 continue;
@@ -175,7 +175,7 @@ namespace darmok
     {
         for (size_t i = 0; i < mesh.mNumBones; ++i)
         {
-            auto* bone = mesh.mBones[i];
+            auto const* bone = mesh.mBones[i];
             if (!_boneNames.empty())
             {
                 auto const itr = _boneNames.find(bone->mName.C_Str());
@@ -196,7 +196,7 @@ namespace darmok
             {
                 continue;
             }
-            auto* parent = bone->mNode->mParent;
+            auto const* parent = bone->mNode->mParent;
             while (boneNodes.find(parent) == boneNodes.end())
             {
                 if (parent == nullptr)
@@ -231,7 +231,7 @@ namespace darmok
     bool AssimpOzzSkeletonConverter::update(const aiMesh& mesh, RawSkeleton& skel)
     {
         BoneNodes boneNodes;
-        auto* rootBone = findRootBone(mesh, boneNodes);
+        auto const* rootBone = findRootBone(mesh, boneNodes);
         if (rootBone == nullptr)
         {
             return false;
@@ -303,7 +303,6 @@ namespace darmok
     AssimpOzzAnimationConverter::AssimpOzzAnimationConverter(const aiScene& scene, OptionalRef<std::ostream> log) noexcept
         : _scene(scene)
         , _log(log)
-        , _minKeyDuration(0.F)
     {
     }
 
@@ -418,7 +417,7 @@ namespace darmok
     {
         for (size_t i = 0; i < _scene.mNumAnimations; ++i)
         {
-            auto* assimpAnim = _scene.mAnimations[i];
+            auto const* assimpAnim = _scene.mAnimations[i];
             if (assimpAnim == nullptr || name != assimpAnim->mName.C_Str())
             {
                 continue;
@@ -446,10 +445,10 @@ namespace darmok
         auto& log = *_log;
         if (!prefix.empty())
         {
-            log << prefix << std::endl;
+            log << prefix << '\n';
         }
-        log << "skeleton bone names: " << StringUtils::join(", ", _boneNames) << std::endl;
-        log << "animation channels: " << StringUtils::join(", ", animChannels) << std::endl;
+        log << "skeleton bone names: " << StringUtils::join(", ", _boneNames) << '\n';
+        log << "animation channels: " << StringUtils::join(", ", animChannels) << '\n';
         return true;
     }
 
@@ -461,12 +460,12 @@ namespace darmok
 
     void AssimpOzzAnimationConverter::update(const std::string& boneName, float tickPerSecond, const aiNodeAnim& assimpTrack, RawAnimation::JointTrack& track) noexcept
     {
-        auto* node = _scene.mRootNode->FindNode(boneName.c_str());
+        auto const* node = _scene.mRootNode->FindNode(boneName.c_str());
 
         aiMatrix4x4 baseTrans;
         if(node != nullptr)
         {
-            auto* parent = node->mParent;
+            auto const* parent = node->mParent;
             while (parent != nullptr && !isBone(*parent))
             {
                 baseTrans = parent->mTransformation * baseTrans;
@@ -500,7 +499,7 @@ namespace darmok
         for (size_t i = 0; i < assimpTrack.mNumPositionKeys; ++i)
         {
             auto const& key = assimpTrack.mPositionKeys[i];
-            auto const time = float(key.mTime / tickPerSecond);
+            auto const time = static_cast<float>(key.mTime / tickPerSecond);
             if (i > 0 && !checkMinDuration(time))
             {
                 continue;
@@ -516,7 +515,7 @@ namespace darmok
         for (size_t i = 0; i < assimpTrack.mNumRotationKeys; ++i)
         {
             auto const& key = assimpTrack.mRotationKeys[i];
-            auto const time = float(key.mTime / tickPerSecond);
+            auto const time = static_cast<float>(key.mTime / tickPerSecond);
             if (i > 0 && !checkMinDuration(time))
             {
                 continue;
@@ -534,7 +533,7 @@ namespace darmok
         for (size_t i = 0; i < assimpTrack.mNumScalingKeys; ++i)
         {
             auto const& key = assimpTrack.mScalingKeys[i];
-            auto const time = float(key.mTime / tickPerSecond);
+            auto const time = static_cast<float>(key.mTime / tickPerSecond);
             if (i > 0 && !checkMinDuration(time))
             {
                 continue;
@@ -551,7 +550,7 @@ namespace darmok
     expected<void, std::string> AssimpOzzAnimationConverter::update(const aiAnimation& assimpAnim, RawAnimation& anim) noexcept
     {
         anim.name = assimpAnim.mName.C_Str();
-        anim.duration = float(assimpAnim.mDuration / assimpAnim.mTicksPerSecond);
+        anim.duration = static_cast<float>(assimpAnim.mDuration / assimpAnim.mTicksPerSecond);
         anim.tracks.resize(_boneNames.size());
 
         std::vector<std::string> errors;
@@ -595,7 +594,7 @@ namespace darmok
         std::vector<std::string> names;
         for (size_t i = 0; i < _scene.mNumAnimations; ++i)
         {
-            auto* anim = _scene.mAnimations[i];
+            auto const* anim = _scene.mAnimations[i];
             if (anim != nullptr)
             {
                 names.push_back(anim->mName.C_Str());
@@ -607,7 +606,7 @@ namespace darmok
     static AssimpLoader::Config createAssimpSkeletonLoadConfig() noexcept
     {
         return {
-            .leftHanded = false
+            .leftHanded = false,
         };
     }
 
@@ -735,12 +734,12 @@ namespace darmok
         return _impl->getName();
     }
 
-    Task<expected<AssimpSkeletonFileImporter::Effect, std::string>> AssimpSkeletonFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<AssimpSkeletonFileImporter::Effect, std::string>> AssimpSkeletonFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
         co_return _impl->prepare(input);
     }
 
-    Task<expected<void, std::string>> AssimpSkeletonFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> AssimpSkeletonFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
     {
         co_return (*_impl)(input, config);
     }
@@ -988,7 +987,7 @@ namespace darmok
         return settings;
     }
 
-    expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string> AssimpSkeletalAnimationFileImporterImpl::readAnimation(const std::filesystem::path& path, const std::string& animationName) noexcept
+    expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string> AssimpSkeletalAnimationFileImporterImpl::readAnimation(const std::filesystem::path&  /*path*/, const std::string& animationName) noexcept
     {
         AssimpOzzAnimationConverter converter(*_currentScene, _log);
         if (_currentSkeleton)
@@ -1030,12 +1029,12 @@ namespace darmok
         return _impl->getName();
     }
 
-    Task<expected<AssimpSkeletalAnimationFileImporter::Effect, std::string>> AssimpSkeletalAnimationFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<AssimpSkeletalAnimationFileImporter::Effect, std::string>> AssimpSkeletalAnimationFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
         co_return _impl->prepare(input);
     }
 
-    Task<expected<void, std::string>> AssimpSkeletalAnimationFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> AssimpSkeletalAnimationFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
     {
         co_return (*_impl)(input, config);
     }
@@ -1054,7 +1053,7 @@ namespace darmok
         return true;
     }
 
-    bool AssimpOzzImporter::Import(RawSkeleton* skeleton, const NodeType& types)
+    bool AssimpOzzImporter::Import(RawSkeleton* skeleton, const NodeType&  /*types*/)
     {
         if (!_assimpScene)
         {
@@ -1081,8 +1080,8 @@ namespace darmok
     }
 
     bool AssimpOzzImporter::Import(const char* animationName,
-        const OzzSkeleton& skeleton,
-        float samplingRate, RawAnimation* animation)
+        const OzzSkeleton&  /*skeleton*/,
+        float  /*samplingRate*/, RawAnimation* animation)
     {
         if (!_assimpScene)
         {
@@ -1099,36 +1098,36 @@ namespace darmok
         return true;
     }
 
-    AssimpOzzImporter::NodeProperties AssimpOzzImporter::GetNodeProperties(const char* nodeName)
+    AssimpOzzImporter::NodeProperties AssimpOzzImporter::GetNodeProperties(const char*  /*nodeName*/)
     {
         NodeProperties props;
         return props;
     }
 
-    bool AssimpOzzImporter::Import(const char* animationName, const char* nodeName,
-        const char* trackName, NodeProperty::Type trackType,
-        float samplingRate, RawFloatTrack* track)
+    bool AssimpOzzImporter::Import(const char*  /*animationName*/, const char*  /*nodeName*/,
+        const char*  /*trackName*/, NodeProperty::Type  /*trackType*/,
+        float  /*samplingRate*/, RawFloatTrack*  /*track*/)
     {
         return false;
     }
 
-    bool AssimpOzzImporter::Import(const char* animationName, const char* nodeName,
-        const char* trackName, NodeProperty::Type trackType,
-        float samplingRate, RawFloat2Track* track)
+    bool AssimpOzzImporter::Import(const char*  /*animationName*/, const char*  /*nodeName*/,
+        const char*  /*trackName*/, NodeProperty::Type  /*trackType*/,
+        float  /*samplingRate*/, RawFloat2Track*  /*track*/)
     {
         return false;
     }
 
-    bool AssimpOzzImporter::Import(const char* animationName, const char* nodeName,
-        const char* trackName, NodeProperty::Type trackType,
-        float samplingRate, RawFloat3Track* track)
+    bool AssimpOzzImporter::Import(const char*  /*animationName*/, const char*  /*nodeName*/,
+        const char*  /*trackName*/, NodeProperty::Type  /*trackType*/,
+        float  /*samplingRate*/, RawFloat3Track*  /*track*/)
     {
         return false;
     }
 
-    bool AssimpOzzImporter::Import(const char* animationName, const char* nodeName,
-        const char* trackName, NodeProperty::Type trackType,
-        float samplingRate, RawFloat4Track* track)
+    bool AssimpOzzImporter::Import(const char*  /*animationName*/, const char*  /*nodeName*/,
+        const char*  /*trackName*/, NodeProperty::Type  /*trackType*/,
+        float  /*samplingRate*/, RawFloat4Track*  /*track*/)
     {
         return false;
     }
@@ -1159,7 +1158,7 @@ namespace darmok
     {
         for (size_t i = 0; i < _assimpMesh.mNumBones; ++i)
         {
-            auto* bone = _assimpMesh.mBones[i];
+            auto const* bone = _assimpMesh.mBones[i];
             auto boneName = convert<std::string_view>(bone->mName);
             if (!_boneNames.empty())
             {

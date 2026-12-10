@@ -223,7 +223,7 @@ namespace darmok
 		: _loader{ std::make_unique<SceneLoader>() }
 	{
 		_loader->setAssetPackConfig({
-			.fallback = app.getAssets()
+			.fallback = app.getAssets(),
 		});
 	}
 
@@ -300,7 +300,7 @@ namespace darmok
 		return LuaEntity{ entity, scene };
 	}
 
-	IComponentLoadContext& LuaSceneLoader::getComponentLoadContext(const protobuf::Scene& sceneDef)
+	IComponentLoadContext& LuaSceneLoader::getComponentLoadContext(const protobuf::Scene&  /*sceneDef*/)
 	{
 		return _loader->getComponentLoadContext();
 	}

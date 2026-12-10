@@ -217,11 +217,11 @@ namespace darmok
 
     expected<void, std::string> AssimpSceneDefinitionConverterImpl::addMeshComponents(EntityId entity, int index, bool addChild) noexcept
     {
-        if (index < 0 || index >= _assimpScene.mNumMeshes)
+        if (index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
             return unexpected<std::string>{"invalid mesh index"};
         }
-        auto* assimpMesh = _assimpScene.mMeshes[index];
+        auto const* assimpMesh = _assimpScene.mMeshes[index];
         auto meshResult = getMesh(index);
         if(!meshResult)
         {
@@ -347,7 +347,7 @@ namespace darmok
     {
         for (size_t i = 0; i < _assimpScene.mNumCameras; ++i)
         {
-            auto* assimpCam = _assimpScene.mCameras[i];
+            auto const* assimpCam = _assimpScene.mCameras[i];
             if (assimpCam->mName == assimpNode.mName)
             {
                 updateCamera(entity, *assimpCam);
@@ -356,7 +356,7 @@ namespace darmok
         }
         for (size_t i = 0; i < _assimpScene.mNumLights; ++i)
         {
-            auto* assimpLight = _assimpScene.mLights[i];
+            auto const* assimpLight = _assimpScene.mLights[i];
             if (assimpLight->mName == assimpNode.mName)
             {
                 updateLight(entity, *assimpLight);
@@ -774,7 +774,7 @@ namespace darmok
     
     expected<std::string, std::string> AssimpSceneDefinitionConverterImpl::getMesh(int index) noexcept
     {
-        if (index < 0 || index >= _assimpScene.mNumMeshes)
+        if (index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
             return {};
         }
@@ -810,7 +810,7 @@ namespace darmok
 
     std::string AssimpSceneDefinitionConverterImpl::getArmature(int index) noexcept
     {
-        if (index < 0 || index >= _assimpScene.mNumMeshes)
+        if (index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
             return {};
         }
@@ -842,7 +842,7 @@ namespace darmok
 
     std::string AssimpSceneDefinitionConverterImpl::getMaterial(int index) noexcept
     {
-        if(index < 0 || index >= _assimpScene.mNumMaterials)
+        if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMaterials))
         {
             return {};
 		}
@@ -1180,7 +1180,7 @@ namespace darmok
             }
         };
 
-        auto const fixDataLoaderPaths = [&]()
+        auto const fixDataLoaderPaths = [&]
         {
             for(auto const& addedRootPath : addedRootPaths)
             {
@@ -1252,7 +1252,7 @@ namespace darmok
         return _impl->getName();
     }
 
-    Task<expected<AssimpSceneFileImporter::Effect, std::string>> AssimpSceneFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<AssimpSceneFileImporter::Effect, std::string>> AssimpSceneFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
         co_return _impl->prepare(input);
     }

@@ -52,7 +52,7 @@ namespace darmok
 
 		auto src = lua.new_usertype<Program::Source>("ProgramSource",
 			sol::factories(
-				[]() { return Program::createSource(); }
+				[] { return Program::createSource(); }
 			),
 			"get_scene_asset", [](LuaSceneDefinition& scene, std::string_view path)
 			{
@@ -67,7 +67,7 @@ namespace darmok
 
 		auto def = lua.new_usertype<Program::Definition>("ProgramDefinition",
 			sol::factories(
-				[]() { return Program::createDefinition(); }
+				[] { return Program::createDefinition(); }
 			),
 			"get_scene_asset", [](LuaSceneDefinition& scene, std::string_view path)
 			{

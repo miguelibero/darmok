@@ -31,7 +31,7 @@ namespace darmok
                 auto& comb = combs.emplace_back();
                 for (size_t j = 0; j < n; ++j)
                 {
-                    if (uint64_t(i) & (uint64_t(1) << j))
+                    if (static_cast<uint64_t>(i) & (static_cast<uint64_t>(1) << j))
                     {
                         comb.insert(elms[j]);
                     }

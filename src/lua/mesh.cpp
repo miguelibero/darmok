@@ -50,7 +50,7 @@ namespace darmok
 
 		auto src = lua.new_usertype<Mesh::Source>("MeshSource",
 			sol::factories(
-				[]() { return Mesh::createSource(); }
+				[] { return Mesh::createSource(); }
 			),
 			"get_scene_asset", [](LuaSceneDefinition& scene, std::string_view path)
 			{
@@ -67,7 +67,7 @@ namespace darmok
 
 		auto def = lua.new_usertype<Mesh::Definition>("MeshDefinition",
 			sol::factories(
-				[]() { return Mesh::createDefinition(); }
+				[] { return Mesh::createDefinition(); }
 			),
 			"get_scene_asset", [](LuaSceneDefinition& scene, std::string_view path)
 			{
@@ -95,13 +95,13 @@ namespace darmok
 				MeshData(const Triangle&)
 			>(),
 			"new_cube", sol::overload(
-				[]() { return MeshData(Cube()); },
+				[] { return MeshData(Cube()); },
 				[](const glm::vec3& size) { return MeshData(Cube(size)); }
 			),
-			"new_sphere", []() { return MeshData(Sphere()); },
-			"new_capsule", []() { return MeshData(Capsule()); },
+			"new_sphere", [] { return MeshData(Sphere()); },
+			"new_capsule", [] { return MeshData(Capsule()); },
 			"new_rectangle", sol::overload(
-				[]()
+				[]
 				{
 					return MeshData{ Rectangle{} };
 				},
@@ -126,7 +126,7 @@ namespace darmok
 					return MeshData{ Rectangle{}, type };
 				}
 			),
-			"new_arrow", []() { return MeshData{ Line{}, Mesh::Definition::Arrow }; },
+			"new_arrow", [] { return MeshData{ Line{}, Mesh::Definition::Arrow }; },
 			"default_vertex_layout", sol::property(&MeshData::getDefaultVertexLayout),
 			"create_mesh", sol::overload(
 				[](const MeshData& data, const bgfx::VertexLayout& vertexLayout)

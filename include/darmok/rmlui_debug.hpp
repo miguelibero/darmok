@@ -16,7 +16,7 @@ namespace darmok
     public:
 		using Definition = protobuf::RmluiDebuggerComponent;
 		RmluiDebuggerComponent(const Definition& def = {}) noexcept;
-		~RmluiDebuggerComponent() noexcept;
+		~RmluiDebuggerComponent() noexcept override;
 
 		void toggle() noexcept;
 

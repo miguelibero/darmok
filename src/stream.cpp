@@ -10,7 +10,7 @@
 #include <string_view>
 #include <darmok/expected.hpp>
 #include <darmok/optional_ref.hpp>
-#include <__chrono/duration.h>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -150,7 +150,7 @@ namespace darmok
     }
 
     PrefixBuffer::PrefixBuffer(OptionalRef<std::streambuf> buffer, const std::string& prefix) noexcept
-        : _buffer(buffer), _prefix(prefix), _needsPrefix(true)
+        : _buffer(buffer), _prefix(prefix)
     {
     }
 
@@ -237,7 +237,7 @@ namespace darmok
             _thread.request_stop();
             _thread.join();
         }
-        std::lock_guard const lock{_mutex};
+        std::scoped_lock const lock{_mutex};
         clearSpinner();
         _buffer.pubsync();
     }
@@ -256,7 +256,7 @@ namespace darmok
     {
         static constexpr std::array<std::string_view, 8> unicodeFrames{ "\u28FE", "\u28FD", "\u28FB", "\u28BF", "\u287F", "\u28DF", "\u28EF", "\u28F7" };
         static constexpr std::array<std::string_view, 4> asciiFrames{ "|", "/", "-", "\\" };
-        std::lock_guard const lock{_mutex};
+        std::scoped_lock const lock{_mutex};
         auto const frame = useUnicode()
                                ? unicodeFrames[_frame++ % unicodeFrames.size()]
                                : asciiFrames[_frame++ % asciiFrames.size()];
@@ -273,21 +273,21 @@ namespace darmok
         {
             return 0;
         }
-        std::lock_guard const lock{_mutex};
+        std::scoped_lock const lock{_mutex};
         clearSpinner();
         return _buffer.sputc(static_cast<char>(ch));
     }
 
     std::streamsize SpinnerBuffer::xsputn(const char* s, std::streamsize n)
     {
-        std::lock_guard const lock{_mutex};
+        std::scoped_lock const lock{_mutex};
         clearSpinner();
         return _buffer.sputn(s, n);
     }
 
     int SpinnerBuffer::sync()
     {
-        std::lock_guard const lock{_mutex};
+        std::scoped_lock const lock{_mutex};
         return _buffer.pubsync();
     }
 
@@ -320,9 +320,9 @@ namespace darmok
     {
     }
 
-    int32_t StreamWriter::write(const void* data, int32_t size, bx::Error* err)
+    int32_t StreamWriter::write(const void* data, int32_t size, bx::Error*  /*err*/)
     {
-        _stream.write((const char*)data, size);
+        _stream.write(static_cast<const char*>(data), size);
         return size;
     }
 
@@ -331,9 +331,9 @@ namespace darmok
     {
     }
 
-    int32_t StreamReader::read(void* data, int32_t size, bx::Error* err)
+    int32_t StreamReader::read(void* data, int32_t size, bx::Error*  /*err*/)
     {
-        _stream.read((char*)data, size);
+        _stream.read(static_cast<char*>(data), size);
         return size;
     }
 }

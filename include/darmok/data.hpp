@@ -202,14 +202,14 @@ namespace darmok
         void setBlockSize(size_t size) noexcept;
         [[nodiscard]] size_t getBlockSize() const noexcept;
 
-        [[nodiscard]] Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) override;
+        [[nodiscard]] Task<expected<Data, std::string>> loadAsync(std::stop_token /*unused*/, std::filesystem::path path) override;
 	private:
         OptionalRef<ICallQueue> _queue;
         std::filesystem::path _basePath;
         std::unordered_set<std::filesystem::path> _rootPaths;
 		OptionalRef<bx::AllocatorI> _alloc;
-        bool _absolutePathsAllowed;
-        size_t _blockSize;
+        bool _absolutePathsAllowed{ true };
+        size_t _blockSize{ DefaultBlockSize };
         static constexpr size_t DefaultBlockSize = 1024 * 1024;
 
         [[nodiscard]] expected<std::filesystem::path, std::string> resolvePath(const std::filesystem::path& path) const noexcept;

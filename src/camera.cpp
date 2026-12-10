@@ -117,8 +117,6 @@ namespace darmok
         , _projInv{ glm::inverse(projMatrix) }
         , _projData{ CameraOrthoData{} }
         , _viewport{ 0.F, 0.F, 1.F, 1.F }
-        , _enabled{ true }
-        , _transformChanged{ false }
         , _posUniform{"u_camPos", bgfx::UniformType::Vec4}
     {
     }
@@ -261,14 +259,14 @@ namespace darmok
         }
         auto const vp = getCombinedViewport();
         auto* ptr = &_projData;
-        if(auto* winPersp = std::get_if<CameraPerspectiveData>(ptr))
+        if(auto const* winPersp = std::get_if<CameraPerspectiveData>(ptr))
         {
             float const aspect = vp.getAspectRatio();
             auto const proj = Math::perspective(winPersp->fovy, aspect, winPersp->near, winPersp->far);
             setProjectionMatrix(proj);
             return true;
         }
-        if(auto* winOrtho = std::get_if<CameraOrthoData>(ptr))
+        if(auto const* winOrtho = std::get_if<CameraOrthoData>(ptr))
         {
             auto const proj = vp.ortho(winOrtho->center, winOrtho->near, winOrtho->far);
             setProjectionMatrix(proj);

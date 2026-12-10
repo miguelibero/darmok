@@ -34,7 +34,7 @@ namespace darmok
 		void flush() noexcept;
 		void reset() noexcept;
 		expected<void, std::string> setKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept;
-		expected<void, std::string> pushChar(char32_t chr) noexcept;
+		expected<void, std::string> pushChar(char32_t data) noexcept;
 
 		static char keyToAscii(KeyboardKey key, bool upper = false) noexcept;
 		
@@ -53,9 +53,9 @@ namespace darmok
 		KeyboardKeys _keys;
 		std::u32string _updateChars;
 		KeyboardModifiers _modifiers;
-		std::array<char32_t, 256> _chars;
-		size_t _charsRead;
-		size_t _charsWrite;
+		std::array<char32_t, 256> _chars{};
+		size_t _charsRead{ 0 };
+		size_t _charsWrite{ 0 };
 		OwnRefCollection<IKeyboardListener> _listeners;
 
 		static const std::string _keyPrefix;
@@ -102,13 +102,13 @@ namespace darmok
 	private:
 		glm::vec2 _position;
 		glm::vec2 _lastPosition;
-		float _lastPositionTimePassed;
+		float _lastPositionTimePassed{ 0 };
 		glm::vec2 _velocity;
 		glm::vec2 _scroll;
 
 		MouseButtons _buttons;
-		bool _active;
-		bool _hasBeenInactive;
+		bool _active{ false };
+		bool _hasBeenInactive{ true };
 		OwnRefCollection<IMouseListener> _listeners;
 
 		static const std::string _buttonPrefix;
@@ -155,7 +155,7 @@ namespace darmok
 		static expected<GamepadInputDir, std::string> readDir(std::string_view name) noexcept;
 	private:
 		uint32_t _num;
-		bool _connected;
+		bool _connected{ false };
 		GamepadButtons _buttons;
 		GamepadSticks _sticks;
 		OwnRefCollection<IGamepadListener> _listeners;

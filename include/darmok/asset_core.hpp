@@ -142,7 +142,7 @@ namespace darmok
         }
 
         Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
-		Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
+		Task<bool> run(std::stop_token stop, std::ostream& out) const noexcept;
 	private:
 		std::unique_ptr<FileImporterImpl> _impl;
     };
@@ -164,7 +164,7 @@ namespace darmok
         DarmokCoreAssetFileImporter& setIncludeShaderDebugInfo(bool debug) noexcept;
         DarmokCoreAssetFileImporter& setShaderOptimizationLevel(int level) noexcept;
         Task<expected<Paths, std::string>> getOutputPaths(std::stop_token stop) const noexcept;
-        Task<bool> run(std::stop_token stop, std::ostream& log) const noexcept;
+        Task<bool> run(std::stop_token stop, std::ostream& out) const noexcept;
     private:
         bx::DefaultAllocator _alloc;
         FileImporter _importer;

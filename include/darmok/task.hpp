@@ -277,14 +277,14 @@ namespace darmok
             static_assert(!std::is_reference_v<T>, "Task<T&> is not supported");
         public:
             template<typename... A>
-            explicit TaskPromise(std::stop_token stop, A&&...) noexcept
+            explicit TaskPromise(std::stop_token stop, A&&... /*unused*/) noexcept
                 : TaskPromiseBase{ std::move(stop) }
             {
             }
 
             template<typename Self, typename... A>
                 requires (!std::is_same_v<std::remove_cvref_t<Self>, std::stop_token>)
-            TaskPromise(Self&&, std::stop_token stop, A&&...) noexcept
+            TaskPromise(Self&& /*unused*/, std::stop_token stop, A&&... /*unused*/) noexcept
                 : TaskPromiseBase{ std::move(stop) }
             {
             }
@@ -312,14 +312,14 @@ namespace darmok
         {
         public:
             template<typename... A>
-            explicit TaskPromise(std::stop_token stop, A&&...) noexcept
+            explicit TaskPromise(std::stop_token stop, A&&... /*unused*/) noexcept
                 : TaskPromiseBase{ std::move(stop) }
             {
             }
 
             template<typename Self, typename... A>
                 requires (!std::is_same_v<std::remove_cvref_t<Self>, std::stop_token>)
-            TaskPromise(Self&&, std::stop_token stop, A&&...) noexcept
+            TaskPromise(Self&& /*unused*/, std::stop_token stop, A&&... /*unused*/) noexcept
                 : TaskPromiseBase{ std::move(stop) }
             {
             }
@@ -704,7 +704,7 @@ namespace darmok
 
             void linkSource(std::stop_source& source)
             {
-                _sourceLink.emplace(_promise->getStopToken(), [&source]() { source.request_stop(); });
+                _sourceLink.emplace(_promise->getStopToken(), [&source] { source.request_stop(); });
             }
 
         protected:
@@ -890,7 +890,7 @@ namespace darmok
 
         private:
             template<size_t... Is>
-            void startAll(std::index_sequence<Is...>)
+            void startAll(std::index_sequence<Is...> /*unused*/)
             {
                 (runWhenChild(*this, std::move(std::get<Is>(_tasks)), [this](auto&& value)
                 {
@@ -899,7 +899,7 @@ namespace darmok
             }
 
             template<size_t... Is>
-            Results takeResults(std::index_sequence<Is...>)
+            Results takeResults(std::index_sequence<Is...> /*unused*/)
             {
                 return Results{ std::move(*std::get<Is>(_results))... };
             }
@@ -940,7 +940,7 @@ namespace darmok
             }
 
             template<typename V>
-            void complete(size_t, V&& value)
+            void complete(size_t /*unused*/, V&& value)
             {
                 if (win())
                 {
@@ -1076,7 +1076,7 @@ namespace darmok
             }
 
             template<size_t... Is>
-            void startAll(std::index_sequence<Is...>)
+            void startAll(std::index_sequence<Is...> /*unused*/)
             {
                 (runWhenChild(*this, std::move(std::get<Is>(_tasks)), [this](auto&& value)
                 {
@@ -1092,14 +1092,14 @@ namespace darmok
     }
 
     template<typename... Ts>
-    Task<std::tuple<TaskDetail::Slot<Ts>...>> whenAll(std::stop_token, Task<Ts>... tasks)
+    Task<std::tuple<TaskDetail::Slot<Ts>...>> whenAll(std::stop_token /*unused*/, Task<Ts>... tasks)
     {
         using State = TaskDetail::WhenAllState<Ts...>;
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)...) };
     }
 
     template<TaskDetail::TaskRange R>
-    Task<std::vector<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>>> whenAll(std::stop_token, R tasks)
+    Task<std::vector<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>>> whenAll(std::stop_token /*unused*/, R tasks)
     {
         using State = TaskDetail::WhenAllRangeState<R>;
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(std::move(tasks)) };
@@ -1107,14 +1107,14 @@ namespace darmok
 
     template<typename... Ts>
         requires (sizeof...(Ts) > 0)
-    Task<typename TaskDetail::AnyResult<Ts...>::type> whenAny(std::stop_token, std::stop_source& source, Task<Ts>... tasks)
+    Task<typename TaskDetail::AnyResult<Ts...>::type> whenAny(std::stop_token /*unused*/, std::stop_source& source, Task<Ts>... tasks)
     {
         using State = TaskDetail::WhenAnyState<Ts...>;
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)...) };
     }
 
     template<TaskDetail::TaskRange R>
-    Task<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>> whenAny(std::stop_token, std::stop_source& source, R tasks)
+    Task<TaskDetail::Slot<TaskDetail::RangeTaskValue<R>>> whenAny(std::stop_token /*unused*/, std::stop_source& source, R tasks)
     {
         using State = TaskDetail::WhenAnyRangeState<R>;
         co_return co_await TaskDetail::WhenAwaiter<State>{ std::make_unique<State>(source, std::move(tasks)) };
@@ -1181,7 +1181,7 @@ namespace darmok
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto const target = TaskDetail::ResumeTarget::of(handle);
-            _queue->enqueueCall([target]() { target.resume(false); });
+            _queue->enqueueCall([target] { target.resume(false); });
         }
 
         void await_resume() const noexcept
@@ -1218,7 +1218,7 @@ namespace darmok
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto const target = TaskDetail::ResumeTarget::of(handle);
-            _queue->enqueueCall([this, target]()
+            _queue->enqueueCall([this, target]
             {
                 if (!target.isAlive())
                 {
@@ -1296,7 +1296,7 @@ namespace darmok
     {
         ManualCallQueue home;
         task.setHomeQueue(home);
-        return syncWait(std::move(task), [&home]() { home.drain(); });
+        return syncWait(std::move(task), [&home] { home.drain(); });
     }
 
     template<typename Arg>
@@ -1305,7 +1305,7 @@ namespace darmok
     public:
         [[nodiscard]] bool isPending(const Arg& arg) const
         {
-            std::lock_guard const lock{_mutex};
+            std::scoped_lock const lock{_mutex};
             return _waiters.contains(arg);
         }
 
@@ -1326,7 +1326,7 @@ namespace darmok
             template<typename P>
             bool await_suspend(std::coroutine_handle<P> handle)
             {
-                std::lock_guard const lock{_observer._mutex};
+                std::scoped_lock const lock{_observer._mutex};
                 auto const itr = _observer._waiters.find(_arg);
                 if (itr == _observer._waiters.end())
                 {
@@ -1357,7 +1357,7 @@ namespace darmok
                 : _loads{ loads }
                 , _arg{ arg }
             {
-                std::lock_guard const lock{_loads._mutex};
+                std::scoped_lock const lock{_loads._mutex};
                 _owner = _loads._waiters.emplace(_arg, Waiters{}).second;
             }
 
@@ -1372,7 +1372,7 @@ namespace darmok
                 }
                 Waiters waiters;
                 {
-                    std::lock_guard const lock{_loads._mutex};
+                    std::scoped_lock const lock{_loads._mutex};
                     auto const itr = _loads._waiters.find(_arg);
                     if (itr == _loads._waiters.end())
                     {

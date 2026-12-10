@@ -82,7 +82,7 @@ namespace darmok
                 co_return unexpected<std::string>{ std::move(dataResult).error() };
             }
             auto data = std::move(dataResult).value();
-            co_return co_await runOnQueue(this->_queue, [this, &path, &data]()
+            co_return co_await runOnQueue(this->_queue, [this, &path, &data]
             {
                 return decode(path, std::move(data));
             });
@@ -107,7 +107,7 @@ namespace darmok
         using Result = Interface::Result;
         using Error = Interface::Error;
 
-        Task<Result> loadAsync(std::stop_token, std::filesystem::path path) noexcept override
+        Task<Result> loadAsync(std::stop_token /*unused*/, std::filesystem::path path) noexcept override
         {
 			co_return unexpected<Error>{ "empty" };
         }
@@ -250,7 +250,7 @@ namespace darmok
             return res;
         }
 
-        Task<Result> loadAsync(std::stop_token, Argument arg) noexcept override
+        Task<Result> loadAsync(std::stop_token /*unused*/, Argument arg) noexcept override
         {
             co_await stopPoint();
             auto itr = _cache.find(arg);

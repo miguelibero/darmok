@@ -56,10 +56,10 @@ namespace darmok
 	private:
 		glm::uvec2 _size;
 		glm::uvec2 _pixelSize;
-		WindowPhase _phase;
+		WindowPhase _phase{WindowPhase::Unknown};
 		VideoMode _videoMode;
 		VideoModeInfo _videoModeInfo;
-		WindowCursorMode _cursorMode;
+		WindowCursorMode _cursorMode{WindowCursorMode::Normal};
 		std::string _title;
 		OwnRefCollection<IWindowListener> _listeners;
 		Platform& _plat;

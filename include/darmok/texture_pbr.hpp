@@ -38,7 +38,7 @@ namespace darmok
         enum class TextureType
         {
             AlbedoLut,
-            BrdfLut
+            BrdfLut,
         };
 
         // ordered by type, the same order the outputs are prepared in

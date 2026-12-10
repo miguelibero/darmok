@@ -13,7 +13,7 @@ namespace darmok
     {
     public:
         LuaAppDelegate(App& app) noexcept;
-        ~LuaAppDelegate() noexcept;
+        ~LuaAppDelegate() noexcept override;
         expected<int32_t, std::string> setup(const CmdArgs& args) noexcept override;
         expected<void, std::string> init() noexcept override;
         expected<void, std::string> earlyShutdown() noexcept override;

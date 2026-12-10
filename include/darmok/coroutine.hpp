@@ -21,7 +21,7 @@ namespace darmok
 		using Function = std::function<Task<Result>(std::stop_token, FrameCoroutine&)>;
 
 		FrameCoroutine(Function func, OptionalRef<ICallQueue> home = nullptr, std::stop_token parentStop = {}) noexcept;
-		~FrameCoroutine() noexcept;
+		~FrameCoroutine() noexcept override;
 
 		// awaits a number of seconds, resumes with the frame delta time
 		// only valid inside the task run by this updater
@@ -57,7 +57,7 @@ namespace darmok
 		struct Waiter final
 		{
 			std::coroutine_handle<> handle;
-			float remaining;
+			float remaining{};
 		};
 
 		Function _func;

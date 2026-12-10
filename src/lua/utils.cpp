@@ -47,8 +47,8 @@ namespace darmok
 		void logError(std::string_view desc, const sol::error& err) noexcept
 		{
 			std::stringstream ss;
-			ss << "recovered lua error " << desc << ":" << std::endl;
-			ss << err.what() << std::endl;
+			ss << "recovered lua error " << desc << ":" << '\n';
+			ss << err.what() << '\n';
 
 			StreamUtils::log(ss.str(), true);
 		}
@@ -124,13 +124,13 @@ namespace darmok
 		}
 
 		template<>
-		expected<void, std::string> wrapObject(const sol::object& v, std::string_view prefix)
+		expected<void, std::string> wrapObject(const sol::object&  /*v*/, std::string_view  /*prefix*/)
 		{
 			return {};
 		}
 
 		template<>
-		expected<sol::object, std::string> wrapObject(const sol::object& v, std::string_view prefix)
+		expected<sol::object, std::string> wrapObject(const sol::object& v, std::string_view  /*prefix*/)
 		{
 			return v;
 		}

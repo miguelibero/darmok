@@ -135,7 +135,7 @@ namespace darmok
     {
         Stopped,
         Playing,
-        Paused
+        Paused,
     };
 
     class DARMOK_EXPORT ConstSkeletalAnimatorTweenDefinitionWrapper
@@ -287,12 +287,12 @@ namespace darmok
         [[nodiscard]] OptionalRef<const ISkeletalAnimatorTransition> getCurrentTransition() const noexcept;
         [[nodiscard]] float getStateDuration(const std::string& name) const noexcept;
 
-        bool play(std::string_view name, float speedFactor = 1.F) noexcept;
+        bool play(std::string_view name, float stateSpeed = 1.F) noexcept;
         void stop() noexcept;
         void pause() noexcept;
         PlaybackState getPlaybackState() noexcept;
 
-        [[nodiscard]] glm::mat4 getJointModelMatrix(const std::string& node) const noexcept;
+        [[nodiscard]] glm::mat4 getJointModelMatrix(const std::string& name) const noexcept;
         [[nodiscard]] std::unordered_map<std::string, glm::mat4> getJointModelMatrixes(const glm::vec3& dir = {1, 0, 0}) const noexcept;
 
         expected<void, std::string> update(float deltaTime) noexcept;

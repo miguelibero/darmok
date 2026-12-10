@@ -55,7 +55,7 @@ namespace darmok
 	{
 	public:
 		SlangProgramFileImporter() noexcept;
-		~SlangProgramFileImporter() noexcept;
+		~SlangProgramFileImporter() noexcept override;
 		SlangProgramFileImporter& addIncludePath(const std::filesystem::path& path) noexcept;
         SlangProgramFileImporter& setIncludeDebugInfo(bool debug) noexcept;
         SlangProgramFileImporter& setOptimizationLevel(int level) noexcept;

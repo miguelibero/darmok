@@ -141,7 +141,7 @@ end
 		return {};
 	}
 
-	expected<void, std::string> LuaScriptRunner::load(const Definition& def) noexcept
+	expected<void, std::string> LuaScriptRunner::load(const Definition&  /*def*/) noexcept
 	{
 		return {};
 	}
@@ -170,12 +170,12 @@ end
 		return {};
 	}
 
-	expected<void, std::string> LuaScriptRunner::onScriptConstructed(EntityRegistry& registry, Entity entity) noexcept
+	expected<void, std::string> LuaScriptRunner::onScriptConstructed(EntityRegistry&  /*registry*/, Entity  /*entity*/) noexcept
 	{
 		return {};
 	}
 
-	expected<void, std::string> LuaScriptRunner::onScriptDestroyed(EntityRegistry& registry, Entity entity) noexcept
+	expected<void, std::string> LuaScriptRunner::onScriptDestroyed(EntityRegistry&  /*registry*/, Entity entity) noexcept
 	{
 		if (!updatingEntity(entity))
 		{

@@ -523,7 +523,7 @@ namespace darmok
         auto& comps = *_def->mutable_registry()->mutable_components();
         std::unordered_map<EntityId, EntityId> entityMap
         {
-            { nullEntityId, parentEntity }
+            { nullEntityId, parentEntity },
         };
         for(const auto& [typeId, prefabTypeComps] : prefab.registry().components())
         {
@@ -741,9 +741,6 @@ namespace darmok
         : _scene{ _emptyScene }
         , _sceneDefRef{ _sceneDef }
         , _loader{ _scene->getRegistry() }
-        , _count{ 0 }
-        , _typeId{ 0 }
-        , _parentEntity{ entt::null }
     {
     }
 
@@ -988,7 +985,7 @@ namespace darmok
         return {};
     }
 
-    SceneLoaderImpl::Result SceneLoaderImpl::afterLoadComponent(IdType typeId) noexcept
+    SceneLoaderImpl::Result SceneLoaderImpl::afterLoadComponent(IdType  /*typeId*/) noexcept
     {
         if(!_errors.empty())
         {

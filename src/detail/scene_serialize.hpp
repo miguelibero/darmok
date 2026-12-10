@@ -65,13 +65,13 @@ namespace darmok
         OptionalRef<Scene> _scene;     
         OptionalRef<const Definition> _sceneDefRef;
         Definition _sceneDef;
-        Entity _parentEntity;
+        Entity _parentEntity{ entt::null };
         std::vector<ComponentListener> _compListeners;
         AssetPackConfig _assetConfig;
         mutable std::unique_ptr<AssetPack> _assetPack;
         entt::continuous_loader _loader;
-        size_t _count;
-        entt::id_type _typeId;
+        size_t _count{ 0 };
+        entt::id_type _typeId{ 0 };
         std::vector<std::string> _errors;
         std::vector<LoadFunction> _postLoadFuncs;
         std::vector<LoadFunction> _loadFuncs;

@@ -50,7 +50,7 @@ namespace darmok
 		Image& operator=(Image&& other) noexcept;
 
 		static expected<Image, std::string> load(DataView data, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format = bimg::TextureFormat::Count) noexcept;
-		static expected<Image, std::string> load(const std::array<DataView, 6>& faceData, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format = bimg::TextureFormat::Count) noexcept;
+		static expected<Image, std::string> load(const std::array<DataView, 6>& facesData, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format = bimg::TextureFormat::Count) noexcept;
 
         [[nodiscard]] static uint8_t getMipCountForSize(glm::uint size);
 
@@ -74,7 +74,7 @@ namespace darmok
 		[[nodiscard]] expected<void, std::string> write(ImageEncoding encoding, std::ostream& stream) const noexcept;
 
 		[[nodiscard]] expected<void, std::string> update(const glm::uvec2& pos, const glm::uvec2& size, DataView data, size_t elmOffset = 0, size_t elmSize = 1) noexcept;
-        [[nodiscard]] expected<bimg::ImageMip, std::string> getMip(uint16_t face, uint8_t lod) const noexcept;
+        [[nodiscard]] expected<bimg::ImageMip, std::string> getMip(uint16_t side, uint8_t lod) const noexcept;
         [[nodiscard]] expected<Image, std::string> convertFormat(bimg::TextureFormat::Enum format) const noexcept;
         [[nodiscard]] expected<Image, std::string> generateMips() const noexcept;
 
@@ -142,9 +142,9 @@ namespace darmok
     private:
         bx::DefaultAllocator _defaultAlloc;
         OptionalRef<bx::AllocatorI> _alloc;
-        bool _convertCubemap;
-        bool _generateMips;
-        bimg::TextureFormat::Enum _format;
+        bool _convertCubemap{false};
+        bool _generateMips{true};
+        bimg::TextureFormat::Enum _format{bimg::TextureFormat::Count};
         std::optional<std::array<std::filesystem::path, 6>> _cubemapFaces;
     };
 

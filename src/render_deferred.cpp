@@ -48,7 +48,7 @@ namespace darmok
         bgfx::TextureHandle handles[] = {_albedoMetallicTex.getHandle(),
                                          _normalRoughnessOcclusionTex.getHandle(),
                                          _emissiveTex.getHandle(),
-                                         _depthTex.getHandle()};
+                                         _depthTex.getHandle(),};
 
         _handle = bgfx::createFrameBuffer(4, handles);
     }
@@ -192,7 +192,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> DeferredRenderer::load(const Definition& def) noexcept
+    expected<void, std::string> DeferredRenderer::load(const Definition&  /*def*/) noexcept
     {
         return {};
     }
@@ -447,7 +447,7 @@ namespace darmok
     }
 
 
-    expected<void, std::string> DeferredRenderer::update(float deltaTime) noexcept
+    expected<void, std::string> DeferredRenderer::update(float  /*deltaTime*/) noexcept
     {
         return {};
     }

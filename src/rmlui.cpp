@@ -117,7 +117,6 @@ namespace darmok
     RmluiRenderInterface::RmluiRenderInterface(App& app, RmluiCanvasImpl& canvas) noexcept
         : _app(app)
         , _canvas(canvas)
-        , _scissorEnabled(false)
         , _scissor(0)
         , _trans(1.F)
         , _textureUniform{ "s_texColor", bgfx::UniformType::Sampler }
@@ -609,7 +608,7 @@ namespace darmok
         return handle;
     }
 
-    Rml::CompiledFilterHandle RmluiRenderInterface::CompileFilter(const Rml::String& name, const Rml::Dictionary& /* params */) noexcept
+    Rml::CompiledFilterHandle RmluiRenderInterface::CompileFilter(const Rml::String&  /*name*/, const Rml::Dictionary& /* params */) noexcept
     {
         // Return 0 for unsupported filters (RmlUI treats 0 as "unsupported, skip filter")
         // mask-image filter is handled via SaveLayerAsMaskImage(), not here
@@ -992,8 +991,7 @@ namespace darmok
         return itr->second.get();
     }
 
-    RmluiSystemInterface::RmluiSystemInterface(App& app) noexcept
-        : _elapsedTime(0)
+    RmluiSystemInterface::RmluiSystemInterface(App&  /*app*/) noexcept
     {
     }
 
@@ -1124,12 +1122,9 @@ namespace darmok
 
     RmluiCanvasImpl::RmluiCanvasImpl(RmluiCanvas& canvas, const std::string& name, const std::optional<glm::uvec2>& size) noexcept
         : _canvas{ canvas }
-        , _inputEnabled{ false }
         , _mousePosition{ 0 }
         , _size{ size }
-        , _visible{ true }
         , _name{ name }
-        , _mousePositionMode{ MousePositionMode::Relative }
         , _offset{ 0 }
         , _defaultTextureFlags{ defaultTextureLoadFlags }
     {
@@ -1140,7 +1135,7 @@ namespace darmok
         doShutdown();
     }
 
-    expected<void, std::string> RmluiCanvasImpl::load(const Definition& def, IComponentLoadContext& context) noexcept
+    expected<void, std::string> RmluiCanvasImpl::load(const Definition&  /*def*/, IComponentLoadContext&  /*context*/) noexcept
     {
         return {};
     }
@@ -1375,8 +1370,8 @@ namespace darmok
         auto pos = position;
 
         auto const size = getCurrentSize();
-        pos.x = Math::clamp(pos.x, 0.F, (float)size.x);
-        pos.y = Math::clamp(pos.y, 0.F, (float)size.y);
+        pos.x = Math::clamp(pos.x, 0.F, static_cast<float>(size.x));
+        pos.y = Math::clamp(pos.y, 0.F, static_cast<float>(size.y));
 
         _mousePosition = pos;
 
@@ -1551,7 +1546,7 @@ namespace darmok
         {
             return nullptr;
         }
-        auto* elm = _context->GetHoverElement();
+        auto const* elm = _context->GetHoverElement();
         if((elm == nullptr) || !elm->IsVisible())
         {
             return nullptr;
@@ -2151,7 +2146,7 @@ namespace darmok
         _renders.push_back(std::move(render));
     }
 
-    Rml::ElementPtr RmluiPlugin::InstanceElement(Rml::Element* parent, const Rml::String& tag, const Rml::XMLAttributes& attributes) noexcept
+    Rml::ElementPtr RmluiPlugin::InstanceElement(Rml::Element*  /*parent*/, const Rml::String& tag, const Rml::XMLAttributes&  /*attributes*/) noexcept
     {
         return Rml::ElementPtr(new RmluiDocument(*this, tag));
     }
@@ -2249,7 +2244,7 @@ namespace darmok
 		return StringUtils::joinExpectedErrors(errors);
     }
 
-    expected<void, std::string> RmluiSceneComponentImpl::load(const Definition& def, IComponentLoadContext& context) noexcept
+    expected<void, std::string> RmluiSceneComponentImpl::load(const Definition&  /*def*/, IComponentLoadContext& context) noexcept
     {
         auto const app = _app;
         auto result = shutdown();
@@ -2370,7 +2365,7 @@ namespace darmok
         _plugin->recycleRender(std::move(render));
     }
 
-    void RmluiSceneComponentImpl::onCanvasConstructed(EntityRegistry& registry, Entity entity)
+    void RmluiSceneComponentImpl::onCanvasConstructed(EntityRegistry&  /*registry*/, Entity entity)
     {
         if (!_scene || !_app)
         {
@@ -2386,7 +2381,7 @@ namespace darmok
         }
     }
 
-    void RmluiSceneComponentImpl::onCanvasDestroyed(EntityRegistry& registry, Entity entity)
+    void RmluiSceneComponentImpl::onCanvasDestroyed(EntityRegistry&  /*registry*/, Entity entity)
     {
         if (!_scene)
         {
@@ -2443,7 +2438,7 @@ namespace darmok
             auto j = toUnderlying(rmluiStart);
             for (auto i = toUnderlying(start); i <= toUnderlying(end); i++)
             {
-                map[(KeyboardKey)i] = static_cast<Rml::Input::KeyIdentifier>(j++);
+                map[static_cast<KeyboardKey>(i)] = static_cast<Rml::Input::KeyIdentifier>(j++);
             }
         };
 
@@ -2500,7 +2495,7 @@ namespace darmok
         return state;
     }
 
-    expected<void, std::string> RmluiSceneComponentImpl::onKeyboardKey(KeyboardKey key, const KeyboardModifiers& mods, bool down) noexcept
+    expected<void, std::string> RmluiSceneComponentImpl::onKeyboardKey(KeyboardKey key, const KeyboardModifiers&  /*mods*/, bool down) noexcept
     {
         if (!_scene)
         {
@@ -2594,7 +2589,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> RmluiSceneComponentImpl::onMouseScrollChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept
+    expected<void, std::string> RmluiSceneComponentImpl::onMouseScrollChange(const glm::vec2& delta, const glm::vec2&  /*absolute*/) noexcept
     {
         if (!_scene)
         {
@@ -2676,7 +2671,7 @@ namespace darmok
         return _impl->update(deltaTime);
     }
 
-    expected<void, std::string> RmluiRendererImpl::init(Camera& cam, Scene& scene, App& app) noexcept
+    expected<void, std::string> RmluiRendererImpl::init(Camera& cam, Scene& scene, App&  /*app*/) noexcept
     {
         _cam = cam;
         _scene = scene;
@@ -2745,7 +2740,7 @@ namespace darmok
         return def;
     }
 
-    expected<void, std::string> RmluiRenderer::load(const Definition& def, IComponentLoadContext& context) noexcept
+    expected<void, std::string> RmluiRenderer::load(const Definition&  /*def*/, IComponentLoadContext&  /*context*/) noexcept
     {
         return {};
     }

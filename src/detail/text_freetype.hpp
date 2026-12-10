@@ -50,7 +50,7 @@ namespace darmok
         static Definition createDefinition() noexcept;
 
         FreetypeFont(const std::shared_ptr<Definition>& def, FT_Face face, const std::shared_ptr<FT_LibraryRec_>& library, bx::AllocatorI& alloc) noexcept;
-        ~FreetypeFont() noexcept;
+        ~FreetypeFont() noexcept override;
 
         [[nodiscard]] std::optional<Glyph> getGlyph(char32_t chr) const noexcept override;
         [[nodiscard]] float getLineSize() const noexcept override;
@@ -66,7 +66,7 @@ namespace darmok
         std::shared_ptr<Definition> _def;
         FT_Face _face;
         std::shared_ptr<FT_LibraryRec_> _library;
-        uint32_t _revision;
+        uint32_t _revision{ 0 };
         std::unordered_set<char32_t> _renderedChars;
         bx::AllocatorI& _alloc;
     };
@@ -98,8 +98,8 @@ namespace darmok
         FT_Library _library;
         bx::AllocatorI& _alloc;
         glm::uvec2 _size;
-        FT_Render_Mode _renderMode;
-        bimg::TextureFormat::Enum _imageFormat;
+        FT_Render_Mode _renderMode{ FT_RENDER_MODE_NORMAL };
+        bimg::TextureFormat::Enum _imageFormat{ bimg::TextureFormat::A8 };
 
         [[nodiscard]] std::map<char32_t, FT_UInt> getIndices(std::u32string_view chars) const noexcept;
         expected<std::reference_wrapper<const FT_Bitmap>, std::string> renderBitmap(FT_UInt index) noexcept;
@@ -124,8 +124,8 @@ namespace darmok
     private:
 
         using Atlas = protobuf::TextureAtlas;
-        FT_Face _face;
-        FT_Library _library;
+        FT_Face _face{ nullptr };
+        FT_Library _library{ nullptr };
         bx::DefaultAllocator _alloc;
         std::optional<protobuf::FreetypeFont> _def;
         std::optional<Atlas> _atlas;

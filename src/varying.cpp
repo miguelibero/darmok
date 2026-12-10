@@ -141,7 +141,7 @@ namespace darmok
 			auto count = getIntSuffix(sname, "color");
 			if (count != std::nullopt)
 			{
-				return (bgfx::Attrib::Enum)((int)bgfx::Attrib::Color0 + count.value());
+				return static_cast<bgfx::Attrib::Enum>(static_cast<int>(bgfx::Attrib::Color0) + count.value());
 			}
 			count = getIntSuffix(sname, "texcoord");
 			if (count == std::nullopt)
@@ -150,7 +150,7 @@ namespace darmok
 			}
 			if (count != std::nullopt)
 			{
-				return (bgfx::Attrib::Enum)((int)bgfx::Attrib::TexCoord0 + count.value());
+				return static_cast<bgfx::Attrib::Enum>(static_cast<int>(bgfx::Attrib::TexCoord0) + count.value());
 			}
 
 			return bgfx::Attrib::Count;
@@ -482,7 +482,7 @@ namespace darmok
 
 	bgfx::VertexLayout ConstVertexLayoutWrapper::getBgfx(const AttribDefines& defines) noexcept
 	{
-		AttribGroups disabledGroups;
+		AttribGroups const disabledGroups;
 		AttribUtils::getDisabledGroups(defines, disabledGroups);
 		return getBgfx(disabledGroups);
 	}
@@ -505,8 +505,8 @@ namespace darmok
 			}
             auto const offset = bgfxLayout.getOffset(bgfxAttrib);
             bgfx::AttribType::Enum bgfxAttribType;
-			uint8_t num;
-			bool normalize, asInt;
+			uint8_t num = 0;
+			bool normalize = false, asInt = false;
 			bgfxLayout.decode(bgfxAttrib, num, bgfxAttribType, normalize, asInt);
 			auto& attrib = items[offset];
 			attrib.set_bgfx(protobuf::Bgfx::Attrib(bgfxAttrib));
@@ -574,7 +574,7 @@ namespace darmok
 
 	bgfx::Attrib::Enum ConstFragmentLayoutWrapper::getUnusedAttrib(const std::vector<bgfx::Attrib::Enum>& used) noexcept
 	{
-		for (auto i = bgfx::Attrib::TexCoord0; i < bgfx::Attrib::TexCoord7; i = (bgfx::Attrib::Enum)(i + 1))
+		for (auto i = bgfx::Attrib::TexCoord0; i < bgfx::Attrib::TexCoord7; i = static_cast<bgfx::Attrib::Enum>(i + 1))
 		{
             auto const itr1 = std::ranges::find(used, i);
             if (itr1 != used.end())
@@ -702,9 +702,9 @@ namespace darmok
 					out << ")";
 				}
 			}
-			out << instrEnd << std::endl;
+			out << instrEnd << '\n';
 		}
-		out << std::endl;
+		out << '\n';
         for(const auto& attrib : _def.vertex().attributes())
         {
             auto const bgfxAttrib = bgfx::Attrib::Enum(attrib.bgfx());
@@ -713,7 +713,7 @@ namespace darmok
 				continue;
 			}
 			out << getBgfxVarTypeName(attrib.num()) << " a_" << AttribUtils::getBgfxName(bgfxAttrib);
-			out << " : " << getBgfxTypeName(bgfxAttrib) << instrEnd << std::endl;
+			out << " : " << getBgfxTypeName(bgfxAttrib) << instrEnd << '\n';
 		}
 
 		// TODO: support instance attributes
@@ -723,7 +723,7 @@ namespace darmok
 
 	void ConstVaryingDefinitionWrapper::writeBgfx(std::ostream& out, const AttribDefines& defines) noexcept
 	{
-		AttribGroups disabledGroups;
+		AttribGroups const disabledGroups;
 		AttribUtils::getDisabledGroups(defines, disabledGroups);
 		writeBgfx(out, disabledGroups);
 	}

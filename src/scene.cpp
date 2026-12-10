@@ -33,8 +33,6 @@ namespace darmok
     SceneImpl::SceneImpl(Scene& scene) noexcept
         : _scene{ scene }
         , _renderChain{ *this }
-        , _paused{ false }
-        , _pendingDestroyAll{ false }
         , _pendingDestroyFilter{ {}, EntityFilterOperation::Or }
     {
     }
@@ -860,7 +858,6 @@ namespace darmok
     }
 
     SceneAppComponent::SceneAppComponent(const std::shared_ptr<Scene>& scene) noexcept
-        : _paused{false}
     {
         _scenes.push_back(scene ? scene : std::make_shared<Scene>());
     }

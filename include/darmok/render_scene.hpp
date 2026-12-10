@@ -34,17 +34,17 @@ namespace darmok
         {
             return std::nullopt;
         }
-        virtual expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept { return {}; }
+        virtual expected<void, std::string> init(Camera&  /*cam*/, Scene&  /*scene*/, App&  /*app*/) noexcept { return {}; }
         virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
         virtual expected<void, std::string> render() noexcept { return {}; }
-        virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; }
+        virtual expected<void, std::string> update(float  /*deltaTime*/) noexcept { return {}; }
         virtual expected<void, std::string> shutdown() noexcept { return {}; }
 
-        virtual bool shouldEntityBeCulled(Entity entity) { return false; }
-        virtual expected<void, std::string> beforeRenderEntity(Entity entity, const RenderContext& ctx) noexcept { return {}; }
-        virtual expected<void, std::string> beforeRenderLight(const RenderContext& ctx) noexcept { return {}; }
+        virtual bool shouldEntityBeCulled(Entity  /*entity*/) { return false; }
+        virtual expected<void, std::string> beforeRenderEntity(Entity  /*entity*/, const RenderContext&  /*ctx*/) noexcept { return {}; }
+        virtual expected<void, std::string> beforeRenderLight(const RenderContext&  /*ctx*/) noexcept { return {}; }
         virtual void beforeRenderSubmit(const RenderContext& ctx) noexcept { }
-        virtual expected<void, std::string> afterRender(const RenderContext& ctx) noexcept { return {}; }
+        virtual expected<void, std::string> afterRender(const RenderContext&  /*ctx*/) noexcept { return {}; }
         virtual void onCameraTransformChanged() noexcept {}
     };
 

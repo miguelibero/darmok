@@ -108,7 +108,7 @@ namespace darmok
         static std::vector<Rml::Element*> getElementsByTagName(Rml::Element& elm, const std::string& tag) noexcept;
         static std::vector<Rml::Element*> querySelectorAll(Rml::Element& elm, const std::string& selector) noexcept;
         static int getNumChildren(Rml::Element& elm) noexcept;
-        static Rml::Element& addEventListener(Rml::Element& elm, const std::string& ev, const sol::object& obj) noexcept;
+        static Rml::Element& addEventListener(Rml::Element& elm, const std::string& ev, const sol::object& tab) noexcept;
         static bool removeEventListener(Rml::Element& elm, const std::string& ev, const sol::object& obj) noexcept;
         static bool dispatchEvent1(Rml::Element& elm, const std::string& type, const sol::table& params);
         static bool dispatchEvent2(Rml::Element& elm, const std::string& type, const sol::table& params, bool interruptible);
@@ -147,7 +147,7 @@ namespace darmok
     {
     public:
         LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua) noexcept;
-        ~LuaRmluiCanvasDelegate();
+        ~LuaRmluiCanvasDelegate() override;
 
         sol::environment& getEnvironment() noexcept;
 

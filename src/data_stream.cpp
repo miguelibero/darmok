@@ -7,6 +7,7 @@
 #include <iosfwd>
 #include <istream>
 #include <ostream>
+#include <utility>
 
 namespace darmok
 {
@@ -29,7 +30,7 @@ namespace darmok
         : _data{ data }
         , _overflowSizeFactor{ overflowSizeFactor }
     {
-        auto* base = (char*)data.ptr();
+        auto* base = static_cast<char*>(data.ptr());
         auto const size = data.size();
         setg(base, base, base + size);
         setp(base, base + size);
@@ -49,7 +50,7 @@ namespace darmok
     {
         if((which & std::ios_base::out) != 0u)
         {
-            std::streamoff newpos;
+            std::streamoff newpos = 0;
             if (way == std::ios_base::beg)
             {
                 newpos = off;
@@ -65,7 +66,7 @@ namespace darmok
             else {
                 return -1;
             }
-            if (newpos < 0 || newpos > size())
+            if (newpos < 0 || std::cmp_greater(newpos, size()))
             {
                 return -1;
             }
@@ -95,10 +96,10 @@ namespace darmok
     {
         if (ch != EOF)
         {
-            auto const oldSize = int(pptr() - pbase());
+            auto const oldSize = static_cast<int>(pptr() - pbase());
             auto const dataSize = _data.size();
             _data.resize(((dataSize != 0u) ? dataSize : 1) * _overflowSizeFactor);
-            auto* base = (char*)_data.ptr();
+            auto* base = static_cast<char*>(_data.ptr());
             auto const size = _data.size();
             setp(base, base + size);
             pbump(oldSize);

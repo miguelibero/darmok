@@ -95,7 +95,7 @@ namespace darmok
         return outputPath / (name + std::string{ defaultExt });
     }
 
-    expected<void, std::string> IFileTypeImporter::init(OptionalRef<std::ostream> log) noexcept
+    expected<void, std::string> IFileTypeImporter::init(OptionalRef<std::ostream>  /*log*/) noexcept
     {
         return {};
     };
@@ -105,12 +105,12 @@ namespace darmok
         return {};
     };
 
-    Task<expected<IFileTypeImporter::Effect, std::string>> IFileTypeImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<IFileTypeImporter::Effect, std::string>> IFileTypeImporter::prepare(std::stop_token /*unused*/, const Input& input) noexcept
     {
         co_return expected<IFileTypeImporter::Effect, std::string>{};
     }
 
-    Task<expected<void, std::string>> IFileTypeImporter::run(std::stop_token, const Input& input, IFileTypeImporter::Config& config) noexcept
+    Task<expected<void, std::string>> IFileTypeImporter::run(std::stop_token /*unused*/, const Input& input, IFileTypeImporter::Config& config) noexcept
     {
         co_return expected<void, std::string>{};
     };
@@ -403,7 +403,7 @@ namespace darmok
         if (json.is_primitive())
         {
             return nlohmann::json{
-                { json.get<std::string>(), nlohmann::json::object() }
+                { json.get<std::string>(), nlohmann::json::object() },
             };
         }
         if (json.is_array())
@@ -1017,11 +1017,11 @@ namespace darmok
         auto const fullPath = _outputPath / path;
         std::filesystem::create_directories(fullPath.parent_path());
         std::ofstream out{ fullPath };
-        out << "// generated antomatically by darmok, please do not modify manually!" << std::endl;
+        out << "// generated antomatically by darmok, please do not modify manually!" << '\n';
         for(const auto& path : paths)
         {
             auto const includePath = includeDir / path.filename();
-            out << "#include \"" << includePath.string() << "\"" << std::endl;
+            out << "#include \"" << includePath.string() << "\"" << '\n';
         }
     }
 
@@ -1034,7 +1034,7 @@ namespace darmok
     {
         if (_inputPath.empty())
         {
-            log << "no input path specified" << std::endl;
+            log << "no input path specified" << '\n';
             co_return false;
         }
         for(const auto& importer : _importers)
@@ -1047,7 +1047,7 @@ namespace darmok
             }
 		}
 
-        log << "importing " << _inputPath << " -> " << _outputPath << "..." << std::endl;
+        log << "importing " << _inputPath << " -> " << _outputPath << "..." << '\n';
         auto opsResult = co_await getOperations(stop);
         if (!opsResult)
         {
@@ -1065,7 +1065,7 @@ namespace darmok
                 auto groups = getPathGroups(result.outputPaths);
                 for (auto& [groupPath, paths] : groups)
                 {
-                    log << "combined header " << groupPath  << "..." << std::endl;
+                    log << "combined header " << groupPath  << "..." << '\n';
                     produceCombinedHeader(groupPath, paths, op.headerConfig.includeDir);
                 }
             }
@@ -1073,7 +1073,7 @@ namespace darmok
         }
         if (isCacheUpdated())
         {
-            log << "writing cache " << _cachePath << "..." << std::endl;
+            log << "writing cache " << _cachePath << "..." << '\n';
             auto result = writeCache();
             if (!result)
             {
@@ -1176,7 +1176,7 @@ namespace darmok
                 // log << name << ": skipping " << relInput << " -> " << relOutput << std::endl;
                 continue;
             }
-            log << op.importer.getName() << ": " << relInput << " -> " << relOutput << "..." << std::endl;
+            log << op.importer.getName() << ": " << relInput << " -> " << relOutput << "..." << '\n';
             result.updatedOutputPaths.push_back(outputPath);
             std::filesystem::create_directories(outputPath.parent_path());
             config.outputStreams[i] = std::make_unique<DataOutputStream>(datas[i]);
@@ -1189,7 +1189,7 @@ namespace darmok
         auto importResult = co_await runSafe(stop, op.importer, op.input, config);
         if (!importResult)
         {
-            log << name << " error in import: " << importResult.error() << std::endl;
+            log << name << " error in import: " << importResult.error() << '\n';
             config.outputStreams.clear();
             result.error = true;
         }
@@ -1264,7 +1264,7 @@ namespace darmok
     {
     }
 
-    Task<expected<CopyFileImporter::Effect, std::string>> CopyFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<CopyFileImporter::Effect, std::string>> CopyFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
         Effect effect;
         if (std::filesystem::is_directory(input.path))
@@ -1287,7 +1287,7 @@ namespace darmok
         co_return effect;
     }
 
-    Task<expected<void, std::string>> CopyFileImporter::run(std::stop_token, const Input& input, IFileTypeImporter::Config& config) noexcept
+    Task<expected<void, std::string>> CopyFileImporter::run(std::stop_token /*stop*/, const Input& input, IFileTypeImporter::Config& config) noexcept
     {
         for (auto& out : config.outputStreams)
         {

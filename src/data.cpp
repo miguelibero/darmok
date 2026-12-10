@@ -139,7 +139,7 @@ namespace darmok
 
     expected<void, std::string> DataView::write(const std::filesystem::path& path) const noexcept
     {
-        FILE* fh;
+        FILE* fh = nullptr;
 #ifdef _MSC_VER        
         auto err = fopen_s(&fh, path.string().c_str(), "wb");
 #else
@@ -162,31 +162,31 @@ namespace darmok
 
     std::string DataView::toHex(size_t offset, size_t size) const noexcept
     {
-        void* ptr;
+        void* ptr = nullptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
         std::stringstream ss;
         ss << std::hex << std::setfill('0');
         for (size_t i = 0; i < size; i++)
         {
-            ss << std::setw(2) << static_cast<int>(((uint8_t*)ptr)[i]);
+            ss << std::setw(2) << static_cast<int>((static_cast<uint8_t*>(ptr))[i]);
         }
         return ss.str();
     }
 
     std::string DataView::toHeader(std::string_view varName, size_t offset, size_t size) const noexcept
     {
-        void* ptr;
+        void* ptr = nullptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
-        auto* uptr = static_cast<uint8_t*>(ptr);
+        auto const* uptr = static_cast<uint8_t*>(ptr);
 
         std::string fixVarName(varName);
         std::ranges::replace(fixVarName, '.', '_');
         std::stringstream ss;
 
-        ss << "static const uint8_t " << fixVarName << "[" << size << "] = " << std::endl;
-        ss << "{" << std::endl;
+        ss << "static const uint8_t " << fixVarName << "[" << size << "] = " << '\n';
+        ss << "{" << '\n';
         ss << std::hex << std::setfill('0');
         size_t i = 0;
         for (; i < size; ++i)
@@ -202,20 +202,20 @@ namespace darmok
             }
             if (i % 16 == 15)
             {
-                ss << std::endl;
+                ss << '\n';
             }
         }
         if (i % 16 != 0)
         {
-            ss << std::endl;
+            ss << '\n';
         }
-        ss << "};" << std::endl;
+        ss << "};" << '\n';
         return ss.str();
     }
 
     std::string_view DataView::stringView(size_t offset, size_t size) const noexcept
     {
-        void* ptr;
+        void* ptr = nullptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
         return std::string_view((char*)ptr, size);
@@ -223,7 +223,7 @@ namespace darmok
 
     DataView DataView::view(size_t offset, size_t size) const noexcept
     {
-        void* ptr;
+        void* ptr = nullptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
         return DataView(ptr, size, _writable);
@@ -231,26 +231,26 @@ namespace darmok
 
     const bgfx::Memory* DataView::makeRef(size_t offset, size_t size) const noexcept
     {
-        void* ptr;
+        void* ptr = nullptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
         if (size == 0)
         {
             return nullptr;
         }
-        return bgfx::makeRef(ptr, uint32_t(size));
+        return bgfx::makeRef(ptr, static_cast<uint32_t>(size));
     }
 
     const bgfx::Memory* DataView::copyMem(size_t offset, size_t size) const noexcept
     {
-        void* ptr;
+        void* ptr = nullptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
         if (size == 0)
         {
             return nullptr;
         }
-        return bgfx::copy(ptr, uint32_t(size));
+        return bgfx::copy(ptr, static_cast<uint32_t>(size));
     }
 
     size_t DataView::fixOffset(size_t offset, void*& ptr) const noexcept
@@ -267,7 +267,7 @@ namespace darmok
 
     size_t DataView::fixSize(size_t size, size_t offset) const noexcept
     {
-        if (size == -1)
+        if (std::cmp_equal(size, -1))
         {
             size = _size;
         }
@@ -335,7 +335,7 @@ namespace darmok
 
     void* Data::end() const noexcept
     {
-        return ((uint8_t*)_ptr) + _size;
+        return (static_cast<uint8_t*>(_ptr)) + _size;
     }
 
     size_t Data::size() const noexcept
@@ -460,12 +460,12 @@ namespace darmok
     Data Data::fromHex(std::string_view hex, const OptionalRef<bx::AllocatorI>& alloc)
     {
         Data data{ hex.size() / 2, alloc };
-        auto* ptr = (uint8_t*)data.ptr();
+        auto* ptr = static_cast<uint8_t*>(data.ptr());
         size_t i = 0;
         std::istringstream input{ std::string{hex} };
         while (!input.eof())
         {
-            char high, low;
+            char high = 0, low = 0;
             input >> high >> low;
             if (input.fail())
             {
@@ -481,7 +481,7 @@ namespace darmok
 
     expected<Data, std::string> Data::fromFile(const std::filesystem::path& path, const OptionalRef<bx::AllocatorI>& alloc)
     {
-        FILE* fh;
+        FILE* fh = nullptr;
 #ifdef _MSC_VER        
         auto err = fopen_s(&fh, path.string().c_str(), "rb");
 #else
@@ -594,8 +594,6 @@ namespace darmok
 
     FileDataLoader::FileDataLoader(const OptionalRef<bx::AllocatorI>& alloc)
         : _alloc{ alloc }
-        , _absolutePathsAllowed{ true }
-        , _blockSize{ DefaultBlockSize }
     {
     }
 
@@ -661,7 +659,7 @@ namespace darmok
         _queue = queue;
     }
 
-    Task<expected<Data, std::string>> FileDataLoader::loadAsync(std::stop_token, std::filesystem::path path)
+    Task<expected<Data, std::string>> FileDataLoader::loadAsync(std::stop_token /*unused*/, std::filesystem::path path)
     {
         co_await stopPoint();
 

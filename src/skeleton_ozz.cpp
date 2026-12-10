@@ -142,7 +142,6 @@ namespace darmok
 
     DataOzzStream::DataOzzStream(const DataView& data) noexcept
         : _data{ data }
-        , _pos{ 0 }
     {
     }
 
@@ -210,7 +209,7 @@ namespace darmok
     {
     }
 
-    OzzSkeletonLoader::Result OzzSkeletonLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
+    OzzSkeletonLoader::Result OzzSkeletonLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
     {
         auto skelResult = OzzUtils::loadFromData<ozz::animation::Skeleton>(data);
         if (!skelResult)
@@ -226,7 +225,7 @@ namespace darmok
     {
     }
 
-    OzzSkeletalAnimationLoader::Result OzzSkeletalAnimationLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
+    OzzSkeletalAnimationLoader::Result OzzSkeletalAnimationLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
     {
         auto anim = OzzUtils::loadFromData<ozz::animation::Animation>(data);
         if (!anim)
@@ -238,7 +237,7 @@ namespace darmok
     }
 
     SkeletalAnimatorImpl::SkeletalAnimatorImpl(SkeletalAnimator& animator) noexcept
-        : _animator{animator}, _speed{1.F}, _paused{false}, _blendPosition{0}
+        : _animator{animator}, _blendPosition{0}
     {
     }
 
@@ -373,7 +372,7 @@ namespace darmok
     }
 
     OzzSkeletalAnimatorAnimationState::OzzSkeletalAnimatorAnimationState(const ozz::animation::Skeleton& skel, const Definition& def, const std::shared_ptr<SkeletalAnimation>& anim)
-        : _def{def}, _normalizedTime{0.F}, _looped{false}, _animation{anim}
+        : _def{def}, _animation{anim}
     {
         _sampling.Resize(skel.num_joints());
         _locals.resize(skel.num_soa_joints());
@@ -470,7 +469,7 @@ namespace darmok
     }
 
     OzzSkeletalAnimatorState::OzzSkeletalAnimatorState(const ozz::animation::Skeleton& skel, const Definition& def, std::vector<AnimationState> states) noexcept
-        : _def{def}, _animationStates{std::move(states)}, _blendPos{0.F}, _oldBlendPos{0.F}, _normalizedTime{0.F}, _normalizedTweenTime{0.F}, _duration{0}, _looped{false}, _speed{_def.speed()}
+        : _def{def}, _animationStates{std::move(states)}, _blendPos{0.F}, _oldBlendPos{0.F}, _speed{_def.speed()}
     {
         _locals.resize(skel.num_soa_joints());
         _layers.resize(_animationStates.size());
@@ -670,7 +669,7 @@ namespace darmok
     }
 
     OzzSkeletalAnimatorTransition::OzzSkeletalAnimatorTransition(const Definition& def, State currentState, State previousState) noexcept
-        : _def{def}, _currentState{std::move(currentState)}, _previousState{std::move(previousState)}, _locals{_previousState.getLocals()}, _normalizedTime{0.F}
+        : _def{def}, _currentState{std::move(currentState)}, _previousState{std::move(previousState)}, _locals{_previousState.getLocals()}
     {
     }
 

@@ -66,7 +66,7 @@ namespace darmok
         using Model = protobuf::Scene;
 
         AssimpSceneDefinitionLoader(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader = nullptr) noexcept;
-        ~AssimpSceneDefinitionLoader() noexcept;
+        ~AssimpSceneDefinitionLoader() noexcept override;
         AssimpSceneDefinitionLoader& setConfig(const Config& config) noexcept;
         [[nodiscard]] bool supports(const std::filesystem::path& path) const noexcept;
         Result decode(const std::filesystem::path& path, Data&& data) noexcept override;
@@ -82,7 +82,7 @@ namespace darmok
     public:
         using Config = FileImportConfig;
         AssimpSceneFileImporter(bx::AllocatorI& alloc) noexcept;
-        ~AssimpSceneFileImporter() noexcept;
+        ~AssimpSceneFileImporter() noexcept override;
 
         [[nodiscard]] const std::string& getName() const noexcept override;
         Task<expected<Effect, std::string>> prepare(std::stop_token stop, const Input& input) noexcept override;

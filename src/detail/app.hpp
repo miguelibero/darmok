@@ -213,18 +213,18 @@ namespace darmok
 		bx::DefaultAllocator _allocator;
 		AssetContext _assets;
 
-		AppRunResult _runResult;
-		bool _running;
-		bool _paused;
-		bool _renderReset;
+		AppRunResult _runResult{AppRunResult::Continue};
+		bool _running{false};
+		bool _paused{false};
+		bool _renderReset{false};
 		glm::uvec2 _renderSize;
 		VideoMode _videoMode;
-		uint32_t _debugFlags;
+		uint32_t _debugFlags{BGFX_DEBUG_NONE};
 		uint32_t _resetFlags;
-		bgfx::RendererType::Enum _rendererType;
-		uint32_t _activeResetFlags;
+		bgfx::RendererType::Enum _rendererType{bgfx::RendererType::Count};
+		uint32_t _activeResetFlags{BGFX_RESET_NONE};
 		Color _clearColor;
-		uint64_t _lastUpdate;
+		uint64_t _lastUpdate{0};
 		AppUpdateConfig _updateConfig;
 		Platform& _plat;
 		App& _app;
@@ -253,7 +253,7 @@ namespace darmok
 		std::optional<int32_t> setup() noexcept;
 		int32_t operator()() noexcept override;
 	private:
-		bool _setupDone;
+		bool _setupDone{ false };
 		std::unique_ptr<App> _app;
 		CmdArgs _args;
 		bool init() noexcept;

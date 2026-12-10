@@ -152,7 +152,6 @@ namespace darmok
 		, _startPosition{ trans.getPosition() }
 		, _endPosition{ position }
 		, _duration{ duration }
-		, _normalizedTime{ 0.F }
 		, _easing{ easing }
 	{
 	}
@@ -268,7 +267,6 @@ namespace darmok
 		, _startScale{ trans.getScale() }
 		, _endScale{ scale }
 		, _duration{ duration }
-		, _normalizedTime{ 0.F }
 		, _easing{ easing }
 	{
 	}
@@ -309,7 +307,6 @@ namespace darmok
 	LuaPlayAnimation::LuaPlayAnimation(SkeletalAnimator& animator, const std::string& name) noexcept
 		: _animator{ animator }
 		, _name{ name }
-		, _finished{ false }
 	{
 		_animator->addListener(*this);
         auto const state = _animator->getCurrentState();
@@ -335,12 +332,12 @@ namespace darmok
 		return _finished;
 	}
 
-	void LuaPlayAnimation::onAnimatorDestroyed(SkeletalAnimator& animator) noexcept
+	void LuaPlayAnimation::onAnimatorDestroyed(SkeletalAnimator&  /*animator*/) noexcept
 	{
 		_animator.reset();
 	}
 
-	void LuaPlayAnimation::onAnimatorStateFinished(SkeletalAnimator& animator, std::string_view state) noexcept
+	void LuaPlayAnimation::onAnimatorStateFinished(SkeletalAnimator&  /*animator*/, std::string_view state) noexcept
 	{
 		if (state != _name)
 		{
@@ -480,7 +477,7 @@ namespace darmok
 		return true;
 	}
 
-	expected<void, std::string> LuaCoroutineRunner::update(float deltaTime) noexcept
+	expected<void, std::string> LuaCoroutineRunner::update(float  /*deltaTime*/) noexcept
 	{
 		std::erase_if(_running, [this](auto& state) {
 			if (!state->finished)
