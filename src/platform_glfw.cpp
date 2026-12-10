@@ -260,7 +260,7 @@ namespace darmok
         {
             for(auto const& part : StringUtils::split('|', tfdResult))
             {
-                result.push_back(part);
+                result.emplace_back(part);
             }
         }
 

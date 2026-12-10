@@ -83,7 +83,7 @@ namespace darmok
         {
             return unexpected<std::string>{"empty"};
         }
-        if(bgfx::getAvailTransientVertexBuffer(vertNum, layout) == 0u)
+        if(bgfx::getAvailTransientVertexBuffer(vertNum, layout) == 0U)
         {
             return unexpected<std::string>{"not enought transient vertex buffer space"};
         }
@@ -126,7 +126,7 @@ namespace darmok
         {
             return unexpected<std::string>{"empty"};
         }
-        if(bgfx::getAvailTransientIndexBuffer(idxNum, index32) == 0u)
+        if(bgfx::getAvailTransientIndexBuffer(idxNum, index32) == 0U)
         {
             return unexpected<std::string>{"not enought transient index buffer space"};
         }

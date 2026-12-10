@@ -54,7 +54,7 @@ namespace darmok
         }
         else
         {
-            if(_keys.erase(key) != 0u)
+            if(_keys.erase(key) != 0U)
             {
                 changed = true;
             }
@@ -143,7 +143,7 @@ namespace darmok
         while(true)
         {
             chr = popChar();
-            if(chr == 0u)
+            if(chr == 0U)
             {
                 break;
             }

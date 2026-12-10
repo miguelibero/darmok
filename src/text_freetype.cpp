@@ -466,7 +466,7 @@ namespace darmok
             char32_t chr = FT_Get_First_Char(_face, &idx);
             while(idx != 0)
             {
-                if(chr != 0u)
+                if(chr != 0U)
                 {
                     indices.emplace(chr, idx);
                 }

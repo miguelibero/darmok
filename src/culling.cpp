@@ -194,7 +194,7 @@ namespace darmok
         {
             return {};
         }
-        if((bgfx::getCaps()->supported & BGFX_CAPS_OCCLUSION_QUERY) == 0u)
+        if((bgfx::getCaps()->supported & BGFX_CAPS_OCCLUSION_QUERY) == 0U)
         {
             return unexpected<std::string>{"occlusion queries are not supported by the renderer"};
         }

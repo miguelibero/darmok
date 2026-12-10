@@ -255,10 +255,10 @@ namespace darmok
         auto* const file = Rml::GetFileInterface();
         const auto fileHandle = file->Open(source);
 
-        if(fileHandle == 0u)
+        if(fileHandle == 0U)
         {
             onError("LoadTexture", "empty file handle");
-            return 0u;
+            return 0U;
         }
 
         auto& alloc = _app.getAssets().getAllocator();

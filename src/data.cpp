@@ -216,7 +216,7 @@ namespace darmok
         void* ptr = nullptr;
         offset = fixOffset(offset, ptr);
         size = fixSize(size, offset);
-        return std::string_view((char*)ptr, size);
+        return std::string_view(static_cast<char*>(ptr), size);
     }
 
     DataView DataView::view(size_t offset, size_t size) const noexcept
@@ -622,7 +622,7 @@ namespace darmok
     }
     bool FileDataLoader::removeRootPath(const std::filesystem::path& path) noexcept
     {
-        return _rootPaths.erase(path) != 0u;
+        return _rootPaths.erase(path) != 0U;
     }
 
     bool FileDataLoader::getAbsolutePathsAllowed() const noexcept

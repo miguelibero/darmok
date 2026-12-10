@@ -595,7 +595,7 @@ namespace darmok
             auto const* anim = _scene.mAnimations[i];
             if(anim != nullptr)
             {
-                names.push_back(anim->mName.C_Str());
+                names.emplace_back(anim->mName.C_Str());
             }
         }
         return names;

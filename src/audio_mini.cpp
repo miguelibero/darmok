@@ -357,7 +357,7 @@ namespace darmok
         {
             return true;
         }
-        return ma_sound_at_end(_sound.get()) != 0u;
+        return ma_sound_at_end(_sound.get()) != 0U;
     }
 
     bool MiniaudioSound::isPlaying() const noexcept
@@ -366,7 +366,7 @@ namespace darmok
         {
             return false;
         }
-        return ma_sound_is_playing(_sound.get()) != 0u;
+        return ma_sound_is_playing(_sound.get()) != 0U;
     }
 
     void MiniaudioSound::setPosition(const glm::vec3& pos) noexcept
