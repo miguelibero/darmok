@@ -1,6 +1,19 @@
 #include "lua/math.hpp"
 #include "lua/glm.hpp"
 #include <glm/gtx/rotate_normalized_axis.hpp>
+#include <darmok/math.hpp>
+#include <glm/detail/type_quat.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/ext/quaternion_common.hpp>
+#include <glm/ext/quaternion_geometric.hpp>
+#include <glm/ext/quaternion_trigonometric.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/fwd.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <glm/trigonometric.hpp>
+#include <string>
 
 namespace darmok
 {

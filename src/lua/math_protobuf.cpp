@@ -2,6 +2,15 @@
 #include "lua/protobuf.hpp"
 #include <darmok/protobuf/math.pb.h>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/color_fwd.hpp>
+#include <glm/ext/matrix_float3x3.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <glm/fwd.hpp>
+#include <utility>
 
 namespace darmok
 {

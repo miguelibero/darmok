@@ -8,6 +8,21 @@
 #include <assimp/scene.h>
 
 #include <glm/gtx/component_wise.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/protobuf/math.pb.h>
+#include <assimp/config.h>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <memory>
+#include <string>
+#include <string_view>
 
 namespace darmok
 {

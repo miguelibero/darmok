@@ -4,6 +4,13 @@
 #include "lua/scene_serialize.hpp"
 #include <darmok/shape.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/protobuf/math.pb.h>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <optional>
+#include <utility>
 
 namespace darmok
 {

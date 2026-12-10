@@ -1,3 +1,8 @@
+#include <darmok/input.hpp>
+#include <darmok/optional_ref.hpp>
+#include "lua/utils.hpp"
+#include <entt/core/type_info.hpp>
+#include <functional>
 
 #ifdef _DEBUG
 

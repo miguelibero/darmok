@@ -4,6 +4,19 @@
 #include <darmok/app.hpp>
 #include <darmok/asset.hpp>
 #include "detail/render_samplers.hpp"
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/image.hpp>
+#include <darmok/texture.hpp>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstdint>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

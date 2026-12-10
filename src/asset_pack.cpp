@@ -1,4 +1,19 @@
 #include <darmok/asset_pack.hpp>
+#include <darmok/audio.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/material.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/program.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/scene_serialize.hpp>
+#include <darmok/skeleton.hpp>
+#include <darmok/text.hpp>
+#include <darmok/texture.hpp>
+#include <darmok/texture_atlas.hpp>
+#include <bx/allocator.h>
+#include <filesystem>
+#include <format>
+#include <string>
 
 namespace darmok
 {

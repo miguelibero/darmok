@@ -16,6 +16,33 @@
 
 #include <glm/gtx/quaternion.hpp>
 #include <glm/gtx/vector_angle.hpp>
+#include <darmok/color.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/easing.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/protobuf/easing.pb.h>
+#include <darmok/scene_fwd.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bx/constants.h>
+#include <cstdint>
+#include <entt/entity/entity.hpp>
+#include <filesystem>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/geometric.hpp>
+#include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 
 namespace darmok

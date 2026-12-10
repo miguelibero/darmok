@@ -7,6 +7,16 @@
 #include <darmok/texture_atlas.hpp>
 #include <darmok/anim.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/protobuf/math.pb.h>
+#include "lua/glm.hpp"
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstdint>
+#include <glm/ext/vector_uint2.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

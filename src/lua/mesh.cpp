@@ -8,6 +8,17 @@
 #include <darmok/texture.hpp>
 #include <darmok/shape.hpp>
 #include <entt/entt.hpp>
+#include <darmok/data.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/protobuf/mesh.pb.h>
+#include <darmok/protobuf/varying.pb.h>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <cstdint>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <memory>
+#include <utility>
 
 namespace darmok
 {

@@ -1,6 +1,18 @@
 #include <darmok/task.hpp>
 
 #include <algorithm>
+#include <darmok/optional_ref.hpp>
+#include <atomic>
+#include <coroutine>
+#include <cstddef>
+#include <exception>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <stop_token>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

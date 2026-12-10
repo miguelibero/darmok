@@ -15,6 +15,24 @@
 #include <format>
 #include <bx/bx.h>
 #include <bgfx/bgfx.h>
+#include <darmok/convert.hpp>
+#include <darmok/utils.hpp>
+#include <darmok/viewport.hpp>
+#include <darmok/protobuf/mesh.pb.h>
+#include <array>
+#include <glm/common.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <glm/matrix.hpp>
+#include <limits>
+#include <optional>
+#include <string>
+#include <vector>
 
 
 namespace darmok

@@ -1,6 +1,12 @@
 #include "lua/viewport.hpp"
 #include "lua/glm.hpp"
 #include <darmok/viewport.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <glm/ext/vector_uint4.hpp>
+#include <glm/fwd.hpp>
+#include <optional>
+#include <variant>
 
 namespace darmok
 {

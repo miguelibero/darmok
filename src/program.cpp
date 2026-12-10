@@ -10,6 +10,17 @@
 #include "generated/shaders/core/forward_basic.h"
 #include "generated/shaders/core/shadow.h"
 #include "generated/shaders/core/tonemap.h"
+#include <darmok/expected.hpp>
+#include <darmok/protobuf/program.pb.h>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <google/protobuf/repeated_ptr_field.h>
+#include <memory>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
 
 namespace darmok
 {    

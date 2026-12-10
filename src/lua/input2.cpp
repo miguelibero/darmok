@@ -1,6 +1,14 @@
 #include <utility>
 
 #include "lua/input.hpp"
+#include <darmok/expected.hpp>
+#include <darmok/input.hpp>
+#include <darmok/optional_ref.hpp>
+#include "lua/utils.hpp"
+#include <cstdint>
+#include <entt/core/type_info.hpp>
+#include <memory>
+#include <optional>
 
 namespace darmok
 {

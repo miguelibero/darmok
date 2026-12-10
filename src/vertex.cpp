@@ -1,6 +1,17 @@
 #include <darmok/vertex.hpp>
 #include <darmok/color.hpp>
 #include <darmok/utils.hpp>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/handle.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/vertex_fwd.hpp>
+#include <array>
+#include <bgfx/bgfx.h>
+#include <cstdint>
+#include <string>
+#include <unordered_set>
+#include <utility>
 
 namespace darmok
 {

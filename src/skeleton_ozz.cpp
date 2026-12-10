@@ -15,6 +15,31 @@
 #include <ranges>
 #include <sstream>
 #include <utility>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/skeleton.hpp>
+#include "ozz/animation/runtime/blending_job.h"
+#include "ozz/animation/runtime/sampling_job.h"
+#include "ozz/base/io/stream.h"
+#include <algorithm>
+#include <array>
+#include <bx/bx.h>
+#include <bx/constants.h>
+#include <cmath>
+#include <cstddef>
+#include <cstring>
+#include <filesystem>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/geometric.hpp>
+#include <memory>
+#include <numeric>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 
 namespace darmok
 {

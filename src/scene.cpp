@@ -12,6 +12,21 @@
 #include <format>
 
 #include "detail/camera.hpp"
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/transform_fwd.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <entt/core/fwd.hpp>
+#include <entt/entity/entity.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

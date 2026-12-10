@@ -1,5 +1,13 @@
 #include <darmok/scene_filter.hpp>
 #include <sstream>
+#include <darmok/scene_fwd.hpp>
+#include <algorithm>
+#include <cstddef>
+#include <entt/core/fwd.hpp>
+#include <optional>
+#include <string>
+#include <utility>
+#include <variant>
 
 namespace darmok
 {

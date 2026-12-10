@@ -4,6 +4,13 @@
 #include <glm/gtx/component_wise.hpp>
 #include <bx/math.h>
 #include <stdexcept>
+#include <bgfx/bgfx.h>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/ext/vector_int4.hpp>
+#include <glm/ext/vector_uint4.hpp>
+#include <glm/fwd.hpp>
 
 namespace darmok
 {

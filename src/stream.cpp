@@ -8,6 +8,25 @@
 #include <chrono>
 #include <array>
 #include <string_view>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <__chrono/duration.h>
+#include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <exception>
+#include <filesystem>
+#include <ios>
+#include <iostream>
+#include <istream>
+#include <mutex>
+#include <nlohmann/json_fwd.hpp>
+#include <ostream>
+#include <stop_token>
+#include <streambuf>
+#include <string>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN

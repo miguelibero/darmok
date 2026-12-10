@@ -6,6 +6,20 @@
 #include <darmok/string.hpp>
 #include <darmok/glm_serialize.hpp>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/physics3d.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/shape.hpp>
+#include <cstdint>
+#include <entt/entity/entity.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/fwd.hpp>
+#include <glm/trigonometric.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok::physics3d
 {

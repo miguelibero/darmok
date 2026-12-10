@@ -3,6 +3,10 @@
 #include "lua/protobuf.hpp"
 #include "lua/scene_serialize.hpp"
 #include <darmok/program.hpp>
+#include <darmok/protobuf/program.pb.h>
+#include <darmok/protobuf/varying.pb.h>
+#include <memory>
+#include <utility>
 
 namespace darmok
 {

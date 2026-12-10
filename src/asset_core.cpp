@@ -19,6 +19,24 @@
 
 #include <CLI/CLI.hpp>
 #include <utility>
+#include <darmok/asset_core.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/export.h>
+#include <darmok/optional_ref.hpp>
+#include <darmok/task.hpp>
+#include <cstddef>
+#include <cstdio>
+#include <ctime>
+#include <exception>
+#include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <optional>
+#include <regex>
+#include <sstream>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace darmok
 {

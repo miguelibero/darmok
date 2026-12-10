@@ -5,6 +5,23 @@
 #include <bx/bx.h>
 #include <darmok/window.hpp>
 #include <darmok/string.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/input.hpp>
+#include <darmok/optional_ref.hpp>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <glm/ext/vector_float3.hpp>
+#include <google/protobuf/repeated_field.h>
+#include <google/protobuf/repeated_ptr_field.h>
+#include <magic_enum/magic_enum.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

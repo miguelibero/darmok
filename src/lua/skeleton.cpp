@@ -9,6 +9,17 @@
 #include <darmok/skeleton.hpp>
 #include <darmok/asset.hpp>
 #include <darmok/camera.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf/math.pb.h>
+#include <darmok/protobuf/skeleton.pb.h>
+#include "lua/glm.hpp"
+#include "lua/utils.hpp"
+#include <entt/core/type_info.hpp>
+#include <functional>
+#include <glm/ext/vector_float2.hpp>
+#include <memory>
+#include <optional>
+#include <string>
 
 namespace darmok
 {

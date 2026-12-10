@@ -5,6 +5,17 @@
 #include <darmok/glm_serialize.hpp>
 #include <darmok/physics3d.hpp>
 #include <darmok/physics3d_character.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf/math.pb.h>
+#include <darmok/shape.hpp>
+#include "lua/glm.hpp"
+#include <entt/core/type_info.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/fwd.hpp>
+#include <memory>
+#include <optional>
+#include <utility>
 
 namespace darmok::physics3d
 {

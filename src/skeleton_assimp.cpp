@@ -16,6 +16,33 @@
 #include <assimp/scene.h>
 #include <algorithm>
 #include <regex>
+#include <darmok/assimp.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/skeleton.hpp>
+#include <darmok/task.hpp>
+#include "ozz/base/containers/string.h"
+#include "ozz/base/io/stream.h"
+#include "ozz/base/maths/quaternion.h"
+#include "ozz/base/maths/transform.h"
+#include "ozz/base/maths/vec_float.h"
+#include <assimp/quaternion.h>
+#include <cstddef>
+#include <filesystem>
+#include <format>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <optional>
+#include <ostream>
+#include <stop_token>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

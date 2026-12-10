@@ -3,6 +3,12 @@
 #include <darmok/mesh.hpp>
 #include <darmok/render_scene.hpp>
 #include <darmok/scene_filter.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <cstddef>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

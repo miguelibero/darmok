@@ -2,6 +2,15 @@
 #include "detail/platform.hpp"
 #include <darmok/string.hpp>
 #include <sstream>
+#include <darmok/expected.hpp>
+#include <darmok/window.hpp>
+#include <darmok/window_fwd.hpp>
+#include <cstddef>
+#include <glm/ext/vector_float2.hpp>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

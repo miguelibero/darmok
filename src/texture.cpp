@@ -3,6 +3,36 @@
 
 #include <glm/gtx/string_cast.hpp>
 #include <magic_enum/magic_enum.hpp>
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/image.hpp>
+#include <darmok/image_fwd.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/string.hpp>
+#include <darmok/task.hpp>
+#include <darmok/protobuf/texture.pb.h>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <bimg/bimg.h>
+#include <bx/allocator.h>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <glm/ext/vector_uint2.hpp>
+#include <ios>
+#include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <optional>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace darmok
 {

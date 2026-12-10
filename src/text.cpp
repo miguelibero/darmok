@@ -11,6 +11,29 @@
 #include <darmok/convert.hpp>
 #include <darmok/glm_serialize.hpp>
 #include <darmok/scene_serialize.hpp>
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/string.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <memory>
+#include <optional>
+#include <stop_token>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

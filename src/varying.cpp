@@ -10,6 +10,22 @@
 #include <fstream>
 #include <charconv>
 #include <map>
+#include <darmok/expected.hpp>
+#include <darmok/protobuf/varying.pb.h>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <nlohmann/json_fwd.hpp>
+#include <optional>
+#include <ostream>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
 
 
 namespace darmok

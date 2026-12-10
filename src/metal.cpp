@@ -2,6 +2,12 @@
 #include <array>
 #include <regex>
 #include <string_view>
+#include <darmok/expected.hpp>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <exception>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

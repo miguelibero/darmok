@@ -3,6 +3,10 @@
 #include <darmok/scene_serialize.hpp>
 #include <darmok/asset_pack.hpp>
 #include <darmok/transform.hpp>
+#include <darmok/expected.hpp>
+#include <format>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

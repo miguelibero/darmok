@@ -7,6 +7,20 @@
 #include <darmok/transform.hpp>
 #include <darmok/glm_serialize.hpp>
 #include <darmok/scene_serialize.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/input.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/string.hpp>
+#include <darmok/window_fwd.hpp>
+#include <cstddef>
+#include <glm/common.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/trigonometric.hpp>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

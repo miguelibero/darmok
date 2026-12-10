@@ -15,3 +15,5 @@ WarningsAsErrors: 'true'
 CheckOptions:
   - key: readability-identifier-length.IgnoredVariableNames
     value: "^(i|j|k|x|y|z|w|v|h|id)$"
+  - key: misc-include-cleaner.IgnoreHeaders
+    value: "sol/.*;Jolt/.*"

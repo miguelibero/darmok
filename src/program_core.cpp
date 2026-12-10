@@ -7,6 +7,37 @@
 
 #include <format>
 #include <magic_enum/magic_enum_format.hpp>
+#include <darmok/collection.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/task.hpp>
+#include <darmok/utils.hpp>
+#include <darmok/varying.hpp>
+#include <darmok/protobuf/program.pb.h>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bx/platform.h>
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <google/protobuf/repeated_ptr_field.h>
+#include <istream>
+#include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <optional>
+#include <ostream>
+#include <regex>
+#include <sstream>
+#include <stop_token>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

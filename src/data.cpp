@@ -11,6 +11,23 @@
 #include <fstream>
 #include <cstdio>
 #include <cstdlib>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/task.hpp>
+#include <bgfx/bgfx.h>
+#include <bx/bx.h>
+#include <cerrno>
+#include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <ios>
+#include <istream>
+#include <ostream>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
 
 namespace darmok
 {

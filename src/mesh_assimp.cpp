@@ -8,6 +8,16 @@
 
 #include <assimp/scene.h>
 #include <assimp/mesh.h>
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <memory>
+#include <string>
 
 namespace darmok
 {

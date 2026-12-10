@@ -15,6 +15,21 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/string.hpp>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstdint>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

@@ -5,6 +5,20 @@
 #include <regex>
 #include <spirv_glsl.hpp>
 #include <vector>
+#include <darmok/expected.hpp>
+#include "detail/program_core.hpp"
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <optional>
+#include <spirv_common.hpp>
+#include <spirv_cross.hpp>
+#include <spirv_cross_containers.hpp>
+#include <sstream>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

@@ -1,6 +1,23 @@
 
 #include <darmok/physics3d_debug.hpp>
 #include "detail/physics3d_debug_jolt.hpp"
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/mesh_core.hpp>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstdint>
+#include <format>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <memory>
+#include <mutex>
+#include <unordered_set>
+#include <vector>
 
 #if defined(_DEBUG) && defined(JPH_DEBUG_RENDERER)
 

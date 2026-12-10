@@ -1,3 +1,6 @@
+#include <darmok/optional_ref.hpp>
+#include "lua/utils.hpp"
+#include <functional>
 #ifdef _DEBUG
 
 #include "lua/rmlui.hpp"

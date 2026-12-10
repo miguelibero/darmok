@@ -17,6 +17,31 @@
 #include <glm/gtx/string_cast.hpp>
 #include <bx/math.h>
 #include <format>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/utils.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bx/bx.h>
+#include <cstdint>
+#include <entt/core/fwd.hpp>
+#include <entt/entity/entity.hpp>
+#include <functional>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_projection.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <glm/matrix.hpp>
+#include <glm/trigonometric.hpp>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
 
 using namespace entt::literals;
 

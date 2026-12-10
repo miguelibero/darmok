@@ -1,6 +1,12 @@
 #include "lua/math.hpp"
 #include "lua/glm.hpp"
 #include <darmok/math.hpp>
+#include <glm/common.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/scalar_constants.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/trigonometric.hpp>
 
 namespace darmok
 {

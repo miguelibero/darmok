@@ -2,6 +2,9 @@
 #include "lua/utils.hpp"
 #include <darmok/culling.hpp>
 #include <darmok/camera.hpp>
+#include <darmok/optional_ref.hpp>
+#include <entt/core/type_info.hpp>
+#include <functional>
 
 namespace darmok
 {

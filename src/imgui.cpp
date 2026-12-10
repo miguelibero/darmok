@@ -11,6 +11,26 @@
 #include <darmok/program_core.hpp>
 #include <bx/allocator.h>
 #include "generated/shaders/imgui/imgui.h"
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/input.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/string.hpp>
+#include <darmok/utils.hpp>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <bx/bx.h>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/ext/vector_uint4.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <imgui.h>
+#include <memory>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

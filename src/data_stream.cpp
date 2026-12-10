@@ -1,5 +1,12 @@
 #include <darmok/data_stream.hpp>
 #include <darmok/data.hpp>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <ios>
+#include <iosfwd>
+#include <istream>
+#include <ostream>
 
 namespace darmok
 {
