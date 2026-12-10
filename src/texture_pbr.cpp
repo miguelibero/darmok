@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <atomic>
 #include <bx/allocator.h>
 #include <bx/uint32_t.h>
 #include <cmath>
@@ -15,6 +16,7 @@
 #include <darmok/stream.hpp>
 #include <darmok/string.hpp>
 #include <darmok/task.hpp>
+#include <darmok/task_taskflow.hpp>
 #include <darmok/texture.hpp>
 #include <darmok/texture_pbr.hpp>
 #include <filesystem>
@@ -29,6 +31,7 @@
 #include <magic_enum/magic_enum_format.hpp>
 #include <nlohmann/json_fwd.hpp>
 #include <stop_token>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -155,10 +158,11 @@ namespace darmok
             return F0 + ((1.0F - F0) * f);
         }
 
-        static float integrateDirectionalAlbedo(
+        // returns {E(F0 = 1), E(F0 = 0)} in a single pass: the Fresnel term is linear in F0,
+        // so F0 = 1 gives F = 1 and F0 = 0 gives F = (1 - VoH)^5
+        static glm::vec2 integrateDirectionalAlbedo(
             float NoV,
             float alpha,
-            float F0,
             uint32_t sampleCount)
         {
             const float sinThetaV =
@@ -172,7 +176,8 @@ namespace darmok
                 0.0F,
                 NoV};
 
-            float result = 0.0F;
+            float resultF1 = 0.0F;
+            float resultF0 = 0.0F;
 
             for(uint32_t i = 0; i < sampleCount; ++i)
             {
@@ -226,11 +231,6 @@ namespace darmok
                         NoL,
                         alpha);
 
-                const float F =
-                    fresnelSchlick(
-                        VoH,
-                        F0);
-
                 const float pdf =
                     D * NoH /
                     std::max(
@@ -238,16 +238,16 @@ namespace darmok
                         1e-6F);
 
                 const float weight =
-                    F *
                     Vterm *
                     D *
                     NoL /
                     std::max(pdf, 1e-6F);
 
-                result += weight;
+                resultF1 += weight;
+                resultF0 += weight * fresnelSchlick(VoH, 0.0F);
             }
 
-            return result /
+            return glm::vec2{resultF1, resultF0} /
                    static_cast<float>(sampleCount);
         }
 
@@ -548,11 +548,36 @@ namespace darmok
             return def;
         }
 
-        Definition createAlbedoLutDefinition(uint16_t size, uint32_t sampleCount)
+        // runs fn(row) for every row, concurrently: the rows are taken by one task per core,
+        // each running on the queue (without a queue they just run one after the other)
+        template <typename F>
+        static Task<void> forEachRow(std::stop_token stop, OptionalRef<ICallQueue> queue, uint16_t rows, F& fn)
+        {
+            auto const taskCount = std::clamp<size_t>(std::thread::hardware_concurrency(), 1, rows);
+            std::atomic<uint16_t> next{0};
+            auto worker = [&](std::stop_token /*stop*/) -> Task<void>
+            {
+                co_await runOnQueue(queue, [&]
+                                    {
+                    for(auto y = next.fetch_add(1); y < rows; y = next.fetch_add(1))
+                    {
+                        fn(y);
+                    } });
+            };
+            std::vector<Task<void>> tasks;
+            tasks.reserve(taskCount);
+            for(size_t i = 0; i < taskCount; ++i)
+            {
+                tasks.push_back(worker(stop));
+            }
+            co_await whenAll(stop, std::move(tasks));
+        }
+
+        Task<Definition> createAlbedoLutDefinition(std::stop_token stop, OptionalRef<ICallQueue> queue, uint16_t size, uint32_t sampleCount)
         {
             HalfFloatPixelArray2d pixels{size};
 
-            for(uint16_t y = 0; y < size; ++y)
+            auto fillRow = [&](uint16_t y)
             {
                 const float alpha =
                     std::max(
@@ -569,36 +594,25 @@ namespace darmok
                                 static_cast<float>(size - 1),
                             0.001F);
 
-                    // F0 = 1
-                    const float E1 =
-                        integrateDirectionalAlbedo(
-                            NoV,
-                            alpha,
-                            1.0F,
-                            sampleCount);
-
-                    // F0 = 0
-                    const float E0 =
-                        integrateDirectionalAlbedo(
-                            NoV,
-                            alpha,
-                            0.0F,
-                            sampleCount);
+                    // x = F0 = 1, y = F0 = 0
+                    const glm::vec2 result =
+                        integrateDirectionalAlbedo(NoV, alpha, sampleCount);
 
                     pixels(x, y) = {
-                        bx::halfFromFloat(E1),
-                        bx::halfFromFloat(E0)};
+                        bx::halfFromFloat(result.x),
+                        bx::halfFromFloat(result.y)};
                 }
-            }
+            };
+            co_await forEachRow(stop, queue, size, fillRow);
 
-            return createHalfFloatDefinition(std::move(pixels), size);
+            co_return createHalfFloatDefinition(std::move(pixels), size);
         }
 
-        Definition createBrdfLutDefinition(uint16_t size, uint32_t sampleCount)
+        Task<Definition> createBrdfLutDefinition(std::stop_token stop, OptionalRef<ICallQueue> queue, uint16_t size, uint32_t sampleCount)
         {
             HalfFloatPixelArray2d pixels{size};
 
-            for(uint16_t y = 0; y < size; ++y)
+            auto fillRow = [&](uint16_t y)
             {
                 // Y = perceptual roughness.
                 const float roughness =
@@ -629,9 +643,10 @@ namespace darmok
                         bx::halfFromFloat(result.x),
                         bx::halfFromFloat(result.y)};
                 }
-            }
+            };
+            co_await forEachRow(stop, queue, size, fillRow);
 
-            return createHalfFloatDefinition(std::move(pixels), size);
+            co_return createHalfFloatDefinition(std::move(pixels), size);
         }
 
         static Definition createEnvironmentIrradianceDefinition(const PixelArray2d& source, uint32_t size, uint32_t sampleCount)
@@ -853,8 +868,11 @@ namespace darmok
         co_return effect;
     }
 
-    Task<expected<void, std::string>> GeneratedTexturesFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> GeneratedTexturesFileImporter::run(std::stop_token stop, const Input& input, Config& config) noexcept
     {
+        // the rows of the textures are computed concurrently on the workers of this executor
+        tf::Executor executor;
+        ExecutorCallQueue queue{executor};
         size_t i = 0;
         for(auto& [texType, texConfig] : _textures)
         {
@@ -869,12 +887,12 @@ namespace darmok
             {
             case TextureType::AlbedoLut:
             {
-                def = PbrTextureUtils::createAlbedoLutDefinition(texConfig.size, texConfig.samples);
+                def = co_await PbrTextureUtils::createAlbedoLutDefinition(stop, queue, texConfig.size, texConfig.samples);
                 break;
             }
             case TextureType::BrdfLut:
             {
-                def = PbrTextureUtils::createBrdfLutDefinition(texConfig.size, texConfig.samples);
+                def = co_await PbrTextureUtils::createBrdfLutDefinition(stop, queue, texConfig.size, texConfig.samples);
                 break;
             }
             }
