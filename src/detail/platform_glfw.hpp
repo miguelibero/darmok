@@ -183,7 +183,7 @@ namespace darmok
       private:
         VideoMode _mode;
 
-        expected<GLFWmonitor*, std::string> getMonitor() noexcept;
+        expected<GLFWmonitor*, std::string> getMonitor() const noexcept;
     };
 
     class ChangeWindowCursorModeCmd final : public PlatformCmd

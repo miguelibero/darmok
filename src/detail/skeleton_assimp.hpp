@@ -57,7 +57,7 @@ namespace darmok
         AssimpOzzSkeletonConverter(const aiScene& scene) noexcept;
         expected<Skeleton, std::string> createSkeleton() noexcept;
         bool update(RawSkeleton& skel) noexcept;
-        std::vector<std::string> getSkeletonNames();
+        std::vector<std::string> getSkeletonNames() const;
         AssimpOzzSkeletonConverter& setBoneNames(const std::vector<std::string>& names) noexcept;
         AssimpOzzSkeletonConverter& setBoneNames(const std::unordered_map<std::string, std::string>& names) noexcept;
         AssimpOzzSkeletonConverter& setConfig(const nlohmann::json& config) noexcept;
@@ -100,7 +100,7 @@ namespace darmok
         expected<Animation, std::string> createAnimation(const std::string& name) noexcept;
         expected<Animation, std::string> createAnimation() noexcept;
         expected<void, std::string> update(const std::string& name, RawAnimation& anim) noexcept;
-        std::vector<std::string> getAnimationNames() noexcept;
+        std::vector<std::string> getAnimationNames() const noexcept;
 
       private:
         OptionalRef<std::ostream> _log;

@@ -309,9 +309,8 @@ namespace darmok::physics3d
         MeshData data;
         for(int i = 0; i < triangleCount; i++)
         {
-            for(int j = 0; j < 3; j++)
+            for(auto vert : triangles[i].mV)
             {
-                auto const vert = triangles[i].mV[j];
                 data.vertices.emplace_back(
                     convert<glm::vec3>(vert.mPosition),
                     convert<glm::vec2>(vert.mUV),

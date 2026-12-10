@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <darmok/asset_pack.hpp>
 #include <darmok/data.hpp>
 #include <darmok/data_stream.hpp>
@@ -357,10 +358,7 @@ namespace darmok
         for(auto& [a, b] : parts)
         {
             auto const f = 1.F - (glm::dot(a, b) / glm::length2(b));
-            if(f < w)
-            {
-                w = f;
-            }
+            w = std::min(f, w);
         }
 
         return w;

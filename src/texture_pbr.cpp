@@ -317,8 +317,8 @@ namespace darmok
             const float x = uv.x * static_cast<float>(width - 1);
             const float y = uv.y * static_cast<float>(height - 1);
 
-            const uint32_t x0 = static_cast<uint32_t>(x);
-            const uint32_t y0 = static_cast<uint32_t>(y);
+            const auto x0 = static_cast<uint32_t>(x);
+            const auto y0 = static_cast<uint32_t>(y);
 
             const uint32_t x1 = (x0 + 1) % width;
             const uint32_t y1 = std::min(y0 + 1, height - 1);

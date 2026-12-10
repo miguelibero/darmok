@@ -659,14 +659,8 @@ namespace darmok
         for(auto const& elm : _atlas->elements)
         {
             const auto& elmSize = elm.original_size();
-            if(elmSize.x() > size)
-            {
-                size = elmSize.x();
-            }
-            if(elmSize.y() > size)
-            {
-                size = elmSize.y();
-            }
+            size = std::max<float>(elmSize.x(), size);
+            size = std::max<float>(elmSize.y(), size);
         }
         return size;
     }

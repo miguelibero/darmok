@@ -71,7 +71,7 @@ namespace darmok
     {
     }
 
-    expected<GLFWmonitor*, std::string> ChangeWindowVideoModeCmd::getMonitor() noexcept
+    expected<GLFWmonitor*, std::string> ChangeWindowVideoModeCmd::getMonitor() const noexcept
     {
         if(_mode.monitor <= 0)
         {
@@ -590,7 +590,8 @@ namespace darmok
     {
         int const id = GLFW_JOYSTICK_1 + num;
 
-        int numAxes = 0, numButtons = 0;
+        int numAxes = 0;
+        int numButtons = 0;
         const float* axes = nullptr;
         const unsigned char* buttons = nullptr;
         GLFWgamepadstate state;
@@ -680,11 +681,15 @@ namespace darmok
             return unexpected<std::string>{"glfwCreateWindow failed!"};
         }
 
-        int left = 0, right = 0, top = 0, bottom = 0;
+        int left = 0;
+        int right = 0;
+        int top = 0;
+        int bottom = 0;
         glfwGetWindowFrameSize(_window, &left, &top, &right, &bottom);
         _winFrameSize = {.topLeft = {left, top}, .botRight = {right, bottom}};
 
-        int w = 0, h = 0;
+        int w = 0;
+        int h = 0;
         glfwGetFramebufferSize(_window, &w, &h);
         const glm::uvec2 pixelSize(w, h);
 
@@ -700,7 +705,8 @@ namespace darmok
 
         {
             // send event for initial mouse state
-            double x = NAN, y = 0;
+            double x = NAN;
+            double y = 0;
             glfwGetCursorPos(_window, &x, &y);
             _events.post<MousePositionEvent>(glm::vec2{x, y});
         }
@@ -869,7 +875,10 @@ namespace darmok
 
     Viewport PlatformImpl::getMonitorWorkarea(GLFWmonitor* mon) noexcept
     {
-        int x = 0, y = 0, w = 0, h = 0;
+        int x = 0;
+        int y = 0;
+        int w = 0;
+        int h = 0;
         glfwGetMonitorWorkarea(mon, &x, &y, &w, &h);
         return Viewport(x, y, w, h);
     }
@@ -921,7 +930,8 @@ namespace darmok
             {
                 screenMode = WindowScreenMode::Normal;
             }
-            int w = 0, h = 0;
+            int w = 0;
+            int h = 0;
             glfwGetWindowSize(win, &w, &h);
             size.x = w;
             size.y = h;

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <darmok/asset.hpp>
 #include <darmok/camera.hpp>
 #include <darmok/glm.hpp>
@@ -1039,10 +1040,7 @@ namespace darmok
             return 0;
         }
         auto const view = elm->data.view(elm->position, size);
-        if(size > view.size())
-        {
-            size = view.size();
-        }
+        size = std::min(size, view.size());
         bx::memCopy(buffer, view.ptr(), size);
         elm->position += size;
         return size;
@@ -2165,7 +2163,7 @@ namespace darmok
                             {
         for(const auto& [name, attr] : _element.GetAttributes())
         {
-            const std::string val = attr.Get<Rml::String>();
+            const auto val = attr.Get<Rml::String>();
             if(name.starts_with(_eventAttrPrefix) && val == _value)
             {
                 _element.RemoveEventListener(name.substr(_eventAttrPrefix.size()), this);

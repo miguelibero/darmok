@@ -27,7 +27,7 @@ namespace darmok
         expected<Slang::ComPtr<slang::ISession>, std::string> createSession(bgfx::RendererType::Enum renderer, SlangStage stage, const std::unordered_set<std::string>& defines) noexcept;
         expected<void, std::string> compileProgram(const Source& src, protobuf::Program& progDef, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept;
         expected<Slang::ComPtr<slang::IComponentType>, std::string> linkProgram(const Source& src, bgfx::RendererType::Enum renderer, SlangStage stage, slang::ISession& session) noexcept;
-        void addLog(const std::string& msg) noexcept;
+        void addLog(const std::string& msg) const noexcept;
     };
 
     class SlangProgramFileImporterImpl final

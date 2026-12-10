@@ -319,7 +319,7 @@ namespace darmok::physics3d
             return;
         }
         Contact const contact{.position = convert<glm::vec3>(contactPosition), .normal = convert<glm::vec3>(contactNormal), .velocity = convert<glm::vec3>(contactVelocity)};
-        glm::vec3 charVel = convert<glm::vec3>(characterVelocity);
+        auto charVel = convert<glm::vec3>(characterVelocity);
         auto result = _delegate->onContactSolve(*_ctrl, *body, contact, charVel);
         if(!result)
         {

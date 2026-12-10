@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <darmok/data.hpp>
 #include <darmok/string.hpp>
 
@@ -255,10 +256,7 @@ namespace darmok
     {
         // an offset past the end gives an empty view,
         // (_size - 1 would underflow for empty data and return the last byte otherwise)
-        if(offset > _size)
-        {
-            offset = _size;
-        }
+        offset = std::min(offset, _size);
         ptr = ((uint8_t*)_ptr) + offset;
         return offset;
     }
@@ -270,10 +268,7 @@ namespace darmok
             size = _size;
         }
         auto const max = _size - offset;
-        if(size > max)
-        {
-            size = max;
-        }
+        size = std::min(size, max);
         return size;
     }
 
@@ -461,7 +456,8 @@ namespace darmok
         std::istringstream input{std::string{hex}};
         while(!input.eof())
         {
-            char high = 0, low = 0;
+            char high = 0;
+            char low = 0;
             input >> high >> low;
             if(input.fail())
             {

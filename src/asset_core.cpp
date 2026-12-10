@@ -1,4 +1,5 @@
 #include "detail/asset_core.hpp"
+#include <algorithm>
 #include <darmok/data.hpp>
 #include <darmok/data_stream.hpp>
 #include <darmok/image.hpp>
@@ -145,7 +146,8 @@ namespace darmok
         if(std::filesystem::is_directory(inputPath))
         {
             _inputPath = inputPath;
-            std::filesystem::recursive_directory_iterator beg{inputPath}, end;
+            std::filesystem::recursive_directory_iterator beg{inputPath};
+            std::filesystem::recursive_directory_iterator end;
             inputPaths.push_back(inputPath);
             inputPaths.insert(inputPaths.begin(), beg, end);
         }
@@ -565,14 +567,8 @@ namespace darmok
             return true;
         }
         auto& data = itr->second;
-        if(data.cacheTime < cacheTime)
-        {
-            data.cacheTime = cacheTime;
-        }
-        if(data.updateTime < updateTime)
-        {
-            data.updateTime = updateTime;
-        }
+        data.cacheTime = std::max(data.cacheTime, cacheTime);
+        data.updateTime = std::max(data.updateTime, updateTime);
         return false;
     }
 

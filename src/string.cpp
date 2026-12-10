@@ -61,7 +61,8 @@ namespace darmok::StringUtils
     std::vector<std::string> split(char sep, std::string_view sv) noexcept
     {
         std::vector<std::string> parts;
-        size_t start = 0, end = 0;
+        size_t start = 0;
+        size_t end = 0;
         while((end = sv.find(sep, start)) != std::string::npos)
         {
             parts.emplace_back(sv.substr(start, end - start));
@@ -85,7 +86,8 @@ namespace darmok::StringUtils
             }
             return parts;
         }
-        size_t start = 0, end = 0;
+        size_t start = 0;
+        size_t end = 0;
         while((end = sv.find(sep, start)) != std::string::npos)
         {
             parts.emplace_back(sv.substr(start, end - start));

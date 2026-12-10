@@ -10,6 +10,7 @@
 #include <exception>
 #include <format>
 #include <optional>
+#include <ranges>
 #include <regex>
 #include <spirv_common.hpp>
 #include <spirv_cross.hpp>
@@ -109,9 +110,9 @@ namespace darmok
                         replacements.push_back({static_cast<size_t>(match.position()), static_cast<size_t>(match.length()), *value});
                     }
                 }
-                for(auto it = replacements.rbegin(); it != replacements.rend(); ++it)
+                for(auto& replacement : std::views::reverse(replacements))
                 {
-                    source.replace(it->position, it->length, it->value);
+                    source.replace(replacement.position, replacement.length, replacement.value);
                 }
             };
 

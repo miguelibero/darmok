@@ -92,7 +92,9 @@ namespace darmok
         return catchExceptions([&] -> expected<void, std::string>
                                {
         uint8_t* data = nullptr;
-        int width = 0, height = 0, bytesPerPixel = 0;
+        int width = 0;
+        int height = 0;
+        int bytesPerPixel = 0;
         ImGuiIO const& iio = ImGui::GetIO();
         iio.Fonts->GetTexDataAsRGBA32(&data, &width, &height, &bytesPerPixel);
 
