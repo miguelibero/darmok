@@ -259,7 +259,7 @@ namespace darmok
             {
                 continue;
             }
-            paths.push_back(path);
+            paths.emplace_back(path);
         }
         return paths;
     }

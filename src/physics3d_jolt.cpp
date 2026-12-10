@@ -436,7 +436,7 @@ namespace darmok::physics3d
             {
                 defi = i;
             }
-            else if((mask & layer) != 0u)
+            else if((mask & layer) != 0U)
             {
                 return i;
             }
@@ -1574,7 +1574,7 @@ namespace darmok::physics3d
         settings.mUserData = (uint64_t)_body.ptr();
         settings.mIsSensor = def.trigger();
         settings.mInertiaMultiplier = def.inertia_factor();
-        if(def.mass() != 0.0f)
+        if(def.mass() != 0.0F)
         {
             settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
             settings.mMassPropertiesOverride.mMass = def.mass();

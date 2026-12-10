@@ -284,11 +284,11 @@ namespace darmok
         AbsTableKey childKey = key.value();
         if(address.index < 0)
         {
-            childKey.push_back(address.name);
+            childKey.emplace_back(address.name);
         }
         else
         {
-            childKey.push_back(address.index + 1);
+            childKey.emplace_back(address.index + 1);
         }
         auto* childPtr = getKeyPointer(childKey);
         return Rml::DataVariable{this, childPtr};

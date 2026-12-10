@@ -577,12 +577,12 @@ namespace darmok
 
         if(_config.includeDebugInfo)
         {
-            args.push_back("--debug");
+            args.emplace_back("--debug");
         }
         if(auto level = _config.optimizationLevel)
         {
-            args.push_back("-O");
-            args.push_back(std::to_string(*level));
+            args.emplace_back("-O");
+            args.emplace_back(std::to_string(*level));
         }
 
         auto const getPlatformArg = [](PlatformType plat)
@@ -616,12 +616,12 @@ namespace darmok
         }
         if(plat)
         {
-            args.push_back("--platform");
-            args.push_back(getPlatformArg(plat.value()));
+            args.emplace_back("--platform");
+            args.emplace_back(getPlatformArg(plat.value()));
         }
 
 #ifdef _DEBUG
-        args.push_back("--debug");
+        args.emplace_back("--debug");
 #endif
         if(!op.defines.empty())
         {
@@ -631,14 +631,14 @@ namespace darmok
 
         if(!inputDir.empty())
         {
-            args.push_back("-i");
-            args.push_back(inputDir);
+            args.emplace_back("-i");
+            args.emplace_back(inputDir);
         }
 
         for(const auto& include : _config.programConfig.includePaths)
         {
-            args.push_back("-i");
-            args.push_back(std::filesystem::absolute(include));
+            args.emplace_back("-i");
+            args.emplace_back(std::filesystem::absolute(include));
         }
 
         auto const r = Exec::run(args);
