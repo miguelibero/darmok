@@ -2,6 +2,7 @@
 
 #include <bgfx/bgfx.h>
 #include <format>
+#include <string>
 
 namespace darmok
 {
@@ -108,15 +109,13 @@ namespace darmok
     template <class T>
     std::string to_string(const BaseBgfxHandle<T>& handle)
     {
-        using std::to_string;
-        return to_string(handle.idx());
+        return std::to_string(handle.idx());
     }
 
     template <class T>
     std::string to_string(const BaseBgfxOwnedHandle<T>& handle)
     {
-        using std::to_string;
-        return to_string(handle.idx());
+        return std::to_string(handle.idx());
     }
 } // namespace darmok
 

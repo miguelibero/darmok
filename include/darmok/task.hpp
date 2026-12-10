@@ -208,7 +208,8 @@ namespace darmok
         class DARMOK_EXPORT TaskPromiseBase
         {
           public:
-            explicit TaskPromiseBase(std::stop_token token = {}) noexcept;
+            TaskPromiseBase() = default;
+            explicit TaskPromiseBase(std::stop_token token) noexcept;
             ~TaskPromiseBase() noexcept;
 
             // becomes false when the coroutine frame is destroyed, deferred resumes
@@ -288,6 +289,8 @@ namespace darmok
                 : TaskPromiseBase{std::move(stop)}
             {
             }
+
+            TaskPromise() = default;
 
             Task<T> get_return_object() noexcept;
 

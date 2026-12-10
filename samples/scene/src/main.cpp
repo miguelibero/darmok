@@ -39,7 +39,7 @@ namespace
 		glm::vec2 dir{ speed };
 		while (true)
 		{
-			auto dt = co_await coro .nextFrame();
+			auto dt = co_await coro.nextFrame();
 			auto margin = size * 0.5F * glm::vec2{ trans.getScale() };
 			auto max = glm::vec2{ win.getPixelSize() } - margin;
 			auto min = margin;
