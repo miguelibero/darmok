@@ -201,7 +201,7 @@ namespace darmok
         return result; });
     }
 
-    ShaderParser::ShaderParser(IncludePaths  includePaths) noexcept
+    ShaderParser::ShaderParser(IncludePaths includePaths) noexcept
         : _includePaths{std::move(includePaths)}
     {
     }
@@ -527,7 +527,7 @@ namespace darmok
         return suffix + op.profile + std::string{protobuf::getExtension()};
     }
 
-    ShaderCompiler::ShaderCompiler(Config  config) noexcept
+    ShaderCompiler::ShaderCompiler(Config config) noexcept
         : _config{std::move(config)}
     {
     }
@@ -767,7 +767,7 @@ namespace darmok
         } });
     }
 
-    ProgramCompiler::ProgramCompiler(Config  config) noexcept
+    ProgramCompiler::ProgramCompiler(Config config) noexcept
         : _config{std::move(config)}
     {
     }

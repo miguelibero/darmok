@@ -1196,7 +1196,7 @@ namespace darmok
         return _impl->getLoader();
     }
 
-    SceneDefinitionCompiler::SceneDefinitionCompiler(Config  config, OptionalRef<IProgramDefinitionLoader> progLoader) noexcept
+    SceneDefinitionCompiler::SceneDefinitionCompiler(Config config, OptionalRef<IProgramDefinitionLoader> progLoader) noexcept
         : _config{std::move(config)}, _progLoader{std::move(progLoader)}
     {
     }

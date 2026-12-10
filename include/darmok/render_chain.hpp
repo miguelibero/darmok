@@ -169,7 +169,7 @@ namespace darmok
     class DARMOK_EXPORT ScreenSpaceRenderPass final : public IRenderChainStep
     {
       public:
-        ScreenSpaceRenderPass(const std::shared_ptr<Program>& prog, std::string  name = "", int priority = 0) noexcept;
+        ScreenSpaceRenderPass(const std::shared_ptr<Program>& prog, std::string name = "", int priority = 0) noexcept;
         ~ScreenSpaceRenderPass() noexcept override;
 
         expected<void, std::string> init(RenderChain& chain) noexcept override;

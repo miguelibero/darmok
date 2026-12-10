@@ -179,7 +179,7 @@ namespace darmok
         return _delegate;
     }
 
-    LuaAppUpdaterFilter::LuaAppUpdaterFilter(sol::object  obj) noexcept
+    LuaAppUpdaterFilter::LuaAppUpdaterFilter(sol::object obj) noexcept
         : _object{std::move(obj)}, _type{entt::type_hash<LuaAppUpdater>::value()}
     {
     }

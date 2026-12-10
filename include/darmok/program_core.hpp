@@ -98,7 +98,7 @@ namespace darmok
     {
       public:
         using Config = ProgramCompilerConfig;
-        ProgramCompiler(Config  config) noexcept;
+        ProgramCompiler(Config config) noexcept;
         expected<protobuf::Program, std::string> operator()(const protobuf::ProgramSource& src) noexcept;
 
       private:

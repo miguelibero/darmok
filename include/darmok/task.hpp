@@ -1301,7 +1301,7 @@ namespace darmok
         class WaitAwaiter final
         {
           public:
-            WaitAwaiter(AsyncObserver& observer, Arg  arg)
+            WaitAwaiter(AsyncObserver& observer, Arg arg)
                 : _observer{observer}, _arg{std::move(arg)}
             {
             }
@@ -1341,7 +1341,7 @@ namespace darmok
         class Scope final
         {
           public:
-            Scope(AsyncObserver& loads, Arg  arg)
+            Scope(AsyncObserver& loads, Arg arg)
                 : _loads{loads}, _arg{std::move(arg)}
             {
                 std::scoped_lock const lock{_loads._mutex};

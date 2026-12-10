@@ -319,7 +319,7 @@ namespace darmok
         return tri;
     }
 
-    Polygon::Polygon(Triangles  tris, const glm::vec3& origin) noexcept
+    Polygon::Polygon(Triangles tris, const glm::vec3& origin) noexcept
         : triangles{std::move(tris)}, origin{origin}
     {
     }

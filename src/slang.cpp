@@ -1398,7 +1398,7 @@ namespace darmok
         return programDef;
     }
 
-    SlangProgramCompiler::SlangProgramCompiler(Config  config) noexcept
+    SlangProgramCompiler::SlangProgramCompiler(Config config) noexcept
         : _config{std::move(config)}
     {
     }

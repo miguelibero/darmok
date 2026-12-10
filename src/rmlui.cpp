@@ -1100,7 +1100,7 @@ namespace darmok
         return true;
     }
 
-    RmluiCanvasImpl::RmluiCanvasImpl(RmluiCanvas& canvas, std::string  name, const std::optional<glm::uvec2>& size) noexcept
+    RmluiCanvasImpl::RmluiCanvasImpl(RmluiCanvas& canvas, std::string name, const std::optional<glm::uvec2>& size) noexcept
         : _canvas{canvas}, _mousePosition{0}, _size{size}, _name{std::move(name)}, _offset{0}, _defaultTextureFlags{defaultTextureLoadFlags}
     {
     }
@@ -2145,7 +2145,7 @@ namespace darmok
         _plugin.loadExternalScript(*this, sourcePath);
     }
 
-    RmluiEventForwarder::RmluiEventForwarder(std::string  value, Rml::Element& element) noexcept
+    RmluiEventForwarder::RmluiEventForwarder(std::string value, Rml::Element& element) noexcept
         : _value(std::move(value)), _element(element)
     {
     }

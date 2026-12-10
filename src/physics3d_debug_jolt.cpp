@@ -378,7 +378,7 @@ namespace darmok::physics3d
         }
     }
 
-    PhysicsDebugRendererImpl::PhysicsDebugRendererImpl(Definition  def) noexcept
+    PhysicsDebugRendererImpl::PhysicsDebugRendererImpl(Definition def) noexcept
         : _def{std::move(def)}
     {
     }

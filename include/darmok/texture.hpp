@@ -128,7 +128,7 @@ namespace darmok
         using Format = protobuf::Texture::Format;
         using UniformKey = protobuf::TextureUniformKey;
 
-        Texture(TextureOwnedHandle handle, Config  cfg) noexcept;
+        Texture(TextureOwnedHandle handle, Config cfg) noexcept;
         Texture(const Texture& other) = delete;
         Texture& operator=(const Texture& other) = delete;
         Texture(Texture&& other) noexcept = default;

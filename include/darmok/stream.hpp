@@ -50,7 +50,7 @@ namespace darmok
     class PrefixBuffer final : public std::streambuf
     {
       public:
-        PrefixBuffer(OptionalRef<std::streambuf> buffer, std::string  prefix) noexcept;
+        PrefixBuffer(OptionalRef<std::streambuf> buffer, std::string prefix) noexcept;
 
       protected:
         int overflow(int ch) override;

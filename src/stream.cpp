@@ -151,7 +151,7 @@ namespace darmok
         }
     } // namespace StreamUtils
 
-    PrefixBuffer::PrefixBuffer(OptionalRef<std::streambuf> buffer, std::string  prefix) noexcept
+    PrefixBuffer::PrefixBuffer(OptionalRef<std::streambuf> buffer, std::string prefix) noexcept
         : _buffer(std::move(buffer)), _prefix(std::move(prefix))
     {
     }

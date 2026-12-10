@@ -48,7 +48,7 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-        ShadowRenderer(Definition  def = createDefinition()) noexcept;
+        ShadowRenderer(Definition def = createDefinition()) noexcept;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> update(float deltaTime) noexcept override;

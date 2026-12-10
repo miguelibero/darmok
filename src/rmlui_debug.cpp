@@ -20,7 +20,7 @@
 
 namespace darmok
 {
-    RmluiDebuggerComponentImpl::RmluiDebuggerComponentImpl(Definition  def) noexcept
+    RmluiDebuggerComponentImpl::RmluiDebuggerComponentImpl(Definition def) noexcept
         : _def{std::move(def)}
     {
     }

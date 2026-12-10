@@ -91,7 +91,7 @@ namespace darmok::physics3d
     {
       public:
         using Definition = PhysicsDebugRenderer::Definition;
-        PhysicsDebugRendererImpl(Definition  def = {}) noexcept;
+        PhysicsDebugRendererImpl(Definition def = {}) noexcept;
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept;
         expected<void, std::string> shutdown() noexcept;

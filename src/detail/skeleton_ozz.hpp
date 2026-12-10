@@ -66,7 +66,7 @@ namespace darmok
     {
       public:
         using Definition = protobuf::SkeletalAnimatorAnimation;
-        OzzSkeletalAnimatorAnimationState(const ozz::animation::Skeleton& skel, Definition  def, const std::shared_ptr<SkeletalAnimation>& anim);
+        OzzSkeletalAnimatorAnimationState(const ozz::animation::Skeleton& skel, Definition def, const std::shared_ptr<SkeletalAnimation>& anim);
         OzzSkeletalAnimatorAnimationState(OzzSkeletalAnimatorAnimationState&& other) noexcept;
 
         static std::optional<OzzSkeletalAnimatorAnimationState> create(const ozz::animation::Skeleton& skel, const Definition& def, ISkeletalAnimationProvider& anims);
@@ -96,7 +96,7 @@ namespace darmok
       public:
         using AnimationState = OzzSkeletalAnimatorAnimationState;
 
-        OzzSkeletalAnimatorState(const ozz::animation::Skeleton& skel, Definition  def, std::vector<AnimationState> states) noexcept;
+        OzzSkeletalAnimatorState(const ozz::animation::Skeleton& skel, Definition def, std::vector<AnimationState> states) noexcept;
 
         static std::optional<OzzSkeletalAnimatorState> create(const ozz::animation::Skeleton& skel, const Definition& def, ISkeletalAnimationProvider& animations) noexcept;
 
@@ -133,7 +133,7 @@ namespace darmok
       public:
         using State = OzzSkeletalAnimatorState;
 
-        OzzSkeletalAnimatorTransition(Definition  def, State currentState, State previousState) noexcept;
+        OzzSkeletalAnimatorTransition(Definition def, State currentState, State previousState) noexcept;
         expected<void, std::string> update(float deltaTime, const glm::vec2& blendPosition) noexcept;
         float getDuration() const noexcept override;
         float getNormalizedTime() const noexcept override;

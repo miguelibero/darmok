@@ -372,7 +372,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    OzzSkeletalAnimatorAnimationState::OzzSkeletalAnimatorAnimationState(const ozz::animation::Skeleton& skel, Definition  def, const std::shared_ptr<SkeletalAnimation>& anim)
+    OzzSkeletalAnimatorAnimationState::OzzSkeletalAnimatorAnimationState(const ozz::animation::Skeleton& skel, Definition def, const std::shared_ptr<SkeletalAnimation>& anim)
         : _def{std::move(def)}, _animation{anim}
     {
         _sampling.Resize(skel.num_joints());
@@ -465,7 +465,7 @@ namespace darmok
         return convert<glm::vec2>(_def.blend_position());
     }
 
-    OzzSkeletalAnimatorState::OzzSkeletalAnimatorState(const ozz::animation::Skeleton& skel, Definition  def, std::vector<AnimationState> states) noexcept
+    OzzSkeletalAnimatorState::OzzSkeletalAnimatorState(const ozz::animation::Skeleton& skel, Definition def, std::vector<AnimationState> states) noexcept
         : _def{std::move(def)}, _animationStates{std::move(states)}, _blendPos{0.F}, _oldBlendPos{0.F}, _speed{_def.speed()}
     {
         _locals.resize(skel.num_soa_joints());
@@ -662,7 +662,7 @@ namespace darmok
         return _def.next_state();
     }
 
-    OzzSkeletalAnimatorTransition::OzzSkeletalAnimatorTransition(Definition  def, State currentState, State previousState) noexcept
+    OzzSkeletalAnimatorTransition::OzzSkeletalAnimatorTransition(Definition def, State currentState, State previousState) noexcept
         : _def{std::move(def)}, _currentState{std::move(currentState)}, _previousState{std::move(previousState)}, _locals{_previousState.getLocals()}
     {
     }

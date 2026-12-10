@@ -38,7 +38,7 @@ namespace darmok
     class LuaAppUpdaterFilter final : public IAppUpdaterFilter
     {
       public:
-        LuaAppUpdaterFilter(sol::object  obj) noexcept;
+        LuaAppUpdaterFilter(sol::object obj) noexcept;
         bool operator()(const IAppUpdater& updater) const noexcept override;
 
       private:

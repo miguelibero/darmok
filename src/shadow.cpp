@@ -230,7 +230,7 @@ namespace darmok
         return def;
     }
 
-    ShadowRenderer::ShadowRenderer(Definition  def) noexcept
+    ShadowRenderer::ShadowRenderer(Definition def) noexcept
         : _def{std::move(def)}, _crop{1}
     {
         _shadowTransLayout.begin()
