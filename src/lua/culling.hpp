@@ -11,7 +11,7 @@ namespace darmok
     class LuaOcclusionCuller final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static std::reference_wrapper<OcclusionCuller> addCameraComponent(Camera& cam);
@@ -23,7 +23,7 @@ namespace darmok
     class LuaFrustumCuller final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static std::reference_wrapper<FrustumCuller> addCameraComponent(Camera& cam);
@@ -35,7 +35,7 @@ namespace darmok
     class LuaCullingDebugRenderer final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static std::reference_wrapper<CullingDebugRenderer> addCameraComponent1(Camera& cam);

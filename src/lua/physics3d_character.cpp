@@ -95,7 +95,7 @@ namespace darmok::physics3d
         ctrl.setDelegate(std::make_unique<LuaCharacterDelegate>(table));
     }
 
-    void LuaCharacterController::bind(sol::state_view& lua) noexcept
+    void LuaCharacterController::bind(sol::state_view& lua)
     {
         auto def = lua.new_usertype<Definition>("Physics3dCharacterControllerDefinition",
                                                 sol::factories(

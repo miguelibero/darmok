@@ -16,7 +16,7 @@ namespace darmok
     class LuaPointLight final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static void setColor(PointLight& light, const VarLuaTable<Color3>& color) noexcept;
@@ -32,7 +32,7 @@ namespace darmok
     class LuaSpotLight final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static void setColor(SpotLight& light, const VarLuaTable<Color3>& color) noexcept;
@@ -48,7 +48,7 @@ namespace darmok
     class LuaDirectionalLight final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static void setColor(DirectionalLight& light, const VarLuaTable<Color3>& color) noexcept;
@@ -64,7 +64,7 @@ namespace darmok
     class LuaAmbientLight final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static void setColor(AmbientLight& light, const VarLuaTable<Color3>& color) noexcept;
@@ -81,7 +81,7 @@ namespace darmok
     class LuaLightingRenderComponent final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static std::reference_wrapper<LightingRenderComponent> addCameraComponent(Camera& cam);

@@ -10,7 +10,7 @@
 
 namespace darmok
 {
-    Viewport LuaViewport::tableGet(const VarViewport& vp) noexcept
+    Viewport LuaViewport::tableGet(const VarViewport& vp)
     {
         const auto* v1 = std::get_if<Viewport>(&vp);
         if(v1 != nullptr)
@@ -43,7 +43,7 @@ namespace darmok
         return Viewport();
     }
 
-    std::optional<Viewport> LuaViewport::tableGet(const std::optional<VarViewport>& vp) noexcept
+    std::optional<Viewport> LuaViewport::tableGet(const std::optional<VarViewport>& vp)
     {
         if(vp)
         {
@@ -52,7 +52,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    void LuaViewport::bind(sol::state_view& lua) noexcept
+    void LuaViewport::bind(sol::state_view& lua)
     {
         lua.new_usertype<Viewport>("Viewport",
                                    sol::factories(

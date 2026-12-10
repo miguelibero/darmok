@@ -26,7 +26,7 @@ namespace darmok
     {
     }
 
-    void LuaEntityDefinition::bind(sol::state_view& lua) noexcept
+    void LuaEntityDefinition::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaEntityDefinition>("EntityDefinition", sol::no_constructor,
                                               "children", sol::property(&LuaEntityDefinition::getChildren),
@@ -108,7 +108,7 @@ namespace darmok
         return _scene;
     }
 
-    void LuaSceneDefinition::bind(sol::state_view& lua) noexcept
+    void LuaSceneDefinition::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaSceneDefinition>("SceneDefinition",
                                              sol::no_constructor,
@@ -236,7 +236,7 @@ namespace darmok
 
     LuaSceneLoader::~LuaSceneLoader() = default;
 
-    void LuaSceneLoader::bind(sol::state_view& lua) noexcept
+    void LuaSceneLoader::bind(sol::state_view& lua)
     {
         LuaEntityDefinition::bind(lua);
         lua.new_usertype<LuaSceneLoader>("SceneLoader",

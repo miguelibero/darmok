@@ -269,7 +269,7 @@ namespace darmok
         {
             if(auto const comp = getComponent<T>())
             {
-                return comp.value();
+                return *comp;
             }
             return addComponent<T>(std::forward<A>(args)...);
         }

@@ -46,7 +46,7 @@ namespace darmok
     {
     }
 
-    entt::id_type LuaEntityComponent::getType() const noexcept
+    entt::id_type LuaEntityComponent::getType() const
     {
         return LuaUtils::getTypeId(_table).value();
     }
@@ -65,7 +65,7 @@ namespace darmok
         }
     }
 
-    std::string LuaEntity::toString() const noexcept
+    std::string LuaEntity::toString() const
     {
         std::string str{"Entity(" + std::to_string(_entity)};
         if(!isValid())
@@ -123,7 +123,7 @@ namespace darmok
         return _entity;
     }
 
-    bool LuaEntity::removeComponent(const sol::object& type) noexcept
+    bool LuaEntity::removeComponent(const sol::object& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -135,7 +135,7 @@ namespace darmok
         return false;
     }
 
-    bool LuaEntity::hasComponent(const sol::object& type) const noexcept
+    bool LuaEntity::hasComponent(const sol::object& type) const
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -153,7 +153,7 @@ namespace darmok
         getScene()->addCustomComponent<LuaEntityComponent>(_entity, typeId, comp);
     }
 
-    sol::object LuaEntity::getLuaComponent(const sol::object& type) noexcept
+    sol::object LuaEntity::getLuaComponent(const sol::object& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -195,7 +195,7 @@ namespace darmok
 			return LuaUtils::checkResult<bool>(result, "for each entity parent"); });
     }
 
-    void LuaEntity::bind(sol::state_view& lua) noexcept
+    void LuaEntity::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaEntity>("Entity", sol::no_constructor,
                                     "scene", sol::property(&LuaEntity::getScene),
@@ -232,7 +232,7 @@ namespace darmok
         LuaUtils::unwrapExpected(scene->addSceneComponent(std::move(comp)), "adding scene component");
     }
 
-    sol::object LuaScene::getLuaSceneComponent(Scene& scene, const sol::object& type) noexcept
+    sol::object LuaScene::getLuaSceneComponent(Scene& scene, const sol::object& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -245,12 +245,12 @@ namespace darmok
         return sol::nil;
     }
 
-    LuaEntity LuaScene::createEntity1(const std::shared_ptr<Scene>& scene) noexcept
+    LuaEntity LuaScene::createEntity1(const std::shared_ptr<Scene>& scene)
     {
         return {scene->createEntity(), scene};
     }
 
-    LuaEntity LuaScene::createEntity2(const std::shared_ptr<Scene>& scene, LuaEntity& parent) noexcept
+    LuaEntity LuaScene::createEntity2(const std::shared_ptr<Scene>& scene, LuaEntity& parent)
     {
         auto const entity = scene->createEntity();
         auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
@@ -258,14 +258,14 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity3(const std::shared_ptr<Scene>& scene, Transform& parent) noexcept
+    LuaEntity LuaScene::createEntity3(const std::shared_ptr<Scene>& scene, Transform& parent)
     {
         auto const entity = scene->createEntity();
         scene->addComponent<Transform>(entity).setParent(parent);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const VarLuaTable<glm::vec3>& position) noexcept
+    LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const VarLuaTable<glm::vec3>& position)
     {
         auto const entity = scene->createEntity();
         auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
@@ -274,7 +274,7 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const VarLuaTable<glm::vec3>& position) noexcept
+    LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const VarLuaTable<glm::vec3>& position)
     {
         auto const entity = scene->createEntity();
         auto& trans = scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
@@ -282,7 +282,7 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const VarLuaTable<glm::vec3>& position) noexcept
+    LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const VarLuaTable<glm::vec3>& position)
     {
         auto const entity = scene->createEntity();
         scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
@@ -294,7 +294,7 @@ namespace darmok
         scene.destroyEntity(entity.getReal());
     }
 
-    std::optional<LuaEntity> LuaScene::getEntity(const std::shared_ptr<Scene>& scene, const sol::object& comp) noexcept
+    std::optional<LuaEntity> LuaScene::getEntity(const std::shared_ptr<Scene>& scene, const sol::object& comp)
     {
         // TODO: check why this does not work
         if(comp.get_type() != sol::type::userdata)
@@ -344,7 +344,7 @@ namespace darmok
 			return LuaUtils::checkResult<bool>(result, "for each entity"); });
     }
 
-    void LuaScene::bind(sol::state_view& lua) noexcept
+    void LuaScene::bind(sol::state_view& lua)
     {
         LuaEntityFilter::bind(lua);
         LuaSceneAppComponent::bind(lua);
@@ -476,7 +476,7 @@ namespace darmok
         LuaUtils::unwrapExpected(comp.addScene(scene), "setting scene");
     }
 
-    void LuaSceneAppComponent::bind(sol::state_view& lua) noexcept
+    void LuaSceneAppComponent::bind(sol::state_view& lua)
     {
         lua.new_usertype<SceneAppComponent>("SceneAppComponent",
                                             sol::no_constructor,

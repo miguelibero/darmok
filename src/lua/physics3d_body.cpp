@@ -123,7 +123,7 @@ namespace darmok::physics3d
         return LuaScene::getEntity(scene, body);
     }
 
-    void LuaPhysicsBody::bind(sol::state_view& lua) noexcept
+    void LuaPhysicsBody::bind(sol::state_view& lua)
     {
         lua.new_enum<MotionType>("Physics3dMotionType", {
                                                             {"Static", Definition::Static},

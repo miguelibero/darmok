@@ -8,7 +8,7 @@
 
 namespace darmok
 {
-    void LuaOcclusionCuller::bind(sol::state_view& lua) noexcept
+    void LuaOcclusionCuller::bind(sol::state_view& lua)
     {
         lua.new_usertype<OcclusionCuller>("OcclusionCuller", sol::no_constructor,
                                           "type_id", sol::property(&entt::type_hash<OcclusionCuller>::value),
@@ -26,7 +26,7 @@ namespace darmok
         return cam.getComponent<OcclusionCuller>();
     }
 
-    void LuaFrustumCuller::bind(sol::state_view& lua) noexcept
+    void LuaFrustumCuller::bind(sol::state_view& lua)
     {
         lua.new_usertype<FrustumCuller>("FrustumCuller", sol::no_constructor,
                                         "type_id", sol::property(&entt::type_hash<FrustumCuller>::value),
@@ -44,7 +44,7 @@ namespace darmok
         return cam.getComponent<FrustumCuller>();
     }
 
-    void LuaCullingDebugRenderer::bind(sol::state_view& lua) noexcept
+    void LuaCullingDebugRenderer::bind(sol::state_view& lua)
     {
         lua.new_usertype<CullingDebugRenderer>("CullingDebugRenderer", sol::no_constructor,
                                                "type_id", sol::property(&entt::type_hash<CullingDebugRenderer>::value),

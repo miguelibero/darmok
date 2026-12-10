@@ -44,7 +44,7 @@ namespace darmok
     class LuaWindow final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static void addListener(Window& win, const sol::table& table) noexcept;

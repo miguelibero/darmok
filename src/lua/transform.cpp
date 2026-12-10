@@ -124,7 +124,7 @@ namespace darmok
         return LuaScene::getEntity(scene, trans);
     }
 
-    void LuaTransform::bind(sol::state_view& lua) noexcept
+    void LuaTransform::bind(sol::state_view& lua)
     {
         auto def = lua.new_usertype<Transform::Definition>("TransformDefinition",
                                                            sol::factories([]

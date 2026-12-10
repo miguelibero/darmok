@@ -27,7 +27,7 @@ namespace darmok
         // registers a lua property for a field with the given converter,
         // repeated fields are exposed as a vector
         template <typename Converter, typename V>
-        void fieldProperty(const google::protobuf::FieldDescriptor& field) noexcept
+        void fieldProperty(const google::protobuf::FieldDescriptor& field)
         {
             if(field.is_repeated())
             {
@@ -87,7 +87,7 @@ namespace darmok
         }
 
       public:
-        LuaProtobufBinding(sol::usertype<T>&& userType, bool autoRegister = true) noexcept
+        LuaProtobufBinding(sol::usertype<T>&& userType, bool autoRegister = true)
             : _userType{std::move(userType)}
         {
             if(autoRegister)
@@ -106,7 +106,7 @@ namespace darmok
             }
         }
 
-        LuaProtobufBinding(sol::state_view& lua, std::string_view name = {}, bool autoRegister = true) noexcept
+        LuaProtobufBinding(sol::state_view& lua, std::string_view name = {}, bool autoRegister = true)
             : LuaProtobufBinding(lua.new_usertype<T>(getProtobufName(name), sol::default_constructor), autoRegister)
         {
         }
@@ -123,7 +123,7 @@ namespace darmok
         }
 
         template <typename P>
-        LuaProtobufBinding& protobufProperty(std::string_view name) noexcept
+        LuaProtobufBinding& protobufProperty(std::string_view name)
             requires std::is_base_of_v<Message, P>
         {
             auto desc = T::descriptor();
@@ -149,7 +149,7 @@ namespace darmok
         }
 
         template <typename V, typename P, typename ConvertTo, typename ConvertFrom>
-        LuaProtobufBinding& convertProtobufProperty(std::string_view name, ConvertTo convertTo, ConvertFrom convertFrom) noexcept
+        LuaProtobufBinding& convertProtobufProperty(std::string_view name, ConvertTo convertTo, ConvertFrom convertFrom)
             requires std::is_base_of_v<Message, P> && (std::invocable<ConvertTo, const P&> && std::same_as<std::invoke_result_t<ConvertTo, const P&>, V>) && (std::invocable<ConvertFrom, const V&> && std::same_as<std::invoke_result_t<ConvertFrom, const V&>, P>)
         {
             auto desc = T::descriptor();

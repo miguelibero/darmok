@@ -28,7 +28,7 @@ namespace darmok
         return app.getComponent<RmluiDebuggerComponent>();
     }
 
-    void LuaRmluiDebuggerComponent::bind(sol::state_view& lua) noexcept
+    void LuaRmluiDebuggerComponent::bind(sol::state_view& lua)
     {
         LuaProtobufBinding<RmluiDebuggerComponent::Definition>(lua, "RmluiDebuggerComponentDefinition");
 

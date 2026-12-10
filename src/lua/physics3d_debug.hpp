@@ -24,7 +24,7 @@ namespace darmok::physics3d
     class LuaPhysicsDebugRenderer final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         using Definition = protobuf::PhysicsDebugRenderer;

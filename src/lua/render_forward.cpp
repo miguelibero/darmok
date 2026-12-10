@@ -18,7 +18,7 @@ namespace darmok
         return cam.getComponent<ForwardRenderer>();
     }
 
-    void LuaForwardRenderer::bind(sol::state_view& lua) noexcept
+    void LuaForwardRenderer::bind(sol::state_view& lua)
     {
         lua.new_usertype<ForwardRenderer>("ForwardRenderer", sol::no_constructor,
                                           "type_id", sol::property(&entt::type_hash<ForwardRenderer>::value),

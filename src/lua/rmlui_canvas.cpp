@@ -36,7 +36,7 @@
 
 namespace darmok
 {
-    LuaRmluiCanvasDelegate::LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua) noexcept
+    LuaRmluiCanvasDelegate::LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua)
         : _canvas(canvas), _lua(lua), _env(lua, sol::create, _lua.globals())
     {
         _env["canvas"] = this;
@@ -74,7 +74,7 @@ namespace darmok
         }
     }
 
-    void LuaRmluiCanvasDelegate::onRmluiCustomEvent(Rml::Event& ev, const std::string& value, Rml::Element& element) noexcept
+    void LuaRmluiCanvasDelegate::onRmluiCustomEvent(Rml::Event& ev, const std::string& value, Rml::Element& element)
     {
         sol::environment env(_lua, sol::create, _env);
         env["event"] = std::ref(ev);
@@ -86,7 +86,7 @@ namespace darmok
         LuaUtils::checkResult(result, logDesc);
     }
 
-    bool LuaRmluiCanvasDelegate::loadRmluiScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine) noexcept
+    bool LuaRmluiCanvasDelegate::loadRmluiScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine)
     {
         _env["document"] = std::ref(doc);
 
@@ -122,7 +122,7 @@ namespace darmok
         return canvas.getCurrentCamera();
     }
 
-    sol::environment LuaRmluiCanvas::getEnvironment(const RmluiCanvas& canvas) noexcept
+    sol::environment LuaRmluiCanvas::getEnvironment(const RmluiCanvas& canvas)
     {
         static const entt::id_type type = entt::type_hash<LuaRmluiCanvasDelegate>::value();
         if(auto const dlg = canvas.getDelegate())
@@ -140,7 +140,7 @@ namespace darmok
         return canvas.getSize();
     }
 
-    void LuaRmluiCanvas::setSize(RmluiCanvas& canvas, std::optional<VarLuaTable<glm::uvec2>> size) noexcept
+    void LuaRmluiCanvas::setSize(RmluiCanvas& canvas, std::optional<VarLuaTable<glm::uvec2>> size)
     {
         if(size)
         {
@@ -244,7 +244,7 @@ namespace darmok
         return LuaScene::getEntity(scene, canvas);
     }
 
-    Rml::DataModelConstructor LuaRmluiCanvas::recreateDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table) noexcept
+    Rml::DataModelConstructor LuaRmluiCanvas::recreateDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table)
     {
         removeDataModel(canvas, name);
         return createDataModel(canvas, name, std::move(table));
@@ -321,7 +321,7 @@ namespace darmok
         return false;
     }
 
-    void LuaRmluiCanvas::bind(sol::state_view& lua) noexcept
+    void LuaRmluiCanvas::bind(sol::state_view& lua)
     {
         lua.new_enum<Rml::ScrollBehavior>("RmluiScrollBehavior", {
                                                                      {"Auto", Rml::ScrollBehavior::Auto},

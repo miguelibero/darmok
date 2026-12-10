@@ -11,7 +11,7 @@
 
 namespace darmok
 {
-    void LuaFrameBuffer::bind(sol::state_view& lua) noexcept
+    void LuaFrameBuffer::bind(sol::state_view& lua)
     {
         lua.new_usertype<FrameBuffer>("FrameBuffer",
                                       sol::factories(
@@ -30,7 +30,7 @@ namespace darmok
         return chain.getInput();
     }
 
-    void LuaRenderChain::bind(sol::state_view& lua) noexcept
+    void LuaRenderChain::bind(sol::state_view& lua)
     {
         LuaFrameBuffer::bind(lua);
         LuaScreenSpaceRenderPass::bind(lua);
@@ -61,7 +61,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog, "", priority));
     }
 
-    void LuaScreenSpaceRenderPass::bind(sol::state_view& lua) noexcept
+    void LuaScreenSpaceRenderPass::bind(sol::state_view& lua)
     {
         lua.new_usertype<ScreenSpaceRenderPass>("ScreenSpaceRenderPass", sol::no_constructor,
                                                 "add_chain_step", sol::overload(LuaScreenSpaceRenderPass::addChainStep1, LuaScreenSpaceRenderPass::addChainStep2, LuaScreenSpaceRenderPass::addChainStep3, LuaScreenSpaceRenderPass::addChainStep4),

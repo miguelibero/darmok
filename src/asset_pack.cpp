@@ -113,7 +113,7 @@ namespace darmok
         return _multiMusicLoader;
     }
 
-    namespace
+    namespace AssetPackDetail
     {
         template <typename T, typename E>
         expected<void, E> expectedVoid(expected<T, E>&& v)
@@ -124,7 +124,7 @@ namespace darmok
             }
             return {};
         }
-    } // namespace
+    } // namespace AssetPackDetail
 
     expected<void, std::string> AssetPack::removeAsset(const std::filesystem::path& path)
     {
@@ -176,7 +176,7 @@ namespace darmok
         }
         if(typeId == protobuf::getTypeId<Texture::Definition>())
         {
-            return expectedVoid(_textureLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_textureLoader.reload(path));
         }
         if(typeId == protobuf::getTypeId<Mesh::Source>())
         {
@@ -189,7 +189,7 @@ namespace darmok
         }
         if(typeId == protobuf::getTypeId<Mesh::Definition>())
         {
-            return expectedVoid(_meshLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_meshLoader.reload(path));
         }
         if(typeId == protobuf::getTypeId<Program::Source>())
         {
@@ -202,15 +202,15 @@ namespace darmok
         }
         if(typeId == protobuf::getTypeId<Program::Definition>())
         {
-            return expectedVoid(_programLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_programLoader.reload(path));
         }
         if(typeId == protobuf::getTypeId<Material::Definition>())
         {
-            return expectedVoid(_materialLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_materialLoader.reload(path));
         }
         if(typeId == protobuf::getTypeId<Armature::Definition>())
         {
-            return expectedVoid(_armatureLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_armatureLoader.reload(path));
         }
         return {};
     }

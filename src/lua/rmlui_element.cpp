@@ -191,7 +191,7 @@ namespace darmok
         return elm.IsVisible();
     }
 
-    void LuaRmluiElement::bind(sol::state_view& lua) noexcept
+    void LuaRmluiElement::bind(sol::state_view& lua)
     {
         lua.new_usertype<Rml::Element>("RmluiElement", sol::no_constructor,
                                        "set_class", &Rml::Element::SetClass,
@@ -289,7 +289,7 @@ namespace darmok
                                                                    });
     }
 
-    void LuaRmluiStyleSheet::bind(sol::state_view& lua) noexcept
+    void LuaRmluiStyleSheet::bind(sol::state_view& lua)
     {
         lua.new_usertype<Rml::StyleSheet>("RmluiStyleSheet", sol::no_constructor);
     }
@@ -309,7 +309,7 @@ namespace darmok
         doc.Show(modal, focus);
     }
 
-    void LuaRmluiElementDocument::bind(sol::state_view& lua) noexcept
+    void LuaRmluiElementDocument::bind(sol::state_view& lua)
     {
         lua.new_usertype<Rml::ElementDocument>("RmluiDocument", sol::no_constructor,
                                                "show", sol::overload(&LuaRmluiElementDocument::show1, &LuaRmluiElementDocument::show2, &LuaRmluiElementDocument::show3),

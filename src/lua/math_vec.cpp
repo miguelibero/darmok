@@ -27,7 +27,7 @@
 namespace darmok
 {
     template <glm::length_t L, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmFloatVec(sol::usertype<glm::vec<L, glm::f32, Q>>& usertype) noexcept
+    static void configLuaGlmFloatVec(sol::usertype<glm::vec<L, glm::f32, Q>>& usertype)
     {
         using vec = glm::vec<L, glm::f32, Q>;
         using val = glm::f32;
@@ -50,7 +50,7 @@ namespace darmok
         usertype["abs"] = sol::resolve<vec(const vec&)>(&glm::abs);
     }
 
-    void LuaMath::bindGlmVec(sol::state_view& lua) noexcept
+    void LuaMath::bindGlmVec(sol::state_view& lua)
     {
         auto vec4 = lua.new_usertype<glm::vec4>("Vec4",
                                                 sol::factories(

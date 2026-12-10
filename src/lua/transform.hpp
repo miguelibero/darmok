@@ -17,7 +17,7 @@ namespace darmok
     class LuaTransform final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static Transform& addEntityComponent1(LuaEntity& entity);

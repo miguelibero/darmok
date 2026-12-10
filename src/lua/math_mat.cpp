@@ -18,7 +18,7 @@
 namespace darmok
 {
     template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmMat(sol::usertype<glm::mat<L1, L2, T, Q>>& usertype) noexcept
+    static void configLuaGlmMat(sol::usertype<glm::mat<L1, L2, T, Q>>& usertype)
     {
         using mat = glm::mat<L1, L2, T, Q>;
         using val = T;
@@ -36,7 +36,7 @@ namespace darmok
         };
     }
 
-    void LuaMath::bindGlmMat(sol::state_view& lua) noexcept
+    void LuaMath::bindGlmMat(sol::state_view& lua)
     {
         auto mat3 = lua.new_usertype<glm::mat3>("Mat3", sol::constructors<
                                                             glm::mat3(glm::f32),

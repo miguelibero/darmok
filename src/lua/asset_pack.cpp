@@ -7,7 +7,7 @@
 
 namespace darmok
 {
-    void LuaAssetPack::bind(sol::state_view& lua) noexcept
+    void LuaAssetPack::bind(sol::state_view& lua)
     {
         lua.new_usertype<AssetPack>(
             "AssetPack", sol::no_constructor,

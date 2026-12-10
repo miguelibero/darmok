@@ -99,9 +99,11 @@ namespace darmok
         template <typename T>
         static void convertInput(bgfx::Attrib::Enum /*attr*/, const Input<T>& input, std::array<float, 4>& finput) noexcept
         {
-            for(uint8_t i = 0; i < finput.size(); i++)
+            size_t idx = 0;
+            for(auto& val : finput)
             {
-                finput.at(i) = i < input.size ? static_cast<float>(input.ptr[i]) : 0.F;
+                val = idx < input.size ? static_cast<float>(input.ptr[idx]) : 0.F;
+                ++idx;
             }
         }
 

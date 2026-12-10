@@ -95,7 +95,7 @@ namespace darmok
     };
 
     template <typename Loader>
-    std::shared_ptr<ILuaYieldInstruction> makeLuaLoadYield(Loader& loader, std::filesystem::path path) noexcept
+    std::shared_ptr<ILuaYieldInstruction> makeLuaLoadYield(Loader& loader, std::filesystem::path path)
     {
         using Result = typename Loader::Result;
         std::stop_source stop;
@@ -121,7 +121,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         float _secs;
@@ -136,7 +136,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -151,7 +151,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -166,7 +166,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -186,7 +186,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -208,7 +208,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -228,7 +228,7 @@ namespace darmok
         ~LuaPlayAnimation() noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         OptionalRef<SkeletalAnimator> _animator;
@@ -279,7 +279,7 @@ namespace darmok
         LuaCoroutine startCoroutine(const sol::function& func) noexcept;
         bool stopCoroutine(const LuaCoroutine& coroutine) noexcept;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         using Result = FrameCoroutine::Result;
@@ -289,6 +289,6 @@ namespace darmok
 
         static Task<Result> run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state) noexcept;
         void removeUpdater(LuaCoroutineState& state) noexcept;
-        static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj) noexcept;
+        static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj);
     };
 } // namespace darmok

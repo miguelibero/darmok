@@ -16,7 +16,7 @@
 
 namespace darmok
 {
-    std::reference_wrapper<RmluiSceneComponent> LuaRmluiSceneComponent::addSceneComponent(Scene& scene) noexcept
+    std::reference_wrapper<RmluiSceneComponent> LuaRmluiSceneComponent::addSceneComponent(Scene& scene)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<RmluiSceneComponent>());
     }
@@ -26,7 +26,7 @@ namespace darmok
         return scene.getSceneComponent<RmluiSceneComponent>();
     }
 
-    void LuaRmluiSceneComponent::bind(sol::state_view& lua) noexcept
+    void LuaRmluiSceneComponent::bind(sol::state_view& lua)
     {
         lua.new_usertype<RmluiSceneComponent>("RmluiSceneComponent", sol::no_constructor,
                                               "type_id", sol::property(&entt::type_hash<RmluiSceneComponent>::value),
@@ -34,7 +34,7 @@ namespace darmok
                                               "get_scene_component", &LuaRmluiSceneComponent::getSceneComponent);
     }
 
-    std::reference_wrapper<RmluiRenderer> LuaRmluiRenderer::addCameraComponent(Camera& cam) noexcept
+    std::reference_wrapper<RmluiRenderer> LuaRmluiRenderer::addCameraComponent(Camera& cam)
     {
         return LuaUtils::unwrapExpected(cam.addComponent<RmluiRenderer>());
     }
@@ -54,7 +54,7 @@ namespace darmok
         Rml::LoadFontFace(path, fallback);
     }
 
-    void LuaRmluiRenderer::bind(sol::state_view& lua) noexcept
+    void LuaRmluiRenderer::bind(sol::state_view& lua)
     {
         LuaRmluiCanvas::bind(lua);
         LuaRmluiEvent::bind(lua);
