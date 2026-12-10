@@ -257,12 +257,12 @@ namespace darmok
         glm::vec2 const deltaUV2 = texTri.coordinates[2] - texTri.coordinates[0];
 
         glm::vec3 tangent;
-        float const r = deltaUV1.x * deltaUV2.y - deltaUV2.x * deltaUV1.y;
+        float const r = (deltaUV1.x * deltaUV2.y) - (deltaUV2.x * deltaUV1.y);
         if (r != 0.0F)
         {
-            tangent.x = (deltaUV2.y * edge1.x - deltaUV1.y * edge2.x) / r;
-            tangent.y = (deltaUV2.y * edge1.y - deltaUV1.y * edge2.y) / r;
-            tangent.z = (deltaUV2.y * edge1.z - deltaUV1.y * edge2.z) / r;
+            tangent.x = ((deltaUV2.y * edge1.x) - (deltaUV1.y * edge2.x)) / r;
+            tangent.y = ((deltaUV2.y * edge1.y) - (deltaUV1.y * edge2.y)) / r;
+            tangent.z = ((deltaUV2.y * edge1.z) - (deltaUV1.y * edge2.z)) / r;
         }
         tangent = glm::normalize(tangent);
         return tangent;

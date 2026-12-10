@@ -93,7 +93,7 @@ namespace darmok
             return { createOutputStream(path, format), format };
         }
 
-        std::ios_base::openmode getOutputStreamMode(Format format) noexcept
+        static std::ios_base::openmode getOutputStreamMode(Format format) noexcept
         {
             if (format == Format::Binary)
             {

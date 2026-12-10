@@ -74,22 +74,27 @@ namespace darmok
 		constexpr std::string_view rendererVar = "DARMOK_RENDERER";
 		constexpr uint32_t defaultDebugShotFrames = 240;
 
-		const char* get(std::string_view name) noexcept
+		static std::optional<std::string_view> get(std::string_view name) noexcept
 		{
-			return std::getenv(std::string{ name }.c_str());
+			auto ptr = std::getenv(std::string{ name }.c_str());
+		    if(ptr == nullptr)
+		    {
+		        return std::nullopt;
+		    }
+		    return std::string_view{ptr};
 		}
 
-		const char* getDebugShotPath() noexcept
+		static std::optional<std::string_view> getDebugShotPath() noexcept
 		{
 			return get(debugShotVar);
 		}
 
-		uint32_t getDebugShotFrames() noexcept
+		static uint32_t getDebugShotFrames() noexcept
 		{
 			uint32_t frames = defaultDebugShotFrames;
-            if(const auto* value = get(debugShotFramesVar))
+            if(const auto value = get(debugShotFramesVar))
             {
-                std::string_view const str{value};
+                std::string_view const str{*value};
                 auto const result = std::from_chars(str.data(), str.data() + str.size(), frames);
                 if (result.ec != std::errc{})
 				{
@@ -100,14 +105,14 @@ namespace darmok
 		}
 
 		// set by the bgfx screenshot callback, that runs on a later frame than the request
-		std::atomic<bool> debugShotSaved = false;
-		bool debugShotRequested = false;
+		static std::atomic<bool> debugShotSaved = false;
+		static bool debugShotRequested = false;
 
 		// returns true when the debug screenshot was saved and the app should quit
-		bool updateDebugShot() noexcept
+		static bool updateDebugShot() noexcept
 		{
-            const auto* path = getDebugShotPath();
-            if(path == nullptr)
+            const auto path = getDebugShotPath();
+            if(!path)
             {
 				return false;
 			}
@@ -116,23 +121,23 @@ namespace darmok
 			if (!debugShotRequested && ++frame >= shotFrames)
 			{
 				debugShotRequested = true;
-				bgfx::requestScreenShot(BGFX_INVALID_HANDLE, path);
+				bgfx::requestScreenShot(BGFX_INVALID_HANDLE, std::string{*path}.c_str());
 			}
 			return debugShotRequested && debugShotSaved;
 		}
 
-		std::optional<bgfx::RendererType::Enum> getRendererType() noexcept
+		static std::optional<bgfx::RendererType::Enum> getRendererType() noexcept
 		{
-            const auto* value = get(rendererVar);
-            if(value == nullptr)
+            const auto value = get(rendererVar);
+            if(!value)
             {
 				return std::nullopt;
 			}
 			auto type = magic_enum::enum_cast<bgfx::RendererType::Enum>(
-				std::string_view{ value }, magic_enum::case_insensitive);
+				*value, magic_enum::case_insensitive);
 			if (!type)
 			{
-				StreamUtils::log(std::format("invalid {} value \"{}\"", rendererVar, value), true);
+				StreamUtils::log(std::format("invalid {} value \"{}\"", rendererVar, *value), true);
 			}
 			return type;
 		}
@@ -275,7 +280,7 @@ namespace darmok
 	}
 
     AppImpl::AppImpl(App& app, std::unique_ptr<IAppDelegateFactory>&& factory) noexcept
-        : _assets{{.dataLoader = _dataLoader, .allocator = _allocator}}, _app{app}, _delegateFactory{std::move(factory)}, _runResult{AppRunResult::Continue}, _running{false}, _paused{false}, _renderReset{false}, _debugFlags{BGFX_DEBUG_NONE}, _resetFlags{(AppEnvDetail::getDebugShotPath() != nullptr) ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE}, _clearColor{Colors::fromNumber(0x303030ff)}, _activeResetFlags{BGFX_RESET_NONE}, _lastUpdate{0}, _updateConfig{AppUpdateConfig::getDefaultConfig()}, _plat{Platform::get()}, _window{_plat}, _renderSize{0}, _rendererType{bgfx::RendererType::Count}
+        : _assets{{.dataLoader = _dataLoader, .allocator = _allocator}}, _app{app}, _delegateFactory{std::move(factory)}, _runResult{AppRunResult::Continue}, _running{false}, _paused{false}, _renderReset{false}, _debugFlags{BGFX_DEBUG_NONE}, _resetFlags{AppEnvDetail::getDebugShotPath() ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE}, _clearColor{Colors::fromNumber(0x303030ff)}, _activeResetFlags{BGFX_RESET_NONE}, _lastUpdate{0}, _updateConfig{AppUpdateConfig::getDefaultConfig()}, _plat{Platform::get()}, _window{_plat}, _renderSize{0}, _rendererType{bgfx::RendererType::Count}
     {
 		constexpr auto defaultAssetsPath = "assets";
 		addAssetsRootPath(defaultAssetsPath);

@@ -58,7 +58,7 @@ namespace darmok
 			func.set_error_handler(lua.safe_script("return function(err) return debug.traceback(err, 2) end"));
 		}
 
-		entt::id_type ptrTypeId(const void* ptr) noexcept
+		static entt::id_type ptrTypeId(const void* ptr) noexcept
 		{
 			auto addr = reinterpret_cast<std::uintptr_t>(ptr);
             auto const hash = std::hash<std::uintptr_t>{}(addr);

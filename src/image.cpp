@@ -580,13 +580,13 @@ namespace darmok
         const auto* data = pixels.data();
 
         const auto wrapX = [width](int x) {
-            return (x % width + width) % width;
+            return ((x % width) + width) % width;
         };
         const auto clampY = [height](int y) {
             return std::clamp(y, 0, height - 1);
         };
         const auto fetch = [&](int x, int y) -> Pixel {
-            return data[clampY(y) * width + wrapX(x)];
+            return data[(clampY(y) * width) + wrapX(x)];
         };
 
         const auto a = fetch(p.x, p.y);
@@ -660,12 +660,12 @@ namespace darmok
                 const uint32_t sx0 = x * 2;
                 const uint32_t sx1 = std::min(sx0 + 1, srcWidth - 1);
 
-                const auto a = src[sy0 * srcWidth + sx0];
-                const auto b = src[sy0 * srcWidth + sx1];
-                const auto c = src[sy1 * srcWidth + sx0];
-                const auto d = src[sy1 * srcWidth + sx1];
+                const auto a = src[(sy0 * srcWidth) + sx0];
+                const auto b = src[(sy0 * srcWidth) + sx1];
+                const auto c = src[(sy1 * srcWidth) + sx0];
+                const auto d = src[(sy1 * srcWidth) + sx1];
 
-                dst[y * dstWidth + x] = (a + b + c + d) * 0.25F;
+                dst[(y * dstWidth) + x] = (a + b + c + d) * 0.25F;
             }
         }
     }

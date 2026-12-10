@@ -32,13 +32,13 @@ namespace darmok
 {
 	namespace AttribUtils
 	{
-    size_t getDisabledGroups(const AttribDefines& defines, AttribGroups const& disabledGroups) noexcept
+    static size_t getDisabledGroups(const AttribDefines& defines, AttribGroups const& disabledGroups) noexcept
     {
         size_t const count = 0;
         return count;
     }
 
-		[[nodiscard]] AttribGroup getGroup(bgfx::Attrib::Enum attrib) noexcept
+		[[nodiscard]] static AttribGroup getGroup(bgfx::Attrib::Enum attrib) noexcept
 		{
 			if (attrib == bgfx::Attrib::Position)
 			{
@@ -75,12 +75,12 @@ namespace darmok
 			return AttribGroup::Count;
 		}
 
-		bool inGroup(bgfx::Attrib::Enum attrib, AttribGroup group) noexcept
+		static bool inGroup(bgfx::Attrib::Enum attrib, AttribGroup group) noexcept
 		{
 			return getGroup(attrib) == group;
 		}
 
-		bool inGroups(bgfx::Attrib::Enum attrib, const AttribGroups& groups) noexcept
+		static bool inGroups(bgfx::Attrib::Enum attrib, const AttribGroups& groups) noexcept
 		{
             for(const auto& group : groups)
             {
@@ -92,7 +92,7 @@ namespace darmok
 			return false;
 		}
 
-		std::optional<int> getIntSuffix(std::string_view name, std::string_view prefix) noexcept
+		static std::optional<int> getIntSuffix(std::string_view name, std::string_view prefix) noexcept
 		{
 			if (!name.starts_with(prefix))
 			{
@@ -107,7 +107,7 @@ namespace darmok
 			return v;
 		}
 
-		bgfx::Attrib::Enum getBgfx(const std::string_view name) noexcept
+		static bgfx::Attrib::Enum getBgfx(const std::string_view name) noexcept
 		{
             auto const sname = StringUtils::toLower(name);
             if (sname == "position" || sname == "pos")
@@ -156,7 +156,7 @@ namespace darmok
 			return bgfx::Attrib::Count;
 		}
 
-		bgfx::AttribType::Enum getBgfxType(const std::string_view name) noexcept
+		static bgfx::AttribType::Enum getBgfxType(const std::string_view name) noexcept
 		{
             auto const sname = StringUtils::toLower(name);
             if (sname == "u8" || sname == "uint8")
@@ -182,7 +182,7 @@ namespace darmok
 			return bgfx::AttribType::Count;
 		}
 
-		std::string getBgfxName(bgfx::Attrib::Enum val) noexcept
+		static std::string getBgfxName(bgfx::Attrib::Enum val) noexcept
 		{
 			switch (val)
 			{
@@ -214,7 +214,7 @@ namespace darmok
 			return "";
 		}
 
-		std::string getBgfxTypeName(bgfx::AttribType::Enum val) noexcept
+		static std::string getBgfxTypeName(bgfx::AttribType::Enum val) noexcept
 		{
 			switch (val)
 			{

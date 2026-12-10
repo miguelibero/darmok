@@ -45,14 +45,14 @@ namespace darmok
 {
     namespace OzzUtils
     {
-        glm::mat4 convert(const ozz::math::Float4x4& v)
+        static glm::mat4 convert(const ozz::math::Float4x4& v)
         {
             // convert from right-handed (ozz) to left-handed (bgfx)
             return Math::flipHandedness((const glm::mat4&)v);
         }
 
         template<typename T>
-        expected<T, std::string> loadFromData(const DataView& data) noexcept
+        static expected<T, std::string> loadFromData(const DataView& data) noexcept
         {
             DataOzzStream stream{ data };
             ozz::io::IArchive archive(&stream);
@@ -386,7 +386,7 @@ namespace darmok
         , _looped(other._looped)
         , _animation(other._animation)
     {
-        _sampling.Resize(other._sampling.max_soa_tracks() * 4 - 3);
+        _sampling.Resize((other._sampling.max_soa_tracks() * 4) - 3);
         other._normalizedTime = -bx::kFloatInfinity;
         other._locals.clear();
         other._sampling.Invalidate();

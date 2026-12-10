@@ -20,13 +20,13 @@
 namespace darmok
 {
 	template<glm::length_t L, glm::qualifier Q = glm::defaultp>
-	void configLuaGlmUintVec(sol::usertype<glm::vec<L, glm::uint, Q>>& usertype) noexcept
+	static void configLuaGlmUintVec(sol::usertype<glm::vec<L, glm::uint, Q>>& usertype) noexcept
 	{
 		LuaGlm::configVec(usertype);
 	}
 
 	template<glm::length_t L, glm::qualifier Q = glm::defaultp>
-	void configLuaGlmIntVec(sol::usertype<glm::vec<L, int, Q>>& usertype) noexcept
+	static void configLuaGlmIntVec(sol::usertype<glm::vec<L, int, Q>>& usertype) noexcept
 	{
 		LuaGlm::configVec(usertype);
 	}

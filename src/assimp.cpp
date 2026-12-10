@@ -28,7 +28,7 @@ namespace darmok
 {
     namespace AssimpUtils
     {
-        uint8_t convertColorComp(ai_real v) noexcept
+        static uint8_t convertColorComp(ai_real v) noexcept
         {
             return 255 * v;
         }
