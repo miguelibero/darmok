@@ -34,7 +34,8 @@ set(ADD_OPTIM_FLAGS "")
 if(MSVC)
   set(ADD_OPTIM_FLAGS "/GS- /Gy /O2 /Oi /Ot")
   set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /ENTRY:mainCRTStartup")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /bigobj")
+  # the presets override CMAKE_CXX_FLAGS, dropping CMake's default /EHsc
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /bigobj /EHsc")
   add_compile_options("/utf-8")
 endif()
 

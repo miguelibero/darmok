@@ -197,6 +197,18 @@ TEST_CASE("component structs are serialized", "[scene-serialize]")
 
     REQUIRE(entities.size() == 2);
     auto entity = sceneLoader.getComponentLoadContext().getEntity(entityId);
+    // TEMP-DIAG
+    {
+        UNSCOPED_INFO("entityId=" << entityId << " mapped entity=" << static_cast<uint32_t>(entity)
+            << " null=" << (entity == entt::null)
+            << " TestStructComponent=" << scene.getComponents<TestStructComponent>().size());
+        for (auto e : entities)
+        {
+            UNSCOPED_INFO("scene entity " << static_cast<uint32_t>(e)
+                << " hasComp=" << (scene.getComponent<TestStructComponent>(e) ? 1 : 0));
+        }
+        CHECK(scene.getComponent<TestStructComponent>(entity));
+    }
     auto comp = scene.getComponent<TestStructComponent>(entity);
     REQUIRE(comp->value.value == 666);
     REQUIRE(comp->value.str == "lolo");
@@ -225,6 +237,22 @@ TEST_CASE("component references are serialized", "[scene-serialize]")
     REQUIRE(result);
 
     auto entity = sceneLoader.getComponentLoadContext().getEntity(entityId);
+    // TEMP-DIAG
+    {
+        UNSCOPED_INFO("entityId=" << entityId << " mapped entity=" << static_cast<uint32_t>(entity)
+            << " null=" << (entity == entt::null)
+            << " TestComponent=" << scene.getComponents<TestComponent>().size()
+            << " TestRefComponent=" << scene.getComponents<TestRefComponent>().size());
+        for (auto e : scene.getEntities())
+        {
+            UNSCOPED_INFO("scene entity " << static_cast<uint32_t>(e)
+                << " hasTestComponent=" << (scene.getComponent<TestComponent>(e) ? 1 : 0)
+                << " hasTestRefComponent=" << (scene.getComponent<TestRefComponent>(e) ? 1 : 0));
+        }
+        auto r = scene.getComponent<TestRefComponent>(entity);
+        UNSCOPED_INFO("refComp=" << (r ? 1 : 0) << " refComp->comp=" << ((r && r->comp) ? 1 : 0));
+        CHECK(r);
+    }
     auto refComp = scene.getComponent<TestRefComponent>(entity);
     REQUIRE(refComp->comp->value == 42);
 }
