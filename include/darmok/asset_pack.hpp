@@ -1,5 +1,7 @@
 #pragma once
 
+#include <darmok/string.hpp>
+
 #include <darmok/asset.hpp>
 #include <darmok/audio.hpp>
 #include <darmok/export.h>
@@ -40,12 +42,12 @@ namespace darmok
             auto const itr = assets.find(path.string());
             if(itr == assets.end())
             {
-                co_return unexpected{std::format("asset pack path \"{}\" not found", path.string())};
+                co_return unexpected{StringUtils::format("asset pack path \"{}\" not found", path.string())};
             }
             auto def = std::make_shared<Resource>();
             if(!itr->second.UnpackTo(def.get()))
             {
-                co_return unexpected{std::format("failed to unpack asset in path \"{}\"", path.string())};
+                co_return unexpected{StringUtils::format("failed to unpack asset in path \"{}\"", path.string())};
             }
             co_return def;
         }

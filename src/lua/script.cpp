@@ -106,7 +106,7 @@ end
     {
     }
 
-    expected<void, std::string> LuaScriptRunner::init(Scene& scene, App& app)
+    expected<void, std::string> LuaScriptRunner::init(Scene& scene, App& app) noexcept
     {
         if(!_luaView)
         {

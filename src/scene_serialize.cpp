@@ -463,7 +463,7 @@ namespace darmok
         auto i = 0;
         while(itr != assets.end())
         {
-            path = std::format("{}_{}", pathPrefix.string(), ++i);
+            path = StringUtils::format("{}_{}", pathPrefix.string(), ++i);
             itr = assets.find(path);
         }
         if(protobuf::isAny(asset))
@@ -1210,7 +1210,7 @@ namespace darmok
             auto result = progCompiler(progSrc);
             if(!result)
             {
-                return unexpected{std::format("failed to compile program {}: {}", path.string(), result.error())};
+                return unexpected{StringUtils::format("failed to compile program {}: {}", path.string(), result.error())};
             }
             scene.setAsset(path, result.value());
         }
@@ -1221,7 +1221,7 @@ namespace darmok
             auto result = TextureDefinitionWrapper{def}.loadSource(texSrc, alloc, _config.generateTextureMips);
             if(!result)
             {
-                return unexpected{std::format("failed to load texture {}: {}", path.string(), result.error())};
+                return unexpected{StringUtils::format("failed to load texture {}: {}", path.string(), result.error())};
             }
             scene.setAsset(path, def);
         }
@@ -1236,7 +1236,7 @@ namespace darmok
             auto layoutResult = StandardProgramLoader::loadDefaultVertexLayout();
             if(!layoutResult)
             {
-                return unexpected{std::format("failed to load vertex layout: {}", layoutResult.error())};
+                return unexpected{StringUtils::format("failed to load vertex layout: {}", layoutResult.error())};
             }
             vertexLayout = std::move(layoutResult).value();
         }

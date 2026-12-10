@@ -137,7 +137,7 @@ namespace darmok
                 *value, magic_enum::case_insensitive);
             if(!type)
             {
-                StreamUtils::log(std::format("invalid {} value \"{}\"", rendererVar, *value), true);
+                StreamUtils::log(StringUtils::format("invalid {} value \"{}\"", rendererVar, *value), true);
             }
             return type;
         }
@@ -1414,7 +1414,7 @@ namespace darmok
             }
             return;
         }
-        StreamUtils::log(std::format("{} {}", code, str), true);
+        StreamUtils::log(StringUtils::format("{} {}", code, str), true);
         std::abort();
     }
 
@@ -1505,12 +1505,12 @@ namespace darmok
             bx::close(&writer);
             if(!err.isOk())
             {
-                StreamUtils::log(std::format("screenshot error: {}", err.getMessage().getCPtr()));
+                StreamUtils::log(StringUtils::format("screenshot error: {}", err.getMessage().getCPtr()));
             }
         }
         else
         {
-            StreamUtils::log(std::format("could not open screenshot file: {}", path.string()));
+            StreamUtils::log(StringUtils::format("could not open screenshot file: {}", path.string()));
         }
         AppEnvDetail::debugShotSaved = true;
     }

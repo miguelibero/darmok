@@ -68,7 +68,7 @@ namespace darmok
 
     std::string Rectangle::toString() const noexcept
     {
-        return std::format("Rectangle(size={}, origin={})", size, origin);
+        return StringUtils::format("Rectangle(size={}, origin={})", size, origin);
     }
 
     std::vector<Line> Rectangle::toLines() const noexcept
@@ -119,7 +119,7 @@ namespace darmok
 
     std::string Circle::toString() const noexcept
     {
-        return std::format("Circle(radius={}, origin={})", radius, origin);
+        return StringUtils::format("Circle(radius={}, origin={})", radius, origin);
     }
 
     const Circle& Circle::standard() noexcept
@@ -183,7 +183,7 @@ namespace darmok
 
     std::string Cube::toString() const noexcept
     {
-        return std::format("Cube(size={}, origin={})", size, origin);
+        return StringUtils::format("Cube(size={}, origin={})", size, origin);
     }
 
     Cube& Cube::operator*=(float scale) noexcept
@@ -230,7 +230,7 @@ namespace darmok
 
     std::string Triangle::toString() const noexcept
     {
-        return std::format("Triangle({}, {}, {})", vertices[0], vertices[1], vertices[2]);
+        return StringUtils::format("Triangle({}, {}, {})", vertices[0], vertices[1], vertices[2]);
     }
 
     glm::vec3 Triangle::getNormal() const
@@ -299,7 +299,7 @@ namespace darmok
 
     std::string TextureTriangle::toString() const noexcept
     {
-        return std::format("TextureTriangle({}, {}, {})", coordinates[0], coordinates[1], coordinates[2]);
+        return StringUtils::format("TextureTriangle({}, {}, {})", coordinates[0], coordinates[1], coordinates[2]);
     }
 
     TextureTriangle& TextureTriangle::operator*=(float scale) noexcept
@@ -350,7 +350,7 @@ namespace darmok
 
     std::string Polygon::toString() const noexcept
     {
-        return std::format("Polygon({}, origin={})", StringUtils::join(", ", triangles), origin);
+        return StringUtils::format("Polygon({}, origin={})", StringUtils::join(", ", triangles), origin);
     }
 
     Polygon& Polygon::operator*=(float scale) noexcept
@@ -405,7 +405,7 @@ namespace darmok
 
     std::string Sphere::toString() const noexcept
     {
-        return std::format("Sphere(radius={}, origin={})", radius, origin);
+        return StringUtils::format("Sphere(radius={}, origin={})", radius, origin);
     }
 
     Sphere& Sphere::operator*=(float scale) noexcept
@@ -505,7 +505,7 @@ namespace darmok
 
     std::string Plane::toString() const noexcept
     {
-        return std::format("Plane(normal={}, distance={})", normal, distance);
+        return StringUtils::format("Plane(normal={}, distance={})", normal, distance);
     }
 
     Line Plane::getNormalLine() const noexcept
@@ -567,7 +567,7 @@ namespace darmok
 
     std::string Ray::toString() const noexcept
     {
-        return std::format("Ray(origin={}, direction={})", origin, direction);
+        return StringUtils::format("Ray(origin={}, direction={})", origin, direction);
     }
 
     Line Ray::toLine() const noexcept
@@ -652,7 +652,7 @@ namespace darmok
 
     std::string Line::toString() const noexcept
     {
-        return std::format("Line({}, {})", points[0], points[1]);
+        return StringUtils::format("Line({}, {})", points[0], points[1]);
     }
 
     Ray Line::toRay() const noexcept
@@ -683,12 +683,12 @@ namespace darmok
 
     std::string NormalIntersection::toString() const noexcept
     {
-        return std::format("NormalIntersection(position={}, normal={})", position, normal);
+        return StringUtils::format("NormalIntersection(position={}, normal={})", position, normal);
     }
 
     std::string DistanceIntersection::toString() const noexcept
     {
-        return std::format("DistanceIntersection(position={}, distance={})", position, distance);
+        return StringUtils::format("DistanceIntersection(position={}, distance={})", position, distance);
     }
 
     std::optional<glm::vec3> Line::intersect(const Triangle& tri) const noexcept
@@ -726,7 +726,7 @@ namespace darmok
 
     std::string Grid::toString() const noexcept
     {
-        return std::format("Grid(separation={}, amount={}, normal={}, origin={})",
+        return StringUtils::format("Grid(separation={}, amount={}, normal={}, origin={})",
                            separation, amount, normal, origin);
     }
 
@@ -756,7 +756,7 @@ namespace darmok
 
     std::string Capsule::toString() const noexcept
     {
-        return std::format("Capsule(cylinderHeight={}, radius={}, origin={})",
+        return StringUtils::format("Capsule(cylinderHeight={}, radius={}, origin={})",
                            cylinderHeight, radius, origin);
     }
 
@@ -812,7 +812,7 @@ namespace darmok
 
     std::string Cylinder::toString() const noexcept
     {
-        return std::format("Cylinder(height={}, radius={}, origin={})", height, radius, origin);
+        return StringUtils::format("Cylinder(height={}, radius={}, origin={})", height, radius, origin);
     }
 
     const Cylinder& Cylinder::standard() noexcept
@@ -862,7 +862,7 @@ namespace darmok
 
     std::string Cone::toString() const noexcept
     {
-        return std::format("Cone(height={}, radius={}, origin={})", height, radius, origin);
+        return StringUtils::format("Cone(height={}, radius={}, origin={})", height, radius, origin);
     }
 
     const Cone& Cone::standard() noexcept
@@ -1111,7 +1111,7 @@ namespace darmok
 
     std::string BoundingBox::toString() const noexcept
     {
-        return std::format("BoundingBox(min={}, max={})", min, max);
+        return StringUtils::format("BoundingBox(min={}, max={})", min, max);
     }
 
     glm::mat4 BoundingBox::getOrtho() const noexcept

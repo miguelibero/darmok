@@ -316,7 +316,7 @@ namespace darmok
             bimg::imageWriteKtx(&writer, format, isCubeMap(), size.x, size.y, getDepth(), getMipCount(), getLayerCount(), srgb, ptr, &err);
             break;
         default:
-            return unexpected{std::format("cannot encode encoding {}", encoding)};
+            return unexpected{StringUtils::format("cannot encode encoding {}", encoding)};
         }
         if(auto errMsg = checkError(err))
         {
@@ -503,17 +503,17 @@ namespace darmok
         auto convertResult = convertFormat(bimg::TextureFormat::RGBA32F);
         if(!convertResult)
         {
-            return unexpected{std::format("Failed to convert image: {}", convertResult.error())};
+            return unexpected{StringUtils::format("Failed to convert image: {}", convertResult.error())};
         }
         auto mipResult = convertResult->getMip(face, lod);
         if(!mipResult)
         {
-            return unexpected{std::format("Failed to get image mip: {}", mipResult.error())};
+            return unexpected{StringUtils::format("Failed to get image mip: {}", mipResult.error())};
         }
         auto arrayResult = loadMipData(mipResult.value());
         if(!arrayResult)
         {
-            return unexpected{std::format("Failed to convert image mip to array: {}", arrayResult.error())};
+            return unexpected{StringUtils::format("Failed to convert image mip to array: {}", arrayResult.error())};
         }
         return arrayResult;
     }
@@ -534,7 +534,7 @@ namespace darmok
         if(!face)
         {
             return unexpected{
-                std::format("failed to get cubemap face: {}", face.error())};
+                StringUtils::format("failed to get cubemap face: {}", face.error())};
         }
 
         const auto& facePixels = face.value();
@@ -552,7 +552,7 @@ namespace darmok
             if(!result)
             {
                 return unexpected{
-                    std::format(
+                    StringUtils::format(
                         "failed to get cubemap face {}: {}",
                         faceIndex,
                         result.error())};
@@ -732,7 +732,7 @@ namespace darmok
             if(!src || !dst)
             {
                 return unexpected{
-                    std::format("failed to access mip 0, side {}", side)};
+                    StringUtils::format("failed to access mip 0, side {}", side)};
             }
 
             copyMip(*src, *dst);
@@ -749,7 +749,7 @@ namespace darmok
                 if(!src || !dst)
                 {
                     return unexpected{
-                        std::format(
+                        StringUtils::format(
                             "failed to access mip {}, side {}",
                             level,
                             side)};

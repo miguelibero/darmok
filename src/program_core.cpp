@@ -102,7 +102,7 @@ namespace darmok
                 return rendererProgram;
             }
         }
-        return unexpected{std::format("renderer {} not found", render)};
+        return unexpected{StringUtils::format("renderer {} not found", render)};
     }
 
     ProgramDefinitionWrapper::ProgramDefinitionWrapper(Definition& def) noexcept
@@ -795,17 +795,17 @@ namespace darmok
                 auto compileResult = shaderCompiler(op);
                 if(!compileResult)
                 {
-                    return std::format("compiling {} profile {}: {}", shaderConfig.type, op.profile, compileResult.error());
+                    return StringUtils::format("compiling {} profile {}: {}", shaderConfig.type, op.profile, compileResult.error());
                 }
                 auto shaderResult = ShaderParser::getShader(def, shaderConfig.type, op);
                 if(!shaderResult)
                 {
-                    return std::format("getting shader {} profile {}: {}", shaderConfig.type, op.profile, shaderResult.error());
+                    return StringUtils::format("getting shader {} profile {}: {}", shaderConfig.type, op.profile, shaderResult.error());
                 }
                 auto readResult = StreamUtils::readString(op.outputPath);
                 if(!readResult)
                 {
-                    return std::format("reading file {}: {}", op.outputPath.string(), readResult.error());
+                    return StringUtils::format("reading file {}: {}", op.outputPath.string(), readResult.error());
                 }
                 auto& shader = shaderResult.value().get();
                 *shader.mutable_data() = std::move(readResult).value();

@@ -41,7 +41,7 @@ namespace darmok
 
         LuaScriptRunner() noexcept;
         LuaScriptRunner(const sol::state_view& lua) noexcept;
-        expected<void, std::string> init(Scene& scene, App& app) override;
+        expected<void, std::string> init(Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> update(float deltaTime) noexcept override;

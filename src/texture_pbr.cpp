@@ -956,17 +956,17 @@ namespace darmok
         auto dataResult = Data::fromFile(input.path, alloc);
         if(!dataResult)
         {
-            co_return unexpected{std::format("Failed to read file: {}", dataResult.error())};
+            co_return unexpected{StringUtils::format("Failed to read file: {}", dataResult.error())};
         }
         auto imgResult = Image::load(dataResult.value(), alloc);
         if(!imgResult)
         {
-            co_return unexpected{std::format("Failed to load image: {}", imgResult.error())};
+            co_return unexpected{StringUtils::format("Failed to load image: {}", imgResult.error())};
         }
         auto arrayResult = imgResult->getPixels();
         if(!arrayResult)
         {
-            co_return unexpected{std::format("Failed to convert image mip to array: {}", arrayResult.error())};
+            co_return unexpected{StringUtils::format("Failed to convert image mip to array: {}", arrayResult.error())};
         }
 
         auto const pixels = std::move(arrayResult).value();

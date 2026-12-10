@@ -39,31 +39,31 @@ namespace darmok
             case T::Float:
                 if(type.columns > 1)
                 {
-                    typeName = std::format("mat{}", type.columns);
+                    typeName = StringUtils::format("mat{}", type.columns);
                 }
                 else
                 {
-                    typeName = type.vecsize == 1 ? "float" : std::format("vec{}", type.vecsize);
+                    typeName = type.vecsize == 1 ? "float" : StringUtils::format("vec{}", type.vecsize);
                 }
                 break;
             case T::Int:
                 if(type.columns > 1)
                 {
-                    typeName = std::format("imat{}", type.columns);
+                    typeName = StringUtils::format("imat{}", type.columns);
                 }
                 else
                 {
-                    typeName = type.vecsize == 1 ? "int" : std::format("ivec{}", type.vecsize);
+                    typeName = type.vecsize == 1 ? "int" : StringUtils::format("ivec{}", type.vecsize);
                 }
                 break;
             case T::UInt:
                 if(type.columns > 1)
                 {
-                    typeName = std::format("umat{}", type.columns);
+                    typeName = StringUtils::format("umat{}", type.columns);
                 }
                 else
                 {
-                    typeName = type.vecsize == 1 ? "uint" : std::format("uvec{}", type.vecsize);
+                    typeName = type.vecsize == 1 ? "uint" : StringUtils::format("uvec{}", type.vecsize);
                 }
                 break;
             case T::Struct:
@@ -79,7 +79,7 @@ namespace darmok
                 {
                     return "";
                 }
-                typeName = std::format("{}[{}]", typeName, type.array[i]);
+                typeName = StringUtils::format("{}[{}]", typeName, type.array[i]);
             }
             return typeName;
         }
@@ -128,10 +128,10 @@ namespace darmok
                     auto typeStr = typeToString(memberType, compiler);
                     if(typeStr.empty())
                     {
-                        return unexpected{std::format("failed to convert uniform {} to string", memberName)};
+                        return unexpected{StringUtils::format("failed to convert uniform {} to string", memberName)};
                     }
-                    uniforms << std::format("uniform {} {};\n", typeStr, memberName);
-                    StringUtils::replace(glsl, std::format("{}.{}", bufferName, memberName), memberName);
+                    uniforms << StringUtils::format("uniform {} {};\n", typeStr, memberName);
+                    StringUtils::replace(glsl, StringUtils::format("{}.{}", bufferName, memberName), memberName);
                 }
                 const auto uniformDeclarations = uniforms.str();
                 replaceMatches(glsl, structRegex, [&bufferType](const std::smatch& match) -> std::optional<std::string>
@@ -161,7 +161,7 @@ namespace darmok
                         return std::nullopt;
                     }
                     uniformNames.push_back(match[2].str());
-                    return std::format("uniform {} {}{};", wrapper.elementType, match[2].str(), wrapper.dimensions); });
+                    return StringUtils::format("uniform {} {}{};", wrapper.elementType, match[2].str(), wrapper.dimensions); });
                 if(uniformNames.empty())
                 {
                     continue;
@@ -172,7 +172,7 @@ namespace darmok
                     {
                         return std::nullopt;
                     }
-                    return std::format("{}[", match[1].str()); });
+                    return StringUtils::format("{}[", match[1].str()); });
                 replaceMatches(glsl, structRegex, [&wrapper](const std::smatch& match) -> std::optional<std::string>
                                { return match[1].str() == wrapper.name ? std::optional<std::string>{""} : std::nullopt; });
             }
@@ -251,7 +251,7 @@ namespace darmok
                 auto result = stripGlslUbo(source, compiler, resources.uniform_buffers);
                 if(!result)
                 {
-                    return unexpected{std::format("failed to strip glsl uniform buffer objects: {}", result.error())};
+                    return unexpected{StringUtils::format("failed to strip glsl uniform buffer objects: {}", result.error())};
                 }
                 source = std::move(result).value();
                 source = replaceStorageBufferTypes(source, options.version);

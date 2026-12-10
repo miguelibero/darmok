@@ -1,3 +1,4 @@
+#include <darmok/string.hpp>
 #include <bx/allocator.h>
 #include <darmok/asset_pack.hpp>
 #include <darmok/audio.hpp>
@@ -132,7 +133,7 @@ namespace darmok
         auto const itr = assets.find(path.string());
         if(itr == assets.end())
         {
-            return unexpected{std::format("asset pack path \"{}\" not found", path.string())};
+            return unexpected{StringUtils::format("asset pack path \"{}\" not found", path.string())};
         }
         const auto& asset = itr->second;
         auto const typeId = protobuf::getTypeId(asset);
@@ -161,7 +162,7 @@ namespace darmok
         auto const itr = assets.find(path.string());
         if(itr == assets.end())
         {
-            return unexpected{std::format("asset pack path \"{}\" not found", path.string())};
+            return unexpected{StringUtils::format("asset pack path \"{}\" not found", path.string())};
         }
         const auto& asset = itr->second;
         auto typeId = protobuf::getTypeId(asset);

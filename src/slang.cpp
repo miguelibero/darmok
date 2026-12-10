@@ -103,7 +103,7 @@ namespace darmok
             {
                 if(std::cmp_greater_equal(semanticIndex, max))
                 {
-                    return unexpected{std::format("unsupported index {} for attrib type {}", semanticIndex, base)};
+                    return unexpected{StringUtils::format("unsupported index {} for attrib type {}", semanticIndex, base)};
                 }
                 return static_cast<protobuf::Bgfx::Attrib>(static_cast<int>(base) + semanticIndex);
             };
@@ -210,7 +210,7 @@ namespace darmok
                 auto bgfxAttribResult = getBgfxAttrib(semanticName, field->getSemanticIndex());
                 if(!bgfxAttribResult)
                 {
-                    return unexpected<std::string>{std::format("unsupported attrib {} in vertex field {}: {}", semanticName, name, bgfxAttribResult.error())};
+                    return unexpected<std::string>{StringUtils::format("unsupported attrib {} in vertex field {}: {}", semanticName, name, bgfxAttribResult.error())};
                 }
                 auto& bgfxAttrib = bgfxAttribResult.value();
                 if(!bgfxAttrib)
@@ -220,7 +220,7 @@ namespace darmok
                 auto bgfxAttribType = getBgfxAttribType(fieldType->getScalarType());
                 if(!bgfxAttribType)
                 {
-                    return unexpected<std::string>{std::format("unsupported attrib type {} in vertex field {}", fieldType->getScalarType(), name)};
+                    return unexpected<std::string>{StringUtils::format("unsupported attrib type {} in vertex field {}", fieldType->getScalarType(), name)};
                 }
 
                 auto& vertexAttrib = *vertexLayout.add_attributes();
@@ -403,7 +403,7 @@ namespace darmok
                 {
                     return bgfx::UniformType::Vec4;
                 }
-                return unexpected{std::format("unsupported uniform vector count {}", count)};
+                return unexpected{StringUtils::format("unsupported uniform vector count {}", count)};
             }
             case slang::TypeReflection::Kind::Matrix:
             {
@@ -415,10 +415,10 @@ namespace darmok
                 case 4:
                     return bgfx::UniformType::Mat4;
                 }
-                return unexpected{std::format("unsupported uniform matrix count {}", count)};
+                return unexpected{StringUtils::format("unsupported uniform matrix count {}", count)};
             }
             default:
-                return unexpected{std::format("unsupported uniform kind {}", kind)};
+                return unexpected{StringUtils::format("unsupported uniform kind {}", kind)};
             }
         }
 
@@ -628,7 +628,7 @@ namespace darmok
                     auto subparams = getLayoutParams(*field, subprefix);
                     if(!subparams)
                     {
-                        return unexpected{std::format("failed in field {}: {}", subprefix, subparams.error())};
+                        return unexpected{StringUtils::format("failed in field {}: {}", subprefix, subparams.error())};
                     }
                     params.insert(params.end(), subparams->begin(), subparams->end());
                 }
@@ -639,12 +639,12 @@ namespace darmok
             {
                 if(layout.getSemanticName() == nullptr)
                 {
-                    return unexpected{std::format("no semantic name specified for var: {}", layout.getName())};
+                    return unexpected{StringUtils::format("no semantic name specified for var: {}", layout.getName())};
                 }
                 auto attribResult = getBgfxAttrib(layout.getSemanticName(), layout.getSemanticIndex());
                 if(!attribResult)
                 {
-                    return unexpected{std::format("unsupported semantic name: {}", layout.getSemanticName())};
+                    return unexpected{StringUtils::format("unsupported semantic name: {}", layout.getSemanticName())};
                 }
                 if(auto& attrib = attribResult.value())
                 {
@@ -653,7 +653,7 @@ namespace darmok
                 break;
             }
             default:
-                return unexpected{std::format("Unsupported type of param: {}", layout.getName())};
+                return unexpected{StringUtils::format("Unsupported type of param: {}", layout.getName())};
             }
             return params;
         }
@@ -680,7 +680,7 @@ namespace darmok
                     auto fieldResult = getUniforms(subparam, stage);
                     if(!fieldResult)
                     {
-                        return unexpected{std::format("getting uniform for field {}: {}", subparam.getName(), fieldResult.error())};
+                        return unexpected{StringUtils::format("getting uniform for field {}: {}", subparam.getName(), fieldResult.error())};
                     }
                     uniforms.insert(uniforms.end(), fieldResult->begin(), fieldResult->end());
                 }
@@ -692,7 +692,7 @@ namespace darmok
             auto convertResult = convertUniformType(elementType, isCompute);
             if(!convertResult)
             {
-                return unexpected{std::format("faied to convert param {}: {}", paramName, convertResult.error())};
+                return unexpected{StringUtils::format("faied to convert param {}: {}", paramName, convertResult.error())};
             }
             auto const convertedType = *convertResult;
             if(convertedType == bgfx::UniformType::Count)
@@ -757,7 +757,7 @@ namespace darmok
                 auto fieldResult = getUniforms(param, stage);
                 if(!fieldResult)
                 {
-                    return unexpected{std::format("getting uniform for field {}: {}", param.getName(), fieldResult.error())};
+                    return unexpected{StringUtils::format("getting uniform for field {}: {}", param.getName(), fieldResult.error())};
                 }
                 data.uniforms.insert(data.uniforms.end(), fieldResult->begin(), fieldResult->end());
             }
@@ -817,7 +817,7 @@ namespace darmok
                     auto result = getLayoutParams(*varLayout);
                     if(!result)
                     {
-                        return unexpected<std::string>{std::format("could not get input param {} layout: {}", i, result.error())};
+                        return unexpected<std::string>{StringUtils::format("could not get input param {} layout: {}", i, result.error())};
                     }
                     inputParams.insert(inputParams.begin(), result->begin(), result->end());
                 }
@@ -833,7 +833,7 @@ namespace darmok
                 auto result = getLayoutParams(*varLayout);
                 if(!result)
                 {
-                    return unexpected<std::string>{std::format("could not get result layout: {}", result.error())};
+                    return unexpected<std::string>{StringUtils::format("could not get result layout: {}", result.error())};
                 }
                 outputParams = std::move(result).value();
             }
@@ -847,7 +847,7 @@ namespace darmok
             auto uniformsResult = getUniforms(*programLayout, stage);
             if(!uniformsResult)
             {
-                return unexpected{std::format("getting uniforms: {}", uniformsResult.error())};
+                return unexpected{StringUtils::format("getting uniforms: {}", uniformsResult.error())};
             }
             auto const uniformData = std::move(uniformsResult).value();
 
@@ -857,7 +857,7 @@ namespace darmok
                 auto bgfxResult = GlslCompiler::compileToBgfx(shaderData, convertShaderType(stage), profile);
                 if(!bgfxResult)
                 {
-                    return unexpected{std::format("failed to compile bgfx glsl profile {}: {}", profile, bgfxResult.error())};
+                    return unexpected{StringUtils::format("failed to compile bgfx glsl profile {}: {}", profile, bgfxResult.error())};
                 }
                 shaderData = std::move(bgfxResult).value();
             }
@@ -867,7 +867,7 @@ namespace darmok
                 auto metalResult = MetalCompiler::postProcess(std::move(shaderData), entryName);
                 if(!metalResult)
                 {
-                    return unexpected{std::format("Metal MSL post-process failed: {}", metalResult.error())};
+                    return unexpected{StringUtils::format("Metal MSL post-process failed: {}", metalResult.error())};
                 }
                 shaderData = std::move(metalResult).value();
             }
@@ -927,7 +927,7 @@ namespace darmok
             auto result = createShader(linkedProgram, renderer, defines);
             if(!result)
             {
-                return unexpected{std::format("failed to create shader: {}", result.error())};
+                return unexpected{StringUtils::format("failed to create shader: {}", result.error())};
             }
             auto shader = std::move(result).value();
             google::protobuf::RepeatedPtrField<protobuf::Shader>* shaders = nullptr;
@@ -941,7 +941,7 @@ namespace darmok
             }
             else
             {
-                return unexpected{std::format("invalid shader stage: {}", stage)};
+                return unexpected{StringUtils::format("invalid shader stage: {}", stage)};
             }
 
             /* possible optimization
@@ -1190,7 +1190,7 @@ namespace darmok
         auto const itr = _rendererTargets.find(renderer);
         if(itr == _rendererTargets.end())
         {
-            return unexpected{std::format("unsupported renderer: {}", renderer)};
+            return unexpected{StringUtils::format("unsupported renderer: {}", renderer)};
         }
         auto const target = itr->second;
         slang::TargetDesc targetDesc{.format = target};
@@ -1249,7 +1249,7 @@ namespace darmok
             if((layout == nullptr) || layout->getEntryPointCount() == 0)
             {
                 return std::unexpected{
-                    std::format("invalid layout for entry point {}", i)};
+                    StringUtils::format("invalid layout for entry point {}", i)};
             }
 
             const SlangStage entryPointStage =
@@ -1269,7 +1269,7 @@ namespace darmok
                 return std::unexpected{getDiagnosticsString(diagnostics)};
             }
 
-            addLog(std::format("linking program for entry point {} stage {}...", i, stage));
+            addLog(StringUtils::format("linking program for entry point {} stage {}...", i, stage));
 
             Slang::ComPtr<slang::IComponentType> program;
             result = composite->link(
@@ -1283,7 +1283,7 @@ namespace darmok
             return program;
         }
 
-        return std::unexpected{std::format("could not find entry point for stage {}...", stage)};
+        return std::unexpected{StringUtils::format("could not find entry point for stage {}...", stage)};
     }
 
     expected<void, std::string> SlangProgramCompilerImpl::compileProgram(const Source& src, protobuf::Program& progDef, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
@@ -1292,13 +1292,13 @@ namespace darmok
 
         if(_config.log)
         {
-            addLog(std::format("compiling for {} with defines {}...", renderer, StringUtils::join(", ", defines)));
+            addLog(StringUtils::format("compiling for {} with defines {}...", renderer, StringUtils::join(", ", defines)));
         }
 
         auto const itr = _rendererTargets.find(renderer);
         if(itr == _rendererTargets.end())
         {
-            return unexpected{std::format("unsupported renderer: {}", renderer)};
+            return unexpected{StringUtils::format("unsupported renderer: {}", renderer)};
         }
         auto const target = itr->second;
 
@@ -1311,26 +1311,26 @@ namespace darmok
             auto sessionResult = createSession(renderer, stage, defines);
             if(!sessionResult)
             {
-                return unexpected{std::format("failed to create session for stage {}: {}", stage, sessionResult.error())};
+                return unexpected{StringUtils::format("failed to create session for stage {}: {}", stage, sessionResult.error())};
             }
             auto session = sessionResult.value();
             auto linkResult = linkProgram(src, renderer, stage, *session);
             if(!linkResult)
             {
-                return unexpected{std::format("failed to link program for stage {}: {}", stage, linkResult.error())};
+                return unexpected{StringUtils::format("failed to link program for stage {}: {}", stage, linkResult.error())};
             }
             auto linkedProgram = std::move(linkResult).value();
             auto* layout = linkedProgram->getLayout(0, diagnostics.writeRef());
             if(layout == nullptr)
             {
                 return unexpected{
-                    std::format("failed to get linked program layout: {}",
+                    StringUtils::format("failed to get linked program layout: {}",
                                 getDiagnosticsString(diagnostics))};
             }
             if(layout->getEntryPointCount() != 1)
             {
                 return unexpected{
-                    std::format("expected one entry point, got {}",
+                    StringUtils::format("expected one entry point, got {}",
                                 layout->getEntryPointCount())};
             }
 
@@ -1338,12 +1338,12 @@ namespace darmok
             auto varyingResult = updateVarying(*progDef.mutable_varying(), *entryPoint, stage);
             if(!varyingResult)
             {
-                return unexpected{std::format("failed to update varying: {}", varyingResult.error())};
+                return unexpected{StringUtils::format("failed to update varying: {}", varyingResult.error())};
             }
             auto shaderResult = updateShader(rendererProg, *linkedProgram, stage, renderer, defines);
             if(!shaderResult)
             {
-                return unexpected{std::format("failed to update {} shader: {}", stage, shaderResult.error())};
+                return unexpected{StringUtils::format("failed to update {} shader: {}", stage, shaderResult.error())};
             }
         }
         return {};
@@ -1376,7 +1376,7 @@ namespace darmok
                 auto result = compileProgram(src, programDef, renderer, defineComb);
                 if(!result)
                 {
-                    return unexpected{std::format("failed to compile for renderer {}: {}", renderer, result.error())};
+                    return unexpected{StringUtils::format("failed to compile for renderer {}: {}", renderer, result.error())};
                 }
             }
         }
