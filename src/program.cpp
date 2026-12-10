@@ -1,3 +1,5 @@
+#include <cstdint>
+
 #include "generated/shaders/core/forward.h"
 #include "generated/shaders/core/forward_basic.h"
 #include "generated/shaders/core/gui.h"

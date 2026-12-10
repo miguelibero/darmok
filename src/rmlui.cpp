@@ -22,6 +22,8 @@
 #include <filesystem>
 #include <glm/gtc/type_ptr.hpp>
 
+#include <cstdint>
+
 #include "generated/shaders/rmlui/rmlui.h"
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/BaseXMLParser.h>
@@ -44,7 +46,6 @@
 #include <bgfx/defines.h>
 #include <bx/bx.h>
 #include <cstddef>
-#include <cstdint>
 #include <cstdio>
 #include <darmok/color.hpp>
 #include <darmok/color_fwd.hpp>
@@ -80,8 +81,9 @@ namespace darmok
 {
     Color Converter<Color, Rml::Colourf>::run(const Rml::Colourf& v) noexcept
     {
-        auto const f = Colors::getMaxValue();
-        return Color(v.red * f, v.green * f, v.blue * f, v.alpha * f);
+        auto const f = static_cast<float>(Colors::getMaxValue());
+        using V = Color::value_type;
+        return Color(static_cast<V>(v.red * f), static_cast<V>(v.green * f), static_cast<V>(v.blue * f), static_cast<V>(v.alpha * f));
     }
 
     Color Converter<Color, Rml::Colourb>::run(const Rml::Colourb& v) noexcept
@@ -91,8 +93,8 @@ namespace darmok
 
     Rml::Colourf Converter<Rml::Colourf, Color>::run(const Color& v) noexcept
     {
-        auto const f = Colors::getMaxValue();
-        return Rml::Colourf(v.r / f, v.g / f, v.b / f, v.a / f);
+        auto const f = static_cast<float>(Colors::getMaxValue());
+        return Rml::Colourf(static_cast<float>(v.r) / f, static_cast<float>(v.g) / f, static_cast<float>(v.b) / f, static_cast<float>(v.a) / f);
     }
 
     Rml::Colourb Converter<Rml::Colourb, Color>::run(const Color& v) noexcept
@@ -277,8 +279,8 @@ namespace darmok
         }
         auto const img = *std::move(imgResult);
         auto const size = img.getSize();
-        dimensions.x = size.x;
-        dimensions.y = size.y;
+        dimensions.x = static_cast<int>(size.x);
+        dimensions.y = static_cast<int>(size.y);
         auto const flags = _canvas.getTextureFlags(source);
         auto texResult = Texture::load(img, flags);
         if(!texResult)
@@ -641,7 +643,7 @@ namespace darmok
                 {
                     GradientStop stop;
                     float const maxVal = 255.F;
-                    stop.color = glm::vec4(cs.color.red / maxVal, cs.color.green / maxVal, cs.color.blue / maxVal, cs.color.alpha / maxVal);
+                    stop.color = glm::vec4(static_cast<float>(cs.color.red) / maxVal, static_cast<float>(cs.color.green) / maxVal, static_cast<float>(cs.color.blue) / maxVal, static_cast<float>(cs.color.alpha) / maxVal);
                     if(cs.position.unit == Rml::Unit::PERCENT)
                     {
                         stop.position = cs.position.number * 0.01F;
@@ -742,7 +744,7 @@ namespace darmok
         {
             for(int i = 0; i < kWidth; ++i)
             {
-                float const t = (i + 0.5F) / kWidth;
+                float const t = (static_cast<float>(i) + 0.5F) / static_cast<float>(kWidth);
                 glm::vec4 color;
 
                 if(t <= stops.front().position)
@@ -1357,7 +1359,7 @@ namespace darmok
         {
             modState = _comp->getKeyModifierState();
         }
-        _context->ProcessMouseMove(pos.x, pos.y, modState);
+        _context->ProcessMouseMove(static_cast<int>(pos.x), static_cast<int>(pos.y), modState);
     }
 
     void RmluiCanvasImpl::setViewportMousePosition(const glm::vec2& position) noexcept
@@ -1671,7 +1673,7 @@ namespace darmok
                 model *= cam->getViewMatrix();
             }
             model *= trans->getWorldMatrix();
-            offset.y += getCurrentSize().y;
+            offset.y += static_cast<float>(getCurrentSize().y);
         }
 
         model = glm::translate(model, offset);

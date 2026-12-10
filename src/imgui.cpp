@@ -2,13 +2,14 @@
 #include "detail/asset.hpp"
 #include "detail/input.hpp"
 #include "detail/platform.hpp"
+#include <cstdint>
+
 #include "generated/shaders/imgui/imgui.h"
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <bx/allocator.h>
 #include <bx/bx.h>
 #include <cstddef>
-#include <cstdint>
 #include <cstdlib>
 #include <darmok/asset.hpp>
 #include <darmok/convert.hpp>

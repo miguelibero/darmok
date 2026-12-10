@@ -1,3 +1,5 @@
+#include <cstdint>
+
 #include "generated/shaders/core/shadow.h"
 #include "detail/render_samplers.hpp"
 #include <algorithm>
@@ -5,7 +7,6 @@
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <cstddef>
-#include <cstdint>
 #include <darmok/camera.hpp>
 #include <darmok/convert.hpp>
 #include <darmok/easing.hpp>
