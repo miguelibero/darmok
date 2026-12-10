@@ -64,7 +64,7 @@ namespace darmok::physics3d
     {
         if(auto result = StandardProgramLoader::load(Program::Standard::ForwardBasic))
         {
-            _program = result.value();
+            _program = *result;
         }
         Initialize();
     }
@@ -139,6 +139,8 @@ namespace darmok::physics3d
 
     expected<void, std::string> JoltPhysicsDebugRenderer::renderMesh(MeshData& meshData, EDrawMode mode, const Color& color) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(meshData.empty())
         {
             return {};
@@ -151,7 +153,7 @@ namespace darmok::physics3d
         }
 
         meshData.clear();
-        return renderMesh(meshResult.value(), mode, color);
+        return renderMesh(meshResult.value(), mode, color); });
     }
 
     expected<void, std::string> JoltPhysicsDebugRenderer::renderText() noexcept
@@ -202,6 +204,8 @@ namespace darmok::physics3d
 
     expected<void, std::string> JoltPhysicsDebugRenderer::renderMesh(const Mesh& mesh, EDrawMode mode, const Color& color) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_encoder)
         {
             return {};
@@ -211,11 +215,13 @@ namespace darmok::physics3d
         {
             return renderSubmit(mode, color);
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> JoltPhysicsDebugRenderer::renderSubmit(EDrawMode mode, const Color& color) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_encoder)
         {
             return unexpected<std::string>{"missing encoder"};
@@ -235,7 +241,7 @@ namespace darmok::physics3d
 
         _encoder->setState(state);
         _encoder->submit(_viewId.value(), _program->getHandle());
-        return {};
+        return {}; });
     }
 
     void JoltPhysicsDebugRenderer::DrawLine(JPH::RVec3Arg from, JPH::RVec3Arg to, JPH::ColorArg color) noexcept
@@ -283,7 +289,7 @@ namespace darmok::physics3d
         {
             return;
         }
-        auto const& content = contentResult.value();
+        auto const& content = *contentResult;
         if(content.empty())
         {
             return;
@@ -318,7 +324,7 @@ namespace darmok::physics3d
             return nullptr;
         }
 
-        return new JoltMeshBatch{std::make_unique<Mesh>(std::move(meshResult).value())};
+        return new JoltMeshBatch{std::make_unique<Mesh>(*std::move(meshResult))};
     }
 
     JPH::DebugRenderer::Batch JoltPhysicsDebugRenderer::CreateTriangleBatch(const JPH::DebugRenderer::Vertex* vertices, int vertexCount, const JPH::uint32* indices, int indexCount) noexcept
@@ -343,7 +349,7 @@ namespace darmok::physics3d
             return nullptr;
         }
 
-        return new JoltMeshBatch{std::make_unique<Mesh>(std::move(meshResult).value())};
+        return new JoltMeshBatch{std::make_unique<Mesh>(*std::move(meshResult))};
     }
 
     void JoltPhysicsDebugRenderer::DrawGeometry(JPH::RMat44Arg modelMatrix, const JPH::AABox& /*worldSpaceBounds*/, float /*inLODScaleSq*/, JPH::ColorArg modelColor, const GeometryRef& geometry, ECullMode /*cullMode*/, ECastShadow /*castShadow*/, EDrawMode drawMode) noexcept
@@ -359,7 +365,7 @@ namespace darmok::physics3d
         auto transMtx = convert<glm::mat4>(modelMatrix);
         _encoder->setTransform(glm::value_ptr(transMtx));
 
-        auto result = batch.mesh->render(_encoder.value());
+        auto result = batch.mesh->render(*_encoder);
         static constexpr std::string_view logPrefix = "DrawGeometry";
         if(!result)
         {
@@ -402,6 +408,8 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsDebugRendererImpl::doInit() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_app)
         {
             return unexpected<std::string>{"missing app ref"};
@@ -417,7 +425,7 @@ namespace darmok::physics3d
             }
             _font = fontResult.value();
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> PhysicsDebugRendererImpl::init(Camera& cam, Scene& scene, App& app) noexcept
@@ -445,6 +453,8 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsDebugRendererImpl::afterRender(const CameraRenderContext& ctx) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_enabled)
         {
             return {};
@@ -464,7 +474,7 @@ namespace darmok::physics3d
             return unexpected<std::string>{"uninitialized jolt system"};
         }
 
-        return _jolt->render(_def, _font, joltSystem.value(), ctx.viewId, ctx.encoder);
+        return _jolt->render(_def, _font, joltSystem.value(), ctx.viewId, ctx.encoder); });
     }
 
     expected<void, std::string> PhysicsDebugRendererImpl::onInputEvent(const std::string& /*tag*/) noexcept

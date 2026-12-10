@@ -14,7 +14,7 @@
 
 namespace darmok
 {
-    void LuaShape::bindRay(sol::state_view& lua)
+    void LuaShape::bindRay(sol::state_view& lua) noexcept
     {
         lua.new_usertype<Ray>("Ray", sol::factories([]
                                                     { return Ray{}; }, [](const VarLuaTable<glm::vec3>& origin, const VarLuaTable<glm::vec3>& dir)
@@ -26,7 +26,7 @@ namespace darmok
 				return Ray{ src, dst - src }; }, "direction", &Ray::direction, "origin", &Ray::origin, sol::meta_function::multiplication, sol::overload(sol::resolve<glm::vec3(float) const>(&Ray::operator*), sol::resolve<Ray(const glm::mat4&) const>(&Ray::operator*)), "unproject", &Ray::unproject, "intersect", sol::overload(sol::resolve<std::optional<float>(const Plane&) const>(&Ray::intersect), sol::resolve<std::optional<float>(const Sphere&) const>(&Ray::intersect)), "intersect_normal", &Ray::intersectNormal, "reverse", &Ray::reverse, "to_line", &Ray::toLine, sol::meta_function::to_string, &Ray::toString);
     }
 
-    void LuaShape::bindLine(sol::state_view& lua)
+    void LuaShape::bindLine(sol::state_view& lua) noexcept
     {
         lua.new_usertype<Line>("Line",
                                sol::factories(
@@ -44,7 +44,7 @@ namespace darmok
                                sol::meta_function::to_string, &Line::toString);
     }
 
-    void LuaShape::bindBoundingBox(sol::state_view& lua)
+    void LuaShape::bindBoundingBox(sol::state_view& lua) noexcept
     {
         auto def = lua.new_usertype<BoundingBox::Definition>("BoundingBoxDefinition", sol::factories([]
                                                                                                      { return BoundingBox::createDefinition(); }),
@@ -94,7 +94,7 @@ namespace darmok
                                       sol::meta_function::to_string, &BoundingBox::toString);
     }
 
-    void LuaShape::bindFrustum(sol::state_view& lua)
+    void LuaShape::bindFrustum(sol::state_view& lua) noexcept
     {
         lua.new_usertype<Frustum>("Frustum",
                                   sol::factories(
@@ -113,7 +113,7 @@ namespace darmok
                                   "get_slice", &Frustum::getSlice);
     }
 
-    void LuaShape::bindGrid(sol::state_view& lua)
+    void LuaShape::bindGrid(sol::state_view& lua) noexcept
     {
         lua.new_usertype<Grid>("Grid",
                                sol::factories(

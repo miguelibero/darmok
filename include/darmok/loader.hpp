@@ -510,7 +510,7 @@ namespace darmok
             {
                 return unexpected<Error>{defResult.error()};
             }
-            return loadResource(defResult.value(), true);
+            return loadResource(*defResult, true);
         }
 
         bool isDefinitionCached(const Definition& def) const noexcept override
@@ -811,7 +811,7 @@ namespace darmok
             auto result = tryCreate(*def);
             if(result)
             {
-                return result.value();
+                return *result;
             }
             return unexpected<Error>{"could not create resource"};
         }

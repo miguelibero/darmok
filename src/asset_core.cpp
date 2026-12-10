@@ -295,6 +295,8 @@ namespace darmok
 
     expected<void, std::string> FileImporterImpl::DirConfig::load(const std::filesystem::path& inputPath, const Paths& filePaths) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         path = isPath(inputPath) ? inputPath : getPath(inputPath);
         auto jsonResult = StreamUtils::parseJson(path);
         if(!jsonResult)
@@ -343,7 +345,7 @@ namespace darmok
                 FileConfig::replaceIncludes(importers, includes);
             }
         }
-        return {};
+        return {}; });
     }
 
     const std::string FileImporterImpl::FileConfig::_configFileSuffix = ".darmok-import.json";
@@ -375,6 +377,8 @@ namespace darmok
 
     expected<void, std::string> FileImporterImpl::FileConfig::load(const nlohmann::json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto config = fix(json);
         auto itr = config.find(_importersKey);
         if(itr != config.end())
@@ -391,7 +395,7 @@ namespace darmok
         {
             importers = config;
         }
-        return {};
+        return {}; });
     }
 
     nlohmann::json FileImporterImpl::FileConfig::fix(const nlohmann::json& json) noexcept
@@ -688,6 +692,8 @@ namespace darmok
 
     expected<void, std::string> FileImporterImpl::writeCache() const noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(_cachePath.empty())
         {
             return unexpected<std::string>{"empty cache path"};
@@ -709,7 +715,7 @@ namespace darmok
         catch(const std::exception& ex)
         {
             return unexpected<std::string>{ex.what()};
-        }
+        } });
     }
 
     void FileImporterImpl::setOutputPath(const std::filesystem::path& outputPath) noexcept

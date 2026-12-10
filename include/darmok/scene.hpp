@@ -323,7 +323,7 @@ namespace darmok
             {
                 return false;
             }
-            auto& trans = optTrans.value();
+            auto& trans = *optTrans;
             if(callback(entity, trans))
             {
                 return true;
@@ -362,7 +362,7 @@ namespace darmok
             {
                 return false;
             }
-            auto& trans = optTrans.value();
+            auto& trans = *optTrans;
             if(callback(entity, trans))
             {
                 return true;

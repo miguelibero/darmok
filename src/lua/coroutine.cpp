@@ -42,7 +42,7 @@ namespace darmok
     {
     }
 
-    void LuaCombinedYieldInstruction::update(float deltaTime)
+    void LuaCombinedYieldInstruction::update(float deltaTime) noexcept
     {
         for(auto const& instr : _instructions)
         {
@@ -469,7 +469,7 @@ namespace darmok
         return {};
     }
 
-    std::shared_ptr<ILuaYieldInstruction> LuaCoroutineRunner::readYieldInstruction(const sol::object& obj)
+    std::shared_ptr<ILuaYieldInstruction> LuaCoroutineRunner::readYieldInstruction(const sol::object& obj) noexcept
     {
         auto const type = obj.get_type();
         if(type == sol::type::table)

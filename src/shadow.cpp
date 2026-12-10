@@ -99,7 +99,7 @@ namespace darmok
         {
             return;
         }
-        auto const viewId = _viewId.value();
+        auto const viewId = *_viewId;
         std::string name = "Shadow light ";
         if(_lightEntity == entt::null)
         {
@@ -131,7 +131,7 @@ namespace darmok
         {
             return;
         }
-        auto const viewId = _viewId.value();
+        auto const viewId = *_viewId;
         encoder.touch(viewId);
 
         if(_lightEntity == entt::null || !_renderer || !_renderer->isEnabled())
@@ -244,6 +244,8 @@ namespace darmok
 
     expected<void, std::string> ShadowRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _cam = cam;
         _scene = scene;
         _app = app;
@@ -289,11 +291,13 @@ namespace darmok
         _shadowData2Uniform = {"u_shadowData2", bgfx::UniformType::Vec4};
         _shadowTransBuffer = {1, _shadowTransLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
 
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> ShadowRenderer::doLoad() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         glm::uvec2 const size{_def.map_size()};
         if(!_tex || _tex->getSize() != size)
         {
@@ -328,7 +332,7 @@ namespace darmok
             pass.init(*this, index);
         }
 
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> ShadowRenderer::shutdown() noexcept
@@ -553,7 +557,7 @@ namespace darmok
             auto const lightTrans = _scene->getComponent<const Transform>(entity);
             for(auto face = 0; std::cmp_less(face, _pointLightFaceAmount); ++face)
             {
-                auto const mtx = getPointLightMapMatrix(light.value(), lightTrans, face);
+                auto const mtx = getPointLightMapMatrix(*light, lightTrans, face);
                 addElement(entity, mtx, ShadowLightType::Point, shadowType);
             }
         }

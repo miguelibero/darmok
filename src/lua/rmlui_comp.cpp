@@ -16,7 +16,7 @@
 
 namespace darmok
 {
-    std::reference_wrapper<RmluiSceneComponent> LuaRmluiSceneComponent::addSceneComponent(Scene& scene)
+    std::reference_wrapper<RmluiSceneComponent> LuaRmluiSceneComponent::addSceneComponent(Scene& scene) noexcept
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<RmluiSceneComponent>());
     }
@@ -34,7 +34,7 @@ namespace darmok
                                               "get_scene_component", &LuaRmluiSceneComponent::getSceneComponent);
     }
 
-    std::reference_wrapper<RmluiRenderer> LuaRmluiRenderer::addCameraComponent(Camera& cam)
+    std::reference_wrapper<RmluiRenderer> LuaRmluiRenderer::addCameraComponent(Camera& cam) noexcept
     {
         return LuaUtils::unwrapExpected(cam.addComponent<RmluiRenderer>());
     }

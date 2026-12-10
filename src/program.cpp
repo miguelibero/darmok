@@ -26,6 +26,8 @@ namespace darmok
 {
     expected<Program::ShaderHandles, std::string> Program::createShaders(const google::protobuf::RepeatedPtrField<protobuf::Shader>& shaders, const std::string& name) noexcept
     {
+        return catchExceptions([&]() -> expected<Program::ShaderHandles, std::string>
+                               {
         ShaderHandles handles;
 
         for(const auto& shader : shaders)
@@ -52,7 +54,7 @@ namespace darmok
             handles[defines] = handle;
         }
 
-        return handles;
+        return handles; });
     }
 
     bgfx::ShaderHandle Program::findBestShader(const Defines& defines, const ShaderHandles& handles) noexcept
@@ -95,6 +97,8 @@ namespace darmok
 
     expected<Program, std::string> Program::load(const Definition& def) noexcept
     {
+        return catchExceptions([&]() -> expected<Program, std::string>
+                               {
         auto result = ConstProgramDefinitionWrapper{def}.getCurrent();
         if(!result)
         {
@@ -143,7 +147,7 @@ namespace darmok
             handles.programHandles[defines] = result.value();
         }
         auto vertexLayout = ConstVertexLayoutWrapper{def.varying().vertex()}.getBgfx();
-        return Program{std::move(vertexLayout), std::move(handles)};
+        return Program{std::move(vertexLayout), std::move(handles)}; });
     }
 
     expected<bgfx::ProgramHandle, std::string> Program::createHandle(const Defines& defines, bgfx::ShaderHandle vertHandle, bgfx::ShaderHandle fragHandle) noexcept
@@ -216,12 +220,14 @@ namespace darmok
 
     expected<bgfx::VertexLayout, std::string> StandardProgramLoader::loadDefaultVertexLayout() noexcept
     {
+        return catchExceptions([&]() -> expected<bgfx::VertexLayout, std::string>
+                               {
         auto result = loadDefinition(protobuf::StandardProgram::Forward);
         if(!result)
         {
             return unexpected{std::move(result).error()};
         }
-        return ConstVertexLayoutWrapper{result.value()->varying().vertex()}.getBgfx();
+        return ConstVertexLayoutWrapper{result.value()->varying().vertex()}.getBgfx(); });
     }
 
     expected<std::shared_ptr<Program::Definition>, std::string> StandardProgramLoader::loadDefinition(Type type) noexcept
@@ -247,6 +253,8 @@ namespace darmok
 
     expected<std::shared_ptr<Program>, std::string> StandardProgramLoader::load(Type type) noexcept
     {
+        return catchExceptions([&]() -> expected<std::shared_ptr<Program>, std::string>
+                               {
         auto const itr = _cache.find(type);
         if(itr != _cache.end())
         {
@@ -267,7 +275,7 @@ namespace darmok
         }
         auto prog = std::make_shared<Program>(std::move(progResult).value());
         _cache[type] = prog;
-        return prog;
+        return prog; });
     }
 
     std::optional<StandardProgramLoader::Type> StandardProgramLoader::getType(const std::shared_ptr<Program>& prog) noexcept

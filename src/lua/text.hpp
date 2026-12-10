@@ -10,6 +10,6 @@ namespace darmok
     class LuaText final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
     };
 } // namespace darmok

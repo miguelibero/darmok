@@ -42,7 +42,7 @@ namespace darmok
         return Rml::DataVariableType::Struct;
     }
 
-    bool LuaRmluiUtils::setVariant(Rml::Variant& variant, const sol::object& obj)
+    bool LuaRmluiUtils::setVariant(Rml::Variant& variant, const sol::object& obj) noexcept
     {
         auto const type = obj.get_type();
         switch(type)
@@ -90,7 +90,7 @@ namespace darmok
         return false;
     }
 
-    bool LuaRmluiUtils::getVariant(sol::object& obj, const Rml::Variant& variant)
+    bool LuaRmluiUtils::getVariant(sol::object& obj, const Rml::Variant& variant) noexcept
     {
         auto* lua = obj.lua_state();
         switch(variant.GetType())
@@ -173,7 +173,7 @@ namespace darmok
         return sol::object{_table.lua_state(), sol::nil};
     }
 
-    sol::object LuaRmluiVariableDefinition::getTableValue(const AbsTableKey& key) const
+    sol::object LuaRmluiVariableDefinition::getTableValue(const AbsTableKey& key) const noexcept
     {
         sol::table tab{_table};
         for(size_t i = 0; i < key.size(); ++i)
@@ -195,14 +195,14 @@ namespace darmok
         return tab;
     }
 
-    OptionalRef<const LuaRmluiVariableDefinition::AbsTableKey> LuaRmluiVariableDefinition::getPointerKey(void* ptr) const
+    OptionalRef<const LuaRmluiVariableDefinition::AbsTableKey> LuaRmluiVariableDefinition::getPointerKey(void* ptr) const noexcept
     {
         auto const index = static_cast<int>(reinterpret_cast<intptr_t>(ptr));
         if(index < 0 || index >= _keys.size())
         {
             return nullptr;
         }
-        return _keys.at(index);
+        return _keys[index];
     }
 
     void* LuaRmluiVariableDefinition::getKeyPointer(const AbsTableKey& key) noexcept
@@ -221,11 +221,11 @@ namespace darmok
         return reinterpret_cast<void*>(static_cast<intptr_t>(index));
     }
 
-    sol::object LuaRmluiVariableDefinition::getPointerObject(void* ptr) const
+    sol::object LuaRmluiVariableDefinition::getPointerObject(void* ptr) const noexcept
     {
         if(auto const key = getPointerKey(ptr))
         {
-            return getTableValue(key.value());
+            return getTableValue(*key);
         }
         return nilObject();
     }
@@ -236,7 +236,7 @@ namespace darmok
         return LuaRmluiUtils::setVariant(variant, obj);
     }
 
-    bool LuaRmluiVariableDefinition::Set(void* ptr, const Rml::Variant& variant)
+    bool LuaRmluiVariableDefinition::Set(void* ptr, const Rml::Variant& variant) noexcept
     {
         // convert the value and write it to the table, a copy of the object would be lost
         auto const key = getPointerKey(ptr);
@@ -274,14 +274,14 @@ namespace darmok
         return table.size();
     }
 
-    Rml::DataVariable LuaRmluiVariableDefinition::Child(void* ptr, const Rml::DataAddressEntry& address)
+    Rml::DataVariable LuaRmluiVariableDefinition::Child(void* ptr, const Rml::DataAddressEntry& address) noexcept
     {
         auto const key = getPointerKey(ptr);
         if(!key)
         {
             return {};
         }
-        AbsTableKey childKey = key.value();
+        AbsTableKey childKey = *key;
         if(address.index < 0)
         {
             childKey.emplace_back(address.name);

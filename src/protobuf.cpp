@@ -132,6 +132,8 @@ namespace darmok
 
         expected<void, std::string> readJson(Message& msg, std::istream& input) noexcept
         {
+            return catchExceptions([&]() -> expected<void, std::string>
+                                   {
             auto readResult = StreamUtils::readString(input);
             if(!readResult)
             {
@@ -142,7 +144,7 @@ namespace darmok
             {
                 return unexpected{"got protobuf error status " + status.ToString()};
             }
-            return {};
+            return {}; });
         }
 
         expected<void, std::string> readJson(Message& msg, const nlohmann::json& json) noexcept
@@ -169,6 +171,8 @@ namespace darmok
 
         expected<void, std::string> readJson(Message& msg, const FieldDescriptor& field, const nlohmann::json& json) noexcept
         {
+            return catchExceptions([&]() -> expected<void, std::string>
+                                   {
             // the json conversions throw on mismatched types, that must not terminate the app
             try
             {
@@ -177,7 +181,7 @@ namespace darmok
             catch(const std::exception& ex)
             {
                 return unexpected{"reading json field " + std::string{field.name()} + ": " + ex.what()};
-            }
+            } });
         }
 
         static expected<void, std::string> readJsonField(Message& msg, const FieldDescriptor& field, const nlohmann::json& json)
@@ -351,6 +355,8 @@ namespace darmok
 
         expected<void, std::string> writeJson(const Message& msg, std::ostream& output) noexcept
         {
+            return catchExceptions([&]() -> expected<void, std::string>
+                                   {
             google::protobuf::util::JsonPrintOptions options;
             options.add_whitespace = true;
             options.preserve_proto_field_names = true;
@@ -363,7 +369,7 @@ namespace darmok
             }
 
             output << json;
-            return {};
+            return {}; });
         }
 
         expected<void, std::string> writeJson(const Message& msg, nlohmann::json& json) noexcept
@@ -388,6 +394,8 @@ namespace darmok
 
         expected<void, std::string> writeJson(const Message& msg, const FieldDescriptor& field, nlohmann::json& json) noexcept
         {
+            return catchExceptions([&]() -> expected<void, std::string>
+                                   {
             const auto& name = field.name();
             const auto* desc = msg.GetDescriptor();
             const auto* refl = msg.GetReflection();
@@ -532,7 +540,7 @@ namespace darmok
                     break;
                 }
             }
-            return {};
+            return {}; });
         }
 
         static constexpr std::string_view typeUrlPrefix = "type.googleapis.com/";

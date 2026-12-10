@@ -94,7 +94,7 @@ namespace darmok
             events.post<WindowErrorEvent>(expMonitor.error());
             return;
         }
-        auto* monitor = expMonitor.value();
+        auto* monitor = *expMonitor;
         auto const refreshRate = _mode.refreshRate == 0 ? GLFW_DONT_CARE : _mode.refreshRate;
 
         // is there a better way of doing this?

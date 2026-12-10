@@ -81,6 +81,8 @@ namespace darmok
 
     expected<void, std::string> KeyboardImpl::pushChar(char32_t data) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _chars.at(_charsWrite) = data;
         _charsWrite = (_charsWrite + 1) % _chars.size();
         if(_charsWrite == _charsRead)
@@ -97,7 +99,7 @@ namespace darmok
                 errors.push_back(std::move(result).error());
             }
         }
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     bool KeyboardImpl::getKey(KeyboardKey key) const noexcept
@@ -116,7 +118,7 @@ namespace darmok
         {
             return {};
         }
-        auto const& val = _chars.at(_charsRead);
+        auto const& val = _chars[_charsRead];
         _charsRead = (_charsRead + 1) % _chars.size();
         return val;
     }
@@ -254,6 +256,8 @@ namespace darmok
 
     expected<KeyboardInputEvent, std::string> KeyboardImpl::readEvent(std::string_view name) noexcept
     {
+        return catchExceptions([&]() -> expected<KeyboardInputEvent, std::string>
+                               {
         auto parts = StringUtils::split('+', name);
         if(parts.empty())
         {
@@ -274,7 +278,7 @@ namespace darmok
                 ev.mutable_modifiers()->Add(mod.value());
             }
         }
-        return ev;
+        return ev; });
     }
 
     KeyboardModifiers KeyboardImpl::convertModifiers(const google::protobuf::RepeatedField<int>& field) noexcept
@@ -597,6 +601,8 @@ namespace darmok
 
     expected<MouseInputEvent, std::string> MouseImpl::readEvent(std::string_view name) noexcept
     {
+        return catchExceptions([&]() -> expected<MouseInputEvent, std::string>
+                               {
         auto button = readButton(name);
         if(!button)
         {
@@ -604,11 +610,13 @@ namespace darmok
         }
         MouseInputEvent ev;
         ev.set_button(button.value());
-        return ev;
+        return ev; });
     }
 
     expected<MouseInputDir, std::string> MouseImpl::readDir(std::string_view name) noexcept
     {
+        return catchExceptions([&]() -> expected<MouseInputDir, std::string>
+                               {
         auto parts = StringUtils::split(':', name);
         auto const size = parts.size();
         if(size < 2)
@@ -628,7 +636,7 @@ namespace darmok
         MouseInputDir dir;
         dir.set_analog(analog.value());
         dir.set_type(type.value());
-        return dir;
+        return dir; });
     }
 
     std::optional<MouseButton> Mouse::readButton(std::string_view name) noexcept
@@ -939,6 +947,8 @@ namespace darmok
 
     expected<GamepadInputEvent, std::string> GamepadImpl::readEvent(std::string_view name) noexcept
     {
+        return catchExceptions([&]() -> expected<GamepadInputEvent, std::string>
+                               {
         auto parts = StringUtils::split(':', name);
         auto const size = parts.size();
         if(size != 2)
@@ -954,11 +964,13 @@ namespace darmok
         GamepadInputEvent ev;
         ev.set_button(button.value());
         ev.set_gamepad(num);
-        return ev;
+        return ev; });
     }
 
     expected<GamepadStickInputEvent, std::string> GamepadImpl::readStickEvent(std::string_view name) noexcept
     {
+        return catchExceptions([&]() -> expected<GamepadStickInputEvent, std::string>
+                               {
         auto parts = StringUtils::split(':', name);
         auto const size = parts.size();
         if(size != 3)
@@ -980,11 +992,13 @@ namespace darmok
         ev.set_stick(stick.value());
         ev.set_dir(dir.value());
         ev.set_gamepad(num);
-        return ev;
+        return ev; });
     }
 
     expected<GamepadInputDir, std::string> GamepadImpl::readDir(std::string_view name) noexcept
     {
+        return catchExceptions([&]() -> expected<GamepadInputDir, std::string>
+                               {
         auto parts = StringUtils::split(':', name);
         auto const size = parts.size();
         if(size < 2)
@@ -1010,7 +1024,7 @@ namespace darmok
         dir.set_stick(stick.value());
         dir.set_type(type.value());
         dir.set_gamepad(gamepad);
-        return dir;
+        return dir; });
     }
 
     Gamepad::Gamepad(uint32_t num) noexcept
@@ -1450,6 +1464,8 @@ namespace darmok
 
     expected<InputEvent, std::string> InputImpl::readEvent(std::string_view name) noexcept
     {
+        return catchExceptions([&]() -> expected<InputEvent, std::string>
+                               {
         if(name.starts_with(_keyboardPrefix))
         {
             auto result = KeyboardImpl::readEvent(name.substr(_keyboardPrefix.size()));
@@ -1494,11 +1510,13 @@ namespace darmok
             *ev.mutable_gamepad_stick() = std::move(result).value();
             return ev;
         }
-        return unexpected<std::string>{"unexpected event type"};
+        return unexpected<std::string>{"unexpected event type"}; });
     }
 
     expected<InputDir, std::string> InputImpl::readDir(std::string_view name) noexcept
     {
+        return catchExceptions([&]() -> expected<InputDir, std::string>
+                               {
         if(name.starts_with(_gamepadPrefix))
         {
             auto gpDir = GamepadImpl::readDir(name.substr(_gamepadPrefix.size()));
@@ -1528,7 +1546,7 @@ namespace darmok
         }
         InputDir dir;
         *dir.mutable_event() = std::move(ev).value();
-        return dir;
+        return dir; });
     }
 
     Keyboard& InputImpl::getKeyboard() noexcept

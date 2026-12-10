@@ -182,13 +182,15 @@ namespace darmok
 
     expected<void, std::string> Text::setContent(const std::u32string& str) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto result = StringUtils::toUtf8(str);
         if(!result)
         {
             return unexpected{std::move(result).error()};
         }
         setContent(result.value());
-        return {};
+        return {}; });
     }
 
     bool Text::hasMesh() const noexcept
@@ -214,6 +216,8 @@ namespace darmok
 
     expected<void, std::string> Text::update(const bgfx::VertexLayout& layout) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_font)
         {
             return {};
@@ -271,7 +275,7 @@ namespace darmok
         _indexNum = static_cast<uint32_t>(data.indices.size());
         _fontRevision = fontRevision;
         _changed = false;
-        return {};
+        return {}; });
     }
 
     glm::vec2 Text::getGlyphAdvanceFactor(const Definition& def) noexcept
@@ -286,6 +290,8 @@ namespace darmok
 
     expected<void, std::string> Text::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto fontResult = context.getAssets().getFontLoader().load(def.font_path());
         if(!fontResult)
         {
@@ -294,7 +300,7 @@ namespace darmok
         _def = def;
         _font = fontResult.value();
         _changed = true;
-        return {};
+        return {}; });
     }
 
     MeshData Text::createMeshData(const std::u32string& content, const IFont& font, const Definition& def) noexcept
@@ -428,12 +434,14 @@ namespace darmok
 
     expected<MeshData, std::string> Text::createMeshData(const IFont& font, const Definition& def) noexcept
     {
+        return catchExceptions([&]() -> expected<MeshData, std::string>
+                               {
         auto contentResult = StringUtils::toUtf32(def.content());
         if(!contentResult)
         {
             return unexpected{std::move(contentResult).error()};
         }
-        return createMeshData(contentResult.value(), font, def);
+        return createMeshData(contentResult.value(), font, def); });
     }
 
     TextRenderer::Definition TextRenderer::createDefinition() noexcept
@@ -449,6 +457,8 @@ namespace darmok
 
     expected<void, std::string> TextRenderer::init(Camera& cam, Scene& scene, App& /*app*/) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_prog)
         {
             auto progResult = StandardProgramLoader::load(Program::Standard::Gui);
@@ -470,7 +480,7 @@ namespace darmok
         _textureUniform = {"s_texColor", bgfx::UniformType::Sampler};
         _sdfParamsUniform = {"u_sdfParams", bgfx::UniformType::Vec4};
         _sdfBorderColorUniform = {"u_sdfBorderColor", bgfx::UniformType::Vec4};
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> TextRenderer::load(const Definition& /*def*/) noexcept
@@ -493,6 +503,8 @@ namespace darmok
 
     expected<void, std::string> TextRenderer::update(float /*deltaTime*/) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_scene || !_cam)
         {
             return unexpected<std::string>{"camera not loaded"};
@@ -531,7 +543,7 @@ namespace darmok
                 errors.push_back(std::move(result).error());
             }
         }
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     expected<void, std::string> TextRenderer::afterRender(const RenderContext& ctx) noexcept
@@ -618,7 +630,7 @@ namespace darmok
         {
             return std::nullopt;
         }
-        auto const elm = _atlas->getElement(keyResult.value());
+        auto const elm = _atlas->getElement(*keyResult);
         if(!elm)
         {
             return std::nullopt;

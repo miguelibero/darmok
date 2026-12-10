@@ -71,6 +71,8 @@ namespace darmok
 
     expected<void, std::string> ImguiRenderPass::init() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto fontsResult = updateFonts();
         if(!fontsResult)
         {
@@ -82,11 +84,13 @@ namespace darmok
             return unexpected{std::move(progResult).error()};
         }
         _program = std::make_unique<Program>(std::move(progResult).value());
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> ImguiRenderPass::updateFonts() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         uint8_t* data = nullptr;
         int width = 0, height = 0, bytesPerPixel = 0;
         ImGuiIO const& iio = ImGui::GetIO();
@@ -104,7 +108,7 @@ namespace darmok
             return unexpected{std::move(texResult).error()};
         }
         _fontsTexture = std::make_unique<Texture>(std::move(texResult).value());
-        return {};
+        return {}; });
     }
 
     bgfx::ViewId ImguiRenderPass::renderReset(bgfx::ViewId viewId) noexcept
@@ -169,6 +173,8 @@ namespace darmok
 
     expected<void, std::string> ImguiRenderPass::render(bgfx::Encoder& encoder, ImDrawData* drawData) const noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_viewId)
         {
             return unexpected<std::string>{"missing view id"};
@@ -276,7 +282,7 @@ namespace darmok
             }
         }
 
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     const ImguiAppComponentImpl::KeyboardMap& ImguiAppComponentImpl::getKeyboardMap() noexcept

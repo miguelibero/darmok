@@ -239,6 +239,8 @@ namespace darmok::physics3d
 
     static expected<JPH::ShapeRefC, std::string> joltGetOffsetShape(JPH::ShapeSettings const& settings, const glm::vec3& offset) noexcept
     {
+        return catchExceptions([&]() -> expected<JPH::ShapeRefC, std::string>
+                               {
         auto shapeResult = joltGetShape(settings);
         if(!shapeResult)
         {
@@ -249,11 +251,13 @@ namespace darmok::physics3d
             return shapeResult.value();
         }
         JPH::RotatedTranslatedShapeSettings const offsetSettings{darmok::convert<JPH::Vec3>(offset), JPH::Quat::sIdentity(), shapeResult.value()};
-        return joltGetShape(offsetSettings);
+        return joltGetShape(offsetSettings); });
     }
 
     expected<JPH::ShapeRefC, std::string> JoltUtils::convert(const PhysicsShape& shape, float scale) noexcept
     {
+        return catchExceptions([&]() -> expected<JPH::ShapeRefC, std::string>
+                               {
         std::optional<Cube> optCube;
         if(const auto* cubePtr = std::get_if<Cube>(&shape))
         {
@@ -290,7 +294,7 @@ namespace darmok::physics3d
             JPH::MeshShapeSettings settings{tris};
             return joltGetOffsetShape(settings, poly.origin);
         }
-        return unexpected<std::string>{"unknown shape type"};
+        return unexpected<std::string>{"unknown shape type"}; });
     }
 
     ConstPhysicsShapeDefinitionWrapper::ConstPhysicsShapeDefinitionWrapper(const Definition& def) noexcept
@@ -762,6 +766,8 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsSystemImpl::update(float deltaTime) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(_paused)
         {
             return {};
@@ -838,7 +844,7 @@ namespace darmok::physics3d
             }
         }
 
-        return {};
+        return {}; });
     }
 
     void PhysicsSystemImpl::addUpdater(std::unique_ptr<IPhysicsUpdater>&& updater) noexcept
@@ -947,7 +953,7 @@ namespace darmok::physics3d
         {
             return true;
         }
-        return tryLoadTransform(trans.value()).has_value();
+        return tryLoadTransform(*trans).has_value();
     }
 
     void PhysicsSystemImpl::setRootTransform(OptionalRef<Transform> root) noexcept
@@ -1043,7 +1049,7 @@ namespace darmok::physics3d
         {
             return std::nullopt;
         }
-        return JoltUtils::convert(result, ray, rb.value());
+        return JoltUtils::convert(result, ray, *rb);
     }
 
     JoltBroadPhaseLayerMaskFilter PhysicsSystemImpl::createBroadPhaseLayerFilter(LayerMask layer) const noexcept
@@ -1072,7 +1078,7 @@ namespace darmok::physics3d
             auto const rb = getPhysicsBody(result.mBodyID);
             if(rb)
             {
-                hits.push_back(JoltUtils::convert(result, ray, rb.value()));
+                hits.push_back(JoltUtils::convert(result, ray, *rb));
             }
         }
 
@@ -1090,6 +1096,8 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsSystemImpl::processPendingCollisionEvents() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         std::scoped_lock const guard{_collisionMutex};
         while(!_pendingCollisionEvents.empty())
         {
@@ -1124,7 +1132,7 @@ namespace darmok::physics3d
                 return result;
             }
         }
-        return {};
+        return {}; });
     }
 
     Collision PhysicsSystemImpl::createCollision(const JPH::ContactManifold& manifold) noexcept
@@ -1514,6 +1522,8 @@ namespace darmok::physics3d
 
     expected<JPH::BodyID, std::string> PhysicsBodyImpl::createCharacter(const CharacterDefinition& def, const JoltTransform& trans) noexcept
     {
+        return catchExceptions([&]() -> expected<JPH::BodyID, std::string>
+                               {
         auto const joltSystem = getSystemImpl().getJolt();
         if(!joltSystem)
         {
@@ -1538,11 +1548,13 @@ namespace darmok::physics3d
         _character = new JPH::Character(settings, trans.position, trans.rotation, userData, joltSystem.ptr());
         _character->AddToPhysicsSystem();
         _maxSepDistance = def.max_separation_distance();
-        return _character->GetBodyID();
+        return _character->GetBodyID(); });
     }
 
     expected<JPH::BodyID, std::string> PhysicsBodyImpl::createBody(const Definition& def, const JoltTransform& trans) noexcept
     {
+        return catchExceptions([&]() -> expected<JPH::BodyID, std::string>
+                               {
         if(!_system)
         {
             return unexpected<std::string>{"missing jolt system"};
@@ -1580,11 +1592,13 @@ namespace darmok::physics3d
             settings.mMassPropertiesOverride.mMass = def.mass();
         }
         auto bodyId = getBodyInterface()->CreateAndAddBody(settings, activation);
-        return bodyId;
+        return bodyId; });
     }
 
     expected<void, std::string> PhysicsBodyImpl::tryCreateBody(OptionalRef<Transform> trans) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_bodyId.IsInvalid())
         {
             return {};
@@ -1631,11 +1645,13 @@ namespace darmok::physics3d
         {
             return unexpected<std::string>{"unknown definition"};
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> PhysicsBodyImpl::update(Entity entity, float /*deltaTime*/) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_system)
         {
             return {};
@@ -1673,7 +1689,7 @@ namespace darmok::physics3d
                 updateInterpolatedTransform(trans.value());
             }
         }
-        return {};
+        return {}; });
     }
 
     void PhysicsBodyImpl::updateInterpolatedTransform(Transform& trans) noexcept
@@ -1904,7 +1920,7 @@ namespace darmok::physics3d
         {
             return 0.F;
         }
-        JPH::BodyLockRead const lock(lockFace.value(), _bodyId);
+        JPH::BodyLockRead const lock(*lockFace, _bodyId);
         if(lock.Succeeded())
         {
             const auto& body = lock.GetBody();
@@ -1924,7 +1940,7 @@ namespace darmok::physics3d
         {
             return;
         }
-        const JPH::BodyLockWrite lock(lockFace.value(), _bodyId);
+        const JPH::BodyLockWrite lock(*lockFace, _bodyId);
         if(lock.Succeeded())
         {
             auto& body = lock.GetBody();
@@ -2045,6 +2061,8 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsBodyImpl::onCollisionEnter(PhysicsBody& other, const Collision& collision) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         for(auto& listener : _listeners)
         {
             auto result = listener.onCollisionEnter(_body.value(), other, collision);
@@ -2053,11 +2071,13 @@ namespace darmok::physics3d
                 return result;
             }
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> PhysicsBodyImpl::onCollisionStay(PhysicsBody& other, const Collision& collision) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         for(auto& listener : _listeners)
         {
             auto result = listener.onCollisionStay(_body.value(), other, collision);
@@ -2066,11 +2086,13 @@ namespace darmok::physics3d
                 return result;
             }
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> PhysicsBodyImpl::onCollisionExit(PhysicsBody& other) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         for(auto& listener : _listeners)
         {
             auto result = listener.onCollisionExit(_body.value(), other);
@@ -2079,7 +2101,7 @@ namespace darmok::physics3d
                 return result;
             }
         }
-        return {};
+        return {}; });
     }
 
     PhysicsBody::PhysicsBody() noexcept

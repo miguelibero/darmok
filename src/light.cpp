@@ -391,7 +391,7 @@ namespace darmok
                 // elm.dir = -glm::normalize(trans->getWorldPosition());
                 elm.dir = trans->getWorldDirection();
             }
-            const auto& light = _scene->getComponent<const DirectionalLight>(entity).value();
+            const auto& light = *_scene->getComponent<const DirectionalLight>(entity);
             auto const intensity = light.getIntensity();
             elm.color = Colors::normalize(light.getColor()) * intensity;
             elm.shadow.shadowType = light.getShadowType();
@@ -425,7 +425,7 @@ namespace darmok
         for(auto const entity : _cam->getEntities<PointLight>())
         {
             auto& elm = elms.emplace_back();
-            const auto& light = _scene->getComponent<const PointLight>(entity).value();
+            const auto& light = *_scene->getComponent<const PointLight>(entity);
             auto const trans = _scene->getComponent<const Transform>(entity);
             float scale = 1.F;
             if(trans)
@@ -469,7 +469,7 @@ namespace darmok
         for(auto const entity : _cam->getEntities<SpotLight>())
         {
             auto& elm = elms.emplace_back();
-            const auto& light = _scene->getComponent<const SpotLight>(entity).value();
+            const auto& light = *_scene->getComponent<const SpotLight>(entity);
             auto const trans = _scene->getComponent<const Transform>(entity);
             float scale = 1.F;
             if(trans)
@@ -504,7 +504,7 @@ namespace darmok
         _ambientLightData = glm::vec4{0.F};
         for(auto const entity : entities)
         {
-            const auto& ambientLight = _scene->getComponent<const AmbientLight>(entity).value();
+            const auto& ambientLight = *_scene->getComponent<const AmbientLight>(entity);
             auto const c = Colors::normalize(ambientLight.getColor()) * ambientLight.getIntensity();
             _ambientLightData += glm::vec4{c, 0.F};
         }

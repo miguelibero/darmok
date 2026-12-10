@@ -21,7 +21,7 @@ namespace bx
 
 namespace darmok
 {
-    sol::state createLuaState(App& app);
+    sol::state createLuaState(App& app) noexcept;
 
     class LuaAppUpdater final : public ITypeAppUpdater<LuaAppUpdater>
     {
@@ -58,7 +58,7 @@ namespace darmok
         static bool removeComponent(App& app, const sol::object& type);
         static bool hasComponent(const App& app, const sol::object& type);
         static void addLuaComponent(App& app, const sol::table& table);
-        static sol::object getLuaComponent(App& app, const sol::object& type);
+        static sol::object getLuaComponent(App& app, const sol::object& type) noexcept;
 
         static LuaCoroutine startCoroutine(App& app, const sol::function& func);
         static bool stopCoroutine(App& app, const LuaCoroutine& coroutine) noexcept;
@@ -84,9 +84,9 @@ namespace darmok
     {
       public:
         LuaAppDelegateImpl(App& app) noexcept;
-        expected<int32_t, std::string> setup(const CmdArgs& args);
-        expected<void, std::string> init();
-        expected<void, std::string> earlyShutdown();
+        expected<int32_t, std::string> setup(const CmdArgs& args) noexcept;
+        expected<void, std::string> init() noexcept;
+        expected<void, std::string> earlyShutdown() noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<void, std::string> render() noexcept;
 
@@ -110,8 +110,8 @@ namespace darmok
         std::vector<DbgText> _dbgTexts;
 
         std::optional<std::filesystem::path> findMainLua(const std::filesystem::path& path);
-        bool importAssets(const CommandLineFileImporterConfig& cfg);
-        expected<int32_t, std::string> loadLua(const std::filesystem::path& mainPath);
+        bool importAssets(const CommandLineFileImporterConfig& cfg) noexcept;
+        expected<int32_t, std::string> loadLua(const std::filesystem::path& mainPath) noexcept;
         void unloadLua() noexcept;
 
         void luaDebugScreenText(const glm::uvec2& pos, const std::string& msg) noexcept;

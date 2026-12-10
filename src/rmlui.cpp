@@ -118,7 +118,7 @@ namespace darmok
     {
         if(auto result = Program::loadStaticMem(darmok_program_rmlui))
         {
-            _program = std::make_unique<Program>(std::move(result).value());
+            _program = std::make_unique<Program>(*std::move(result));
         }
     }
 
@@ -139,7 +139,7 @@ namespace darmok
             onError("CompileGeometry", meshResult.error());
             return 0;
         }
-        auto mesh = std::make_unique<Mesh>(std::move(meshResult).value());
+        auto mesh = std::make_unique<Mesh>(*std::move(meshResult));
         Rml::CompiledGeometryHandle const handle = mesh->getVertexHandleIndex() + 1;
         _meshes.emplace(handle, std::move(mesh));
         return handle;
@@ -157,7 +157,7 @@ namespace darmok
             return;
         }
 
-        auto& encoder = _encoder.value();
+        auto& encoder = *_encoder;
         auto renderResult = meshItr->second->render(encoder);
         if(!renderResult)
         {
@@ -187,6 +187,8 @@ namespace darmok
 
     expected<void, std::string> RmluiRenderInterface::renderSprite(const Rml::Sprite& sprite, const glm::vec2& position) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto const texture = getSpriteTexture(sprite);
         if(!texture)
         {
@@ -211,7 +213,7 @@ namespace darmok
         }
         submit(position, texture);
 
-        return {};
+        return {}; });
     }
 
     void RmluiRenderInterface::submit(const glm::vec2& position, const OptionalRef<Texture>& texture) noexcept
@@ -229,7 +231,7 @@ namespace darmok
             return;
         }
 
-        auto& encoder = _encoder.value();
+        auto& encoder = *_encoder;
 
         auto trans = getTransformMatrix(position);
         encoder.setTransform(glm::value_ptr(trans));
@@ -272,7 +274,7 @@ namespace darmok
             onError("LoadTexture", imgResult.error());
             return 0;
         }
-        auto const img = std::move(imgResult).value();
+        auto const img = *std::move(imgResult);
         auto const size = img.getSize();
         dimensions.x = size.x;
         dimensions.y = size.y;
@@ -305,7 +307,7 @@ namespace darmok
             onError("GenerateTexture", texResult.error());
             return 0;
         }
-        auto texture = std::make_unique<Texture>(std::move(texResult).value());
+        auto texture = std::make_unique<Texture>(*std::move(texResult));
         Rml::TextureHandle const handle = texture->getHandle().idx() + 1;
         _textures.emplace(handle, std::move(texture));
         return handle;
@@ -344,7 +346,7 @@ namespace darmok
             return;
         }
 
-        auto& encoder = _encoder.value();
+        auto& encoder = *_encoder;
 
         if(!enable)
         {
@@ -376,7 +378,7 @@ namespace darmok
             return;
         }
 
-        auto& encoder = _encoder.value();
+        auto& encoder = *_encoder;
 
         auto renderResult = meshItr->second->render(encoder);
         if(!renderResult)
@@ -439,7 +441,7 @@ namespace darmok
         auto fbResult = FrameBuffer::load(size);
         if(fbResult)
         {
-            layer.framebuffer = std::move(fbResult).value();
+            layer.framebuffer = *std::move(fbResult);
             layer.framebuffer.configureView(layer.viewId);
         }
         else
@@ -512,7 +514,7 @@ namespace darmok
 
         encoder.setState(state);
 
-        auto renderResult = meshResult.value().render(encoder);
+        auto renderResult = (*meshResult).render(encoder);
         if(!renderResult)
         {
             onError("CompositeLayers", renderResult.error());
@@ -570,7 +572,7 @@ namespace darmok
             onError("SaveLayerAsTexture", fbResult.error());
             return 0;
         }
-        layer->framebuffer = std::move(fbResult).value();
+        layer->framebuffer = *std::move(fbResult);
         layer->framebuffer.configureView(layer->viewId);
         return layer->framebuffer.getTexture()->getHandle().idx() + 1;
     }
@@ -697,7 +699,7 @@ namespace darmok
         }
         const auto& shaderData = shaderItr->second;
 
-        auto& encoder = _encoder.value();
+        auto& encoder = *_encoder;
 
         auto renderResult = meshItr->second->render(encoder);
         if(!renderResult)
@@ -780,7 +782,7 @@ namespace darmok
         {
             return nullptr;
         }
-        return std::make_unique<Texture>(std::move(texResult).value());
+        return std::make_unique<Texture>(*std::move(texResult));
     }
 
     glm::mat4 RmluiRenderInterface::getTransformMatrix(const glm::vec2& position) noexcept
@@ -858,6 +860,8 @@ namespace darmok
 
     expected<void, std::string> RmluiRenderInterface::renderCanvas(bgfx::Encoder& encoder) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _encoder = encoder;
         _trans = glm::mat4(1.F);
 
@@ -874,11 +878,13 @@ namespace darmok
         }
 
         _encoder.reset();
-        return result;
+        return result; });
     }
 
     expected<void, std::string> RmluiRenderInterface::renderFrame(const CameraRenderContext& ctx, OptionalRef<Camera> cam) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto const tex = _canvas.getFrameTexture();
         if(!tex)
         {
@@ -921,7 +927,7 @@ namespace darmok
         }
         ctx.encoder.submit(ctx.viewId, _program->getHandle());
 
-        return {};
+        return {}; });
     }
 
     OptionalRef<RmluiRenderInterface::Layer> RmluiRenderInterface::getCurrentLayer() noexcept
@@ -1001,7 +1007,7 @@ namespace darmok
         {
             return (Rml::FileHandle) nullptr;
         }
-        auto& data = dataResult.value();
+        auto& data = *dataResult;
         auto const handle = (Rml::FileHandle)data.ptr();
         _elements.emplace(handle, Element{.data = std::move(data), .position = 0});
         return handle;
@@ -1085,7 +1091,7 @@ namespace darmok
 
     bool RmluiFileInterface::LoadFile(const Rml::String& path, Rml::String& outData) noexcept
     {
-        auto dataResult = _dataLoader.value().load(path);
+        auto dataResult = (*_dataLoader).load(path);
         if(!dataResult)
         {
             return false;
@@ -1111,6 +1117,8 @@ namespace darmok
 
     expected<void, std::string> RmluiCanvasImpl::init(App& app, RmluiSceneComponentImpl& comp) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(_context)
         {
             auto result = shutdown();
@@ -1148,7 +1156,7 @@ namespace darmok
             _frameBuffer = std::move(fbResult).value();
         }
         _context->EnableMouseCursor(true);
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> RmluiCanvasImpl::shutdown() noexcept
@@ -1200,7 +1208,7 @@ namespace darmok
         {
             if(auto fbResult = FrameBuffer::load(size, false))
             {
-                _frameBuffer = std::move(fbResult).value();
+                _frameBuffer = *std::move(fbResult);
                 return true;
             }
         }
@@ -1281,7 +1289,7 @@ namespace darmok
     {
         if(_size)
         {
-            return _size.value();
+            return *_size;
         }
         if(auto const cam = getCurrentCamera())
         {
@@ -1321,7 +1329,7 @@ namespace darmok
 
     Rml::Context& RmluiCanvasImpl::getContext()
     {
-        return _context.value();
+        return *_context;
     }
 
     const Rml::Context& RmluiCanvasImpl::getContext() const
@@ -1377,7 +1385,7 @@ namespace darmok
         }
         else if(auto dist = ray.intersect(plane))
         {
-            pos = ray * dist.value();
+            pos = ray * *dist;
             setMousePosition(pos);
         }
     }
@@ -2221,6 +2229,8 @@ namespace darmok
 
     expected<void, std::string> RmluiSceneComponentImpl::update(float deltaTime) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         getRmluiSystem().update(deltaTime);
         if(!_scene)
         {
@@ -2233,7 +2243,7 @@ namespace darmok
             canvas.getImpl().update(deltaTime);
         }
 
-        return {};
+        return {}; });
     }
 
     expected<bgfx::ViewId, std::string> RmluiSceneComponentImpl::renderReset(bgfx::ViewId viewId) noexcept
@@ -2480,6 +2490,8 @@ namespace darmok
 
     expected<void, std::string> RmluiSceneComponentImpl::onKeyboardChar(char32_t chr) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_scene)
         {
             return {};
@@ -2494,7 +2506,7 @@ namespace darmok
         {
             canvas.getImpl().processTextInput(str);
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> RmluiSceneComponentImpl::onMouseActive(bool active) noexcept
@@ -2649,6 +2661,8 @@ namespace darmok
 
     expected<void, std::string> RmluiRendererImpl::render() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto* encoder = bgfx::begin();
         std::vector<std::string> errors;
         for(auto const entity : _cam->getEntities<RmluiCanvas>())
@@ -2661,21 +2675,25 @@ namespace darmok
             }
         }
         bgfx::end(encoder);
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     expected<bgfx::ViewId, std::string> RmluiRendererImpl::renderReset(bgfx::ViewId viewId) noexcept
     {
+        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+                               {
         for(auto const entity : _cam->getEntities<RmluiCanvas>())
         {
             auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
             viewId = canvas.getImpl().renderReset(viewId);
         }
-        return viewId;
+        return viewId; });
     }
 
     expected<void, std::string> RmluiRendererImpl::afterRender(const CameraRenderContext& ctx) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         std::vector<std::string> errors;
         for(auto const entity : _cam->getEntities<RmluiCanvas>())
         {
@@ -2686,7 +2704,7 @@ namespace darmok
                 errors.push_back(std::move(result).error());
             }
         }
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     RmluiRenderer::RmluiRenderer() noexcept

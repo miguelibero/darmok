@@ -22,6 +22,8 @@ namespace darmok
 {
     expected<void, std::string> DebugRenderer::init(App& app) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto result = StandardProgramLoader::load(Program::Standard::ForwardBasic);
         if(!result)
         {
@@ -39,7 +41,7 @@ namespace darmok
             return unexpected{std::move(texResult).error()};
         }
         _tex = std::make_unique<Texture>(std::move(texResult).value());
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> DebugRenderer::shutdown() noexcept
@@ -83,6 +85,8 @@ namespace darmok
 
     expected<void, std::string> DebugRenderer::renderMesh(MeshData& meshData, bgfx::ViewId viewId, bgfx::Encoder& encoder, uint8_t debugColor, bool lines) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto const color = Colors::debug(debugColor);
         auto meshResult = meshData.createMesh(_prog->getVertexLayout());
         if(!meshResult)
@@ -90,6 +94,6 @@ namespace darmok
             return unexpected{std::move(meshResult).error()};
         }
         meshData.clear();
-        return renderMesh(meshResult.value(), viewId, encoder, color, lines);
+        return renderMesh(meshResult.value(), viewId, encoder, color, lines); });
     }
 } // namespace darmok

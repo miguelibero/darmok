@@ -46,7 +46,7 @@ namespace darmok
 
         static std::optional<KeyboardKey> readKey(const sol::object& val) noexcept;
         static std::optional<KeyboardModifier> readModifier(const sol::object& val) noexcept;
-        static std::optional<KeyboardInputEvent> readEvent(const sol::object& val);
+        static std::optional<KeyboardInputEvent> readEvent(const sol::object& val) noexcept;
 
       private:
         static void addListener(Keyboard& kb, const sol::table& table) noexcept;
@@ -89,8 +89,8 @@ namespace darmok
         static void bind(sol::state_view& lua);
 
         static std::optional<MouseButton> readButton(const sol::object& val) noexcept;
-        static std::optional<MouseInputEvent> readEvent(const sol::object& val);
-        static std::optional<MouseInputDir> readDir(const sol::object& val);
+        static std::optional<MouseInputEvent> readEvent(const sol::object& val) noexcept;
+        static std::optional<MouseInputDir> readDir(const sol::object& val) noexcept;
         static std::optional<MouseAnalog> readAnalog(const sol::object& val) noexcept;
 
       private:
@@ -135,11 +135,11 @@ namespace darmok
       public:
         static void bind(sol::state_view& lua);
 
-        static std::optional<GamepadInputEvent> readButtonEvent(const sol::object& val);
-        static std::optional<GamepadStickInputEvent> readStickEvent(const sol::object& val);
+        static std::optional<GamepadInputEvent> readButtonEvent(const sol::object& val) noexcept;
+        static std::optional<GamepadStickInputEvent> readStickEvent(const sol::object& val) noexcept;
         static std::optional<GamepadButton> readButton(const sol::object& val) noexcept;
         static std::optional<GamepadStick> readStick(const sol::object& val) noexcept;
-        static std::optional<GamepadInputDir> readDir(const sol::object& val);
+        static std::optional<GamepadInputDir> readDir(const sol::object& val) noexcept;
 
       private:
         static void addListener(Gamepad& gamepad, const sol::table& table) noexcept;
@@ -186,13 +186,13 @@ namespace darmok
         static bool removeListener2(Input& input, const sol::object& listener) noexcept;
         static OptionalRef<Gamepad>::std_t getGamepad(Input& input, uint8_t num = 0) noexcept;
 
-        static bool checkEvent(const Input& input, const sol::object& val);
+        static bool checkEvent(const Input& input, const sol::object& val) noexcept;
         static bool checkEvents(const Input& input, const sol::table& evs) noexcept;
         static float getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj) noexcept;
 
-        static std::optional<InputEvent> readEvent(const sol::object& val);
-        static InputEvents readEvents(const sol::object& val);
-        static std::optional<InputDir> readDir(const sol::object& val);
-        static InputDirs readDirs(const sol::object& val);
+        static std::optional<InputEvent> readEvent(const sol::object& val) noexcept;
+        static InputEvents readEvents(const sol::object& val) noexcept;
+        static std::optional<InputDir> readDir(const sol::object& val) noexcept;
+        static InputDirs readDirs(const sol::object& val) noexcept;
     };
 } // namespace darmok

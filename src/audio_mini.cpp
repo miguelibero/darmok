@@ -43,6 +43,8 @@ namespace darmok
 
     expected<SoundImpl, std::string> SoundImpl::create(Data data) noexcept
     {
+        return catchExceptions([&]() -> expected<SoundImpl, std::string>
+                               {
         auto result = MiniaudioDecoder::create(data);
         if(!result)
         {
@@ -54,7 +56,7 @@ namespace darmok
         {
             return unexpected{std::move(duration).error()};
         }
-        return SoundImpl{std::move(data), std::move(decoder), duration.value()};
+        return SoundImpl{std::move(data), std::move(decoder), duration.value()}; });
     }
 
     float SoundImpl::getDuration() const noexcept
@@ -96,6 +98,8 @@ namespace darmok
 
     expected<MusicImpl, std::string> MusicImpl::create(Data data) noexcept
     {
+        return catchExceptions([&]() -> expected<MusicImpl, std::string>
+                               {
         auto result = MiniaudioDecoder::create(data);
         if(!result)
         {
@@ -107,7 +111,7 @@ namespace darmok
         {
             return unexpected{std::move(duration).error()};
         }
-        return MusicImpl{std::move(data), std::move(decoder), duration.value()};
+        return MusicImpl{std::move(data), std::move(decoder), duration.value()}; });
     }
 
     float MusicImpl::getDuration() const noexcept
@@ -154,7 +158,7 @@ namespace darmok
         {
             return unexpected{std::move(implResult).error()};
         }
-        auto impl = std::make_unique<SoundImpl>(std::move(implResult).value());
+        auto impl = std::make_unique<SoundImpl>(*std::move(implResult));
         return std::make_shared<Sound>(std::move(impl));
     }
 
@@ -170,7 +174,7 @@ namespace darmok
         {
             return unexpected{std::move(implResult).error()};
         }
-        auto impl = std::make_unique<MusicImpl>(std::move(implResult).value());
+        auto impl = std::make_unique<MusicImpl>(*std::move(implResult));
         return std::make_shared<Music>(std::move(impl));
     }
 
@@ -300,6 +304,8 @@ namespace darmok
 
     expected<MiniaudioSound, std::string> MiniaudioSound::create(DataView data, ma_engine& engine, const OptionalRef<MiniaudioSoundGroup>& group) noexcept
     {
+        return catchExceptions([&]() -> expected<MiniaudioSound, std::string>
+                               {
         auto decoderResult = MiniaudioDecoder::create(data);
         if(!decoderResult)
         {
@@ -319,7 +325,7 @@ namespace darmok
         {
             return unexpected{std::move(initResult).error()};
         }
-        return MiniaudioSound{std::move(sound), std::move(decoder)};
+        return MiniaudioSound{std::move(sound), std::move(decoder)}; });
     }
 
     MiniaudioSound::MiniaudioSound(std::unique_ptr<ma_sound> sound, MiniaudioDecoder decoder) noexcept
@@ -414,6 +420,8 @@ namespace darmok
 
     expected<void, std::string> AudioSystemImpl::init() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         shutdown();
         _engine = std::make_unique<ma_engine>();
         ma_engine_config const config = ma_engine_config_init();
@@ -437,7 +445,7 @@ namespace darmok
             return unexpected{std::move(groupResult).error()};
         }
         _musicGroup = std::move(groupResult).value();
-        return {};
+        return {}; });
     }
 
     void AudioSystemImpl::shutdown() noexcept
@@ -461,6 +469,8 @@ namespace darmok
 
     expected<std::reference_wrapper<MiniaudioSound>, std::string> AudioSystemImpl::createMiniaudioSound(const std::shared_ptr<Sound>& sound) noexcept
     {
+        return catchExceptions([&]() -> expected<std::reference_wrapper<MiniaudioSound>, std::string>
+                               {
         if(!_engine)
         {
             return unexpected<std::string>{"engine unitialized"};
@@ -472,22 +482,26 @@ namespace darmok
             return unexpected{std::move(result).error()};
         }
         auto& elm = _sounds.emplace_back(std::move(result).value(), sound);
-        return std::ref(elm.miniaudio);
+        return std::ref(elm.miniaudio); });
     }
 
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Sound>& sound) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto result = createMiniaudioSound(sound);
         if(!result)
         {
             return unexpected{std::move(result).error()};
         }
         auto& maSound = result.value().get();
-        return maSound.start();
+        return maSound.start(); });
     }
 
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Sound>& sound, const glm::vec3& pos) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto result = createMiniaudioSound(sound);
         if(!result)
         {
@@ -495,11 +509,13 @@ namespace darmok
         }
         auto& maSound = result.value().get();
         maSound.setPosition(pos);
-        return maSound.start();
+        return maSound.start(); });
     }
 
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Music>& music) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_engine)
         {
             return unexpected<std::string>{"engine unitialized"};
@@ -513,7 +529,7 @@ namespace darmok
         _music = {.miniaudio = std::move(result).value(), .darmok = music};
         auto& maSound = _music->miniaudio;
         maSound.setLooping(true);
-        return maSound.start();
+        return maSound.start(); });
     }
 
     float AudioSystemImpl::getVolume(AudioGroup group) const noexcept

@@ -137,17 +137,21 @@ namespace darmok
 
     expected<void, std::string> ProgramSourceWrapper::read(const std::filesystem::path& path) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto jsonResult = StreamUtils::parseJson(path);
         if(!jsonResult)
         {
             return unexpected{jsonResult.error()};
         }
         auto const basePath = path.parent_path();
-        return read(*jsonResult, basePath);
+        return read(*jsonResult, basePath); });
     }
 
     expected<void, std::string> ProgramSourceWrapper::read(const nlohmann::ordered_json& json, const std::filesystem::path& basePath) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto itr = json.find("name");
         if(itr != json.end())
         {
@@ -194,7 +198,7 @@ namespace darmok
         {
             result = std::move(varying.read(json));
         }
-        return result;
+        return result; });
     }
 
     ShaderParser::ShaderParser(const IncludePaths& includePaths) noexcept
@@ -280,7 +284,7 @@ namespace darmok
         {
             if(auto path = readDependency(line))
             {
-                if(deps.insert(path.value()).second)
+                if(deps.insert(*path).second)
                 {
                     count++;
                 }
@@ -335,7 +339,7 @@ namespace darmok
         {
             if(auto define = readDefine(line))
             {
-                if(defines.insert(define.value()).second)
+                if(defines.insert(*define).second)
                 {
                     count++;
                 }
@@ -617,7 +621,7 @@ namespace darmok
         if(plat)
         {
             args.emplace_back("--platform");
-            args.emplace_back(getPlatformArg(plat.value()));
+            args.emplace_back(getPlatformArg(*plat));
         }
 
 #ifdef _DEBUG
@@ -660,6 +664,8 @@ namespace darmok
 
     expected<void, std::string> ProgramFileImporterImpl::readSource(Source& src, const nlohmann::ordered_json& json, const std::filesystem::path& path) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         // maybe switch to arrays to avoid ordered_json
         auto const basePath = path.parent_path();
         ProgramSourceWrapper srcWrapper{src};
@@ -722,7 +728,7 @@ namespace darmok
             }
         }
 
-        return {};
+        return {}; });
     }
 
     void ProgramCompilerConfig::read(const nlohmann::json& json, const ReadConfig& config) noexcept
@@ -790,7 +796,7 @@ namespace darmok
                 return opsResult.error();
             }
             ShaderCompiler const shaderCompiler{shaderConfig};
-            for(auto& op : opsResult.value())
+            for(auto& op : *opsResult)
             {
                 auto compileResult = shaderCompiler(op);
                 if(!compileResult)
@@ -869,6 +875,8 @@ namespace darmok
 
     expected<ProgramFileImporterImpl::Effect, std::string> ProgramFileImporterImpl::prepare(const Input& input) noexcept
     {
+        return catchExceptions([&]() -> expected<ProgramFileImporterImpl::Effect, std::string>
+                               {
         Effect effect;
         if(input.config.is_null())
         {
@@ -905,7 +913,7 @@ namespace darmok
             std::istringstream in{_src->fragment_shader()};
             parser.getDependencies(in, effect.dependencies);
         }
-        return effect;
+        return effect; });
     }
 
     expected<void, std::string> ProgramFileImporterImpl::operator()(const Input& input, ImportConfig& config) noexcept
@@ -915,7 +923,7 @@ namespace darmok
             return {};
         }
 
-        ProgramCompiler compiler{_config.value()};
+        ProgramCompiler compiler{*_config};
         auto compileResult = compiler(_src.value());
         if(!compileResult)
         {
@@ -959,7 +967,7 @@ namespace darmok
         }
 
         auto src = std::make_shared<protobuf::ProgramSource>();
-        auto readResult = ProgramSourceWrapper{*src}.read(jsonResult.value(), path.parent_path());
+        auto readResult = ProgramSourceWrapper{*src}.read(*jsonResult, path.parent_path());
         if(!readResult)
         {
             return unexpected{readResult.error()};
@@ -980,7 +988,7 @@ namespace darmok
         {
             return unexpected{result.error()};
         }
-        return std::make_shared<protobuf::Program>(std::move(result.value()));
+        return std::make_shared<protobuf::Program>(std::move(*result));
     }
 
     ProgramFileImporter::ProgramFileImporter() noexcept

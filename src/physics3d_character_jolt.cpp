@@ -227,7 +227,7 @@ namespace darmok::physics3d
             return nullptr;
         }
         // the component address can change when the storage grows, so use the stored entity
-        auto const entity = _entity != entt::null ? _entity : scene->getEntity(_ctrl.value());
+        auto const entity = _entity != entt::null ? _entity : scene->getEntity(*_ctrl);
         return scene->getComponent<PhysicsBody>(entity);
     }
 
@@ -245,7 +245,7 @@ namespace darmok::physics3d
         }
         auto linv = convert<glm::vec3>(linearVelocity);
         auto angv = convert<glm::vec3>(angularVelocity);
-        auto result = _delegate->onAdjustBodyVelocity(_ctrl.value(), body.value(), linv, angv);
+        auto result = _delegate->onAdjustBodyVelocity(*_ctrl, body.value(), linv, angv);
         if(!result)
         {
             _pendingErrors.push_back("onAdjustBodyVelocity: " + result.error());
@@ -271,7 +271,7 @@ namespace darmok::physics3d
             _pendingErrors.push_back("onContactValidate: " + result.error());
             return true;
         }
-        return result.value();
+        return *result;
     }
 
     void CharacterControllerImpl::OnContactAdded(const JPH::CharacterVirtual* /*inCharacter*/, const JPH::CharacterContact& inContact, JPH::CharacterContactSettings& ioSettings) noexcept
@@ -291,7 +291,7 @@ namespace darmok::physics3d
             .canPushCharacter = ioSettings.mCanPushCharacter,
             .canReceiveImpulses = ioSettings.mCanReceiveImpulses,
         };
-        auto result = _delegate->onContactAdded(_ctrl.value(), body.value(), contact, darmokSettings);
+        auto result = _delegate->onContactAdded(*_ctrl, body.value(), contact, darmokSettings);
         if(!result)
         {
             _pendingErrors.push_back("onContactAdded: " + result.error());
@@ -313,7 +313,7 @@ namespace darmok::physics3d
         }
         Contact const contact{.position = convert<glm::vec3>(contactPosition), .normal = convert<glm::vec3>(contactNormal), .velocity = convert<glm::vec3>(contactVelocity)};
         glm::vec3 charVel = convert<glm::vec3>(characterVelocity);
-        auto result = _delegate->onContactSolve(_ctrl.value(), body.value(), contact, charVel);
+        auto result = _delegate->onContactSolve(*_ctrl, body.value(), contact, charVel);
         if(!result)
         {
             _pendingErrors.push_back("onContactSolve: " + result.error());
@@ -323,6 +323,8 @@ namespace darmok::physics3d
 
     expected<void, std::string> CharacterControllerImpl::tryCreateCharacter(Transform& trans) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(_jolt != nullptr)
         {
             return {};
@@ -362,7 +364,7 @@ namespace darmok::physics3d
         auto const userData = (uint64_t)_ctrl.ptr();
         _jolt = new JPH::CharacterVirtual(settings, joltTrans.position, joltTrans.rotation, userData, joltSystem.ptr());
         _jolt->SetListener(this);
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> CharacterControllerImpl::update(Entity entity, float deltaTime) noexcept

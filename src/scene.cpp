@@ -58,6 +58,8 @@ namespace darmok
 
     expected<void, std::string> SceneImpl::addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(auto type = component->getSceneComponentType())
         {
             auto result = removeSceneComponent(type->hash());
@@ -75,7 +77,7 @@ namespace darmok
             }
         }
         _components.emplace_back(std::move(component));
-        return {};
+        return {}; });
     }
 
     expected<bool, std::string> SceneImpl::removeSceneComponent(entt::id_type type) noexcept
@@ -215,7 +217,7 @@ namespace darmok
     {
         if(_viewport)
         {
-            return _viewport.value();
+            return *_viewport;
         }
         if(_app)
         {
@@ -320,12 +322,14 @@ namespace darmok
 
     expected<void, std::string> SceneImpl::onCameraConstructed(EntityRegistry& registry, Entity entity) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(_app)
         {
             auto& cam = registry.get<Camera>(entity);
             return cam.init(_scene, _app.value());
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> SceneImpl::onCameraDestroyed(EntityRegistry& registry, Entity entity) noexcept
@@ -386,6 +390,8 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> SceneImpl::renderReset(bgfx::ViewId viewId) noexcept
     {
+        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+                               {
         auto beforeResult = _renderChain.beforeRenderReset(viewId);
         if(!beforeResult)
         {
@@ -423,7 +429,7 @@ namespace darmok
             return result;
         }
         viewId = result.value();
-        return viewId;
+        return viewId; });
     }
 
     void SceneImpl::destroyEntityImmediate(Entity entity, bool destroyChildren) noexcept
@@ -972,6 +978,8 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> SceneAppComponent::renderReset(bgfx::ViewId viewId) noexcept
     {
+        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+                               {
         for(auto const& scene : _scenes)
         {
             auto result = scene->getImpl().renderReset(viewId);
@@ -981,7 +989,7 @@ namespace darmok
             }
             viewId = result.value();
         }
-        return viewId;
+        return viewId; });
     }
 
     expected<void, std::string> SceneAppComponent::render() noexcept

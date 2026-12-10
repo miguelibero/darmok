@@ -184,6 +184,8 @@ namespace darmok
 
         static expected<protobuf::VertexLayout, std::string> createVertexLayout(slang::EntryPointReflection& entryPoint) noexcept
         {
+            return catchExceptions([&]() -> expected<protobuf::VertexLayout, std::string>
+                                   {
             if(entryPoint.getStage() != SLANG_STAGE_VERTEX)
             {
                 return unexpected<std::string>{"entry point is not a vertex state"};
@@ -246,11 +248,13 @@ namespace darmok
                 }
             }
 
-            return vertexLayout;
+            return vertexLayout; });
         }
 
         static expected<protobuf::FragmentLayout, std::string> createFragmentLayout(slang::EntryPointReflection& entryPoint) noexcept
         {
+            return catchExceptions([&]() -> expected<protobuf::FragmentLayout, std::string>
+                                   {
             if(entryPoint.getStage() != SLANG_STAGE_FRAGMENT)
             {
                 return unexpected<std::string>{"entry point is not a fragment state"};
@@ -274,7 +278,7 @@ namespace darmok
                 fragAttrib.set_name(field->getName());
             }
 
-            return fragmentLayout;
+            return fragmentLayout; });
         }
 
         using TargetProfileMap = std::unordered_map<SlangCompileTarget, std::string>;
@@ -614,6 +618,8 @@ namespace darmok
 
         static expected<std::vector<LayoutParam>, std::string> getLayoutParams(slang::VariableLayoutReflection& layout, const std::string& prefix = "") noexcept
         {
+            return catchExceptions([&]() -> expected<std::vector<LayoutParam>, std::string>
+                                   {
             std::vector<LayoutParam> params;
             auto* typeLayout = layout.getTypeLayout();
 
@@ -655,7 +661,7 @@ namespace darmok
             default:
                 return unexpected{StringUtils::format("Unsupported type of param: {}", layout.getName())};
             }
-            return params;
+            return params; });
         }
 
         static expected<std::vector<Uniform>, std::string> getUniforms(slang::VariableLayoutReflection& param, SlangStage stage)
@@ -783,6 +789,8 @@ namespace darmok
 
         static expected<protobuf::Shader, std::string> createShader(slang::IComponentType& linkedProgram, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
         {
+            return catchExceptions([&]() -> expected<protobuf::Shader, std::string>
+                                   {
             protobuf::Shader shader;
 
             for(const auto& define : defines)
@@ -919,11 +927,13 @@ namespace darmok
             auto dataStr = bgfxShaderData.view(0, out.tellp()).toString();
             shader.set_data(std::move(dataStr));
 
-            return shader;
+            return shader; });
         }
 
         static expected<bool, std::string> updateShader(protobuf::RendererProgram& rendererProg, slang::IComponentType& linkedProgram, SlangStage stage, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
         {
+            return catchExceptions([&]() -> expected<bool, std::string>
+                                   {
             auto result = createShader(linkedProgram, renderer, defines);
             if(!result)
             {
@@ -955,7 +965,7 @@ namespace darmok
             */
 
             shaders->Add(std::move(shader));
-            return true;
+            return true; });
         }
 
         static std::vector<slang::CompilerOptionEntry> getSessionCompilerOptions(
@@ -1288,6 +1298,8 @@ namespace darmok
 
     expected<void, std::string> SlangProgramCompilerImpl::compileProgram(const Source& src, protobuf::Program& progDef, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         using namespace SlangBgfxShaderUtils;
 
         if(_config.log)
@@ -1346,7 +1358,7 @@ namespace darmok
                 return unexpected{StringUtils::format("failed to update {} shader: {}", stage, shaderResult.error())};
             }
         }
-        return {};
+        return {}; });
     }
 
     expected<protobuf::Program, std::string> SlangProgramCompilerImpl::operator()(const Source& src) noexcept
@@ -1400,7 +1412,7 @@ namespace darmok
             {
                 return unexpected{std::move(result).error()};
             }
-            _impl = std::make_unique<SlangProgramCompilerImpl>(std::move(result).value());
+            _impl = std::make_unique<SlangProgramCompilerImpl>(*std::move(result));
         }
         return (*_impl)(src);
     }
@@ -1428,6 +1440,8 @@ namespace darmok
 
     expected<SlangProgramFileImporterImpl::Effect, std::string> SlangProgramFileImporterImpl::prepare(const Input& input) noexcept
     {
+        return catchExceptions([&]() -> expected<SlangProgramFileImporterImpl::Effect, std::string>
+                               {
         Effect effect;
         if(input.config.is_null())
         {
@@ -1470,7 +1484,7 @@ namespace darmok
             parser.getDependencies(in, effect.dependencies);
         }
 
-        return effect;
+        return effect; });
     }
 
     expected<void, std::string> SlangProgramFileImporterImpl::operator()(const Input& input, ImportConfig& config) noexcept
@@ -1486,7 +1500,7 @@ namespace darmok
         {
             return unexpected{"failed to compile program: " + compileResult.error()};
         }
-        auto const& def = compileResult.value();
+        auto const& def = *compileResult;
         auto const format = protobuf::getPathFormat(input.getOutputPath());
 
         for(auto& optOut : config.outputStreams)

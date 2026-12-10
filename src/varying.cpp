@@ -140,7 +140,7 @@ namespace darmok
             auto count = getIntSuffix(sname, "color");
             if(count != std::nullopt)
             {
-                return static_cast<bgfx::Attrib::Enum>(static_cast<int>(bgfx::Attrib::Color0) + count.value());
+                return static_cast<bgfx::Attrib::Enum>(static_cast<int>(bgfx::Attrib::Color0) + *count);
             }
             count = getIntSuffix(sname, "texcoord");
             if(count == std::nullopt)
@@ -282,6 +282,8 @@ namespace darmok
 
     expected<void, std::string> VertexAttributeWrapper::read(const std::string& key, const nlohmann::json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto const bgfx = AttribUtils::getBgfx(key);
         if(bgfx == bgfx::Attrib::Count)
         {
@@ -310,7 +312,7 @@ namespace darmok
         {
             _def.set_as_int(json["int"]);
         }
-        return {};
+        return {}; });
     }
 
     FragmentAttributeWrapper::FragmentAttributeWrapper(Definition& def)
@@ -402,6 +404,8 @@ namespace darmok
 
     expected<void, std::string> FragmentAttributeWrapper::read(const std::string& key, const nlohmann::json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto result = read(key);
         if(!result)
         {
@@ -453,7 +457,7 @@ namespace darmok
         {
             _def.set_num(json["num"]);
         }
-        return {};
+        return {}; });
     }
 
     ConstVertexLayoutWrapper::ConstVertexLayoutWrapper(const Definition& def)
@@ -520,6 +524,8 @@ namespace darmok
 
     expected<void, std::string> VertexLayoutWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto const type = json.type();
         if(type == nlohmann::json::value_t::object)
         {
@@ -561,7 +567,7 @@ namespace darmok
                 }
             }
         }
-        return {};
+        return {}; });
     }
 
     ConstFragmentLayoutWrapper::ConstFragmentLayoutWrapper(const Definition& def)
@@ -596,6 +602,8 @@ namespace darmok
 
     expected<void, std::string> FragmentLayoutWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto const type = json.type();
         if(type == nlohmann::json::value_t::object)
         {
@@ -645,7 +653,7 @@ namespace darmok
                 }
             }
         }
-        return {};
+        return {}; });
     }
 
     ConstVaryingDefinitionWrapper::ConstVaryingDefinitionWrapper(const Definition& def)
@@ -763,6 +771,8 @@ namespace darmok
 
     expected<void, std::string> VaryingDefinitionWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         constexpr std::string_view vertexJsonKey = "vertex";
         constexpr std::string_view fragmentJsonKey = "fragment";
 
@@ -787,7 +797,7 @@ namespace darmok
                 }
             }
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> VaryingDefinitionWrapper::read(const std::filesystem::path& path) noexcept

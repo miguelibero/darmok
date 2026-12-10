@@ -177,6 +177,8 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimationSceneComponent::update(float deltaTime) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_scene)
         {
             return unexpected<std::string>{"scene not loaded"};
@@ -199,7 +201,7 @@ namespace darmok
                 skel->update(_scene.value(), matrixes);
             }
         }
-        return {};
+        return {}; });
     }
 
     SkeletalAnimationSceneComponent::Definition SkeletalAnimationSceneComponent::createDefinition() noexcept
@@ -297,6 +299,8 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorTweenDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto itr = json.find("duration");
         if(itr != json.end())
         {
@@ -313,7 +317,7 @@ namespace darmok
             }
             _def->set_easing(*easing);
         }
-        return {};
+        return {}; });
     }
 
     ConstSkeletalAnimatorStateDefinitionWrapper::ConstSkeletalAnimatorStateDefinitionWrapper(const Definition& def) noexcept
@@ -398,6 +402,8 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorStateDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto itr = json.find("elements");
         if(itr != json.end())
         {
@@ -472,7 +478,7 @@ namespace darmok
         {
             _def->set_speed(1.F);
         }
-        return {};
+        return {}; });
     }
 
     ConstSkeletalAnimatorAnimationDefinitionWrapper::ConstSkeletalAnimatorAnimationDefinitionWrapper(const Definition& def) noexcept
@@ -487,6 +493,8 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorAnimationDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(json.is_string())
         {
             _def->set_name(json.get<std::string>());
@@ -513,7 +521,7 @@ namespace darmok
         {
             _def->set_loop(true);
         }
-        return {};
+        return {}; });
     }
 
     ConstSkeletalAnimatorTransitionDefinitionWrapper::ConstSkeletalAnimatorTransitionDefinitionWrapper(const Definition& def) noexcept
@@ -528,6 +536,8 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorTransitionDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto result = SkeletalAnimatorTweenDefinitionWrapper{*_def->mutable_tween()}.read(json);
         if(!result)
         {
@@ -538,7 +548,7 @@ namespace darmok
         {
             _def->set_offset(itr->get<float>());
         }
-        return {};
+        return {}; });
     }
 
     ConstSkeletalAnimatorDefinitionWrapper::ConstSkeletalAnimatorDefinitionWrapper(const Definition& def) noexcept
@@ -568,7 +578,7 @@ namespace darmok
                 auto result = loader.load(getAnimationPath(name));
                 if(result)
                 {
-                    anims.emplace(name, result.value());
+                    anims.emplace(name, *result);
                 }
             }
         }
@@ -635,6 +645,8 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto itr = json.find("animationNamePattern");
         if(itr != json.end())
         {
@@ -670,7 +682,7 @@ namespace darmok
                 }
             }
         }
-        return {};
+        return {}; });
     }
 
     SkeletalAnimatorDefinitionFileImporter::SkeletalAnimatorDefinitionFileImporter() noexcept

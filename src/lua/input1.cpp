@@ -70,7 +70,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<KeyboardInputEvent> LuaKeyboard::readEvent(const sol::object& val)
+    std::optional<KeyboardInputEvent> LuaKeyboard::readEvent(const sol::object& val) noexcept
     {
         if(val.is<KeyboardInputEvent>())
         {
@@ -79,7 +79,7 @@ namespace darmok
         if(auto key = readKey(val))
         {
             KeyboardInputEvent ev;
-            ev.set_key(key.value());
+            ev.set_key(*key);
             return ev;
         }
         if(!val.is<sol::table>())
@@ -211,7 +211,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<MouseInputEvent> LuaMouse::readEvent(const sol::object& val)
+    std::optional<MouseInputEvent> LuaMouse::readEvent(const sol::object& val) noexcept
     {
         if(val.is<MouseInputEvent>())
         {
@@ -221,13 +221,13 @@ namespace darmok
         if(button)
         {
             MouseInputEvent ev;
-            ev.set_button(button.value());
+            ev.set_button(*button);
             return ev;
         }
         return std::nullopt;
     }
 
-    std::optional<MouseInputDir> LuaMouse::readDir(const sol::object& val)
+    std::optional<MouseInputDir> LuaMouse::readDir(const sol::object& val) noexcept
     {
         if(val.is<MouseInputDir>())
         {
@@ -254,7 +254,7 @@ namespace darmok
             return std::nullopt;
         }
         MouseInputDir dir;
-        dir.set_analog(analog.value());
+        dir.set_analog(*analog);
         dir.set_type(dirType.value());
         return dir;
     }
@@ -357,7 +357,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<GamepadInputEvent> LuaGamepad::readButtonEvent(const sol::object& val)
+    std::optional<GamepadInputEvent> LuaGamepad::readButtonEvent(const sol::object& val) noexcept
     {
         if(val.is<GamepadInputEvent>())
         {
@@ -366,7 +366,7 @@ namespace darmok
         if(auto button = readButton(val))
         {
             GamepadInputEvent ev;
-            ev.set_button(button.value());
+            ev.set_button(*button);
             return ev;
         }
         if(!val.is<sol::table>())
@@ -395,7 +395,7 @@ namespace darmok
         return ev;
     }
 
-    std::optional<GamepadStickInputEvent> LuaGamepad::readStickEvent(const sol::object& val)
+    std::optional<GamepadStickInputEvent> LuaGamepad::readStickEvent(const sol::object& val) noexcept
     {
         if(val.is<GamepadStickInputEvent>())
         {
@@ -427,7 +427,7 @@ namespace darmok
             gamepad = tab[3];
         }
         GamepadStickInputEvent ev;
-        ev.set_stick(stick.value());
+        ev.set_stick(*stick);
         ev.set_dir(dirType.value());
         ev.set_gamepad(gamepad);
         return ev;
@@ -442,7 +442,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<GamepadInputDir> LuaGamepad::readDir(const sol::object& val)
+    std::optional<GamepadInputDir> LuaGamepad::readDir(const sol::object& val) noexcept
     {
         if(val.is<GamepadInputDir>())
         {
@@ -474,7 +474,7 @@ namespace darmok
             gamepad = tab[3];
         }
         GamepadInputDir dir;
-        dir.set_stick(stick.value());
+        dir.set_stick(*stick);
         dir.set_type(dirType.value());
         dir.set_gamepad(gamepad);
         return dir;

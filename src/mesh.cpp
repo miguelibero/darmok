@@ -35,7 +35,7 @@ namespace darmok
             {
                 return unexpected{layoutResult.error()};
             }
-            vertexLayout = std::move(layoutResult).value();
+            vertexLayout = *std::move(layoutResult);
         }
 
         MeshConfig const config{.index32 = src->index32()};

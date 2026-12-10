@@ -45,8 +45,10 @@ end
         return {};
     }
 
-    expected<void, std::string> LuaScript::init(sol::state_view& lua, const LuaEntity& entity)
+    expected<void, std::string> LuaScript::init(sol::state_view& lua, const LuaEntity& entity) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         sol::environment env{lua, sol::create, lua.globals()};
         env["entity"] = entity;
         auto const luaResult = lua.safe_script(_content, env, sol::script_pass_on_error);
@@ -61,7 +63,7 @@ end
             _obj = env.as<sol::table>();
         }
         _entity = std::make_unique<LuaEntity>(entity);
-        return doInit();
+        return doInit(); });
     }
 
     expected<void, std::string> LuaScript::doInit() noexcept
@@ -108,6 +110,8 @@ end
 
     expected<void, std::string> LuaScriptRunner::init(Scene& scene, App& app) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_luaView)
         {
             _lua = createLuaState(app);
@@ -138,7 +142,7 @@ end
             }
             _entities.push_back(entity);
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> LuaScriptRunner::load(const Definition& /*def*/) noexcept

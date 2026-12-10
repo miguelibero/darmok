@@ -24,7 +24,7 @@ namespace darmok
     struct LuaGlm final
     {
         template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
-        static void configVec(sol::usertype<glm::vec<L, T, Q>>& usertype)
+        static void configVec(sol::usertype<glm::vec<L, T, Q>>& usertype) noexcept
         {
             using vec = glm::vec<L, T, Q>;
             using val = T;
@@ -36,7 +36,7 @@ namespace darmok
         }
 
         template <typename T>
-        static void configUsertype(sol::usertype<T>& usertype)
+        static void configUsertype(sol::usertype<T>& usertype) noexcept
         {
             using cls = T;
             using val = T::value_type;
@@ -108,7 +108,7 @@ namespace darmok
         }
 
         template <typename T>
-        static T tableGet(const VarLuaTable<T>& v)
+        static T tableGet(const VarLuaTable<T>& v) noexcept
         {
             auto ptr = std::get_if<T>(&v);
             if(ptr != nullptr)
@@ -121,7 +121,7 @@ namespace darmok
         }
 
         template <typename T>
-        static T tableGet(const VarLuaVecTable<T>& v)
+        static T tableGet(const VarLuaVecTable<T>& v) noexcept
         {
             using vec = T;
             using val = typename T::value_type;

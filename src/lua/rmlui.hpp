@@ -36,8 +36,8 @@ namespace darmok
 {
     struct LuaRmluiUtils final
     {
-        static bool setVariant(Rml::Variant& variant, const sol::object& obj);
-        static bool getVariant(sol::object& obj, const Rml::Variant& variant);
+        static bool setVariant(Rml::Variant& variant, const sol::object& obj) noexcept;
+        static bool getVariant(sol::object& obj, const Rml::Variant& variant) noexcept;
         static void getVariantList(lua_State* lua, std::vector<sol::object>& objs, const Rml::VariantList& variants) noexcept;
         static Rml::DataVariableType getDataVariableType(const sol::object& obj) noexcept;
     };
@@ -64,9 +64,9 @@ namespace darmok
       public:
         LuaRmluiVariableDefinition(const sol::table& table, Rml::DataVariableType type) noexcept;
         bool Get(void* ptr, Rml::Variant& variant) noexcept override;
-        bool Set(void* ptr, const Rml::Variant& variant) override;
+        bool Set(void* ptr, const Rml::Variant& variant) noexcept override;
         int Size(void* ptr) noexcept override;
-        Rml::DataVariable Child(void* ptr, const Rml::DataAddressEntry& address) override;
+        Rml::DataVariable Child(void* ptr, const Rml::DataAddressEntry& address) noexcept override;
 
         using TableKey = std::variant<int, std::string>;
         using AbsTableKey = std::vector<TableKey>;
@@ -77,9 +77,9 @@ namespace darmok
         sol::main_table _table;
         std::vector<AbsTableKey> _keys;
 
-        sol::object getPointerObject(void* ptr) const;
-        OptionalRef<const AbsTableKey> getPointerKey(void* ptr) const;
-        [[nodiscard]] sol::object getTableValue(const AbsTableKey& key) const;
+        sol::object getPointerObject(void* ptr) const noexcept;
+        OptionalRef<const AbsTableKey> getPointerKey(void* ptr) const noexcept;
+        [[nodiscard]] sol::object getTableValue(const AbsTableKey& key) const noexcept;
         [[nodiscard]] sol::object nilObject() const noexcept;
     };
 
@@ -150,14 +150,14 @@ namespace darmok
     class LuaRmluiCanvasDelegate final : public ITypeRmluiCanvasDelegate<LuaRmluiCanvasDelegate>
     {
       public:
-        LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua);
+        LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua) noexcept;
         ~LuaRmluiCanvasDelegate() override;
 
         sol::environment& getEnvironment() noexcept;
 
         void update(float deltaTime) override;
-        void onRmluiCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element) override;
-        bool loadRmluiScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine) override;
+        void onRmluiCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element) noexcept override;
+        bool loadRmluiScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine) noexcept override;
 
       private:
         sol::state_view _lua;
@@ -179,7 +179,7 @@ namespace darmok
         static OptionalRef<RmluiCanvas>::std_t getEntityComponent(LuaEntity& entity) noexcept;
         static std::optional<LuaEntity> getEntity(const RmluiCanvas& canvas, std::shared_ptr<Scene>& scene) noexcept;
 
-        static Rml::DataModelConstructor recreateDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table);
+        static Rml::DataModelConstructor recreateDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table) noexcept;
         static Rml::DataModelConstructor createDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table);
         static Rml::DataModelConstructor getDataModel(RmluiCanvas& canvas, const std::string& name) noexcept;
         static bool removeDataModel(RmluiCanvas& canvas, const std::string& name) noexcept;
@@ -190,9 +190,9 @@ namespace darmok
         static OptionalRef<Camera>::std_t getCamera(const RmluiCanvas& canvas) noexcept;
         static void setCamera(RmluiCanvas& canvas, OptionalRef<Camera>::std_t cam) noexcept;
         static OptionalRef<Camera>::std_t getCurrentCamera(const RmluiCanvas& canvas) noexcept;
-        static sol::environment getEnvironment(const RmluiCanvas& canvas);
+        static sol::environment getEnvironment(const RmluiCanvas& canvas) noexcept;
         static std::optional<glm::uvec2> getSize(const RmluiCanvas& canvas) noexcept;
-        static void setSize(RmluiCanvas& canvas, std::optional<VarLuaTable<glm::uvec2>> size);
+        static void setSize(RmluiCanvas& canvas, std::optional<VarLuaTable<glm::uvec2>> size) noexcept;
         static void setOffset(RmluiCanvas& canvas, const VarLuaTable<glm::vec3>& offset) noexcept;
 
         static void setMousePosition(RmluiCanvas& canvas, const VarLuaTable<glm::vec2>& position) noexcept;
@@ -214,7 +214,7 @@ namespace darmok
         static void bind(sol::state_view& lua);
 
       private:
-        static std::reference_wrapper<RmluiSceneComponent> addSceneComponent(Scene& scene);
+        static std::reference_wrapper<RmluiSceneComponent> addSceneComponent(Scene& scene) noexcept;
         static OptionalRef<RmluiSceneComponent>::std_t getSceneComponent(Scene& scene) noexcept;
     };
 
@@ -224,7 +224,7 @@ namespace darmok
         static void bind(sol::state_view& lua);
 
       private:
-        static std::reference_wrapper<RmluiRenderer> addCameraComponent(Camera& cam);
+        static std::reference_wrapper<RmluiRenderer> addCameraComponent(Camera& cam) noexcept;
         static OptionalRef<RmluiRenderer>::std_t getCameraComponent(Camera& cam) noexcept;
 
         static void loadFont1(const std::string& path) noexcept;

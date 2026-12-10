@@ -105,7 +105,7 @@ namespace darmok
             {
                 return unexpected{std::move(texResult).error()};
             }
-            tex = std::make_shared<Texture>(std::move(texResult).value());
+            tex = std::make_shared<Texture>(*std::move(texResult));
 
             fixedTextures.push_back(FixedTextureConfig{
                 .stage = stage,
