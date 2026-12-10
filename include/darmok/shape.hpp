@@ -142,7 +142,7 @@ namespace darmok
         using Definition = protobuf::Polygon;
         [[nodiscard]] static Definition createDefinition() noexcept;
 
-        Polygon(Triangles  tris = {}, const glm::vec3& origin = glm::vec3{0}) noexcept;
+        Polygon(Triangles tris = {}, const glm::vec3& origin = glm::vec3{0}) noexcept;
         Polygon(const Definition& def) noexcept;
         Polygon(const protobuf::Mesh& meshDef) noexcept;
         operator Definition() const noexcept;

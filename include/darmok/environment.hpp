@@ -45,7 +45,7 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-        GridRenderer(Definition  def = createDefinition()) noexcept;
+        GridRenderer(Definition def = createDefinition()) noexcept;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept override;

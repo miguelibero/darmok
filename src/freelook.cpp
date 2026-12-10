@@ -24,7 +24,7 @@
 
 namespace darmok
 {
-    FreelookController::FreelookController(OptionalRef<Camera> cam, Definition  def) noexcept
+    FreelookController::FreelookController(OptionalRef<Camera> cam, Definition def) noexcept
         : _def{std::move(def)}, _cam{std::move(cam)}, _pos{0}, _rot{0, 0, 0, 1}, _scale{1}
     {
     }

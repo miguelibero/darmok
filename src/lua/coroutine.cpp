@@ -282,7 +282,7 @@ namespace darmok
                                        sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
 
-    LuaPlayAnimation::LuaPlayAnimation(SkeletalAnimator& animator, std::string  name) noexcept
+    LuaPlayAnimation::LuaPlayAnimation(SkeletalAnimator& animator, std::string name) noexcept
         : _animator{animator}, _name{std::move(name)}
     {
         _animator->addListener(*this);

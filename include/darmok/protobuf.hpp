@@ -645,7 +645,7 @@ namespace darmok
     class DARMOK_EXPORT ProtobufFileImporter : public IFileTypeImporter
     {
       public:
-        ProtobufFileImporter(Loader& loader, std::string  name) noexcept
+        ProtobufFileImporter(Loader& loader, std::string name) noexcept
             : _loader{loader}, _name{std::move(name)}
         {
         }

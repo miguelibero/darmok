@@ -610,7 +610,7 @@ namespace darmok::physics3d
 
 #endif // JPH_ENABLE_ASSERTS
 
-    PhysicsSystemImpl::PhysicsSystemImpl(PhysicsSystem& system, Definition  def, OptionalRef<bx::AllocatorI> alloc) noexcept
+    PhysicsSystemImpl::PhysicsSystemImpl(PhysicsSystem& system, Definition def, OptionalRef<bx::AllocatorI> alloc) noexcept
         : _system{system}, _def{std::move(def)}, _broadPhaseLayer{_def}, _objVsBroadPhaseLayerFilter{_def}, _objLayerPairFilter{_def}
     {
         // has to be done before any Jolt allocation, the temp allocator allocates its buffer

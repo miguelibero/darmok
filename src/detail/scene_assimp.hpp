@@ -72,7 +72,7 @@ namespace darmok
         using TextureType = protobuf::MaterialTexture::Type;
         using Message = google::protobuf::Message;
 
-        AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, ImportConfig  config,
+        AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, ImportConfig config,
                                            bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
         void addTexture(const std::string& path, const TextureSource& source) noexcept;

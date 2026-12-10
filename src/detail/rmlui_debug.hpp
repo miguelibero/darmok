@@ -15,7 +15,7 @@ namespace darmok
     {
       public:
         using Definition = RmluiDebuggerComponent::Definition;
-        RmluiDebuggerComponentImpl(Definition  def = {}) noexcept;
+        RmluiDebuggerComponentImpl(Definition def = {}) noexcept;
         ~RmluiDebuggerComponentImpl() noexcept override;
 
         expected<void, std::string> init(App& app) noexcept;

@@ -224,7 +224,7 @@ namespace darmok
     class LuaPlayAnimation final : public ILuaYieldInstruction, ITypeSkeletalAnimatorListener<LuaPlayAnimation>
     {
       public:
-        LuaPlayAnimation(SkeletalAnimator& animator, std::string  name) noexcept;
+        LuaPlayAnimation(SkeletalAnimator& animator, std::string name) noexcept;
         ~LuaPlayAnimation() noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 

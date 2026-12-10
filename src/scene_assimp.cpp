@@ -174,7 +174,7 @@ namespace darmok
         co_return co_await convert(stop, *scene, textures);
     }
 
-    AssimpSceneDefinitionConverterImpl::AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, ImportConfig  config,
+    AssimpSceneDefinitionConverterImpl::AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, ImportConfig config,
                                                                            bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader, OptionalRef<IProgramSourceLoader> progLoader) noexcept
         : _assimpScene{assimpScene}, _scene{sceneDef}, _config{std::move(config)}, _allocator{alloc}, _texLoader{std::move(texLoader)}, _progLoader{std::move(progLoader)}
     {

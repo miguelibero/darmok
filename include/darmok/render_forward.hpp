@@ -20,7 +20,7 @@ namespace darmok
 
         static Definition createDefinition() noexcept;
 
-        ForwardRenderer(bool pbr = true, std::string  name = "Forward") noexcept;
+        ForwardRenderer(bool pbr = true, std::string name = "Forward") noexcept;
         ~ForwardRenderer() noexcept override;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;

@@ -433,7 +433,7 @@ namespace darmok
         return flags;
     }
 
-    Texture::Texture(TextureOwnedHandle handle, Config  cfg) noexcept
+    Texture::Texture(TextureOwnedHandle handle, Config cfg) noexcept
         : _handle{std::move(handle)}, _config{std::move(cfg)}
     {
     }
