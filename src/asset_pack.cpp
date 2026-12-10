@@ -1,4 +1,3 @@
-#include <darmok/string.hpp>
 #include <bx/allocator.h>
 #include <darmok/asset_pack.hpp>
 #include <darmok/audio.hpp>
@@ -9,6 +8,7 @@
 #include <darmok/protobuf.hpp>
 #include <darmok/scene_serialize.hpp>
 #include <darmok/skeleton.hpp>
+#include <darmok/string.hpp>
 #include <darmok/text.hpp>
 #include <darmok/texture.hpp>
 #include <darmok/texture_atlas.hpp>
@@ -117,7 +117,7 @@ namespace darmok
     namespace AssetPackDetail
     {
         template <typename T, typename E>
-        expected<void, E> expectedVoid(expected<T, E>&& v)
+        static expected<void, E> expectedVoid(expected<T, E>&& v)
         {
             if(!v)
             {

@@ -1155,7 +1155,7 @@ namespace darmok
     {
       public:
         explicit QueueAwaiter(OptionalRef<ICallQueue> queue) noexcept
-            : _queue{queue}
+            : _queue{std::move(queue)}
         {
         }
 
@@ -1192,7 +1192,7 @@ namespace darmok
         using Result = std::invoke_result_t<F&>;
 
         QueueCallAwaiter(OptionalRef<ICallQueue> queue, F&& func)
-            : _queue{queue}, _func{std::move(func)}
+            : _queue{std::move(queue)}, _func{std::move(func)}
         {
         }
 
@@ -1301,8 +1301,8 @@ namespace darmok
         class WaitAwaiter final
         {
           public:
-            WaitAwaiter(AsyncObserver& observer, const Arg& arg)
-                : _observer{observer}, _arg{arg}
+            WaitAwaiter(AsyncObserver& observer, Arg  arg)
+                : _observer{observer}, _arg{std::move(arg)}
             {
             }
 
@@ -1341,8 +1341,8 @@ namespace darmok
         class Scope final
         {
           public:
-            Scope(AsyncObserver& loads, const Arg& arg)
-                : _loads{loads}, _arg{arg}
+            Scope(AsyncObserver& loads, Arg  arg)
+                : _loads{loads}, _arg{std::move(arg)}
             {
                 std::scoped_lock const lock{_loads._mutex};
                 _owner = _loads._waiters.emplace(_arg, Waiters{}).second;

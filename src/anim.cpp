@@ -13,7 +13,7 @@
 namespace darmok
 {
     FrameAnimation::FrameAnimation(std::vector<AnimationFrame> frames, OptionalRef<Renderable> renderable) noexcept
-        : _frames(std::move(frames)), _renderable(renderable)
+        : _frames(std::move(frames)), _renderable(std::move(renderable))
     {
     }
 

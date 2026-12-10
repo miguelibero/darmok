@@ -30,8 +30,8 @@ namespace darmok
         return def;
     }
 
-    ForwardRenderer::ForwardRenderer(bool pbr, const std::string& name) noexcept
-        : _pbr{pbr}, _name{name}
+    ForwardRenderer::ForwardRenderer(bool pbr, std::string  name) noexcept
+        : _pbr{pbr}, _name{std::move(name)}
     {
     }
 

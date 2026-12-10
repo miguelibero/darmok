@@ -12,7 +12,7 @@
 namespace darmok
 {
     FrameCoroutine::FrameCoroutine(Function func, OptionalRef<ICallQueue> home, std::stop_token parentStop) noexcept
-        : _func{std::move(func)}, _home{home}
+        : _func{std::move(func)}, _home{std::move(home)}
     {
         if(parentStop.stop_possible())
         {

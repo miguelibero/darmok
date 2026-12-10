@@ -82,8 +82,8 @@ namespace darmok
         return def;
     }
 
-    OcclusionCuller::OcclusionCuller(const Definition& def) noexcept
-        : _def{def}
+    OcclusionCuller::OcclusionCuller(Definition  def) noexcept
+        : _def{std::move(def)}
     {
     }
 

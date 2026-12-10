@@ -125,7 +125,7 @@ namespace darmok
                 {
                     const auto& memberName = compiler.get_member_name(ubo.base_type_id, i);
                     const auto& memberType = compiler.get_type(type.member_types[i]);
-                    auto typeStr = typeToString(memberType, compiler);
+                    auto const typeStr = typeToString(memberType, compiler);
                     if(typeStr.empty())
                     {
                         return unexpected{StringUtils::format("failed to convert uniform {} to string", memberName)};

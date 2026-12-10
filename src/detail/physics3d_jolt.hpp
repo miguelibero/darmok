@@ -343,7 +343,7 @@ namespace darmok::physics3d
         using Definition = protobuf::PhysicsSystem;
         using Shape = protobuf::PhysicsShape;
 
-        PhysicsSystemImpl(PhysicsSystem& system, const Definition& def, OptionalRef<bx::AllocatorI> alloc = nullptr) noexcept;
+        PhysicsSystemImpl(PhysicsSystem& system, Definition  def, OptionalRef<bx::AllocatorI> alloc = nullptr) noexcept;
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
         expected<void, std::string> init(Scene& scene, App& app) noexcept;
         expected<void, std::string> shutdown() noexcept;

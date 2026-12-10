@@ -16,6 +16,7 @@
 #include <google/protobuf/repeated_ptr_field.h>
 #include <magic_enum/magic_enum.hpp>
 #include <nlohmann/json.hpp>
+#include <utility>
 
 namespace darmok
 {
@@ -644,8 +645,8 @@ namespace darmok
     class DARMOK_EXPORT ProtobufFileImporter : public IFileTypeImporter
     {
       public:
-        ProtobufFileImporter(Loader& loader, const std::string& name) noexcept
-            : _loader{loader}, _name{name}
+        ProtobufFileImporter(Loader& loader, std::string  name) noexcept
+            : _loader{loader}, _name{std::move(name)}
         {
         }
 

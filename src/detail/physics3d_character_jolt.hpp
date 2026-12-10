@@ -25,7 +25,7 @@ namespace darmok::physics3d
         using Definition = protobuf::CharacterController;
         using Delegate = ICharacterDelegate;
         using Contact = CharacterContact;
-        CharacterControllerImpl(const Definition& def) noexcept;
+        CharacterControllerImpl(Definition  def) noexcept;
         ~CharacterControllerImpl() noexcept override;
         expected<void, std::string> init(Entity entity, CharacterController& ctrl, PhysicsSystem& system) noexcept;
         // the component was moved in memory, jolt stores its address

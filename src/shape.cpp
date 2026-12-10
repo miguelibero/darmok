@@ -33,6 +33,7 @@
 #include <math.h>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace darmok
@@ -318,8 +319,8 @@ namespace darmok
         return tri;
     }
 
-    Polygon::Polygon(const Triangles& tris, const glm::vec3& origin) noexcept
-        : triangles{tris}, origin{origin}
+    Polygon::Polygon(Triangles  tris, const glm::vec3& origin) noexcept
+        : triangles{std::move(tris)}, origin{origin}
     {
     }
 
@@ -727,7 +728,7 @@ namespace darmok
     std::string Grid::toString() const noexcept
     {
         return StringUtils::format("Grid(separation={}, amount={}, normal={}, origin={})",
-                           separation, amount, normal, origin);
+                                   separation, amount, normal, origin);
     }
 
     glm::vec3 Grid::getAlong() const noexcept
@@ -757,7 +758,7 @@ namespace darmok
     std::string Capsule::toString() const noexcept
     {
         return StringUtils::format("Capsule(cylinderHeight={}, radius={}, origin={})",
-                           cylinderHeight, radius, origin);
+                                   cylinderHeight, radius, origin);
     }
 
     Capsule::Definition Capsule::createDefinition() noexcept

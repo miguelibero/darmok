@@ -24,8 +24,8 @@
 
 namespace darmok::physics3d
 {
-    CharacterControllerImpl::CharacterControllerImpl(const Definition& def) noexcept
-        : _def{def}, _jolt{nullptr}
+    CharacterControllerImpl::CharacterControllerImpl(Definition  def) noexcept
+        : _def{std::move(def)}, _jolt{nullptr}
     {
     }
 

@@ -40,7 +40,7 @@ namespace darmok
       public:
         using Config = SlangProgramCompilerConfig;
         using Source = protobuf::SlangProgramSource;
-        SlangProgramCompiler(const Config& config) noexcept;
+        SlangProgramCompiler(Config  config) noexcept;
         ~SlangProgramCompiler() noexcept;
         expected<protobuf::Program, std::string> operator()(const Source& src) noexcept;
 
