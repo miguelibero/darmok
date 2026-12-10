@@ -40,7 +40,7 @@ namespace darmok
             {
                 std::string const storageType = match[1].str();
                 std::string const metalType = match[2].str();
-                size_t const start = static_cast<size_t>(match.position());
+                auto const start = static_cast<size_t>(match.position());
                 msl.erase(start, static_cast<size_t>(match.length()));
                 msl = std::regex_replace(msl, std::regex("\\b" + storageType + "\\b"), metalType);
             }
@@ -106,8 +106,8 @@ namespace darmok
                 std::string const fieldName = match[3].str();
 
                 // Remove the struct definition (including optional trailing newline)
-                size_t const start = static_cast<size_t>(match.position());
-                size_t const len = static_cast<size_t>(match.length());
+                auto const start = static_cast<size_t>(match.position());
+                auto const len = static_cast<size_t>(match.length());
                 msl.erase(start, len);
                 if(start < msl.size() && msl[start] == '\n')
                 {

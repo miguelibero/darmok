@@ -23,6 +23,7 @@
 #include <entt/entity/entity.hpp>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -292,9 +293,9 @@ namespace darmok
         }
 
         auto& cams = _registry.storage<Camera>();
-        for(auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
+        for(auto& cam : std::views::reverse(cams))
         {
-            auto result = itr->init(_scene, app);
+            auto result = cam.init(_scene, app);
             if(!result)
             {
                 errors.push_back(std::move(result).error());
@@ -346,9 +347,9 @@ namespace darmok
     {
         auto& cams = _registry.storage<Camera>();
         std::vector<std::string> errors;
-        for(auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
+        for(auto& cam : std::views::reverse(cams))
         {
-            auto result = itr->render();
+            auto result = cam.render();
             if(!result)
             {
                 errors.push_back(std::move(result).error());
@@ -367,9 +368,9 @@ namespace darmok
         _registry.clear();
         std::vector<std::string> errors;
         auto components = copySceneComponents();
-        for(auto itr = components.rbegin(); itr != components.rend(); ++itr)
+        for(auto& component : std::views::reverse(components))
         {
-            auto result = (*itr)->shutdown();
+            auto result = component->shutdown();
             if(!result)
             {
                 errors.push_back(std::move(result).error());
@@ -401,9 +402,9 @@ namespace darmok
         viewId = beforeResult.value();
 
         auto components = copySceneComponents();
-        for(auto itr = components.rbegin(); itr != components.rend(); ++itr)
+        for(auto& component : std::views::reverse(components))
         {
-            auto result = (*itr)->renderReset(viewId);
+            auto result = component->renderReset(viewId);
             if(!result)
             {
                 return result;
@@ -413,9 +414,9 @@ namespace darmok
 
         // iteration in reverse to maintain the order in which the cameras where added
         auto& cams = _registry.storage<Camera>();
-        for(auto itr = cams.rbegin(), last = cams.rend(); itr != last; ++itr)
+        for(auto& cam : std::views::reverse(cams))
         {
-            auto result = itr->renderReset(viewId);
+            auto result = cam.renderReset(viewId);
             if(!result)
             {
                 return result;
@@ -1010,9 +1011,9 @@ namespace darmok
     {
         _app = nullptr;
         std::vector<std::string> errors;
-        for(auto itr = _scenes.rbegin(); itr != _scenes.rend(); ++itr)
+        for(auto& _scene : std::views::reverse(_scenes))
         {
-            auto result = (*itr)->getImpl().shutdown();
+            auto result = _scene->getImpl().shutdown();
             if(!result)
             {
                 errors.push_back(std::move(result).error());

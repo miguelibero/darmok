@@ -47,6 +47,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <ranges>
 #include <sstream>
 #include <stop_token>
 #include <string>
@@ -576,9 +577,9 @@ namespace darmok
 
         {
             auto components = Components{_components};
-            for(auto itr = components.rbegin(); itr != components.rend(); ++itr)
+            for(auto& component : std::views::reverse(components))
             {
-                auto result = (*itr)->shutdown();
+                auto result = component->shutdown();
                 if(!result)
                 {
                     errors.push_back(std::move(result).error());

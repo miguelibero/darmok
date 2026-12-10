@@ -139,7 +139,7 @@ namespace darmok
         return *this;
     }
 
-    std::vector<std::string> AssimpOzzSkeletonConverter::getSkeletonNames()
+    std::vector<std::string> AssimpOzzSkeletonConverter::getSkeletonNames() const
     {
         std::vector<std::string> names;
         for(size_t i = 0; i < _scene.mNumMeshes; ++i)
@@ -589,7 +589,7 @@ namespace darmok
         return StringUtils::joinExpectedErrors(errors);
     }
 
-    std::vector<std::string> AssimpOzzAnimationConverter::getAnimationNames() noexcept
+    std::vector<std::string> AssimpOzzAnimationConverter::getAnimationNames() const noexcept
     {
         std::vector<std::string> names;
         for(size_t i = 0; i < _scene.mNumAnimations; ++i)

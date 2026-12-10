@@ -745,7 +745,7 @@ namespace darmok
 
     expected<bool, std::string> AssimpSceneDefinitionConverterImpl::updateMesh(MeshSource& meshSrc, const aiMesh& assimpMesh) noexcept
     {
-        const std::string name = convert<std::string>(assimpMesh.mName);
+        const auto name = convert<std::string>(assimpMesh.mName);
         if(AssimpUtils::match(name, _config.skip_meshes_regex()))
         {
             return false;

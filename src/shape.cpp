@@ -1270,7 +1270,7 @@ namespace darmok
 
     glm::vec3 Frustum::getCenter() const noexcept
     {
-        glm::vec3 center = glm::vec3(0.0F);
+        auto center = glm::vec3(0.0F);
         for(const auto& corner : corners)
         {
             center += corner;

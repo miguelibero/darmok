@@ -1,5 +1,6 @@
 #include "detail/physics3d_jolt.hpp"
 #include "detail/physics3d_character_jolt.hpp"
+#include <algorithm>
 #include <print>
 
 #include <darmok/collection.hpp>
@@ -992,7 +993,7 @@ namespace darmok::physics3d
         return pose;
     }
 
-    void PhysicsSystemImpl::updateTransform(Transform& trans, const JPH::Mat44& jmtx) noexcept
+    void PhysicsSystemImpl::updateTransform(Transform& trans, const JPH::Mat44& jmtx) const noexcept
     {
         auto const pose = calcPose(trans, jmtx);
         // do not apply scale
@@ -2015,10 +2016,7 @@ namespace darmok::physics3d
     void PhysicsBodyImpl::move(const glm::vec3& pos, const glm::quat& rot, float deltaTime) noexcept
     {
         auto const minTime = getSystemImpl().getFixedDeltaTime();
-        if(deltaTime < minTime)
-        {
-            deltaTime = minTime;
-        }
+        deltaTime = std::max(deltaTime, minTime);
         getBodyInterface()->MoveKinematic(_bodyId,
                                           convert<JPH::Vec3>(pos),
                                           convert<JPH::Quat>(rot),
@@ -2031,10 +2029,7 @@ namespace darmok::physics3d
         auto const rot = iface->GetRotation(_bodyId);
 
         auto const minTime = getSystemImpl().getFixedDeltaTime();
-        if(deltaTime < minTime)
-        {
-            deltaTime = minTime;
-        }
+        deltaTime = std::max(deltaTime, minTime);
         iface->MoveKinematic(_bodyId,
                              convert<JPH::Vec3>(pos),
                              rot, deltaTime);

@@ -389,7 +389,7 @@ namespace darmok::physics3d
         void activateBodies(const BoundingBox& bbox, LayerMask layers = kAllLayers) noexcept;
 
         expected<JoltTransform, std::string> tryLoadTransform(Transform& trans) noexcept;
-        void updateTransform(Transform& trans, const JPH::Mat44& mtx) noexcept;
+        void updateTransform(Transform& trans, const JPH::Mat44& mtx) const noexcept;
         JoltPose calcPose(const Transform& trans, const JPH::Mat44& mtx) const noexcept;
 
         // incremented every time that the simulation advances

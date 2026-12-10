@@ -577,10 +577,7 @@ namespace darmok
             _blendPos = blendPosition;
         }
         _normalizedTweenTime += deltaTime / _def.tween().duration();
-        if(_normalizedTweenTime >= 1.F)
-        {
-            _normalizedTweenTime = 1.F;
-        }
+        _normalizedTweenTime = std::min(_normalizedTweenTime, 1.F);
         auto const blendFactor = tween.calcTween(_normalizedTweenTime);
         auto const pos = getBlendedPosition(blendFactor);
 

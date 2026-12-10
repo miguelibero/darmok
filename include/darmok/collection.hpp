@@ -84,7 +84,7 @@ namespace darmok
 
         bool operator!=(const RefIterator<C, T>& other) const noexcept
         {
-            return !(operator==(other));
+            return !operator==(other);
         }
 
       private:
@@ -229,7 +229,7 @@ namespace darmok
 
         bool operator!=(const ValIterator<C, T>& other) const noexcept
         {
-            return !(operator==(other));
+            return !operator==(other);
         }
 
       private:

@@ -23,11 +23,11 @@ namespace darmok
         {
             try
             {
-                return StringUtils::format(fmt, std::forward<Args>(args)...);
+                return std::format(fmt, std::forward<Args>(args)...);
             }
-            catch(const std::format_error&)
+            catch(const std::format_error& err)
             {
-                return std::string{fmt.get()};
+                return std::string{fmt.get()} + ": " + err.what();
             }
         }
 
@@ -111,7 +111,7 @@ namespace darmok
             while(offset <= str.size() && std::regex_search(str.cbegin() + offset, str.cend(), match, pattern))
             {
                 const size_t pos = offset + static_cast<size_t>(match.position(0));
-                const size_t len = static_cast<size_t>(match.length(0));
+                const auto len = static_cast<size_t>(match.length(0));
                 std::string repl;
                 if(callback(match, repl))
                 {

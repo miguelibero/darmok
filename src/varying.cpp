@@ -507,7 +507,8 @@ namespace darmok
             auto const offset = bgfxLayout.getOffset(bgfxAttrib);
             bgfx::AttribType::Enum bgfxAttribType;
             uint8_t num = 0;
-            bool normalize = false, asInt = false;
+            bool normalize = false;
+            bool asInt = false;
             bgfxLayout.decode(bgfxAttrib, num, bgfxAttribType, normalize, asInt);
             auto& attrib = items[offset];
             attrib.set_bgfx(protobuf::Bgfx::Attrib(bgfxAttrib));

@@ -38,6 +38,7 @@
 #include <glm/trigonometric.hpp>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -380,9 +381,9 @@ namespace darmok
     {
         std::vector<std::string> errors;
         auto components = copyComponents();
-        for(auto itr = components.rbegin(); itr != components.rend(); ++itr)
+        for(auto& component : std::views::reverse(components))
         {
-            auto result = (*itr)->shutdown();
+            auto result = component->shutdown();
             if(!result)
             {
                 errors.push_back(std::move(result).error());

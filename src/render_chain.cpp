@@ -18,6 +18,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -183,9 +184,9 @@ namespace darmok
     expected<void, std::string> RenderChain::shutdown() noexcept
     {
         std::vector<std::string> errors;
-        for(auto itr = _steps.rbegin(); itr != _steps.rend(); ++itr)
+        for(auto& _step : std::views::reverse(_steps))
         {
-            auto result = (*itr)->shutdown();
+            auto result = _step->shutdown();
             if(!result)
             {
                 errors.push_back(std::move(result).error());

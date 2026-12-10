@@ -846,7 +846,7 @@ namespace darmok
         int const baseIndex = static_cast<int>(vertices.size());
         for(int i = 0; i < 2; ++i)
         {
-            float const v = static_cast<float>(i);
+            auto const v = static_cast<float>(i);
             float const y = ((v * 2.F) - 1.F) * halfLength;
 
             for(int j = 0; std::cmp_less_equal(j, radialSegments); ++j)

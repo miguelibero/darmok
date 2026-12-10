@@ -1224,7 +1224,7 @@ namespace darmok
         return session;
     }
 
-    void SlangProgramCompilerImpl::addLog(const std::string& msg) noexcept
+    void SlangProgramCompilerImpl::addLog(const std::string& msg) const noexcept
     {
         if(_config.log)
         {

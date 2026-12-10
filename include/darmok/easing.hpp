@@ -189,7 +189,7 @@ namespace darmok
         static constexpr T circularOut(float position, T start, T end)
         {
             --position;
-            return static_cast<T>(((end - start) * (sqrtf(1 - (position * position)))) + start);
+            return static_cast<T>(((end - start) * sqrtf(1 - (position * position))) + start);
         }
 
         template <typename T>
@@ -222,17 +222,17 @@ namespace darmok
             if(position < (2.0F / 2.75F))
             {
                 float const postFix = position -= (1.5F / 2.75F);
-                return static_cast<T>((c * ((7.5625F * (postFix)*position) + .75f)) + start);
+                return static_cast<T>((c * ((7.5625F * postFix * position) + .75f)) + start);
             }
             else if(position < (2.5F / 2.75F))
             {
                 float const postFix = position -= (2.25F / 2.75F);
-                return static_cast<T>((c * ((7.5625F * (postFix)*position) + .9375f)) + start);
+                return static_cast<T>((c * ((7.5625F * postFix * position) + .9375f)) + start);
             }
             else
             {
                 float const postFix = position -= (2.625F / 2.75F);
-                return static_cast<T>((c * ((7.5625F * (postFix)*position) + .984375f)) + start);
+                return static_cast<T>((c * ((7.5625F * postFix * position) + .984375f)) + start);
             }
         }
 
@@ -312,7 +312,7 @@ namespace darmok
         {
             float const s = 1.70158F;
             float const postFix = position;
-            return static_cast<T>(((end - start) * (postFix)*position * (((s + 1) * position) - s)) + start);
+            return static_cast<T>(((end - start) * postFix * position * (((s + 1) * position) - s)) + start);
         }
 
         template <typename T>
@@ -320,7 +320,7 @@ namespace darmok
         {
             float const s = 1.70158F;
             position -= 1;
-            return static_cast<T>(((end - start) * (((position)*position * (((s + 1) * position) + s)) + 1)) + start);
+            return static_cast<T>(((end - start) * ((position * position * (((s + 1) * position) + s)) + 1)) + start);
         }
 
         template <typename T>
@@ -331,13 +331,13 @@ namespace darmok
             auto const b = start;
             auto const c = end - start;
             float const d = 1;
-            s *= (1.525F);
+            s *= 1.525F;
             if((t /= d / 2) < 1)
             {
-                return static_cast<T>((c / 2 * (t * t * ((((s) + 1) * t) - s))) + b);
+                return static_cast<T>((c / 2 * (t * t * (((s + 1) * t) - s))) + b);
             }
             float const postFix = t -= 2;
-            return static_cast<T>((c / 2 * (((postFix)*t * ((((s) + 1) * t) + s)) + 2)) + b);
+            return static_cast<T>((c / 2 * ((postFix * t * (((s + 1) * t) + s)) + 2)) + b);
         }
 
         static std::string_view getTypeName(Type type) noexcept;
