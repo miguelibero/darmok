@@ -17,7 +17,7 @@ namespace darmok
 	{
 		if (parentStop.stop_possible())
 		{
-			_parentStop.emplace(std::move(parentStop), [this]() { _stop.requestStop(); });
+			_parentStop.emplace(std::move(parentStop), [this] { _stop.requestStop(); });
 		}
 	}
 

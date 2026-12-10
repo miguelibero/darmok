@@ -23,7 +23,7 @@ namespace darmok
         {
         }
 
-        OptionalRef(std::nullopt_t) noexcept
+        OptionalRef(std::nullopt_t /*unused*/) noexcept
             : _value{ nullptr }
         {
         }
@@ -56,7 +56,7 @@ namespace darmok
         {
         }
 
-        OptionalRef<T>& operator=(std::nullopt_t) noexcept
+        OptionalRef<T>& operator=(std::nullopt_t /*unused*/) noexcept
         {
             reset();
             return *this;

@@ -14,8 +14,6 @@ namespace darmok
 {
     FrameAnimation::FrameAnimation(std::vector<AnimationFrame> frames, OptionalRef<Renderable> renderable) noexcept
         : _frames(std::move(frames))
-        , _currentFrame(0)
-        , _timeSinceLastFrame(0.F)
         , _renderable(renderable)
     {
     }
@@ -96,7 +94,7 @@ namespace darmok
         return def;
     }
 
-    expected<void, std::string> FrameAnimationUpdater::load(const Definition& def) noexcept
+    expected<void, std::string> FrameAnimationUpdater::load(const Definition&  /*def*/) noexcept
     {
         return {};
     }

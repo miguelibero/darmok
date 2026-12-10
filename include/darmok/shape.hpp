@@ -137,7 +137,7 @@ namespace darmok
         using Triangles = std::vector<Triangle>;
 
         Triangles triangles;
-        glm::vec3 origin;
+        glm::vec3 origin{};
 
         using Definition = protobuf::Polygon;
         [[nodiscard]] static Definition createDefinition() noexcept;
@@ -379,7 +379,7 @@ namespace darmok
             FarBottomRight,
             FarTopLeft,
             FarTopRight,
-            Count
+            Count,
         };
 
         enum class PlaneType : size_t
@@ -390,10 +390,10 @@ namespace darmok
             Top,
             Left,
             Right,
-            Count
+            Count,
         };
 
-        std::array<glm::vec3, toUnderlying(CornerType::Count)> corners;
+        std::array<glm::vec3, toUnderlying(CornerType::Count)> corners{};
 
         explicit Frustum(const glm::mat4& mtx = { 1 }, bool inverse = false) noexcept;
 
@@ -423,8 +423,8 @@ namespace darmok
 
     struct DARMOK_EXPORT BoundingBox final
     {
-        glm::vec3 min;
-        glm::vec3 max;
+        glm::vec3 min{};
+        glm::vec3 max{};
 
         using Definition = protobuf::BoundingBox;
         [[nodiscard]] static Definition createDefinition() noexcept;
@@ -454,8 +454,8 @@ namespace darmok
         BoundingBox& operator-=(const glm::vec3& v) noexcept;
         [[nodiscard]] BoundingBox operator-(const glm::vec3& v) const noexcept;
 
-        BoundingBox& operator+=(const Triangle& v) noexcept;
-        [[nodiscard]] BoundingBox operator+(const Triangle& v) const noexcept;
+        BoundingBox& operator+=(const Triangle& tri) noexcept;
+        [[nodiscard]] BoundingBox operator+(const Triangle& tri) const noexcept;
 
         BoundingBox& expand(const glm::vec3& size) noexcept;
         BoundingBox& contract(const glm::vec3& size) noexcept;

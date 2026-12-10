@@ -68,7 +68,7 @@ namespace darmok
         using BaseBgfxHandle<T>::BaseBgfxHandle;
         using BaseBgfxHandle<T>::_bgfx;
 
-        virtual ~BaseBgfxOwnedHandle() noexcept
+        ~BaseBgfxOwnedHandle() noexcept override
         {
             reset();
         }

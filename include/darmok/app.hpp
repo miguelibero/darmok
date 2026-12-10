@@ -86,7 +86,7 @@ namespace darmok
 		virtual ~IAppDelegate() = default;
 
 		// return unix exit code for early exit
-		virtual expected<int32_t, std::string> setup(const CmdArgs& args) noexcept { return 0; }
+		virtual expected<int32_t, std::string> setup(const CmdArgs&  /*args*/) noexcept { return 0; }
 		virtual expected<void, std::string> init() noexcept { return {}; }
 		virtual expected<void, std::string> earlyShutdown() noexcept { return {}; }
 		virtual expected<void, std::string> shutdown() noexcept { return {}; }
@@ -95,7 +95,7 @@ namespace darmok
             return {};
         }
         virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
-		virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; }
+		virtual expected<void, std::string> update(float  /*deltaTime*/) noexcept { return {}; }
 	};
 
 	class DARMOK_EXPORT BX_NO_VTABLE IAppDelegateFactory
@@ -141,11 +141,11 @@ namespace darmok
         {
             return 0;
         };
-        virtual expected<void, std::string> init(App& app) noexcept { return {}; }
+        virtual expected<void, std::string> init(App&  /*app*/) noexcept { return {}; }
 		virtual expected<void, std::string> shutdown() noexcept { return {}; }
 		virtual expected<void, std::string> render() noexcept { return {}; }
 		virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
-		virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; }
+		virtual expected<void, std::string> update(float  /*deltaTime*/) noexcept { return {}; }
 	};
 
 	template<typename T>

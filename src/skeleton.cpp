@@ -172,7 +172,7 @@ namespace darmok
     }
 
 
-    expected<void, std::string> SkeletalAnimationSceneComponent::init(Scene& scene, App& app) noexcept
+    expected<void, std::string> SkeletalAnimationSceneComponent::init(Scene& scene, App&  /*app*/) noexcept
     {
         _scene = scene;
 		return {};
@@ -211,12 +211,12 @@ namespace darmok
 		return def;
     }
 
-    expected<void, std::string> SkeletalAnimationSceneComponent::load(const Definition& def) noexcept
+    expected<void, std::string> SkeletalAnimationSceneComponent::load(const Definition&  /*def*/) noexcept
     {
 		return {};
     }
 
-    expected<void, std::string> SkeletalAnimationRenderComponent::init(Camera& cam, Scene& scene, App& app) noexcept
+    expected<void, std::string> SkeletalAnimationRenderComponent::init(Camera& cam, Scene& scene, App&  /*app*/) noexcept
     {
         _scene = scene;
         _cam = cam;
@@ -278,7 +278,7 @@ namespace darmok
         return def;
     }
 
-    expected<void, std::string> SkeletalAnimationRenderComponent::load(const Definition& def) noexcept
+    expected<void, std::string> SkeletalAnimationRenderComponent::load(const Definition&  /*def*/) noexcept
     {
         return {};
     }

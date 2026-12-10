@@ -151,7 +151,7 @@ namespace darmok
     {
     }
 
-    MiniaudioSoundLoader::Result MiniaudioSoundLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
+    MiniaudioSoundLoader::Result MiniaudioSoundLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
     {
         auto implResult = SoundImpl::create(data);
         if (!implResult)
@@ -167,7 +167,7 @@ namespace darmok
     {
     }
 
-    MiniaudioMusicLoader::Result MiniaudioMusicLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
+    MiniaudioMusicLoader::Result MiniaudioMusicLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
     {
         auto implResult = MusicImpl::create(data);
         if (!implResult)

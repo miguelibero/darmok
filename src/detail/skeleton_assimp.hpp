@@ -106,7 +106,7 @@ namespace darmok
         std::vector<std::string> _boneNames;
         std::optional<OptimizationSettings> _optimization;
         OptionalRef<const Skeleton> _skeleton;
-        float _minKeyDuration;
+        float _minKeyDuration{0.F};
 
         std::optional<RawAnimation> optimize(const RawAnimation& animation) noexcept;
 

@@ -27,9 +27,9 @@ namespace darmok
 
 	struct ImguiTextureData final
 	{
-		bgfx::TextureHandle handle;
-		bool alphaBlend;
-		uint8_t mip;
+		bgfx::TextureHandle handle{};
+		bool alphaBlend{};
+		uint8_t mip{};
 
 		ImguiTextureData(const bgfx::TextureHandle& handle) noexcept;
 		ImguiTextureData(const ImguiTextureData& other) = default;
@@ -43,7 +43,7 @@ namespace darmok
     {
     public:
       ImguiAppComponent(IImguiRenderer& renderer, float fontSize = 18.0F) noexcept;
-      ~ImguiAppComponent();
+      ~ImguiAppComponent() override;
 
       expected<void, std::string> init(App& app) noexcept override;
       expected<void, std::string> shutdown() noexcept override;

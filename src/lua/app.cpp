@@ -466,7 +466,7 @@ namespace darmok
 		static const std::vector<std::filesystem::path> possiblePaths = {
 			"main.lua",
 			"lua/main.lua",
-			"assets/main.lua"
+			"assets/main.lua",
 		};
 
 		if (!mainPath.empty())

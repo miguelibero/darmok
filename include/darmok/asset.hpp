@@ -64,7 +64,7 @@ namespace darmok
 	public:
 		using Config = AssetContextConfig;
 		AssetContext(Config&& config) noexcept;
-		~AssetContext() noexcept;
+		~AssetContext() noexcept override;
 		AssetContext(const AssetContext&) = delete;
 		AssetContext(AssetContext&&) = delete;
 		AssetContext& operator=(const AssetContext&) = delete;

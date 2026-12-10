@@ -218,7 +218,7 @@ namespace darmok::physics3d
     {
     public:
         JoltJobSystemTaskflow() noexcept;
-        ~JoltJobSystemTaskflow() noexcept;
+        ~JoltJobSystemTaskflow() noexcept override;
 
         void init(tf::Executor& executor, JPH::uint maxBarriers = JPH::cMaxPhysicsBarriers) noexcept;
         void shutdown() noexcept;
@@ -242,7 +242,7 @@ namespace darmok::physics3d
         JoltBroadPhaseLayerInterface(const Definition& def) noexcept;
         [[nodiscard]] JPH::uint GetNumBroadPhaseLayers() const noexcept override;
         [[nodiscard]] JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const noexcept override;
-        [[nodiscard]] virtual const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer layer) const noexcept
+        [[nodiscard]] const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer layer) const noexcept
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
             override
 #endif
@@ -300,7 +300,7 @@ namespace darmok::physics3d
     public:
         // uses the bx allocator if there is one, the Jolt allocator otherwise
         JoltTempAllocator(JPH::uint size, OptionalRef<bx::AllocatorI> alloc = nullptr) noexcept;
-        ~JoltTempAllocator() noexcept;
+        ~JoltTempAllocator() noexcept override;
         void* Allocate(JPH::uint size) override;
         void Free(void* address, JPH::uint size) override;
     private:
@@ -310,7 +310,7 @@ namespace darmok::physics3d
         void free(void* addr) const noexcept;
         uint8_t* _base;
         JPH::uint _size;
-        JPH::uint _top;
+        JPH::uint _top{0};
     };
 
     template <class ResultTypeArg, class TraitsType>
@@ -398,7 +398,7 @@ namespace darmok::physics3d
         PhysicsSystem& _system;
         OptionalRef<Scene> _scene;
         OptionalRef<tf::Executor> _taskExecutor;
-        float _deltaTimeRest;
+        float _deltaTimeRest{ 0.F };
         Definition _def;
         OptionalRef<Transform> _root;
         JoltBroadPhaseLayerInterface _broadPhaseLayer;
@@ -411,11 +411,11 @@ namespace darmok::physics3d
         std::optional<JoltJobSystemTaskflow> _jobSystem;
         OwnRefCollection<IPhysicsUpdater> _updaters;
         OwnRefCollection<ICollisionListener> _listeners;
-        bool _paused;
+        bool _paused{ false };
 
         enum class CollisionEventType
         {
-            Enter, Stay, Exit
+            Enter, Stay, Exit,
         };
 
         struct CollisionEvent
@@ -522,7 +522,7 @@ namespace darmok::physics3d
         expected<JPH::BodyID, std::string> createCharacter(const CharacterDefinition& def, const JoltTransform& trans) noexcept;
         expected<void, std::string> tryCreateBody(OptionalRef<Transform> transform) noexcept;
         PhysicsSystemImpl& getSystemImpl() noexcept;
-        void updateJolt(const glm::mat4& worldMatrix) noexcept;
+        void updateJolt(const glm::mat4& mtx) noexcept;
         void updateInterpolatedTransform(Transform& trans) noexcept;
         void doShutdown() noexcept;
         expected<void, std::string> doLoad(Entity entity) noexcept;

@@ -57,9 +57,9 @@ namespace darmok
     private:
 		IImguiRenderer& _renderer;
 		OptionalRef<App> _app;
-		ImGuiContext* _imgui;
+		ImGuiContext* _imgui{ nullptr };
 
-		bool _inputEnabled;
+		bool _inputEnabled{ true };
 		std::optional<ImguiRenderPass> _renderPass;
 
 		using KeyboardMap = std::unordered_map<KeyboardKey, ImGuiKey>;

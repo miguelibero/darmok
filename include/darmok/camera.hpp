@@ -122,9 +122,9 @@ namespace darmok
         glm::vec4 _viewport;
         UniformHandle _posUniform;
 
-        bool _enabled;
+        bool _enabled{ true };
         std::optional<bool> _updateEnabled;
-        bool _transformChanged;
+        bool _transformChanged{ false };
 
         EntityFilter _cullingFilter;
 
@@ -171,7 +171,7 @@ namespace darmok
         Camera& setPerspective(float fovy = glm::radians(60.F), float near = Math::defaultPerspNear, float far = Math::defaultPerspFar) noexcept;
         Camera& setOrtho(const glm::vec2& center = glm::vec2(0.5F), float near = Math::defaultOrthoNear, float far = Math::defaultOrthoFar) noexcept;
 
-        Camera& setViewport(const glm::vec4& vp) noexcept;
+        Camera& setViewport(const glm::vec4& viewport) noexcept;
         [[nodiscard]] const glm::vec4& getViewport() const noexcept;
         Camera& setBaseViewport(const std::optional<Viewport>& viewport) noexcept;
         [[nodiscard]] const std::optional<Viewport>& getBaseViewport() const noexcept;

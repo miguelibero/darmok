@@ -197,7 +197,7 @@ namespace darmok
         return current + lerp(glm::vec3(0), delta, t);
     }
 
-    glm::vec3 Math::rotateTowards(const glm::vec3& current, const glm::vec3& target, float maxRadiansDelta, float maxDistanceDelta) noexcept
+    glm::vec3 Math::rotateTowards(const glm::vec3& current, const glm::vec3& target, float maxRadiansDelta, float  /*maxDistanceDelta*/) noexcept
     {
         // TODO: check this works OK, has not been tested
         auto const normCurrent = glm::normalize(current);
@@ -239,8 +239,8 @@ namespace darmok
         uint32_t y,
         uint32_t size) noexcept
     {
-        float const a = (2.0F * (float(x) + 0.5F) / float(size)) - 1.0F;
-        float const b = (2.0F * (float(y) + 0.5F) / float(size)) - 1.0F;
+        float const a = (2.0F * (static_cast<float>(x) + 0.5F) / static_cast<float>(size)) - 1.0F;
+        float const b = (2.0F * (static_cast<float>(y) + 0.5F) / static_cast<float>(size)) - 1.0F;
 
         return cubeDirection(face, glm::vec2(a, b));
     }

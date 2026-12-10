@@ -26,8 +26,6 @@ namespace darmok
 {
     FreelookController::FreelookController(OptionalRef<Camera> cam, const Definition& def) noexcept
         : _def{ def }
-        , _enabled{ false }, _updateTransformFromCam{ false }
-        , _winCursorMode{ WindowCursorMode::Normal }
         , _cam{ cam }
         , _pos{ 0 }
         , _rot{ 0, 0, 0, 1 }
@@ -113,7 +111,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> FreelookController::onInputEvent(const std::string& tag) noexcept
+    expected<void, std::string> FreelookController::onInputEvent(const std::string&  /*tag*/) noexcept
     {
         return setEnabled(!_enabled);
     }

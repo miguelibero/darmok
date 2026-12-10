@@ -33,8 +33,8 @@ namespace darmok
 
     private:
         std::vector<AnimationFrame> _frames;
-        size_t _currentFrame;
-        float _timeSinceLastFrame;
+        size_t _currentFrame{0};
+        float _timeSinceLastFrame{0.F};
         OptionalRef<Renderable> _renderable;
     };
 

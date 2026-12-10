@@ -200,7 +200,7 @@ namespace darmok::physics3d
             .body = rb,
             .factor = result.mFraction,
             .distance = result.mFraction * glm::length(ray.direction),
-            .point = ray.origin + result.mFraction * ray.direction
+            .point = ray.origin + result.mFraction * ray.direction,
         };
     }
 
@@ -239,7 +239,7 @@ namespace darmok::physics3d
         return result.Get();
     }
 
-    static expected<JPH::ShapeRefC, std::string> joltGetOffsetShape(JPH::ShapeSettings& settings, const glm::vec3& offset) noexcept
+    static expected<JPH::ShapeRefC, std::string> joltGetOffsetShape(JPH::ShapeSettings const& settings, const glm::vec3& offset) noexcept
     {
         auto shapeResult = joltGetShape(settings);
         if (!shapeResult)
@@ -250,7 +250,7 @@ namespace darmok::physics3d
         {
             return shapeResult.value();
         }
-        JPH::RotatedTranslatedShapeSettings offsetSettings{ darmok::convert<JPH::Vec3>(offset), JPH::Quat::sIdentity(), shapeResult.value() };
+        JPH::RotatedTranslatedShapeSettings const offsetSettings{ darmok::convert<JPH::Vec3>(offset), JPH::Quat::sIdentity(), shapeResult.value() };
         return joltGetShape(offsetSettings);
     }
 
@@ -388,7 +388,7 @@ namespace darmok::physics3d
         // for the barrier can execute and release it before the worker gets to it
         job->AddRef();
         ++_pendingJobs;
-        _taskExecutor->silent_async([this, job]()
+        _taskExecutor->silent_async([this, job]
         {
             job->Execute();
             job->Release();
@@ -519,7 +519,7 @@ namespace darmok::physics3d
     }
 
     JoltTempAllocator::JoltTempAllocator(JPH::uint size, OptionalRef<bx::AllocatorI> alloc) noexcept
-        : _alloc{alloc}, _base{static_cast<uint8_t*>(this->alloc(size))}, _size{(_base != nullptr) ? size : 0}, _top{0}
+        : _alloc{alloc}, _base{static_cast<uint8_t*>(this->alloc(size))}, _size{(_base != nullptr) ? size : 0}
     {
     }
 
@@ -566,13 +566,13 @@ namespace darmok::physics3d
         return alloc(size);
     }
 
-    void JoltTempAllocator::Free(void* addr, JPH::uint size)
+    void JoltTempAllocator::Free(void* addr, JPH::uint  /*size*/)
     {
         if(addr == nullptr)
         {
             return;
         }
-        auto* ptr = static_cast<uint8_t*>(addr);
+        auto const* ptr = static_cast<uint8_t*>(addr);
         if (ptr >= _base && ptr < _base + _size)
         {
             // stack allocations are freed in the reverse order of the allocation
@@ -584,7 +584,7 @@ namespace darmok::physics3d
 
     static void joltTraceImpl(const char* fmt, ...) noexcept
     {
-        va_list list;
+        va_list list = nullptr;
         va_start(list, fmt);
         char buffer[1024];
         bx::vsnprintf(buffer, sizeof(buffer), fmt, list);
@@ -610,11 +610,9 @@ namespace darmok::physics3d
     PhysicsSystemImpl::PhysicsSystemImpl(PhysicsSystem& system, const Definition& def, OptionalRef<bx::AllocatorI> alloc) noexcept
         : _system{ system }
         , _def{ def }
-        , _deltaTimeRest{ 0.F }
         , _broadPhaseLayer{ _def }
         , _objVsBroadPhaseLayerFilter{ _def }
         , _objLayerPairFilter{ _def }
-        , _paused{ false }
     {
         // has to be done before any Jolt allocation, the temp allocator allocates its buffer
         JPH::RegisterDefaultAllocator();
@@ -1099,7 +1097,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsSystemImpl::processPendingCollisionEvents() noexcept
     {
-        std::lock_guard<std::mutex> const guard{_collisionMutex};
+        std::scoped_lock const guard{_collisionMutex};
         while (!_pendingCollisionEvents.empty())
         {
             CollisionEvent const ev = _pendingCollisionEvents.front();
@@ -1148,23 +1146,23 @@ namespace darmok::physics3d
         return collision;
     }
 
-    void PhysicsSystemImpl::OnContactAdded(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings) noexcept
+    void PhysicsSystemImpl::OnContactAdded(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings&  /*settings*/) noexcept
     {
         auto const collision = createCollision(manifold);
-        std::lock_guard<std::mutex> const guard{_collisionMutex};
+        std::scoped_lock const guard{_collisionMutex};
         _pendingCollisionEvents.emplace_back(CollisionEventType::Enter, body1.GetID(), body2.GetID(), collision);
     }
 
-    void PhysicsSystemImpl::OnContactPersisted(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings) noexcept
+    void PhysicsSystemImpl::OnContactPersisted(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings&  /*settings*/) noexcept
     {
         auto const collision = createCollision(manifold);
-        std::lock_guard<std::mutex> const guard{_collisionMutex};
+        std::scoped_lock const guard{_collisionMutex};
         _pendingCollisionEvents.emplace_back(CollisionEventType::Stay, body1.GetID(), body2.GetID(), collision);
     }
 
     void PhysicsSystemImpl::OnContactRemoved(const JPH::SubShapeIDPair& inSubShapePair) noexcept
     {
-        std::lock_guard<std::mutex> const guard{_collisionMutex};
+        std::scoped_lock const guard{_collisionMutex};
         _pendingCollisionEvents.emplace_back(CollisionEventType::Exit, inSubShapePair.GetBody1ID(), inSubShapePair.GetBody2ID());
     }
 
@@ -1495,7 +1493,7 @@ namespace darmok::physics3d
         _bodyId = JPH::BodyID{};
     }
 
-    void PhysicsBodyImpl::shutdown(bool systemShutdown) noexcept
+    void PhysicsBodyImpl::shutdown(bool  /*systemShutdown*/) noexcept
     {
         if (!_system)
         {
@@ -1621,7 +1619,7 @@ namespace darmok::physics3d
             joltTrans = transResult.value();
         }
         auto* defPtr = &_def.value();
-        if(auto* charDef = std::get_if<CharacterDefinition>(defPtr))
+        if(auto const* charDef = std::get_if<CharacterDefinition>(defPtr))
         {
             auto result = createCharacter(*charDef, joltTrans);
             if (!result)
@@ -1630,7 +1628,7 @@ namespace darmok::physics3d
             }
             _bodyId = result.value();
         }
-        else if(auto* bodyDef = std::get_if<Definition>(defPtr))
+        else if(auto const* bodyDef = std::get_if<Definition>(defPtr))
         {
             auto result = createBody(*bodyDef, joltTrans);
             if (!result)
@@ -1646,7 +1644,7 @@ namespace darmok::physics3d
         return {};
     }
 
-    expected<void, std::string> PhysicsBodyImpl::update(Entity entity, float deltaTime) noexcept
+    expected<void, std::string> PhysicsBodyImpl::update(Entity entity, float  /*deltaTime*/) noexcept
     {
         if (!_system)
         {
@@ -1734,7 +1732,7 @@ namespace darmok::physics3d
             return;
         }
         auto jmtx = convert<JPH::Mat44>(mtx);
-        JPH::Vec3 scale;
+        JPH::Vec3 scale{};
         jmtx = jmtx.Decompose(scale);
         auto rot = jmtx.GetQuaternion();
         if(!rot.IsNormalized())
@@ -1756,7 +1754,7 @@ namespace darmok::physics3d
         auto const seq = _bodyId.GetSequenceNumber();
         if (seq != 0)
         {
-            ss << ":" << (int)seq;
+            ss << ":" << static_cast<int>(seq);
         }
         ss << ", type=" << getMotionTypeName(getMotionType());
         ss << ", pos=" << glm::to_string(getPosition());
@@ -1813,7 +1811,7 @@ namespace darmok::physics3d
         {
             return GroundState::NotSupported;
         }
-        return (GroundState)_character->GetGroundState();
+        return static_cast<GroundState>(_character->GetGroundState());
     }
 
     void PhysicsBodyImpl::setPosition(const glm::vec3& pos) noexcept

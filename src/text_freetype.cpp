@@ -70,7 +70,7 @@ namespace darmok
 		{
 			FT_Face face = nullptr;
             const auto& data = def.data();
-            auto err = FT_New_Memory_Face(library, (const FT_Byte*)data.data(), data.size(), 0, &face);
+            auto err = FT_New_Memory_Face(library, reinterpret_cast<const FT_Byte*>(data.data()), data.size(), 0, &face);
 			if (auto msg = getErrorMessage(err))
 			{
 				return unexpected{ *msg };
@@ -132,7 +132,7 @@ namespace darmok
 
 	expected<void, std::string> FreetypeFontDefinitionLoader::checkFontData(const DataView& data) noexcept
 	{
-		FT_Library library;
+		FT_Library library = nullptr;
 		auto err = FT_Init_FreeType(&library);
 		if (auto msg = FreetypeUtils::getErrorMessage(err))
 		{
@@ -182,7 +182,7 @@ namespace darmok
 			co_return unexpected{ std::move(dataResult).error() };
 		}
 		auto configResult = co_await _dataLoader.loadAsync(stop, std::filesystem::path{ path }.replace_extension(".json"));
-		co_return co_await runOnQueue(_queue, [&]()
+		co_return co_await runOnQueue(_queue, [&]
 		{
 			return create(dataResult.value(), getConfig(configResult));
 		});
@@ -214,8 +214,7 @@ namespace darmok
 	}
 
 	FreetypeFontLoaderImpl::FreetypeFontLoaderImpl(bx::AllocatorI& alloc) noexcept
-		: _library{ nullptr }
-		, _alloc{ alloc }
+		: _alloc{ alloc }
 	{
 	}
 
@@ -224,7 +223,7 @@ namespace darmok
         auto const result = shutdown();
     }
 
-	expected<void, std::string> FreetypeFontLoaderImpl::init(App& app) noexcept
+	expected<void, std::string> FreetypeFontLoaderImpl::init(App&  /*app*/) noexcept
 	{
 		auto result = shutdown();
 		if (!result)
@@ -308,7 +307,6 @@ namespace darmok
 		: _def{ def }
 		, _face{ face }
 		, _library{ library }
-		, _revision{ 0 }
 		, _alloc{ alloc }
 	{
 	}
@@ -419,8 +417,6 @@ namespace darmok
 		, _library{ library }
 		, _alloc{ alloc }
 		, _size{ 1024 }
-		, _renderMode{ FT_RENDER_MODE_NORMAL }
-		, _imageFormat{ bimg::TextureFormat::A8 }
 	{
 	}
 
@@ -469,7 +465,7 @@ namespace darmok
 		std::map<char32_t, FT_UInt> indices;
 		if (chars.empty())
 		{
-			FT_UInt idx;
+			FT_UInt idx = 0;
 			char32_t chr = FT_Get_First_Char(_face, &idx);
 			while (idx != 0)
 			{
@@ -522,7 +518,7 @@ namespace darmok
 		static const FT_UInt padding = 1;
 		ResultData data
 		{
-			.image = { _size, _alloc, _imageFormat }
+			.image = { _size, _alloc, _imageFormat },
 		};
 		auto indices = getIndices(chars);
 
@@ -579,7 +575,7 @@ namespace darmok
 				}
 				bitmapData = DataView{ packed.data(), packed.size() };
 			}
-			for (size_t pixelOffset = 0; pixelOffset < bytesPerPixel; pixelOffset++)
+			for (size_t pixelOffset = 0; std::cmp_less(pixelOffset, bytesPerPixel); pixelOffset++)
 			{
 				auto updateResult = data.image.update(pos, bsize, bitmapData, pixelOffset, 1);
 				if (!updateResult)
@@ -611,12 +607,10 @@ namespace darmok
 	}
 
 	FreetypeFontFileImporterImpl::FreetypeFontFileImporterImpl() noexcept
-		: _library{ nullptr }
-		, _face{ nullptr }
 	{
 	}
 
-	expected<void, std::string> FreetypeFontFileImporterImpl::init(OptionalRef<std::ostream> lo) noexcept
+	expected<void, std::string> FreetypeFontFileImporterImpl::init(OptionalRef<std::ostream>  /*lo*/) noexcept
 	{
         auto const err = FT_Init_FreeType(&_library);
         if (auto msg = FreetypeUtils::getErrorMessage(err))
@@ -739,7 +733,7 @@ namespace darmok
 		return effect;
 	}
 
-	expected<void, std::string> FreetypeFontFileImporterImpl::operator()(const Input& input, Config& config) noexcept
+	expected<void, std::string> FreetypeFontFileImporterImpl::operator()(const Input&  /*input*/, Config& config) noexcept
 	{
 		if (!_atlas)
 		{
@@ -801,12 +795,12 @@ namespace darmok
 
 	FreetypeFontFileImporter::~FreetypeFontFileImporter() noexcept = default;
 
-	Task<expected<FreetypeFontFileImporter::Effect, std::string>> FreetypeFontFileImporter::prepare(std::stop_token, const Input& input) noexcept
+	Task<expected<FreetypeFontFileImporter::Effect, std::string>> FreetypeFontFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
 	{
 		co_return _impl->prepare(input);
 	}
 
-	Task<expected<void, std::string>> FreetypeFontFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+	Task<expected<void, std::string>> FreetypeFontFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
 	{
 		co_return (*_impl)(input, config);
 	}

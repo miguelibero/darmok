@@ -51,7 +51,7 @@ namespace darmok
         [[nodiscard]] size_t Size() const noexcept override;
 
       private:
-		size_t _pos;
+		size_t _pos{ 0 };
 		DataView _data;
 	};
 
@@ -83,8 +83,8 @@ namespace darmok
 	private:
 		Definition _def;
 		std::shared_ptr<SkeletalAnimation> _animation;
-		float _normalizedTime;
-		bool _looped;
+		float _normalizedTime{0.F};
+		bool _looped{false};
 		ozz::animation::SamplingJob::Context _sampling;
 		ozz::vector<ozz::math::SoaTransform> _locals;
 
@@ -121,10 +121,10 @@ namespace darmok
 		ozz::vector<ozz::animation::BlendingJob::Layer> _layers;
 		glm::vec2 _blendPos;
 		glm::vec2 _oldBlendPos;
-		float _normalizedTweenTime;
-		float _normalizedTime;
-		bool _looped;
-		float _duration;
+		float _normalizedTweenTime{0.F};
+		float _normalizedTime{0.F};
+		bool _looped{false};
+		float _duration{0};
 		float _speed;
 	};
 
@@ -157,7 +157,7 @@ namespace darmok
 		State _currentState;
 		State _previousState;
 		ozz::vector<ozz::math::SoaTransform> _locals;
-		float _normalizedTime;
+		float _normalizedTime{0.F};
 	};
 
 	class SkeletalAnimatorImpl final : public ISkeletalAnimationProvider
@@ -170,7 +170,7 @@ namespace darmok
 		using PlaybackState = SkeletalAnimatorPlaybackState;
 
 		SkeletalAnimatorImpl(SkeletalAnimator& animator) noexcept;
-		~SkeletalAnimatorImpl() noexcept;
+		~SkeletalAnimatorImpl() noexcept override;
 
 		void addListener(std::unique_ptr<ISkeletalAnimatorListener> listener) noexcept;
 		void addListener(ISkeletalAnimatorListener& listener) noexcept;
@@ -210,8 +210,8 @@ namespace darmok
 		SkeletalAnimator& _animator;
 		std::shared_ptr<Skeleton> _skeleton;
 		Definition _def;
-		float _speed;
-		bool _paused;
+		float _speed{1.F};
+		bool _paused{false};
 		glm::vec2 _blendPosition;
 
 		std::optional<Transition> _transition;

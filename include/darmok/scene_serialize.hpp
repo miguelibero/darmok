@@ -432,7 +432,7 @@ namespace darmok
         void operator()(Entity& entity) noexcept;
 
         template<typename T>
-        void operator()(T& obj) noexcept
+        void operator()(T&  /*obj*/) noexcept
         {
             auto data = getComponentData();
             if (!data.any)
@@ -441,7 +441,7 @@ namespace darmok
             }
             // we need to delay the load() calls to guarantee that
             // all the components are present before
-            addPostLoad([this, data = std::move(data)]()
+            addPostLoad([this, data = std::move(data)]
             {
                 return doLoad<T>(std::move(data));
             });
@@ -578,7 +578,7 @@ namespace darmok
         template<typename T, typename Def = T::Definition>
         void registerComponent()
         {
-            auto func = [this]() -> expected<void, std::string>
+            auto func = [this] -> expected<void, std::string>
             {
                 return loadComponent<T, Def>();
             };
@@ -589,7 +589,7 @@ namespace darmok
             requires std::is_base_of_v<ISceneComponent, T>
         void registerSceneComponent()
         {
-            auto func = [this]() -> expected<void, std::string>
+            auto func = [this] -> expected<void, std::string>
             {
                 auto result = loadSceneComponent<T, Def>();
                 if (!result)
@@ -605,7 +605,7 @@ namespace darmok
             requires std::is_base_of_v<ICameraComponent, T>
         void registerCameraComponent()
         {
-            auto func = [this]() -> expected<void, std::string>
+            auto func = [this] -> expected<void, std::string>
             {
                 return loadCameraComponent<T, Def>();
             };

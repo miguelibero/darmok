@@ -25,7 +25,7 @@ namespace darmok::physics3d
         using Delegate = ICharacterDelegate;
         using Contact = CharacterContact;
         CharacterControllerImpl(const Definition& def) noexcept;
-        ~CharacterControllerImpl() noexcept;
+        ~CharacterControllerImpl() noexcept override;
         expected<void, std::string> init(Entity entity, CharacterController& ctrl, PhysicsSystem& system) noexcept;
         // the component was moved in memory, jolt stores its address
         void rebind(CharacterController& ctrl) noexcept;
@@ -54,7 +54,7 @@ namespace darmok::physics3d
         void OnAdjustBodyVelocity(const JPH::CharacterVirtual* character, const JPH::Body& inBody2, JPH::Vec3& linearVelocity, JPH::Vec3& angularVelocity) noexcept override;
         bool OnContactValidate(const JPH::CharacterVirtual* inCharacter, const JPH::CharacterContact& inContact) noexcept override;
         void OnContactAdded(const JPH::CharacterVirtual* inCharacter, const JPH::CharacterContact& inContact, JPH::CharacterContactSettings& ioSettings) noexcept override;
-        void OnContactSolve(const JPH::CharacterVirtual* character, const JPH::BodyID& bodyID2, const JPH::SubShapeID& subShapeID2, JPH::RVec3Arg contactPosition, JPH::Vec3Arg cntactNormal, JPH::Vec3Arg contactVelocity, const JPH::PhysicsMaterial* contactMaterial, JPH::Vec3Arg characterVelocity, JPH::Vec3& newCharacterVelocity) noexcept override;
+        void OnContactSolve(const JPH::CharacterVirtual* character, const JPH::BodyID& bodyID2, const JPH::SubShapeID& subShapeID2, JPH::RVec3Arg contactPosition, JPH::Vec3Arg contactNormal, JPH::Vec3Arg contactVelocity, const JPH::PhysicsMaterial* contactMaterial, JPH::Vec3Arg characterVelocity, JPH::Vec3& newCharacterVelocity) noexcept override;
     
     private:
         Definition _def;

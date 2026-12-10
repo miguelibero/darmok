@@ -27,7 +27,7 @@ namespace darmok
         Color,
         Skinning,
         Texture,
-        Count
+        Count,
     };
 
     using AttribDefines = std::unordered_set<std::string>;

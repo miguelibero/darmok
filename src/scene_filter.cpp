@@ -225,7 +225,6 @@ namespace darmok
 
     EntityViewFilter::EntityViewFilter(const EntityRegistry& registry, const EntityFilter& filter) noexcept
         : _op(filter.op)
-        , _invalid(false)
     {
         for (const auto& elm : filter.elements)
         {

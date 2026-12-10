@@ -32,7 +32,7 @@ namespace darmok
         std::promise<TaskOutcome<T>> promise;
         auto future = promise.get_future();
         auto state = std::make_shared<std::pair<Task<T>, std::promise<TaskOutcome<T>>>>(std::move(task), std::move(promise));
-        executor.silent_async([state]()
+        executor.silent_async([state]
         {
             TaskDetail::runRoot<T>(std::move(state->first), std::move(state->second));
         });
@@ -55,7 +55,7 @@ namespace darmok
         template<typename P = void>
         void await_suspend(std::coroutine_handle<P> handle)
         {
-            _executor.silent_async([handle]() { handle.resume(); });
+            _executor.silent_async([handle] { handle.resume(); });
         }
 
         void await_resume() const noexcept
@@ -92,7 +92,7 @@ namespace darmok
         void await_suspend(std::coroutine_handle<P> handle)
         {
             auto target = TaskDetail::ResumeTarget::of(handle);
-            _executor.silent_async([state = _state, target]()
+            _executor.silent_async([state = _state, target]
             {
                 if (!target.isAlive())
                 {
@@ -171,9 +171,9 @@ namespace darmok
             auto promise = TaskDetail::promiseOf(handle);
             auto& executor = _executor;
             auto future = std::make_shared<tf::Future<void>>(executor.run(_taskflow));
-            executor.silent_async([&executor, future, handle, promise]()
+            executor.silent_async([&executor, future, handle, promise]
             {
-                executor.corun_until([&future]()
+                executor.corun_until([&future]
                 {
                     return future->wait_for(std::chrono::seconds(0)) == std::future_status::ready;
                 });

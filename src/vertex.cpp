@@ -87,7 +87,7 @@ namespace darmok
         {
             return unexpected<std::string>{ "not enought transient vertex buffer space" };
         }
-        bgfx::TransientVertexBuffer buffer;
+        bgfx::TransientVertexBuffer buffer{};
         bgfx::allocTransientVertexBuffer(&buffer, vertNum, layout);
         return TransientVertexBuffer{ buffer };
     }
@@ -130,7 +130,7 @@ namespace darmok
         {
             return unexpected<std::string>{ "not enought transient index buffer space" };
         }
-        bgfx::TransientIndexBuffer buffer;
+        bgfx::TransientIndexBuffer buffer{};
         bgfx::allocTransientIndexBuffer(&buffer, idxNum, index32);
         return TransientIndexBuffer{ buffer };
     }
@@ -223,10 +223,10 @@ namespace darmok
             {
                 continue;
             }
-            uint8_t num;
+            uint8_t num = 0;
             bgfx::AttribType::Enum type;
-            bool normalized;
-            bool asInt;
+            bool normalized = false;
+            bool asInt = false;
             _layout.decode(attr, num, type, normalized, asInt);
             
             std::array<float, 4> input{};

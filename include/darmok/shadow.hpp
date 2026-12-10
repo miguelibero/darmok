@@ -31,9 +31,9 @@ namespace darmok
         void render(bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept;
     private:
         std::optional<bgfx::ViewId> _viewId;
-        Entity _lightEntity;
-        uint8_t _part;
-        bgfx::FrameBufferHandle _fb;
+        Entity _lightEntity{ entt::null };
+        uint8_t _part{ 0 };
+        bgfx::FrameBufferHandle _fb{ bgfx::kInvalidHandle };
         OptionalRef<ShadowRenderer> _renderer;
 
         void renderEntities(bgfx::ViewId viewId, bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept;
@@ -99,9 +99,9 @@ namespace darmok
         std::unique_ptr<Texture> _tex;
         std::vector<glm::mat4> _camProjs;
         glm::mat4 _crop;
-        size_t _dirAmount;
-        size_t _pointAmount;
-        size_t _spotAmount;
+        size_t _dirAmount{ 0 };
+        size_t _pointAmount{ 0 };
+        size_t _spotAmount{ 0 };
         std::unordered_map<entt::entity, uint32_t> _dirShadowMapIndices;
         std::unordered_map<entt::entity, uint32_t> _pointShadowMapIndices;
         std::unordered_map<entt::entity, uint32_t> _spotShadowMapIndices;

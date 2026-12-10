@@ -689,7 +689,7 @@ namespace darmok
 
                 float const roughness =
                     mipCount > 1
-                        ? float(mipNum) / float(mipCount - 1)
+                        ? static_cast<float>(mipNum) / static_cast<float>(mipCount - 1)
                         : 0.0F;
 
                 auto const alpha = roughness * roughness;
@@ -717,8 +717,8 @@ namespace darmok
                                 glm::vec2 Xi;
 
                                 Xi.x =
-                                    float(i) /
-                                    float(sampleCount);
+                                    static_cast<float>(i) /
+                                    static_cast<float>(sampleCount);
 
                                 Xi.y =
                                     radicalInverseVdC(i);
@@ -804,7 +804,7 @@ namespace darmok
         }
     }
 
-    Task<expected<GeneratedTexturesFileImporter::Effect, std::string>> GeneratedTexturesFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<GeneratedTexturesFileImporter::Effect, std::string>> GeneratedTexturesFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
         const auto& json = input.config;
         Effect effect;
@@ -853,7 +853,7 @@ namespace darmok
         co_return effect;
     }
 
-    Task<expected<void, std::string>> GeneratedTexturesFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> GeneratedTexturesFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
     {
         size_t i = 0;
         for (auto& [texType, texConfig] : _textures)
@@ -898,7 +898,7 @@ namespace darmok
     {
     }
 
-    Task<expected<EnvironmentTextureFileImporter::Effect, std::string>> EnvironmentTextureFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<EnvironmentTextureFileImporter::Effect, std::string>> EnvironmentTextureFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
         Effect effect;
         // the importer is reused for every file
@@ -951,7 +951,7 @@ namespace darmok
         co_return effect;
     }
 
-    Task<expected<void, std::string>> EnvironmentTextureFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> EnvironmentTextureFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
     {
         using namespace PbrTextureUtils;
 

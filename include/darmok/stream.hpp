@@ -39,7 +39,7 @@ namespace darmok
     private:
         OptionalRef<std::streambuf> _buffer;
         std::string _prefix;
-        bool _needsPrefix;
+        bool _needsPrefix{true};
     };
 
     class PrefixStream final : public std::ostream
@@ -54,7 +54,7 @@ namespace darmok
     {
     public:
         SpinnerBuffer(std::streambuf& buffer, bool enabled) noexcept;
-        ~SpinnerBuffer() noexcept;
+        ~SpinnerBuffer() noexcept override;
     protected:
         int overflow(int ch) override;
         std::streamsize xsputn(const char* s, std::streamsize n) override;

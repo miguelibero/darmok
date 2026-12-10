@@ -127,7 +127,7 @@ namespace darmok
 	void LuaTransform::bind(sol::state_view& lua) noexcept
 	{
 		auto def = lua.new_usertype<Transform::Definition>("TransformDefinition",
-			sol::factories([]() {
+			sol::factories([] {
 				return Transform::createDefinition();
 			}),
 			"get_entity_component", [](LuaEntityDefinition& entity)

@@ -53,10 +53,6 @@ namespace darmok
 	Text::Text(const std::shared_ptr<IFont>& font, const std::string& content) noexcept
 		: _font{ font }
 		, _def{ createDefinition() }
-		, _changed{ false }
-		, _fontRevision{ 0 }
-		, _vertexNum{ 0 }
-		, _indexNum{ 0 }
 	{
 		setContent(content);
 	}
@@ -201,7 +197,7 @@ namespace darmok
 		return _font && _mesh && _vertexNum > 0 && _indexNum > 0;
 	}
 
-	expected<void, std::string> Text::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) const noexcept
+	expected<void, std::string> Text::render(bgfx::ViewId  /*viewId*/, bgfx::Encoder& encoder) const noexcept
 	{
 		if (!_font || !_mesh)
 		{
@@ -452,7 +448,7 @@ namespace darmok
 	{
 	}
 
-	expected<void, std::string> TextRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
+	expected<void, std::string> TextRenderer::init(Camera& cam, Scene& scene, App&  /*app*/) noexcept
 	{
 		if (!_prog)
 		{
@@ -478,7 +474,7 @@ namespace darmok
 		return {};
 	}
 
-	expected<void, std::string> TextRenderer::load(const Definition& def) noexcept
+	expected<void, std::string> TextRenderer::load(const Definition&  /*def*/) noexcept
 	{
 		return {};
 	}
@@ -496,7 +492,7 @@ namespace darmok
 		return {};
 	}
 
-	expected<void, std::string> TextRenderer::update(float deltaTime) noexcept
+	expected<void, std::string> TextRenderer::update(float  /*deltaTime*/) noexcept
 	{
 		if (!_scene || !_cam)
 		{

@@ -69,12 +69,12 @@ namespace darmok
         OptionalRef<Input> _input;
         OptionalRef<Window> _win;
         OptionalRef<Camera> _cam;
-        WindowCursorMode _winCursorMode;
+        WindowCursorMode _winCursorMode{ WindowCursorMode::Normal };
         glm::quat _rot;
         glm::vec3 _pos;
         glm::vec3 _scale;
-        bool _enabled;
-        bool _updateTransformFromCam;
+        bool _enabled{ false };
+        bool _updateTransformFromCam{ false };
         Definition _def;
         OwnRefCollection<IFreelookListener> _listeners;
 

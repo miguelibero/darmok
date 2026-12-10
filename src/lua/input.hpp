@@ -181,9 +181,9 @@ namespace darmok
 		static bool removeListener2(Input& input, const sol::object& listener) noexcept;
 		static OptionalRef<Gamepad>::std_t getGamepad(Input& input, uint8_t num = 0) noexcept;
 
-		static bool checkEvent(const Input& input, const sol::object& ev) noexcept;
+		static bool checkEvent(const Input& input, const sol::object& val) noexcept;
 		static bool checkEvents(const Input& input, const sol::table& evs) noexcept;
-		static float getAxis(const Input& input, const sol::object& negative, const sol::object& positive) noexcept;
+		static float getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj) noexcept;
 
 		static std::optional<InputEvent> readEvent(const sol::object& val) noexcept;
 		static InputEvents readEvents(const sol::object& val) noexcept;

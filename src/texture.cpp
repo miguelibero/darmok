@@ -187,7 +187,7 @@ namespace darmok
 		}
 		// the image is loaded by the image loader's own async load, the texture definition is built on a worker
 		auto imgResult = co_await _imgLoader.loadAsync(stop, path);
-		co_return co_await runOnQueue(_queue, [this, &imgResult]()
+		co_return co_await runOnQueue(_queue, [this, &imgResult]
 		{
 			return create(imgResult);
 		});
@@ -232,7 +232,7 @@ namespace darmok
 		{ "RT_MSAA_MASK", BGFX_TEXTURE_RT_MSAA_MASK },
 		{ "RT_WRITE_ONLY", BGFX_TEXTURE_RT_WRITE_ONLY },
 		{ "RT_SHIFT", BGFX_TEXTURE_RT_SHIFT },
-		{ "RT_MASK", BGFX_TEXTURE_RT_MASK }
+		{ "RT_MASK", BGFX_TEXTURE_RT_MASK },
 	};
 
 	const Texture::FlagMap Texture::_samplerFlags
@@ -283,7 +283,7 @@ namespace darmok
 		{ "UVW_MIRROR", BGFX_SAMPLER_UVW_MIRROR },
 		{ "UVW_CLAMP", BGFX_SAMPLER_UVW_CLAMP },
 		{ "UVW_BORDER", BGFX_SAMPLER_UVW_BORDER },
-		{ "BITS_MASK", BGFX_SAMPLER_BITS_MASK }
+		{ "BITS_MASK", BGFX_SAMPLER_BITS_MASK },
 	};
 
 	std::string_view Texture::getFormatName(bgfx::TextureFormat::Enum format) noexcept
@@ -495,7 +495,7 @@ namespace darmok
 
 	bgfx::TextureInfo Texture::getInfo() const noexcept
 	{
-		bgfx::TextureInfo info;
+		bgfx::TextureInfo info{};
         auto const cubeMap = _config.type() == Texture::Definition::CubeMap;
         auto const format = static_cast<bgfx::TextureFormat::Enum>(_config.format());
         bgfx::calcTextureSize(info, _config.size().x(), _config.size().y(),
@@ -639,7 +639,7 @@ namespace darmok
 	{
 		if (_handle.valid())
 		{
-			bgfx::setName(_handle, name.data(), int32_t(name.size()));
+			bgfx::setName(_handle, name.data(), static_cast<int32_t>(name.size()));
 		}
 		return *this;
 	}
@@ -672,7 +672,6 @@ namespace darmok
 
 	TextureFileImporter::TextureFileImporter(OptionalRef<bx::AllocatorI> alloc)
         : _imgImporter{alloc}
-        , _outputFormat{protobuf::Format::Binary}
 	{
 	}
 
@@ -682,7 +681,7 @@ namespace darmok
         return name;
     }
 
-    Task<expected<TextureFileImporter::Effect, std::string>> TextureFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<TextureFileImporter::Effect, std::string>> TextureFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
         Effect effect;
         if(input.config.is_null())
@@ -716,7 +715,7 @@ namespace darmok
         co_return effect;
     }
 
-    Task<expected<void, std::string>> TextureFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> TextureFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
     {
         auto imgResult = _imgImporter(input);
         if(!imgResult)

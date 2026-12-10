@@ -90,8 +90,8 @@ namespace darmok
 
 	expected<void, std::string> ImguiRenderPass::updateFonts() noexcept
 	{
-		uint8_t* data;
-		int width, height, bytesPerPixel = 0;
+		uint8_t* data = nullptr;
+		int width = 0, height = 0, bytesPerPixel = 0;
         ImGuiIO const& iio = ImGui::GetIO();
         iio.Fonts->GetTexDataAsRGBA32(&data, &width, &height, &bytesPerPixel);
 
@@ -147,8 +147,6 @@ namespace darmok
 
 	ImguiTextureData::ImguiTextureData(const bgfx::TextureHandle& handle) noexcept
 		: handle{ handle }
-		, alphaBlend{ false }
-		, mip{ 0 }
 	{
 	}
 
@@ -241,7 +239,7 @@ namespace darmok
                         if (mipEnabled)
 						{
 							program = _program->getHandle({ "LOD_ENABLED" });
-							const float lodEnabled[4] = { float(texData.mip), mipEnabled ? 1.0F : 0.0F, 0.0F, 0.0F };
+							const float lodEnabled[4] = { static_cast<float>(texData.mip), mipEnabled ? 1.0F : 0.0F, 0.0F, 0.0F };
 							encoder.setUniform(_lodEnabledUniform, lodEnabled);
 						}
 					}
@@ -266,7 +264,7 @@ namespace darmok
 						{
 							.startVertex = cmd->VtxOffset,
 							.startIndex = cmd->IdxOffset,
-							.numIndices = cmd->ElemCount
+							.numIndices = cmd->ElemCount,
 						};
 
 						auto renderResult = mesh.render(encoder, renderConfig);
@@ -322,7 +320,7 @@ namespace darmok
 			auto j = toUnderlying(imguiStart);
 			for (auto i = toUnderlying(start); i <= toUnderlying(end); i++)
 			{
-				map[(KeyboardKey)i] = (ImGuiKey)j++;
+				map[static_cast<KeyboardKey>(i)] = static_cast<ImGuiKey>(j++);
 			}
         };
 
@@ -388,10 +386,8 @@ namespace darmok
 			;
 	}	
 
-	ImguiAppComponentImpl::ImguiAppComponentImpl(IImguiRenderer& renderer, float fontSize)
+	ImguiAppComponentImpl::ImguiAppComponentImpl(IImguiRenderer& renderer, float  /*fontSize*/)
 		: _renderer{ renderer }
-		, _inputEnabled{ true }
-		, _imgui{ nullptr }
 	{
 		IMGUI_CHECKVERSION();
 	}

@@ -68,7 +68,7 @@ namespace darmok
 		return {};
 	}
 
-	expected<void, std::string> ForwardRenderer::load(const Definition& def) noexcept
+	expected<void, std::string> ForwardRenderer::load(const Definition&  /*def*/) noexcept
 	{
 		return {};
 	}

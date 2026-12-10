@@ -131,7 +131,7 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
             return Result{
                 .out = out.str(),
                 .err = err.str(),
-                .returnCode = code
+                .returnCode = code,
             };
         }
     }
@@ -162,6 +162,6 @@ std::optional<std::string> checkError(bx::Error const& err) noexcept
 
     entt::id_type getPtrId(const void* ptr) noexcept
     {
-        return (entt::id_type)(uintptr_t)ptr;
+        return static_cast<entt::id_type>((uintptr_t)ptr);
     }
 }

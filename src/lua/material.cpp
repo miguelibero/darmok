@@ -98,7 +98,7 @@ namespace darmok
 
 		auto def = lua.new_usertype<Material::Definition>("MaterialDefinition",
 			sol::factories(
-				[]() { return Material::createDefinition(); }
+				[] { return Material::createDefinition(); }
 			),
 			"get_scene_asset", [](LuaSceneDefinition& scene, std::string_view path)
 			{
@@ -114,7 +114,7 @@ namespace darmok
 
 		lua.new_usertype<Material>("Material",
 			sol::factories(
-				[]() { return std::make_shared<Material>();  },
+				[] { return std::make_shared<Material>();  },
 				&LuaMaterial::create1,
 				&LuaMaterial::create2
 			),

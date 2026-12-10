@@ -28,7 +28,7 @@ namespace darmok
     {
     public:
         SceneImpl(Scene& scene) noexcept;
-        ~SceneImpl() noexcept;
+        ~SceneImpl() noexcept override;
 
         expected<void, std::string> addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept;
         expected<bool, std::string> removeSceneComponent(entt::id_type type) noexcept;
@@ -81,10 +81,10 @@ namespace darmok
         using Components = std::vector<std::shared_ptr<ISceneComponent>>;
 
         std::unordered_set<Entity> _pendingDestroy;
-        bool _pendingDestroyAll;
+        bool _pendingDestroyAll{ false };
         EntityFilter _pendingDestroyFilter;
         std::string _name;
-        bool _paused;
+        bool _paused{ false };
         Components _components;
         EntityRegistry _registry;
         Scene& _scene;

@@ -33,7 +33,7 @@
 namespace darmok
 {
 
-	AssetContextImpl::AssetContextImpl(IAssetContext& assets, Config&& config)
+	AssetContextImpl::AssetContextImpl(IAssetContext&  /*assets*/, Config&& config)
 		: _config{ std::move(config) }
 		, _imageLoader{ getDataLoader(), getAllocator() }
 		, _dataProgDefLoader{ getDataLoader() }

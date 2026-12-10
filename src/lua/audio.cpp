@@ -73,7 +73,7 @@ namespace darmok
         lua.new_enum<MusicState>("MusicState", {
             { "Stopped", MusicState::Stopped },
             { "Playing", MusicState::Playing },
-            { "Paused", MusicState::Paused }
+            { "Paused", MusicState::Paused },
         });
 
         lua.new_usertype<Sound>("Sound", sol::no_constructor

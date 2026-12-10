@@ -280,7 +280,7 @@ namespace darmok
                 {
                     std::vector<sol::object> args{
                         sol::make_object(lua, handle),
-                        sol::make_object(lua, std::ref(ev))
+                        sol::make_object(lua, std::ref(ev)),
                     };
                     LuaRmluiUtils::getVariantList(lua, args, variants);
                     func(sol::as_args(args));
@@ -318,7 +318,7 @@ namespace darmok
         return canvas;
     }
 
-    bool LuaRmluiCanvas::removeEventListener(RmluiCanvas& canvas, const std::string& ev, const sol::object& obj) noexcept
+    bool LuaRmluiCanvas::removeEventListener(RmluiCanvas&  /*canvas*/, const std::string&  /*ev*/, const sol::object&  /*obj*/) noexcept
     {
         // TODO: find a way of doing this
         return false;
@@ -329,13 +329,13 @@ namespace darmok
         lua.new_enum<Rml::ScrollBehavior>("RmluiScrollBehavior", {
             { "Auto", Rml::ScrollBehavior::Auto },
             { "Smooth", Rml::ScrollBehavior::Smooth },
-            { "Instant", Rml::ScrollBehavior::Instant }
+            { "Instant", Rml::ScrollBehavior::Instant },
         });
 
         lua.new_enum<RmluiCanvasMousePositionMode>("RmluiCanvasMousePositionMode", {
             { "Absolute", RmluiCanvasMousePositionMode::Absolute },
             { "Relative", RmluiCanvasMousePositionMode::Relative },
-            { "Disabled", RmluiCanvasMousePositionMode::Disabled }
+            { "Disabled", RmluiCanvasMousePositionMode::Disabled },
         });
 
         lua.new_usertype<Rml::DataModelHandle>("RmluiDataModelHandle", sol::no_constructor,

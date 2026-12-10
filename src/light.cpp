@@ -36,7 +36,6 @@ namespace darmok
         : _intensity{ intensity }
         , _color{ color }
         , _range{ range }
-        , _shadow{ LightDefinition::NoShadow }
     {
     }
 
@@ -104,7 +103,6 @@ namespace darmok
     DirectionalLight::DirectionalLight(float intensity) noexcept
         : _intensity{ intensity }
         , _color{ Colors::white3() }
-        , _shadow{ LightDefinition::NoShadow }
     {
     }
 
@@ -201,7 +199,7 @@ namespace darmok
     }
 
     SpotLight::SpotLight(float intensity, const Color3& color, float range) noexcept
-        : _intensity{intensity}, _color{color}, _range{range}, _coneAngle{glm::radians(30.F)}, _innerConeAngle{0.F}, _shadow{LightDefinition::NoShadow}
+        : _intensity{intensity}, _color{color}, _range{range}, _coneAngle{glm::radians(30.F)}
     {
     }
 
@@ -332,7 +330,7 @@ namespace darmok
         destroyHandles();
     }
 
-    expected<void, std::string> LightingRenderComponent::init(Camera& cam, Scene& scene, App& app) noexcept
+    expected<void, std::string> LightingRenderComponent::init(Camera& cam, Scene& scene, App&  /*app*/) noexcept
     {
         _scene = scene;
         _cam = cam;
@@ -342,7 +340,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> LightingRenderComponent::load(const Definition& def) noexcept
+    expected<void, std::string> LightingRenderComponent::load(const Definition&  /*def*/) noexcept
     {
         return {};
     }
@@ -464,7 +462,7 @@ namespace darmok
     {
         glm::vec3 pos{0.F};
         glm::vec3 direction{0.F, 0.F, 1.F};
-        glm::vec3 intensity;
+        glm::vec3 intensity{};
         float range = 0.F;
         float coneAngle = 0.F;
         float innerConeAngle = 0.F;
@@ -519,7 +517,7 @@ namespace darmok
         }
     }
 
-    expected<void, std::string> LightingRenderComponent::update(float deltaTime) noexcept
+    expected<void, std::string> LightingRenderComponent::update(float  /*deltaTime*/) noexcept
     {
         if (!_scene)
         {

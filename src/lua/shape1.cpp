@@ -30,7 +30,7 @@ namespace darmok
 	void LuaShape::bindRectangle(sol::state_view& lua) noexcept
 	{
 		auto def = lua.new_usertype<Rectangle::Definition>("RectangleDefinition",
-			sol::factories([]() {
+			sol::factories([] {
 				return Rectangle::createDefinition();
 			})
 		);
@@ -41,7 +41,7 @@ namespace darmok
 
 		lua.new_usertype<Rectangle>("Rectangle",
 			sol::factories(
-				[]() { return Rectangle{}; },
+				[] { return Rectangle{}; },
 				[](const Rectangle::Definition& def) { return Rectangle{ def }; },
 				[](const VarLuaVecTable<glm::vec2>& size) {
 					return Rectangle{ LuaGlm::tableGet(size) }; },
@@ -58,7 +58,7 @@ namespace darmok
 	void LuaShape::bindCube(sol::state_view& lua) noexcept
 	{
 		auto def = lua.new_usertype<Cube::Definition>("CubeDefinition",
-			sol::factories([]() {
+			sol::factories([] {
 				return Cube::createDefinition();
 			})
 		);
@@ -69,7 +69,7 @@ namespace darmok
 
 		lua.new_usertype<Cube>("Cube",
 			sol::factories(
-				[]() { return Cube{}; },
+				[] { return Cube{}; },
 				[](const BoundingBox& bbox) { return Cube{ bbox }; },
 				[](const Cube::Definition& def) { return Cube{ def }; },
 				[](const VarLuaVecTable<glm::vec3>& size) {
@@ -86,7 +86,7 @@ namespace darmok
 	void LuaShape::bindSphere(sol::state_view& lua) noexcept
 	{
 		auto def = lua.new_usertype<Sphere::Definition>("SphereDefinition",
-			sol::factories([]() {
+			sol::factories([] {
 				return Sphere::createDefinition();
 			})
 		);
@@ -95,7 +95,7 @@ namespace darmok
 
 		lua.new_usertype<Sphere>("Sphere",
 			sol::factories(
-				[]() { return Sphere(); },
+				[] { return Sphere(); },
 				[](const VarLuaTable<glm::vec3>& origin) {
 					return Sphere{ LuaGlm::tableGet(origin) }; },
 				[](const Sphere::Definition& def) {
@@ -134,7 +134,7 @@ namespace darmok
 	{
 		lua.new_usertype<Polygon>("Polygon",
 			sol::factories(
-				[]() {
+				[] {
 					return Polygon{}; },
 				[](const Polygon::Triangles& triangles) {
 					return Polygon{ triangles }; },
@@ -165,7 +165,7 @@ namespace darmok
 	{
 		lua.new_usertype<Plane>("Plane",
 			sol::factories(
-				[]() { return Plane{}; },
+				[] { return Plane{}; },
 				[](const Plane::Definition& def) { return Plane{def}; },
 				[](const VarLuaTable<glm::vec3>& normal) {
 					return Plane{ LuaGlm::tableGet(normal) }; },
@@ -185,7 +185,7 @@ namespace darmok
 	void LuaShape::bindCapsule(sol::state_view& lua) noexcept
 	{
 		auto def = lua.new_usertype<Capsule::Definition>("CapsuleDefinition",
-			sol::factories([]() {
+			sol::factories([] {
 				return Capsule::createDefinition();
 			})
 		);
@@ -195,7 +195,7 @@ namespace darmok
 
 		lua.new_usertype<Capsule>("Capsule",
 			sol::factories(
-				[]() { return Capsule{}; },
+				[] { return Capsule{}; },
 				[](const Capsule::Definition& def) { return Capsule{def}; },
 				[](float cylinderHeight) {
 					return Capsule{ cylinderHeight }; },

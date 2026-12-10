@@ -32,7 +32,7 @@ namespace darmok
 		{
 		}
 
-		[[nodiscard]] Task<Result> loadAsync(std::stop_token, std::filesystem::path path) noexcept override
+		[[nodiscard]] Task<Result> loadAsync(std::stop_token /*unused*/, std::filesystem::path path) noexcept override
 		{
 			co_await stopPoint();
             const auto& assets = _assets->assets();

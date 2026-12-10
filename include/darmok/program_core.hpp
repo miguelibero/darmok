@@ -135,7 +135,7 @@ namespace darmok
 	{
 	public:
 		ProgramFileImporter() noexcept;
-		~ProgramFileImporter() noexcept;
+		~ProgramFileImporter() noexcept override;
 		ProgramFileImporter& setShadercPath(const std::filesystem::path& path) noexcept;
 		ProgramFileImporter& addIncludePath(const std::filesystem::path& path) noexcept;
         ProgramFileImporter& setIncludeDebugInfo(bool debug) noexcept;

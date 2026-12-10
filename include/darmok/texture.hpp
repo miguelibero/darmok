@@ -207,7 +207,7 @@ namespace darmok
         Task<expected<void, std::string>> run(std::stop_token stop, const Input& input, Config& config) noexcept override;
 	private:
         BaseImageFileImporter _imgImporter;
-        protobuf::Format _outputFormat;
+        protobuf::Format _outputFormat{protobuf::Format::Binary};
 	};
 
 	namespace protobuf

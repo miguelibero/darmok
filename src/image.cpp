@@ -56,7 +56,7 @@ namespace darmok
 	expected<Image, std::string> Image::load(DataView data, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
 	{
 		bx::Error err;
-        auto* container = bimg::imageParse(&alloc, data.ptr(), (uint32_t)data.size(), format, &err);
+        auto* container = bimg::imageParse(&alloc, data.ptr(), static_cast<uint32_t>(data.size()), format, &err);
         if (err.isOk())
 		{
 			return Image{ container };
@@ -130,7 +130,7 @@ namespace darmok
 	Image::Image(const glm::uvec2& size, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
 		: _container{ bimg::imageAlloc(
 			&alloc, format, size.x, size.y, 0, 1, false, false
-		) }
+		), }
 	{
 		std::memset(_container->m_data, 0, _container->m_size);
 	}
@@ -145,7 +145,7 @@ namespace darmok
             1,
             false,
             false,
-            pixels.data())
+            pixels.data()),
         }
     {
     }
@@ -161,7 +161,7 @@ namespace darmok
                   1,
                   true,
                   false,
-                  cubePixels.data())
+                  cubePixels.data()),
         }
     {
     }
@@ -288,7 +288,7 @@ namespace darmok
         auto const info = getTextureInfo();
         auto const bpp = info.bitsPerPixel / 8;
         uint32_t const pitch = bpp * size.x;
-        auto* ptr = _container->m_data;
+        auto const* ptr = _container->m_data;
         auto const format = _container->m_format;
         auto const ori = _container->m_orientation;
         auto const yflip = ori == bimg::Orientation::HFlip || ori == bimg::Orientation::HFlipR90 || ori == bimg::Orientation::HFlipR270;
@@ -419,7 +419,7 @@ namespace darmok
 			return unexpected{ "size does not fit" };
 		}
         auto const bpp = getTextureInfo().bitsPerPixel / 8;
-        elmSize = elmSize == 0 || elmSize > bpp ? bpp : elmSize;
+        elmSize = elmSize == 0 || std::cmp_greater(elmSize, bpp) ? bpp : elmSize;
 		if (elmOffset + elmSize > bpp)
 		{
 			return unexpected{ "element offset does not fit in the pixel" };
@@ -431,12 +431,12 @@ namespace darmok
 		}
         auto const imgStart = pos.x + (pos.y * imgSize.x);
         auto const rowSize = elmSize * size.x;
-        auto* imgData = (uint8_t*)_container->m_data;
+        auto* imgData = static_cast<uint8_t*>(_container->m_data);
         for (size_t y = 0; y < size.y; y++)
 		{
             auto* rowPtr = &imgData[elmOffset + ((imgStart + (y * imgSize.x)) * bpp)];
             auto const row = data.view(y * rowSize, rowSize);
-            if (elmSize == bpp)
+            if (std::cmp_equal(elmSize, bpp))
 			{
 				std::memcpy(rowPtr, row.ptr(), rowSize);
 			}
@@ -458,7 +458,7 @@ namespace darmok
         {
             return unexpected{"image is empty"};
         }
-        bimg::ImageMip mip;
+        bimg::ImageMip mip{};
         if(!bimg::imageGetRawData(
                *_container,
                side,
@@ -696,7 +696,7 @@ namespace darmok
         }
 
         auto const srcImage = std::move(convertResult).value();
-        auto* srcContainer = srcImage._container;
+        auto const* srcContainer = srcImage._container;
         const auto numMips = getMaxMipCount();
 
         auto* container = bimg::imageAlloc(
@@ -721,7 +721,7 @@ namespace darmok
                                    : srcContainer->m_numLayers;
 
         // Copy the original image into mip 0.
-        for(uint16_t side = 0; side < sideCount; ++side)
+        for(uint16_t side = 0; std::cmp_less(side, sideCount); ++side)
         {
             auto src = srcImage.getMip(side, 0);
             auto dst = image.getMip(side, 0);
@@ -738,7 +738,7 @@ namespace darmok
         // Generate the remaining mip levels from the previous level.
         for(uint8_t level = 1; level < numMips; ++level)
         {
-            for(uint16_t side = 0; side < sideCount; ++side)
+            for(uint16_t side = 0; std::cmp_less(side, sideCount); ++side)
             {
                 auto src = image.getMip(side, level - 1);
                 auto dst = image.getMip(side, level);
@@ -833,7 +833,7 @@ namespace darmok
 
 	bgfx::TextureInfo Image::getTextureInfo() const noexcept
 	{
-		bgfx::TextureInfo info;
+		bgfx::TextureInfo info{};
         if(_container != nullptr)
         {
 			bgfx::calcTextureSize(
@@ -886,7 +886,7 @@ namespace darmok
         return false;
     }
 
-	ImageLoader::Result ImageLoader::decode(const std::filesystem::path& path, Data&& data) noexcept
+	ImageLoader::Result ImageLoader::decode(const std::filesystem::path&  /*path*/, Data&& data) noexcept
 	{
         auto& alloc = _alloc ? *_alloc : _defaultAlloc;
 		auto loadResult = Image::load(data, alloc);
@@ -915,9 +915,6 @@ namespace darmok
 
     BaseImageFileImporter::BaseImageFileImporter(OptionalRef<bx::AllocatorI> alloc)
         : _alloc{alloc}
-        , _convertCubemap{false}
-        , _generateMips{true}
-        , _format{bimg::TextureFormat::Count}
     {
     }
 
@@ -1061,7 +1058,7 @@ namespace darmok
 	{
 	}
 
-	Task<expected<ImageFileImporter::Effect, std::string>> ImageFileImporter::prepare(std::stop_token, const Input& input) noexcept
+	Task<expected<ImageFileImporter::Effect, std::string>> ImageFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
 	{
         Effect effect;
         if(input.config.is_null())
@@ -1088,7 +1085,7 @@ namespace darmok
         co_return effect;
 	}
 
-	Task<expected<void, std::string>> ImageFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+	Task<expected<void, std::string>> ImageFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
 	{
         auto loadResult = _base(input);
         if(!loadResult)

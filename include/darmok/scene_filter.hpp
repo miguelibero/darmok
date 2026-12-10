@@ -15,7 +15,7 @@ namespace darmok
     {
         And,
         Or,
-        Not
+        Not,
     };
 
     struct EntityFilter final
@@ -66,7 +66,7 @@ namespace darmok
 
         Container _elements;
         EntityFilterOperation _op;
-        bool _invalid;
+        bool _invalid{false};
 
         static bool valid(Entity entity, const Element& elm) noexcept;
     };

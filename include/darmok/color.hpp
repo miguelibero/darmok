@@ -40,7 +40,7 @@ namespace darmok
         Color denormalize(const glm::vec4& v) noexcept;
         Color3 denormalize(const glm::vec3& v) noexcept;
 
-        Color fromNumber(uint32_t color) noexcept;
+        Color fromNumber(uint32_t v) noexcept;
         uint32_t toNumber(const Color& color) noexcept;
         uint32_t toNumber(const Color3& color) noexcept;
         uint32_t toReverseNumber(const Color& color) noexcept;

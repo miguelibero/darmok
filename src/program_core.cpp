@@ -506,7 +506,7 @@ namespace darmok
         return shader;
     }
 
-    std::filesystem::path ShaderParser::getDefaultOutputFile(const CompilerConfig& config, const CompilerOperation& op) noexcept
+    std::filesystem::path ShaderParser::getDefaultOutputFile(const CompilerConfig&  /*config*/, const CompilerOperation& op) noexcept
     {
         auto suffix = StringUtils::join("-", op.defines.begin(), op.defines.end(), [](std::string define) {
             define = StringUtils::toLower(define);
@@ -567,7 +567,7 @@ namespace darmok
             "-f", _config.path,
             "-o", outputPath,
             "--type", ShaderParser::getTypeName(shaderType),
-            "--varyingdef", varyingPath};
+            "--varyingdef", varyingPath,};
 
         if(_config.includeDebugInfo)
         {
@@ -640,11 +640,11 @@ namespace darmok
         {
             if(auto const log = _config.programConfig.log)
             {
-                *log << "shaderc cmd:" << std::endl;
-                *log << Exec::argsToString(args) << std::endl;
-                *log << "shaderc output:" << std::endl;
+                *log << "shaderc cmd:" << '\n';
+                *log << Exec::argsToString(args) << '\n';
+                *log << "shaderc output:" << '\n';
                 *log << r.out;
-                *log << "shaderc error output:" << std::endl;
+                *log << "shaderc error output:" << '\n';
                 *log << r.err;
             }
             return unexpected{ "failed to build shader" };
@@ -773,7 +773,7 @@ namespace darmok
             .programConfig = _config,
             .varyingPath = varyingDefPath,
             .includeDebugInfo = _config.includeDebugInfo,
-            .optimizationLevel = _config.optimizationLevel
+            .optimizationLevel = _config.optimizationLevel,
         };
         ShaderParser shaderParser{ _config.includePaths };
 
@@ -876,7 +876,7 @@ namespace darmok
         _config = _defaultConfig;
         ProgramCompilerConfig::ReadConfig const readConfig{
             .rootPath = input.basePath,
-            .basePath = input.basePath / input.getRelativePath().parent_path()};
+            .basePath = input.basePath / input.getRelativePath().parent_path(),};
 
         _config->read(input.dirConfig, readConfig);
         _config->read(input.config, readConfig);
@@ -1010,17 +1010,17 @@ namespace darmok
     }
 
 
-    expected<void, std::string> ProgramFileImporter::init(OptionalRef<std::ostream> log) noexcept
+    expected<void, std::string> ProgramFileImporter::init(OptionalRef<std::ostream>  /*log*/) noexcept
     {
         return _impl->init();
     }
 
-    Task<expected<ProgramFileImporter::Effect, std::string>> ProgramFileImporter::prepare(std::stop_token, const Input& input) noexcept
+    Task<expected<ProgramFileImporter::Effect, std::string>> ProgramFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
     {
         co_return _impl->prepare(input);
     }
 
-    Task<expected<void, std::string>> ProgramFileImporter::run(std::stop_token, const Input& input, Config& config) noexcept
+    Task<expected<void, std::string>> ProgramFileImporter::run(std::stop_token /*stop*/, const Input& input, Config& config) noexcept
     {
         co_return (*_impl)(input, config);
     }

@@ -408,7 +408,7 @@ namespace darmok
     const LuaTableDelegateDefinition LuaSceneComponent::_renderResetDef{"render_reset", "scene component render reset"};
     const LuaTableDelegateDefinition LuaSceneComponent::_updateDef{"update", "scene component update"};
 
-    expected<void, std::string> LuaSceneComponent::init(Scene& scene, App& app) noexcept
+    expected<void, std::string> LuaSceneComponent::init(Scene&  /*scene*/, App&  /*app*/) noexcept
     {
         if(auto scene = _scene.lock())
         {

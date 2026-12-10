@@ -19,7 +19,6 @@ namespace darmok
 {
 	RmluiDebuggerComponentImpl::RmluiDebuggerComponentImpl(const Definition& def) noexcept
         : _def{ def }
-        , _originalCursorMode{ WindowCursorMode::Normal }
 	{
 	}
 
@@ -51,7 +50,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> RmluiDebuggerComponentImpl::onInputEvent(const std::string& tag) noexcept
+    expected<void, std::string> RmluiDebuggerComponentImpl::onInputEvent(const std::string&  /*tag*/) noexcept
     {
         toggle();
         return {};
@@ -166,7 +165,7 @@ namespace darmok
         return def;
     }
 
-    expected<void, std::string> RmluiDebuggerComponent::load(const Definition& def) noexcept
+    expected<void, std::string> RmluiDebuggerComponent::load(const Definition&  /*def*/) noexcept
     {
         return {};
     }

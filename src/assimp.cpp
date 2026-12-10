@@ -23,6 +23,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace darmok
 {
@@ -231,7 +232,7 @@ namespace darmok
         scale *= importer.GetPropertyFloat(AI_CONFIG_APP_SCALE_KEY, 1.0F);
 
         // scale camera clip planes, seems to be an assimp bug
-        for (auto i = 0; i < scene->mNumCameras; ++i)
+        for (auto i = 0; std::cmp_less(i, scene->mNumCameras); ++i)
         {
             auto* cam = scene->mCameras[i];
             cam->mClipPlaneNear *= scale;
@@ -239,7 +240,7 @@ namespace darmok
         }
 
         // scale light parameters
-        for (auto i = 0; i < scene->mNumLights; ++i)
+        for (auto i = 0; std::cmp_less(i, scene->mNumLights); ++i)
         {
             auto* light = scene->mLights[i];
             light->mColorAmbient = light->mColorAmbient * scale;

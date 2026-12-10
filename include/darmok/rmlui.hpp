@@ -74,7 +74,7 @@ namespace darmok
         [[nodiscard]] OptionalRef<Camera> getCurrentCamera() const noexcept;
 
         [[nodiscard]] const std::optional<glm::uvec2>& getSize() const noexcept;
-        RmluiCanvas& setSize(const std::optional<glm::uvec2>& vp) noexcept;
+        RmluiCanvas& setSize(const std::optional<glm::uvec2>& size) noexcept;
         [[nodiscard]] glm::uvec2 getCurrentSize() const noexcept;
 
         [[nodiscard]] const glm::vec3& getOffset() const noexcept;
@@ -132,7 +132,7 @@ namespace darmok
 		using Definition = protobuf::RmluiSceneComponent;
 
 		RmluiSceneComponent() noexcept;
-		~RmluiSceneComponent() noexcept;
+		~RmluiSceneComponent() noexcept override;
 
 		static Definition createDefinition() noexcept;
 		expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
@@ -153,7 +153,7 @@ namespace darmok
 		using Definition = protobuf::RmluiRenderer;
 
 		RmluiRenderer() noexcept;
-		~RmluiRenderer() noexcept;
+		~RmluiRenderer() noexcept override;
 
 		static Definition createDefinition() noexcept;
 		expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;

@@ -32,7 +32,7 @@ namespace darmok
     {
     }
 
-    expected<void, std::string> SkyboxRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
+    expected<void, std::string> SkyboxRenderer::init(Camera& cam, Scene&  /*scene*/, App&  /*app*/) noexcept
     {
         _cam = cam;
         auto progResult = Program::loadStaticMem(darmok_program_skybox);
@@ -149,7 +149,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> GridRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
+    expected<void, std::string> GridRenderer::init(Camera& cam, Scene&  /*scene*/, App&  /*app*/) noexcept
     {
         auto progResult = Program::loadStaticMem(darmok_program_grid);
         if (!progResult)

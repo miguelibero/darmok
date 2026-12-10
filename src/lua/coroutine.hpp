@@ -29,7 +29,7 @@ namespace darmok
 		virtual void update(float deltaTime) {};
         [[nodiscard]] virtual bool finished() const = 0;
         // values given back to lua when the coroutine resumes, so yield() can return them
-		virtual std::vector<sol::object> resumeValues(sol::state_view lua) { return {}; }
+		virtual std::vector<sol::object> resumeValues(sol::state_view  /*lua*/) { return {}; }
 	};
 
 	// waits for an async task started with spawn, the lua coroutine gets (resource) or (nil, error)
@@ -44,7 +44,7 @@ namespace darmok
 		{
 		}
 
-		~LuaTaskYield() noexcept
+		~LuaTaskYield() noexcept override
 		{
 			if (_future.valid())
 			{
@@ -168,7 +168,7 @@ namespace darmok
 		glm::vec3 _startPosition;
 		glm::vec3 _endPosition;
 		float _duration;
-		float _normalizedTime;
+		float _normalizedTime{ 0.F };
 		EasingType _easing;
 	};
 
@@ -208,7 +208,7 @@ namespace darmok
 		glm::vec3 _startScale;
 		glm::vec3 _endScale;
 		float _duration;
-		float _normalizedTime;
+		float _normalizedTime{ 0.F };
 		EasingType _easing;
 	};
 
@@ -218,14 +218,14 @@ namespace darmok
 	{
 	public:
 		LuaPlayAnimation(SkeletalAnimator& animator, const std::string& name) noexcept;
-		~LuaPlayAnimation() noexcept;
+		~LuaPlayAnimation() noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
         static void bind(sol::state_view& lua) noexcept;
 	private:
 		OptionalRef<SkeletalAnimator> _animator;
 		std::string _name;
-		bool _finished;
+		bool _finished{ false };
 		void onAnimatorDestroyed(SkeletalAnimator& animator) noexcept override;
 		void onAnimatorStateFinished(SkeletalAnimator& animator, std::string_view state) noexcept override;
 	};

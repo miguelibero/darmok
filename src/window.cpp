@@ -41,11 +41,11 @@ namespace darmok
 			out << " ";
 			if (depth.r == depth.g && depth.r == depth.b)
 			{
-				out << (unsigned int)depth.r;
+				out << static_cast<unsigned int>(depth.r);
 			}
 			else
 			{
-				out << (unsigned int)depth.r << "-" << (unsigned int)depth.g << "-" << (unsigned int)depth.b;
+				out << static_cast<unsigned int>(depth.r) << "-" << static_cast<unsigned int>(depth.g) << "-" << static_cast<unsigned int>(depth.b);
 			}
 			out << "bpp";
 		}
@@ -87,8 +87,6 @@ namespace darmok
 
 	WindowImpl::WindowImpl(Platform& plat) noexcept
 		: _plat(plat)
-		, _phase(WindowPhase::Unknown)
-		, _cursorMode(WindowCursorMode::Normal)
 		, _size(0)
 		, _pixelSize(0)
 		, _title("darmok")
@@ -374,7 +372,7 @@ namespace darmok
 	float Window::getAspect() const noexcept
 	{
 		const auto& size = getPixelSize();
-		return (float)size.x / size.y;
+		return static_cast<float>(size.x) / size.y;
 	}
 
 	const glm::uvec2& Window::getSize() const noexcept

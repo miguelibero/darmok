@@ -91,7 +91,7 @@ namespace darmok
         clearQueries();
     }
 
-    expected<void, std::string> OcclusionCuller::init(Camera& cam, Scene& scene, App& app) noexcept
+    expected<void, std::string> OcclusionCuller::init(Camera& cam, Scene& scene, App&  /*app*/) noexcept
     {
         _cam = cam;
         _scene = scene;
@@ -117,7 +117,7 @@ namespace darmok
         return {};
     }
 
-    void OcclusionCuller::onRenderableDestroyed(EntityRegistry& registry, Entity entity) noexcept
+    void OcclusionCuller::onRenderableDestroyed(EntityRegistry&  /*registry*/, Entity entity) noexcept
     {
         auto const itr = _queries.find(entity);
         if (itr != _queries.end())
@@ -308,7 +308,7 @@ namespace darmok
         {
             return itr->second;
         }
-        bgfx::OcclusionQueryHandle handle;
+        bgfx::OcclusionQueryHandle handle{};
         if (!_freeQueries.empty())
         {
             handle = _freeQueries.back();
@@ -352,14 +352,14 @@ namespace darmok
         return def;
     }
 
-    expected<void, std::string> FrustumCuller::init(Camera& cam, Scene& scene, App& app) noexcept
+    expected<void, std::string> FrustumCuller::init(Camera& cam, Scene& scene, App&  /*app*/) noexcept
     {
         _cam = cam;
         _scene = scene;
         return {};
     }
 
-    expected<void, std::string> FrustumCuller::load(const Definition& def) noexcept
+    expected<void, std::string> FrustumCuller::load(const Definition&  /*def*/) noexcept
     {
         return {};
     }
@@ -371,7 +371,7 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> FrustumCuller::update(float deltaTime) noexcept
+    expected<void, std::string> FrustumCuller::update(float  /*deltaTime*/) noexcept
     {
         updateCulled();
         return {};
@@ -418,7 +418,7 @@ namespace darmok
         return _debugRender.init(app);
     }
 
-    expected<void, std::string> CullingDebugRenderer::load(const Definition& def) noexcept
+    expected<void, std::string> CullingDebugRenderer::load(const Definition&  /*def*/) noexcept
     {
         return {};
     }

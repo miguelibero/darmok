@@ -56,7 +56,7 @@ namespace darmok
     {
         lua.new_usertype<Viewport>("Viewport",
                                    sol::factories(
-                                       []()
+                                       []
                                        {
                                            return Viewport();
                                        },

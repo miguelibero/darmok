@@ -58,7 +58,7 @@ namespace darmok
             {
                 if(_assimpMesh.mColors[j] != nullptr)
                 {
-                    auto const attrib = (bgfx::Attrib::Enum)(bgfx::Attrib::Color0 + j);
+                    auto const attrib = static_cast<bgfx::Attrib::Enum>(bgfx::Attrib::Color0 + j);
                     *v.mutable_color() = convert<protobuf::Color>(convert<Color>(_assimpMesh.mColors[j][i]));
                 }
             }
@@ -66,7 +66,7 @@ namespace darmok
             {
                 if(_assimpMesh.mTextureCoords[j] != nullptr)
                 {
-                    auto const attrib = (bgfx::Attrib::Enum)(bgfx::Attrib::TexCoord0 + j);
+                    auto const attrib = static_cast<bgfx::Attrib::Enum>(bgfx::Attrib::TexCoord0 + j);
                     glm::vec2 const texCoord = convert<glm::vec3>(_assimpMesh.mTextureCoords[j][i]);
                     *v.mutable_tex_coord() = convert<protobuf::Vec2>(texCoord);
                 }

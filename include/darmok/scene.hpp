@@ -31,10 +31,10 @@ namespace darmok
         {
             return std::nullopt;
         }
-        virtual expected<void, std::string> init(Scene& scene, App& app) noexcept { return {}; }
+        virtual expected<void, std::string> init(Scene&  /*scene*/, App&  /*app*/) noexcept { return {}; }
         virtual expected<void, std::string> shutdown() noexcept { return {}; }
         virtual expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept { return viewId; }
-        virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; }
+        virtual expected<void, std::string> update(float  /*deltaTime*/) noexcept { return {}; }
         // virtual expected<void, std::string> afterLoad() noexcept { return {}; }
     };
 
@@ -86,7 +86,7 @@ namespace darmok
         [[nodiscard]] const RenderChain& getRenderChain() const noexcept;
 
         [[nodiscard]] const std::optional<Viewport>& getViewport() const noexcept;
-        Scene& setViewport(const std::optional<Viewport>& vp) noexcept;
+        Scene& setViewport(const std::optional<Viewport>& viewport) noexcept;
         [[nodiscard]] Viewport getCurrentViewport() const noexcept;
 
         expected<void, std::string> addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept;
@@ -371,7 +371,7 @@ namespace darmok
         OptionalRef<T> getComponentInParent(Entity entity) noexcept
         {
             OptionalRef<T> comp;
-            forEachParent(entity, [&comp, this](auto entity, auto& trans) {
+            forEachParent(entity, [&comp, this](auto entity, auto&  /*trans*/) {
                 comp = getComponent<T>(entity);
                 return !comp.empty();
             });
@@ -382,7 +382,7 @@ namespace darmok
         OptionalRef<T> getComponentInChildren(Entity entity) noexcept
         {
             OptionalRef<T> comp;
-            forEachChild(entity, [&comp, this](auto entity, auto& trans) {
+            forEachChild(entity, [&comp, this](auto entity, auto&  /*trans*/) {
                 comp = getComponent<T>(entity);
                 return !comp.empty();
             });
@@ -392,7 +392,7 @@ namespace darmok
         template<typename T, typename C>
         void getComponentsInChildren(Entity entity, C& container) noexcept
         {
-            forEachChild(entity, [&container, this](auto entity, auto& trans)
+            forEachChild(entity, [&container, this](auto entity, auto&  /*trans*/)
                          {
                 if (auto const comp = getComponent<T>(entity))
                 {
@@ -482,11 +482,11 @@ class DARMOK_EXPORT SceneAppComponent final : public ITypeAppComponent<SceneAppC
         expected<void, std::string> shutdown() noexcept override;
         expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept override;
         expected<void, std::string> render() noexcept override;
-        expected<void, std::string> update(float dt) noexcept override;
+        expected<void, std::string> update(float deltaTime) noexcept override;
 
       private:
         Scenes _scenes;
-        bool _paused;
+        bool _paused{false};
         OptionalRef<App> _app;
     };
     }

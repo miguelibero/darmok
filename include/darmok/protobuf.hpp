@@ -24,7 +24,7 @@ namespace darmok
         enum class Format
         {
             Binary,
-            Json
+            Json,
         };
 
         using Message = google::protobuf::Message;
@@ -645,7 +645,6 @@ namespace darmok
     public:
         ProtobufFileImporter(Loader& loader, const std::string& name) noexcept
             : _loader{ loader }
-            , _outputFormat{ protobuf::Format::Binary }
             , _name{ name }
         {
         }
@@ -712,7 +711,7 @@ namespace darmok
     private:
         Loader& _loader;
         std::string _name;
-        protobuf::Format _outputFormat;
+        protobuf::Format _outputFormat{ protobuf::Format::Binary };
     };
 }
 

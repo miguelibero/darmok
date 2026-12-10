@@ -44,7 +44,7 @@ namespace darmok
 
         SceneLoader loader;
 		loader.setAssetPackConfig(AssetPackConfig{
-			.fallback = ctxt.getAssets()
+			.fallback = ctxt.getAssets(),
 		});
 		loader.setParent(entity);
 		auto loadResult = loader.load(*sceneDef, scene);

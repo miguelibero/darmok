@@ -76,7 +76,7 @@ namespace darmok::physics3d
 
     std::shared_ptr<JoltPhysicsDebugRenderer> JoltPhysicsDebugRenderer::get() noexcept
     {
-        const std::lock_guard lock{ _instanceLock };
+        const std::scoped_lock lock{ _instanceLock };
         if (auto ptr = _instance.lock())
         {
             return ptr;
@@ -88,7 +88,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> JoltPhysicsDebugRenderer::render(const Definition& def, std::shared_ptr<IFont> font, JPH::PhysicsSystem& joltSystem, bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
     {
-        const std::lock_guard lock{ _instanceLock };
+        const std::scoped_lock lock{ _instanceLock };
         _def = def;
         _font = std::move(font);
         return doRender(joltSystem, viewId, encoder);
@@ -350,7 +350,7 @@ namespace darmok::physics3d
         return new JoltMeshBatch{ std::make_unique<Mesh>(std::move(meshResult).value()) };
     }
 
-    void JoltPhysicsDebugRenderer::DrawGeometry(JPH::RMat44Arg modelMatrix, const JPH::AABox& worldSpaceBounds, float inLODScaleSq, JPH::ColorArg modelColor, const GeometryRef& geometry, ECullMode cullMode, ECastShadow castShadow, EDrawMode drawMode) noexcept
+    void JoltPhysicsDebugRenderer::DrawGeometry(JPH::RMat44Arg modelMatrix, const JPH::AABox&  /*worldSpaceBounds*/, float  /*inLODScaleSq*/, JPH::ColorArg modelColor, const GeometryRef& geometry, ECullMode  /*cullMode*/, ECastShadow  /*castShadow*/, EDrawMode drawMode) noexcept
     {
         if((geometry == nullptr) || geometry->mLODs.empty())
         {
@@ -358,7 +358,7 @@ namespace darmok::physics3d
         }
         // TODO: decide lod
         auto const& lod = geometry->mLODs[0];
-        auto& batch = *(JoltMeshBatch*)lod.mTriangleBatch.GetPtr();
+        auto& batch = *static_cast<JoltMeshBatch*>(lod.mTriangleBatch.GetPtr());
 
         auto transMtx = convert<glm::mat4>(modelMatrix);
         _encoder->setTransform(glm::value_ptr(transMtx));
@@ -378,7 +378,6 @@ namespace darmok::physics3d
 
     PhysicsDebugRendererImpl::PhysicsDebugRendererImpl(const Definition& def) noexcept
         : _def{ def }
-        , _enabled{false}
     {
     }
 
@@ -472,7 +471,7 @@ namespace darmok::physics3d
         return _jolt->render(_def, _font, joltSystem.value(), ctx.viewId, ctx.encoder);
     }
 
-    expected<void, std::string> PhysicsDebugRendererImpl::onInputEvent(const std::string& tag) noexcept
+    expected<void, std::string> PhysicsDebugRendererImpl::onInputEvent(const std::string&  /*tag*/) noexcept
     {
         setEnabled(!_enabled);
         return {};

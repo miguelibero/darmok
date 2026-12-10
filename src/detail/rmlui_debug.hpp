@@ -16,7 +16,7 @@ namespace darmok
 	public:
 		using Definition = RmluiDebuggerComponent::Definition;
 		RmluiDebuggerComponentImpl(const Definition& def = {}) noexcept;
-		~RmluiDebuggerComponentImpl() noexcept;
+		~RmluiDebuggerComponentImpl() noexcept override;
 
 		expected<void, std::string> init(App& app) noexcept;
 		expected<void, std::string> shutdown() noexcept;
@@ -26,7 +26,7 @@ namespace darmok
 
 	private:
 		OptionalRef<App> _app;
-		WindowCursorMode _originalCursorMode;
+		WindowCursorMode _originalCursorMode{ WindowCursorMode::Normal };
 		Definition _def;
 		OptionalRef<RmluiCanvas> _canvas;
 		std::vector<std::reference_wrapper<RmluiCanvas>> _canvases;

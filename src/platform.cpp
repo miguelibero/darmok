@@ -228,7 +228,7 @@ namespace darmok
 	{
 	}
 
-	expected<void, std::string> FileDialogEvent::process(Window& win) noexcept
+	expected<void, std::string> FileDialogEvent::process(Window&  /*win*/) noexcept
 	{
 		if (_callback)
 		{
@@ -284,13 +284,13 @@ namespace darmok
 
 	void PlatformEventQueue::post(std::unique_ptr<PlatformEvent>&& ev) noexcept
 	{
-		const std::lock_guard lock(_mutex);
+		const std::scoped_lock lock(_mutex);
 		_events.push(std::move(ev));
 	}
 
 	std::unique_ptr<PlatformEvent> PlatformEventQueue::poll() noexcept
 	{
-		const std::lock_guard lock(_mutex);
+		const std::scoped_lock lock(_mutex);
 		if (_events.empty())
 		{
 			return nullptr;

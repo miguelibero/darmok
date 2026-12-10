@@ -108,7 +108,7 @@ namespace darmok
         return elm;
     }
 
-    bool LuaRmluiElement::removeEventListener(Rml::Element& elm, const std::string& ev, const sol::object& tab) noexcept
+    bool LuaRmluiElement::removeEventListener(Rml::Element&  /*elm*/, const std::string&  /*ev*/, const sol::object&  /*tab*/) noexcept
     {
         // TODO: find a way of doing this
         return false;

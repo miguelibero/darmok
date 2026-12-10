@@ -43,7 +43,7 @@ namespace darmok
         float _intensity;
         float _range;
         Color3 _color;
-        ShadowType _shadow;
+        ShadowType _shadow{ LightDefinition::NoShadow };
     };
 
     class DARMOK_EXPORT DirectionalLight final
@@ -68,7 +68,7 @@ namespace darmok
     private:
         float _intensity;
         Color3 _color;
-        ShadowType _shadow;
+        ShadowType _shadow{ LightDefinition::NoShadow };
     };
 
     class DARMOK_EXPORT SpotLight final
@@ -101,8 +101,8 @@ namespace darmok
         float _range;
         Color3 _color;
         float _coneAngle;
-        float _innerConeAngle;
-        ShadowType _shadow;
+        float _innerConeAngle{0.F};
+        ShadowType _shadow{LightDefinition::NoShadow};
     };
 
     class DARMOK_EXPORT AmbientLight final
@@ -136,7 +136,7 @@ namespace darmok
         static Definition createDefinition() noexcept;
 
         LightingRenderComponent() noexcept;
-        ~LightingRenderComponent() noexcept;
+        ~LightingRenderComponent() noexcept override;
 
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;

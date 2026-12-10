@@ -16,7 +16,7 @@ namespace darmok
 {
 	void LuaShape::bindRay(sol::state_view& lua) noexcept
 	{
-        lua.new_usertype<Ray>("Ray", sol::factories([]()
+        lua.new_usertype<Ray>("Ray", sol::factories([]
                                                     { return Ray{}; }, [](const VarLuaTable<glm::vec3>& origin, const VarLuaTable<glm::vec3>& dir)
                                                     { return Ray{LuaGlm::tableGet(origin), LuaGlm::tableGet(dir)}; }),
                               "from_positions", [](const VarLuaTable<glm::vec3>& vsrc, const VarLuaTable<glm::vec3>& vdst)
@@ -30,7 +30,7 @@ namespace darmok
 	{
 		lua.new_usertype<Line>("Line",
 			sol::factories(
-				[]() { return Line{}; },
+				[] { return Line{}; },
 				[](const Line::Points& points) {
 					return Line{ points }; },
 					[](const VarLuaTable<glm::vec3>& p1, const VarLuaTable<glm::vec3>& p2) {
@@ -47,7 +47,7 @@ namespace darmok
 	void LuaShape::bindBoundingBox(sol::state_view& lua) noexcept
 	{
 		auto def = lua.new_usertype<BoundingBox::Definition>("BoundingBoxDefinition",
-			sol::factories([]() {
+			sol::factories([] {
 				return BoundingBox::createDefinition();
 			}),
 			"get_entity_component", [](LuaEntityDefinition& entity)
@@ -66,7 +66,7 @@ namespace darmok
 
 		lua.new_usertype<BoundingBox>("BoundingBox",
 			sol::factories(
-				[]() { return BoundingBox(); },
+				[] { return BoundingBox(); },
 				[](const Cube& cube) { return BoundingBox{ cube }; },
 				[](const Sphere& sphere) { return BoundingBox{ sphere }; },
 				[](const Capsule& capsule) { return BoundingBox{ capsule }; },
@@ -113,7 +113,7 @@ namespace darmok
 	{
 		lua.new_usertype<Frustum>("Frustum",
 			sol::factories(
-				[]() { return Frustum(); },
+				[] { return Frustum(); },
 				[](const VarLuaTable<glm::mat4>& proj) {
 					return Frustum(LuaGlm::tableGet(proj));
 				}
@@ -132,7 +132,7 @@ namespace darmok
 	{
 		lua.new_usertype<Grid>("Grid",
 			sol::factories(
-				[]() { return Grid(); },
+				[] { return Grid(); },
 				[](const VarLuaTable<glm::vec2>& sep) {
 					return Grid(LuaGlm::tableGet(sep));
 				},

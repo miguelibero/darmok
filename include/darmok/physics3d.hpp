@@ -69,7 +69,7 @@ namespace darmok::physics3d
 
     struct DARMOK_EXPORT Collision final
     {
-        glm::vec3 normal;
+        glm::vec3 normal{};
         std::vector<glm::vec3> contacts;
 
         [[nodiscard]] std::string toString() const noexcept;
@@ -83,9 +83,9 @@ namespace darmok::physics3d
         {
             return 0;
         };
-        virtual expected<void, std::string> onCollisionEnter(PhysicsBody& physicsBody1, PhysicsBody& physicsBody2, const Collision& collision) noexcept { return {}; };
-        virtual expected<void, std::string> onCollisionStay(PhysicsBody& physicsBody1, PhysicsBody& physicsBody2, const Collision& collision) noexcept { return {}; };
-        virtual expected<void, std::string> onCollisionExit(PhysicsBody& physicsBody1, PhysicsBody& physicsBody2) noexcept { return {}; };
+        virtual expected<void, std::string> onCollisionEnter(PhysicsBody&  /*physicsBody1*/, PhysicsBody&  /*physicsBody2*/, const Collision&  /*collision*/) noexcept { return {}; };
+        virtual expected<void, std::string> onCollisionStay(PhysicsBody&  /*physicsBody1*/, PhysicsBody&  /*physicsBody2*/, const Collision&  /*collision*/) noexcept { return {}; };
+        virtual expected<void, std::string> onCollisionExit(PhysicsBody&  /*physicsBody1*/, PhysicsBody&  /*physicsBody2*/) noexcept { return {}; };
     };
 
     template<typename T>
@@ -165,7 +165,7 @@ namespace darmok::physics3d
         PhysicsSystem(const Definition& def = createDefinition()) noexcept;
         PhysicsSystem(const Definition& def, bx::AllocatorI& alloc) noexcept;
         PhysicsSystem(bx::AllocatorI& alloc) noexcept;
-        ~PhysicsSystem() noexcept;
+        ~PhysicsSystem() noexcept override;
 
         PhysicsSystemImpl& getImpl() noexcept;
         [[nodiscard]] const PhysicsSystemImpl& getImpl() const noexcept;

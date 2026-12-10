@@ -140,11 +140,11 @@ namespace darmok
 
 		Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices) noexcept override;
 		void RenderGeometry(Rml::CompiledGeometryHandle geometry, Rml::Vector2f translation, Rml::TextureHandle texture) noexcept override;
-		void ReleaseGeometry(Rml::CompiledGeometryHandle geometry) noexcept override;
+		void ReleaseGeometry(Rml::CompiledGeometryHandle handle) noexcept override;
 
         Rml::TextureHandle LoadTexture(Rml::Vector2i& dimensions, const Rml::String& source) noexcept override;
         Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i dimensions) noexcept override;
-        void ReleaseTexture(Rml::TextureHandle texture) noexcept override;
+        void ReleaseTexture(Rml::TextureHandle handle) noexcept override;
 
 		void EnableScissorRegion(bool enable) noexcept override;
 		void SetScissorRegion(Rml::Rectanglei region) noexcept override;
@@ -215,7 +215,7 @@ namespace darmok
 		std::unordered_map<Rml::CompiledGeometryHandle, std::unique_ptr<Mesh>> _meshes;
 		glm::mat4 _trans;
 		glm::ivec4 _scissor;
-		bool _scissorEnabled;
+		bool _scissorEnabled{false};
 		OptionalRef<bgfx::Encoder> _encoder;
 		std::unordered_map<Rml::CompiledFilterHandle, FilterData> _filters;
         std::unordered_map<Rml::CompiledShaderHandle, ShaderData> _shaders;
@@ -250,7 +250,7 @@ namespace darmok
         [[nodiscard]] const std::string& getMouseCursor() const noexcept;
         void SetMouseCursor(const Rml::String& name) noexcept override;
 	private:
-		double _elapsedTime;
+		double _elapsedTime{0};
 		std::string _mouseCursor;
 	};
 
@@ -266,7 +266,7 @@ namespace darmok
 		bool Seek(Rml::FileHandle file, long offset, int origin) noexcept override;
 		size_t Tell(Rml::FileHandle file) noexcept override;
 		size_t Length(Rml::FileHandle file) noexcept override;
-		bool LoadFile(const Rml::String& path, Rml::String& out_data) noexcept override;
+		bool LoadFile(const Rml::String& path, Rml::String& outData) noexcept override;
 	private:
 		struct Element
 		{
@@ -317,7 +317,7 @@ namespace darmok
         [[nodiscard]] MousePositionMode getMousePositionMode() const noexcept;
 
         [[nodiscard]] const std::optional<glm::uvec2>& getSize() const noexcept;
-        void setSize(const std::optional<glm::uvec2>& vp) noexcept;
+        void setSize(const std::optional<glm::uvec2>& size) noexcept;
         [[nodiscard]] glm::uvec2 getCurrentSize() const noexcept;
 
         [[nodiscard]] const glm::vec3& getOffset() const noexcept;
@@ -339,7 +339,7 @@ namespace darmok
         void setMousePosition(const glm::vec2& position) noexcept;
 
 		void processKey(Rml::Input::KeyIdentifier key, int state, bool down) noexcept;
-		void processTextInput(const Rml::String& text) noexcept;
+		void processTextInput(const Rml::String& str) noexcept;
 		void processMouseLeave() noexcept;
 		void processMouseWheel(const Rml::Vector2f& val, int keyState) noexcept;
 		void processMouseButton(int num, int keyState, bool down) noexcept;
@@ -377,13 +377,13 @@ namespace darmok
 		OptionalRef<RmluiSceneComponentImpl> _comp;
 		OptionalRef<Camera> _cam;
 		OptionalRef<Camera> _defaultCam;
-		bool _inputEnabled;
+		bool _inputEnabled{ false };
 		glm::vec2 _mousePosition;
-		bool _visible;
+		bool _visible{ true };
 		std::optional<glm::uvec2> _size;
 		glm::vec3 _offset;
 		std::string _name;
-		MousePositionMode _mousePositionMode;
+		MousePositionMode _mousePositionMode{ MousePositionMode::Relative };
 		std::optional<FrameBuffer> _frameBuffer;
 		OptionalRef<IRmluiCanvasDelegate> _delegate;
 		std::unique_ptr<IRmluiCanvasDelegate> _delegatePtr;
@@ -409,7 +409,7 @@ namespace darmok
 	{
 	public:
 		RmluiEventForwarder(const std::string& value, Rml::Element& element) noexcept;
-		~RmluiEventForwarder() noexcept;
+		~RmluiEventForwarder() noexcept override;
 		void remove() noexcept;
 		void ProcessEvent(Rml::Event& event) override;
 		Rml::Element& getElement() noexcept;
@@ -424,7 +424,7 @@ namespace darmok
 	class RmluiPlugin final : Rml::Plugin, Rml::EventListenerInstancer, Rml::ElementInstancer
 	{
 	public:
-		~RmluiPlugin() noexcept;
+		~RmluiPlugin() noexcept override;
 		static std::shared_ptr<RmluiPlugin> getInstance(App& app) noexcept;
 		static std::weak_ptr<RmluiPlugin> getWeakInstance() noexcept;
 		RmluiSystemInterface& getSystem() noexcept;
@@ -470,7 +470,7 @@ namespace darmok
 	{
 	public:
 		using Definition = RmluiSceneComponent::Definition;
-		~RmluiSceneComponentImpl();
+		~RmluiSceneComponentImpl() override;
 
 		expected<void, std::string> init(Scene& scene, App& app) noexcept;
 		expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;

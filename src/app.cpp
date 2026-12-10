@@ -165,7 +165,6 @@ namespace darmok
 	AppRunner::AppRunner(std::unique_ptr<App>&& app, const CmdArgs& args) noexcept
 		: _app{ std::move(app) }
 		, _args{ args }
-		, _setupDone{ false }
 	{
 	}
 
@@ -280,7 +279,7 @@ namespace darmok
 	}
 
     AppImpl::AppImpl(App& app, std::unique_ptr<IAppDelegateFactory>&& factory) noexcept
-        : _assets{{.dataLoader = _dataLoader, .allocator = _allocator}}, _app{app}, _delegateFactory{std::move(factory)}, _runResult{AppRunResult::Continue}, _running{false}, _paused{false}, _renderReset{false}, _debugFlags{BGFX_DEBUG_NONE}, _resetFlags{AppEnvDetail::getDebugShotPath() ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE}, _clearColor{Colors::fromNumber(0x303030ff)}, _activeResetFlags{BGFX_RESET_NONE}, _lastUpdate{0}, _updateConfig{AppUpdateConfig::getDefaultConfig()}, _plat{Platform::get()}, _window{_plat}, _renderSize{0}, _rendererType{bgfx::RendererType::Count}
+        : _assets{{.dataLoader = _dataLoader, .allocator = _allocator}}, _app{app}, _delegateFactory{std::move(factory)}, _resetFlags{AppEnvDetail::getDebugShotPath() ? BGFX_RESET_CAPTURE : BGFX_RESET_NONE}, _clearColor{Colors::fromNumber(0x303030ff)}, _updateConfig{AppUpdateConfig::getDefaultConfig()}, _plat{Platform::get()}, _window{_plat}, _renderSize{0}
     {
 		constexpr auto defaultAssetsPath = "assets";
 		addAssetsRootPath(defaultAssetsPath);
@@ -373,14 +372,14 @@ namespace darmok
 	{
         static const AppUpdateConfig config{
             .deltaTime = 1.0F / 30.0F,
-            .maxInstant = 10};
+            .maxInstant = 10,};
         return config;
 	}
 
 	float AppImpl::updateTimePassed() noexcept
 	{
         auto const now = bx::getHPCounter();
-        auto const timePassed = float(now - _lastUpdate) / float(bx::getHPFrequency());
+        auto const timePassed = static_cast<float>(now - _lastUpdate) / static_cast<float>(bx::getHPFrequency());
         _lastUpdate = bx::getHPCounter();
 		return timePassed;
 	}
@@ -862,7 +861,7 @@ namespace darmok
 	void AppImpl::requestNextVideoMode() noexcept
 	{
 		VideoMode mode = _window.getVideoMode();
-		mode.screenMode = (WindowScreenMode)((toUnderlying(mode.screenMode) + 1) % toUnderlying(WindowScreenMode::Count));
+		mode.screenMode = static_cast<WindowScreenMode>((toUnderlying(mode.screenMode) + 1) % toUnderlying(WindowScreenMode::Count));
 		_window.requestVideoMode(mode);
 	}
 
@@ -947,7 +946,7 @@ namespace darmok
 
 	std::string AppImpl::getTimeSuffix() noexcept
 	{
-		time_t val;
+		time_t val = 0;
 		time(&val);
 		return std::to_string(val);
 	}
@@ -1400,8 +1399,8 @@ namespace darmok
 	}
 
 	void BgfxCallbacks::fatal(
-		const char* filePath
-		, uint16_t line
+		const char*  /*filePath*/
+		, uint16_t  /*line*/
 		, bgfx::Fatal::Enum code
 		, const char* str
 	) noexcept
@@ -1420,8 +1419,8 @@ namespace darmok
 	}
 
 	void BgfxCallbacks::traceVargs(
-		const char* filePath
-		, uint16_t line
+		const char*  /*filePath*/
+		, uint16_t  /*line*/
 		, const char* format
 		, va_list argList
 	) noexcept
@@ -1461,7 +1460,7 @@ namespace darmok
 
 	uint32_t BgfxCallbacks::cacheReadSize(uint64_t resId) noexcept
 	{
-		const std::lock_guard lock(_cacheMutex);
+		const std::scoped_lock lock(_cacheMutex);
         auto const itr = _cache.find(resId);
         if (itr == _cache.end())
 		{
@@ -1472,7 +1471,7 @@ namespace darmok
 
 	bool BgfxCallbacks::cacheRead(uint64_t resId, void* dataPtr, uint32_t size) noexcept
 	{
-		const std::lock_guard lock(_cacheMutex);
+		const std::scoped_lock lock(_cacheMutex);
         auto const itr = _cache.find(resId);
         if (itr == _cache.end())
 		{
@@ -1489,7 +1488,7 @@ namespace darmok
 
 	void BgfxCallbacks::cacheWrite(uint64_t resId, const void* data, uint32_t size) noexcept
 	{
-		const std::lock_guard lock(_cacheMutex);
+		const std::scoped_lock lock(_cacheMutex);
 		// replace stale entries, emplace would keep the old data
 		_cache.insert_or_assign(resId, Data(data, size));
 	}

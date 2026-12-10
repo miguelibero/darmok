@@ -99,7 +99,7 @@ namespace darmok::physics3d
 	{
 		auto def = lua.new_usertype<Definition>("Physics3dCharacterControllerDefinition",
 			sol::factories(
-				[]() { return CharacterController::createDefinition(); }
+				[] { return CharacterController::createDefinition(); }
 			)
 		);
 		LuaProtobufBinding{ std::move(def) }

@@ -9,6 +9,7 @@
 #include <darmok/handle.hpp>
 
 #include <string_view>
+#include <utility>
 #include <vector>
 #include <array>
 #include <unordered_set>
@@ -66,7 +67,7 @@ namespace darmok
 
       private:
         TransientVertexBuffer(bgfx::TransientVertexBuffer bgfx) noexcept;
-        bgfx::TransientVertexBuffer _bgfx;
+        bgfx::TransientVertexBuffer _bgfx{};
     };
 
     struct DARMOK_EXPORT TransientIndexBuffer final
@@ -81,7 +82,7 @@ namespace darmok
 
       private:
         TransientIndexBuffer(bgfx::TransientIndexBuffer bgfx) noexcept;
-        bgfx::TransientIndexBuffer _bgfx;
+        bgfx::TransientIndexBuffer _bgfx{};
     };
 
     class DARMOK_EXPORT VertexDataWriter final
@@ -97,7 +98,7 @@ namespace darmok
     private:
 
         template<typename T>
-        static void convertInput(bgfx::Attrib::Enum attr, const Input<T>& input, std::array<float, 4>& finput) noexcept
+        static void convertInput(bgfx::Attrib::Enum  /*attr*/, const Input<T>& input, std::array<float, 4>& finput) noexcept
         {
             for (uint8_t i = 0; i < finput.size(); i++)
             {
@@ -192,7 +193,7 @@ namespace darmok
         {
             if (_layout.has(attr))
             {
-                for (auto i = 0; i < _size && i < input.size(); i++)
+                for (auto i = 0; std::cmp_less(i, _size) && i < input.size(); i++)
                 {
                     auto elm = input[i];
                     write(attr, i, getVecInput(elm));

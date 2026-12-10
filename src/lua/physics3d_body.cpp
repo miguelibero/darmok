@@ -139,7 +139,7 @@ namespace darmok::physics3d
 
         auto shapeDef = lua.new_usertype<ShapeDefinition>("Physics3dShape",
             sol::factories(
-                []() { return PhysicsBody::createShapeDefinition(); }
+                [] { return PhysicsBody::createShapeDefinition(); }
             )
         );
         LuaProtobufBinding{ std::move(shapeDef) }
@@ -152,7 +152,7 @@ namespace darmok::physics3d
 
         auto def = lua.new_usertype<Definition>("Physics3dBodyDefinition", 
             sol::factories(
-                []() { return PhysicsBody::createDefinition(); }
+                [] { return PhysicsBody::createDefinition(); }
             ));
         LuaProtobufBinding{ std::move(def) }
             .protobufProperty<ShapeDefinition>("shape")
@@ -160,7 +160,7 @@ namespace darmok::physics3d
 
         auto charDef = lua.new_usertype<CharacterDefinition>("Physics3dCharacterDefinition",
             sol::factories(
-                []() { return PhysicsBody::createCharacterDefinition(); }
+                [] { return PhysicsBody::createCharacterDefinition(); }
             ));
         LuaProtobufBinding{ std::move(charDef) }
             .convertProtobufProperty<PhysicsShape, protobuf::PhysicsShape>("shape")

@@ -29,8 +29,6 @@ namespace darmok
 
 	KeyboardImpl::KeyboardImpl() noexcept
 		: _keys{}
-		, _charsRead{ 0 }
-		, _charsWrite{ 0 }
 	{
 	}
 
@@ -141,7 +139,7 @@ namespace darmok
 	void KeyboardImpl::afterUpdate() noexcept
 	{
 		_updateChars.clear();
-		char32_t chr;
+		char32_t chr = 0;
 		while (true)
 		{
 			chr = popChar();
@@ -393,11 +391,8 @@ namespace darmok
 		: _buttons{}
 		, _position{ 0 }
 		, _lastPosition{ 0 }
-		, _lastPositionTimePassed{ 0 }
 		, _velocity{ 0 }
 		, _scroll{ 0 }
-		, _active{ false }
-		, _hasBeenInactive{ true }
 	{
 	}
 
@@ -743,7 +738,6 @@ namespace darmok
 
 	GamepadImpl::GamepadImpl(uint32_t num) noexcept
 		: _num{ num }
-		, _connected{ false }
 		, _sticks{}
 		, _buttons{}
 	{

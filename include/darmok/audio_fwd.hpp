@@ -5,14 +5,14 @@ namespace darmok
     enum class AudioGroup
     {
         Sound,
-        Music
+        Music,
     };
 
     enum class MusicState
     {
         Stopped,
         Playing,
-        Paused
+        Paused,
     };
 
 }

@@ -84,7 +84,7 @@ namespace darmok
             return typeName;
         }
 
-        static expected<std::string, std::string> stripGlslUbo(std::string glsl, spirv_cross::CompilerGLSL& compiler, const spirv_cross::SmallVector<spirv_cross::Resource>& ubos) noexcept
+        static expected<std::string, std::string> stripGlslUbo(std::string glsl, spirv_cross::CompilerGLSL const& compiler, const spirv_cross::SmallVector<spirv_cross::Resource>& ubos) noexcept
         {
             static const std::regex structRegex{ R"(struct\s+(\w+)\s*\{[^}]+\}\s*;)" };
             static const std::regex uniformRegex{ R"(uniform\s+(\w+)\s+(\w+)\s*;)" };
