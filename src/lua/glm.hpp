@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lua/lua.hpp"
+#include <darmok/stream.hpp>
 
 #include <darmok/color_fwd.hpp>
 #include <darmok/glm.hpp>
@@ -26,18 +27,22 @@ namespace darmok
         template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
         static void configVec(sol::usertype<glm::vec<L, T, Q>>& usertype) noexcept
         {
+            StreamUtils::tryLog([&]
+                                {
             using vec = glm::vec<L, T, Q>;
             using val = T;
             configUsertype(usertype);
             usertype["zero"] = sol::var(vec(0));
             usertype["one"] = sol::var(vec(1));
             usertype["max"] = sol::resolve<val(const vec&)>(&glm::compMax);
-            usertype["min"] = sol::resolve<val(const vec&)>(&glm::compMin);
+            usertype["min"] = sol::resolve<val(const vec&)>(&glm::compMin); });
         }
 
         template <typename T>
         static void configUsertype(sol::usertype<T>& usertype) noexcept
         {
+            StreamUtils::tryLog([&]
+                                {
             using cls = T;
             using val = T::value_type;
             usertype[sol::meta_function::equal_to] = sol::resolve<bool(const cls&, const cls&)>(glm::operator==);
@@ -46,7 +51,7 @@ namespace darmok
             usertype[sol::meta_function::unary_minus] = sol::resolve<cls(const cls&)>(glm::operator-);
             usertype[sol::meta_function::multiplication] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator*), sol::resolve<cls(const cls&, val)>(glm::operator*));
             usertype[sol::meta_function::division] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator/), sol::resolve<cls(const cls&, val)>(glm::operator/));
-            usertype[sol::meta_function::to_string] = sol::resolve<std::string(const cls&)>(glm::to_string);
+            usertype[sol::meta_function::to_string] = sol::resolve<std::string(const cls&)>(glm::to_string); });
         }
 
         template <typename T>

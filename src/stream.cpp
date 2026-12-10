@@ -95,6 +95,8 @@ namespace darmok
 
         void log(std::string_view msg, bool error) noexcept
         {
+            StreamUtils::tryLog([&]
+                                {
             if(error)
             {
                 std::println(stderr, "{}", msg);
@@ -103,7 +105,7 @@ namespace darmok
             {
                 std::println("{}", msg);
             }
-            bx::debugOutput(bx::StringView{msg.data(), static_cast<int32_t>(msg.size())});
+            bx::debugOutput(bx::StringView{msg.data(), static_cast<int32_t>(msg.size())}); });
         }
 
         static constexpr std::string_view _utf8Bom{"\xEF\xBB\xBF", 3};

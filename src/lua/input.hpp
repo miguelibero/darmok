@@ -17,7 +17,7 @@ namespace darmok
     {
       public:
         LuaKeyboardListener(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const;
 
         expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept override;
         expected<void, std::string> onKeyboardChar(char32_t chr) noexcept override;
@@ -44,13 +44,13 @@ namespace darmok
       public:
         static void bind(sol::state_view& lua);
 
-        static std::optional<KeyboardKey> readKey(const sol::object& val) noexcept;
-        static std::optional<KeyboardModifier> readModifier(const sol::object& val) noexcept;
-        static std::optional<KeyboardInputEvent> readEvent(const sol::object& val) noexcept;
+        static std::optional<KeyboardKey> readKey(const sol::object& val);
+        static std::optional<KeyboardModifier> readModifier(const sol::object& val);
+        static std::optional<KeyboardInputEvent> readEvent(const sol::object& val);
 
       private:
-        static void addListener(Keyboard& kb, const sol::table& table) noexcept;
-        static bool removeListener(Keyboard& kb, const sol::table& table) noexcept;
+        static void addListener(Keyboard& kb, const sol::table& table);
+        static bool removeListener(Keyboard& kb, const sol::table& table);
 
         static std::string getUpdateChars(const Keyboard& kb);
     };
@@ -59,7 +59,7 @@ namespace darmok
     {
       public:
         LuaMouseListener(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const;
 
         expected<void, std::string> onMousePositionChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept override;
         expected<void, std::string> onMouseScrollChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept override;
@@ -88,25 +88,25 @@ namespace darmok
       public:
         static void bind(sol::state_view& lua);
 
-        static std::optional<MouseButton> readButton(const sol::object& val) noexcept;
-        static std::optional<MouseInputEvent> readEvent(const sol::object& val) noexcept;
-        static std::optional<MouseInputDir> readDir(const sol::object& val) noexcept;
-        static std::optional<MouseAnalog> readAnalog(const sol::object& val) noexcept;
+        static std::optional<MouseButton> readButton(const sol::object& val);
+        static std::optional<MouseInputEvent> readEvent(const sol::object& val);
+        static std::optional<MouseInputDir> readDir(const sol::object& val);
+        static std::optional<MouseAnalog> readAnalog(const sol::object& val);
 
       private:
-        static bool getLeftButton(const Mouse& mouse) noexcept;
-        static bool getMiddleButton(const Mouse& mouse) noexcept;
-        static bool getRightButton(const Mouse& mouse) noexcept;
+        static bool getLeftButton(const Mouse& mouse);
+        static bool getMiddleButton(const Mouse& mouse);
+        static bool getRightButton(const Mouse& mouse);
 
-        static void addListener(Mouse& mouse, const sol::table& table) noexcept;
-        static bool removeListener(Mouse& mouse, const sol::table& table) noexcept;
+        static void addListener(Mouse& mouse, const sol::table& table);
+        static bool removeListener(Mouse& mouse, const sol::table& table);
     };
 
     class LuaGamepadListener final : public ITypeGamepadListener<LuaGamepadListener>
     {
       public:
         LuaGamepadListener(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const;
 
         expected<void, std::string> onGamepadStickChange(uint8_t num, GamepadStick stick, const glm::vec3& delta, const glm::vec3& absolute) noexcept override;
         expected<void, std::string> onGamepadButton(uint8_t num, GamepadButton button, bool down) noexcept override;
@@ -135,25 +135,25 @@ namespace darmok
       public:
         static void bind(sol::state_view& lua);
 
-        static std::optional<GamepadInputEvent> readButtonEvent(const sol::object& val) noexcept;
-        static std::optional<GamepadStickInputEvent> readStickEvent(const sol::object& val) noexcept;
-        static std::optional<GamepadButton> readButton(const sol::object& val) noexcept;
-        static std::optional<GamepadStick> readStick(const sol::object& val) noexcept;
-        static std::optional<GamepadInputDir> readDir(const sol::object& val) noexcept;
+        static std::optional<GamepadInputEvent> readButtonEvent(const sol::object& val);
+        static std::optional<GamepadStickInputEvent> readStickEvent(const sol::object& val);
+        static std::optional<GamepadButton> readButton(const sol::object& val);
+        static std::optional<GamepadStick> readStick(const sol::object& val);
+        static std::optional<GamepadInputDir> readDir(const sol::object& val);
 
       private:
-        static void addListener(Gamepad& gamepad, const sol::table& table) noexcept;
-        static bool removeListener(Gamepad& gamepad, const sol::table& table) noexcept;
+        static void addListener(Gamepad& gamepad, const sol::table& table);
+        static bool removeListener(Gamepad& gamepad, const sol::table& table);
 
-        static const glm::vec3& getLeftStick(const Gamepad& gamepad) noexcept;
-        static const glm::vec3& getRightStick(const Gamepad& gamepad) noexcept;
+        static const glm::vec3& getLeftStick(const Gamepad& gamepad);
+        static const glm::vec3& getRightStick(const Gamepad& gamepad);
     };
 
     class LuaInputEventListener final : public ITypeInputEventListener<LuaInputEventListener>
     {
       public:
         LuaInputEventListener(const sol::object& dlg) noexcept;
-        [[nodiscard]] const LuaDelegate& getDelegate() const noexcept;
+        [[nodiscard]] const LuaDelegate& getDelegate() const;
 
         expected<void, std::string> onInputEvent(const std::string& tag) noexcept override;
 
@@ -178,21 +178,21 @@ namespace darmok
       public:
         static void bind(sol::state_view& lua);
 
-        static std::optional<InputDirType> readDirType(const sol::object& val) noexcept;
+        static std::optional<InputDirType> readDirType(const sol::object& val);
 
       private:
         static void addListener(Input& input, const std::string& tag, const sol::object& ev, const sol::object& listener);
-        static bool removeListener1(Input& input, const std::string& tag, const sol::object& listener) noexcept;
-        static bool removeListener2(Input& input, const sol::object& listener) noexcept;
-        static OptionalRef<Gamepad>::std_t getGamepad(Input& input, uint8_t num = 0) noexcept;
+        static bool removeListener1(Input& input, const std::string& tag, const sol::object& listener);
+        static bool removeListener2(Input& input, const sol::object& listener);
+        static OptionalRef<Gamepad>::std_t getGamepad(Input& input, uint8_t num = 0);
 
-        static bool checkEvent(const Input& input, const sol::object& val) noexcept;
-        static bool checkEvents(const Input& input, const sol::table& evs) noexcept;
-        static float getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj) noexcept;
+        static bool checkEvent(const Input& input, const sol::object& val);
+        static bool checkEvents(const Input& input, const sol::table& evs);
+        static float getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj);
 
-        static std::optional<InputEvent> readEvent(const sol::object& val) noexcept;
-        static InputEvents readEvents(const sol::object& val) noexcept;
-        static std::optional<InputDir> readDir(const sol::object& val) noexcept;
-        static InputDirs readDirs(const sol::object& val) noexcept;
+        static std::optional<InputEvent> readEvent(const sol::object& val);
+        static InputEvents readEvents(const sol::object& val);
+        static std::optional<InputDir> readDir(const sol::object& val);
+        static InputDirs readDirs(const sol::object& val);
     };
 } // namespace darmok

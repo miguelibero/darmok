@@ -6,6 +6,7 @@
 #include <darmok/scene.hpp>
 #include <darmok/scene_filter.hpp>
 #include <darmok/shape.hpp>
+#include <darmok/stream.hpp>
 #include <darmok/transform.hpp>
 
 #ifdef DARMOK_JOLT
@@ -93,7 +94,7 @@ namespace darmok
 
     expected<void, std::string> OcclusionCuller::init(Camera& cam, Scene& scene, App& /*app*/) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _cam = cam;
         _scene = scene;
@@ -131,7 +132,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> OcclusionCuller::renderReset(bgfx::ViewId viewId) noexcept
     {
-        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
                                {
         _viewId.reset();
         if(!_cam)
@@ -194,7 +195,7 @@ namespace darmok
 
     expected<void, std::string> OcclusionCuller::updateQueries() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_scene || !_viewId || !_cam || !_cam->isEnabled())
         {
@@ -281,7 +282,7 @@ namespace darmok
     expected<void, std::string> OcclusionCuller::submitBox(bgfx::Encoder& encoder, bgfx::ViewId viewId, Entity entity,
                                                            const BoundingBox& bounds, uint64_t state, std::optional<bgfx::OcclusionQueryHandle> query) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_boxMesh)
         {
@@ -386,7 +387,9 @@ namespace darmok
 
     void FrustumCuller::updateCulled() noexcept
     {
-        auto& scene = _scene.value();
+        StreamUtils::tryLog([&]
+                            {
+        auto& scene = *_scene;
         auto const entities = _cam->getEntities(CullingUtils::getEntityFilter());
         const Frustum camFrust{_cam->getViewProjectionMatrix()};
         _culled.clear();
@@ -399,7 +402,7 @@ namespace darmok
                     _culled.insert(entity);
                 }
             }
-        }
+        } });
     }
 
     bool FrustumCuller::shouldEntityBeCulled(Entity entity) noexcept
@@ -439,7 +442,7 @@ namespace darmok
 
     expected<void, std::string> CullingDebugRenderer::afterRender(const RenderContext& ctx) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         uint8_t debugColor = 0;
         MeshData meshData;

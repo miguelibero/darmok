@@ -25,6 +25,7 @@
 #include <darmok/scene_fwd.hpp>
 #include <darmok/shadow.hpp>
 #include <darmok/shape.hpp>
+#include <darmok/stream.hpp>
 #include <darmok/string.hpp>
 #include <darmok/texture.hpp>
 #include <darmok/transform.hpp>
@@ -95,6 +96,8 @@ namespace darmok
 
     void ShadowRenderPass::configureView() noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         if(!_viewId)
         {
             return;
@@ -122,11 +125,13 @@ namespace darmok
         auto const size = _renderer->getDefinition().map_size();
         bgfx::setViewRect(viewId, 0, 0, size, size);
         bgfx::setViewFrameBuffer(viewId, _fb);
-        bgfx::setViewClear(viewId, BGFX_CLEAR_DEPTH);
+        bgfx::setViewClear(viewId, BGFX_CLEAR_DEPTH); });
     }
 
     void ShadowRenderPass::render(bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         if(!_viewId)
         {
             return;
@@ -154,7 +159,7 @@ namespace darmok
         }
         else if(auto const spotLight = scene->getComponent<SpotLight>(_lightEntity))
         {
-            proj = _renderer->getSpotLightProjMatrix(spotLight.value());
+            proj = _renderer->getSpotLightProjMatrix(*spotLight);
         }
         else if(auto const pointLight = scene->getComponent<PointLight>(_lightEntity))
         {
@@ -162,7 +167,7 @@ namespace darmok
         }
         bgfx::setViewTransform(viewId, glm::value_ptr(view), glm::value_ptr(proj));
 
-        renderEntities(viewId, encoder, materials);
+        renderEntities(viewId, encoder, materials); });
     }
 
     void ShadowRenderPass::renderEntities(bgfx::ViewId viewId, bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept
@@ -244,7 +249,7 @@ namespace darmok
 
     expected<void, std::string> ShadowRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _cam = cam;
         _scene = scene;
@@ -296,7 +301,7 @@ namespace darmok
 
     expected<void, std::string> ShadowRenderer::doLoad() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         glm::uvec2 const size{_def.map_size()};
         if(!_tex || _tex->getSize() != size)
@@ -507,6 +512,8 @@ namespace darmok
 
     void ShadowRenderer::updateBuffers() noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         auto const amount = static_cast<uint32_t>(getShadowMapAmount());
         VertexDataWriter transWriter{_shadowTransLayout, amount};
 
@@ -571,7 +578,7 @@ namespace darmok
             }
             _spotShadowMapIndices[entity] = index;
             auto const lightTrans = _scene->getComponent<const Transform>(entity);
-            auto const mtx = getSpotLightMapMatrix(light.value(), lightTrans);
+            auto const mtx = getSpotLightMapMatrix(*light, lightTrans);
             addElement(entity, mtx, ShadowLightType::Spot, shadowType);
         }
 
@@ -579,7 +586,7 @@ namespace darmok
         if(!data.empty())
         {
             bgfx::update(_shadowTransBuffer, 0, data.copyMem());
-        }
+        } });
     }
 
     const ShadowRenderer::Definition& ShadowRenderer::getDefinition() const noexcept

@@ -137,7 +137,7 @@ namespace darmok
 
     expected<void, std::string> ProgramSourceWrapper::read(const std::filesystem::path& path) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto jsonResult = StreamUtils::parseJson(path);
         if(!jsonResult)
@@ -150,7 +150,7 @@ namespace darmok
 
     expected<void, std::string> ProgramSourceWrapper::read(const nlohmann::ordered_json& json, const std::filesystem::path& basePath) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto itr = json.find("name");
         if(itr != json.end())
@@ -346,7 +346,7 @@ namespace darmok
             }
             else if(auto path = readDependency(line))
             {
-                deps.insert(path.value());
+                deps.insert(*path);
             }
         }
         for(const auto& path : deps)
@@ -664,7 +664,7 @@ namespace darmok
 
     expected<void, std::string> ProgramFileImporterImpl::readSource(Source& src, const nlohmann::ordered_json& json, const std::filesystem::path& path) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         // maybe switch to arrays to avoid ordered_json
         auto const basePath = path.parent_path();
@@ -733,6 +733,8 @@ namespace darmok
 
     void ProgramCompilerConfig::read(const nlohmann::json& json, const ReadConfig& config) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         auto const fixPath = [&config](const std::filesystem::path& path)
         {
             if(path.string().starts_with("/"))
@@ -762,7 +764,7 @@ namespace darmok
         if(itr != json.end())
         {
             shadercPath = fixPath(*itr);
-        }
+        } });
     }
 
     ProgramCompiler::ProgramCompiler(const Config& config) noexcept
@@ -813,7 +815,7 @@ namespace darmok
                 {
                     return StringUtils::format("reading file {}: {}", op.outputPath.string(), readResult.error());
                 }
-                auto& shader = shaderResult.value().get();
+                auto& shader = (*shaderResult).get();
                 *shader.mutable_data() = std::move(readResult).value();
                 std::filesystem::remove(op.outputPath);
             }
@@ -875,7 +877,7 @@ namespace darmok
 
     expected<ProgramFileImporterImpl::Effect, std::string> ProgramFileImporterImpl::prepare(const Input& input) noexcept
     {
-        return catchExceptions([&]() -> expected<ProgramFileImporterImpl::Effect, std::string>
+        return catchExceptions([&] -> expected<ProgramFileImporterImpl::Effect, std::string>
                                {
         Effect effect;
         if(input.config.is_null())
@@ -929,7 +931,7 @@ namespace darmok
         {
             return unexpected{"failed to compile program: " + compileResult.error()};
         }
-        auto const& def = compileResult.value();
+        auto const& def = *compileResult;
         auto const format = protobuf::getPathFormat(input.getOutputPath());
 
         for(auto& optOut : config.outputStreams)

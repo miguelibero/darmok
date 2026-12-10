@@ -276,7 +276,7 @@ namespace darmok
         }
         for(size_t i = 0; i < node.mNumChildren; ++i)
         {
-            update(*node.mChildren[i], joint.value(), trans, boneNodes);
+            update(*node.mChildren[i], *joint, trans, boneNodes);
         }
     }
 
@@ -349,7 +349,7 @@ namespace darmok
 
         ozz::animation::offline::AnimationOptimizer jointOptimizer;
 
-        auto& opt = _optimization.value();
+        auto& opt = *_optimization;
         jointOptimizer.setting.distance = opt.defaultElement.distance;
         jointOptimizer.setting.tolerance = opt.defaultElement.tolerance;
 
@@ -377,7 +377,7 @@ namespace darmok
 
     expected<AssimpOzzAnimationConverter::Animation, std::string> AssimpOzzAnimationConverter::createAnimation(const std::string& name) noexcept
     {
-        return catchExceptions([&]() -> expected<AssimpOzzAnimationConverter::Animation, std::string>
+        return catchExceptions([&] -> expected<AssimpOzzAnimationConverter::Animation, std::string>
                                {
         RawAnimation rawAnim;
         if(!update(name, rawAnim))
@@ -625,7 +625,7 @@ namespace darmok
         {
             return unexpected{std::move(ozzResult).error()};
         }
-        auto impl = std::make_unique<SkeletonImpl>(std::move(ozzResult).value());
+        auto impl = std::make_unique<SkeletonImpl>(*std::move(ozzResult));
         return std::make_shared<Skeleton>(std::move(impl));
     }
 
@@ -668,7 +668,7 @@ namespace darmok
 
     expected<AssimpSkeletonFileImporterImpl::OzzSkeleton, std::string> AssimpSkeletonFileImporterImpl::read(const std::filesystem::path& path, const nlohmann::json& config) const noexcept
     {
-        return catchExceptions([&]() -> expected<AssimpSkeletonFileImporterImpl::OzzSkeleton, std::string>
+        return catchExceptions([&] -> expected<AssimpSkeletonFileImporterImpl::OzzSkeleton, std::string>
                                {
         auto assimpConfig = createAssimpSkeletonLoadConfig();
         assimpConfig.populateArmature = true;
@@ -769,7 +769,7 @@ namespace darmok
         {
             matchIndex = input.dirConfig[_useFileMatchAsNameJsonKey].get<size_t>();
         }
-        if(matchIndex && input.pathMatches.size() > matchIndex.value())
+        if(matchIndex && input.pathMatches.size() > *matchIndex)
         {
             fanimName = input.pathMatches[matchIndex.value()];
         }
@@ -818,7 +818,7 @@ namespace darmok
 
     expected<AssimpSkeletalAnimationFileImporterImpl::Effect, std::string> AssimpSkeletalAnimationFileImporterImpl::prepare(const Input& input) noexcept
     {
-        return catchExceptions([&]() -> expected<AssimpSkeletalAnimationFileImporterImpl::Effect, std::string>
+        return catchExceptions([&] -> expected<AssimpSkeletalAnimationFileImporterImpl::Effect, std::string>
                                {
         Effect effect;
         // the importer is reused for every file, nothing from the previous one must stay
@@ -992,7 +992,7 @@ namespace darmok
 
     expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string> AssimpSkeletalAnimationFileImporterImpl::readAnimation(const std::filesystem::path& /*path*/, const std::string& animationName) noexcept
     {
-        return catchExceptions([&]() -> expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string>
+        return catchExceptions([&] -> expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string>
                                {
         AssimpOzzAnimationConverter converter(*_currentScene, _log);
         if(_currentSkeleton)

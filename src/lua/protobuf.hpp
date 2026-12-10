@@ -121,7 +121,7 @@ namespace darmok
             }
         }
 
-        LuaProtobufBinding(sol::state_view& lua, std::string_view name = {}, bool autoRegister = true) noexcept
+        LuaProtobufBinding(sol::state_view& lua, std::string_view name = {}, bool autoRegister = true)
             : LuaProtobufBinding(lua.new_usertype<T>(getProtobufName(name), sol::default_constructor), autoRegister)
         {
         }

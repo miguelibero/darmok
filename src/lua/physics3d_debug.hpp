@@ -31,7 +31,7 @@ namespace darmok::physics3d
 
         static std::reference_wrapper<PhysicsDebugRenderer> addCameraComponent1(Camera& cam);
         static std::reference_wrapper<PhysicsDebugRenderer> addCameraComponent2(Camera& cam, const Definition& def);
-        static OptionalRef<PhysicsDebugRenderer>::std_t getCameraComponent(Camera& cam) noexcept;
+        static OptionalRef<PhysicsDebugRenderer>::std_t getCameraComponent(Camera& cam);
     };
 } // namespace darmok::physics3d
 

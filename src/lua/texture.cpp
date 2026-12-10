@@ -101,7 +101,7 @@ namespace darmok
                                   sol::meta_function::to_string, &Texture::toString);
     }
 
-    Texture::Config LuaTexture::createSizeConfig(const VarLuaTable<glm::uvec2>& size) noexcept
+    Texture::Config LuaTexture::createSizeConfig(const VarLuaTable<glm::uvec2>& size)
     {
         Texture::Config config;
         *config.mutable_size() = convert<protobuf::Uvec2>(LuaGlm::tableGet(size));

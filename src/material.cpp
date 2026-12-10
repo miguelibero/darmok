@@ -137,7 +137,7 @@ namespace darmok
 
     expected<void, std::string> Material::load(const Definition& def, ITextureLoader& texLoader) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         shadingModel = def.shading_model();
         textures.clear();
@@ -385,7 +385,7 @@ namespace darmok
         {
             return unexpected{std::move(texResult).error()};
         }
-        auto ptr = std::make_shared<Texture>(std::move(texResult).value());
+        auto ptr = std::make_shared<Texture>(*std::move(texResult));
         defaultTextures[type] = ptr;
         return ptr;
     }
@@ -469,7 +469,7 @@ namespace darmok
 
     expected<void, std::string> MaterialAppComponent::init(App& app) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto texResult = Texture::load(Image{Colors::cyan(), app.getAssets().getAllocator()});
         if(!texResult)

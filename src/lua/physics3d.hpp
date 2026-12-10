@@ -28,7 +28,7 @@ namespace darmok::physics3d
     {
       public:
         LuaCollisionListener(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const;
 
         expected<void, std::string> onCollisionEnter(PhysicsBody& body1, PhysicsBody& body2, const Collision& collision) noexcept override;
         expected<void, std::string> onCollisionStay(PhysicsBody& body1, PhysicsBody& body2, const Collision& collision) noexcept override;
@@ -56,7 +56,7 @@ namespace darmok::physics3d
     {
       public:
         LuaPhysicsUpdater(const sol::object& obj) noexcept;
-        [[nodiscard]] const LuaDelegate& getDelegate() const noexcept;
+        [[nodiscard]] const LuaDelegate& getDelegate() const;
 
         expected<void, std::string> fixedUpdate(float fixedDeltaTime) noexcept override;
 
@@ -83,29 +83,29 @@ namespace darmok::physics3d
         static void bind(sol::state_view& lua);
 
       private:
-        static PhysicsSystem& addUpdater(PhysicsSystem& system, const sol::object& obj) noexcept;
-        static bool removeUpdater(PhysicsSystem& system, const sol::object& obj) noexcept;
+        static PhysicsSystem& addUpdater(PhysicsSystem& system, const sol::object& obj);
+        static bool removeUpdater(PhysicsSystem& system, const sol::object& obj);
 
-        static PhysicsSystem& addListener(PhysicsSystem& system, const sol::table& table) noexcept;
-        static bool removeListener(PhysicsSystem& system, const sol::table& table) noexcept;
+        static PhysicsSystem& addListener(PhysicsSystem& system, const sol::table& table);
+        static bool removeListener(PhysicsSystem& system, const sol::table& table);
 
-        static OptionalRef<Transform>::std_t getRootTransform(PhysicsSystem& system) noexcept;
-        static void setRootTransform(PhysicsSystem& system, OptionalRef<Transform>::std_t root) noexcept;
+        static OptionalRef<Transform>::std_t getRootTransform(PhysicsSystem& system);
+        static void setRootTransform(PhysicsSystem& system, OptionalRef<Transform>::std_t root);
 
-        static bool isValidEntity(PhysicsSystem& system, LuaEntity& entity) noexcept;
+        static bool isValidEntity(PhysicsSystem& system, LuaEntity& entity);
 
-        static std::optional<RaycastHit> raycast1(const PhysicsSystem& system, const Ray& ray) noexcept;
-        static std::optional<RaycastHit> raycast2(const PhysicsSystem& system, const Ray& ray, LayerMask layers) noexcept;
-        static std::vector<RaycastHit> raycastAll1(const PhysicsSystem& system, const Ray& ray) noexcept;
-        static std::vector<RaycastHit> raycastAll2(const PhysicsSystem& system, const Ray& ray, LayerMask layers) noexcept;
+        static std::optional<RaycastHit> raycast1(const PhysicsSystem& system, const Ray& ray);
+        static std::optional<RaycastHit> raycast2(const PhysicsSystem& system, const Ray& ray, LayerMask layers);
+        static std::vector<RaycastHit> raycastAll1(const PhysicsSystem& system, const Ray& ray);
+        static std::vector<RaycastHit> raycastAll2(const PhysicsSystem& system, const Ray& ray, LayerMask layers);
 
-        static void activateBodies1(PhysicsSystem& system, const BoundingBox& bbox) noexcept;
-        static void activateBodies2(PhysicsSystem& system, const BoundingBox& bbox, LayerMask layers) noexcept;
+        static void activateBodies1(PhysicsSystem& system, const BoundingBox& bbox);
+        static void activateBodies2(PhysicsSystem& system, const BoundingBox& bbox, LayerMask layers);
 
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent1(Scene& scene) noexcept;
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent2(Scene& scene, const Definition& def) noexcept;
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc) noexcept;
-        static OptionalRef<PhysicsSystem>::std_t getSceneComponent(Scene& scene) noexcept;
+        static std::reference_wrapper<PhysicsSystem> addSceneComponent1(Scene& scene);
+        static std::reference_wrapper<PhysicsSystem> addSceneComponent2(Scene& scene, const Definition& def);
+        static std::reference_wrapper<PhysicsSystem> addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc);
+        static OptionalRef<PhysicsSystem>::std_t getSceneComponent(Scene& scene);
     };
 
     class LuaPhysicsBody final
@@ -119,28 +119,28 @@ namespace darmok::physics3d
         static void bind(sol::state_view& lua);
 
       private:
-        static OptionalRef<PhysicsSystem>::std_t getSystem(PhysicsBody& body) noexcept;
+        static OptionalRef<PhysicsSystem>::std_t getSystem(PhysicsBody& body);
         static void setPosition(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos);
         static void setRotation(PhysicsBody& body, const VarLuaTable<glm::quat>& rot);
         static void setLinearVelocity(PhysicsBody& body, const VarLuaTable<glm::vec3>& velocity);
 
-        static PhysicsBody& addTorque(PhysicsBody& body, const VarLuaTable<glm::vec3>& torque) noexcept;
-        static PhysicsBody& addForce(PhysicsBody& body, const VarLuaTable<glm::vec3>& force) noexcept;
-        static PhysicsBody& addImpulse(PhysicsBody& body, const VarLuaTable<glm::vec3>& impulse) noexcept;
-        static PhysicsBody& move1(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, const VarLuaTable<glm::quat>& rot) noexcept;
-        static PhysicsBody& move2(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, const VarLuaTable<glm::quat>& rot, float deltaTime) noexcept;
-        static PhysicsBody& movePosition1(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos) noexcept;
-        static PhysicsBody& movePosition2(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, float deltaTime) noexcept;
+        static PhysicsBody& addTorque(PhysicsBody& body, const VarLuaTable<glm::vec3>& torque);
+        static PhysicsBody& addForce(PhysicsBody& body, const VarLuaTable<glm::vec3>& force);
+        static PhysicsBody& addImpulse(PhysicsBody& body, const VarLuaTable<glm::vec3>& impulse);
+        static PhysicsBody& move1(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, const VarLuaTable<glm::quat>& rot);
+        static PhysicsBody& move2(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, const VarLuaTable<glm::quat>& rot, float deltaTime);
+        static PhysicsBody& movePosition1(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos);
+        static PhysicsBody& movePosition2(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, float deltaTime);
 
-        static PhysicsBody& addListener(PhysicsBody& body, const sol::table& table) noexcept;
-        static bool removeListener(PhysicsBody& body, const sol::table& table) noexcept;
+        static PhysicsBody& addListener(PhysicsBody& body, const sol::table& table);
+        static bool removeListener(PhysicsBody& body, const sol::table& table);
 
-        static PhysicsBody& addEntityComponent1(LuaEntity& entity, const PhysicsShape& shape) noexcept;
-        static PhysicsBody& addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape, MotionType motion) noexcept;
-        static PhysicsBody& addEntityComponent3(LuaEntity& entity, const PhysicsShape& shape, MotionType motion, bool trigger) noexcept;
-        static PhysicsBody& addEntityComponent4(LuaEntity& entity, const Definition& def) noexcept;
-        static PhysicsBody& addEntityComponent5(LuaEntity& entity, const CharacterDefinition& def) noexcept;
-        static OptionalRef<PhysicsBody>::std_t getEntityComponent(LuaEntity& entity) noexcept;
-        static std::optional<LuaEntity> getEntity(const PhysicsBody& body, const std::shared_ptr<Scene>& scene) noexcept;
+        static PhysicsBody& addEntityComponent1(LuaEntity& entity, const PhysicsShape& shape);
+        static PhysicsBody& addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape, MotionType motion);
+        static PhysicsBody& addEntityComponent3(LuaEntity& entity, const PhysicsShape& shape, MotionType motion, bool trigger);
+        static PhysicsBody& addEntityComponent4(LuaEntity& entity, const Definition& def);
+        static PhysicsBody& addEntityComponent5(LuaEntity& entity, const CharacterDefinition& def);
+        static OptionalRef<PhysicsBody>::std_t getEntityComponent(LuaEntity& entity);
+        static std::optional<LuaEntity> getEntity(const PhysicsBody& body, const std::shared_ptr<Scene>& scene);
     };
 } // namespace darmok::physics3d

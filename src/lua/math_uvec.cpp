@@ -1,6 +1,7 @@
 #include "lua/glm.hpp"
 #include "lua/math.hpp"
 #include <darmok/color.hpp>
+#include <darmok/stream.hpp>
 #include <glm/detail/qualifier.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -31,8 +32,10 @@ namespace darmok
         LuaGlm::configVec(usertype);
     }
 
-    void LuaMath::bindGlmUvec(sol::state_view& lua) noexcept
+    void LuaMath::bindGlmUvec(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto uvec4 = lua.new_usertype<glm::uvec4>("Uvec4",
                                                   sol::factories(
                                                       [](glm::uint v)
@@ -118,11 +121,13 @@ namespace darmok
                                                       { return LuaGlm::tableGet<glm::uvec2>(tab); }),
                                                   "x", &glm::uvec2::x,
                                                   "y", &glm::uvec2::y);
-        configLuaGlmUintVec(uvec2);
+        configLuaGlmUintVec(uvec2); });
     }
 
-    void LuaMath::bindGlmIvec(sol::state_view& lua) noexcept
+    void LuaMath::bindGlmIvec(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto ivec4 = lua.new_usertype<glm::ivec4>("Ivec4",
                                                   sol::factories(
                                                       [](int v)
@@ -208,6 +213,6 @@ namespace darmok
                                                       { return LuaGlm::tableGet<glm::ivec2>(tab); }),
                                                   "x", &glm::ivec2::x,
                                                   "y", &glm::ivec2::y);
-        configLuaGlmIntVec(ivec2);
+        configLuaGlmIntVec(ivec2); });
     }
 } // namespace darmok

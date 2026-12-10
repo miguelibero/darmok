@@ -1,6 +1,7 @@
 #include "lua/glm.hpp"
 #include "lua/math.hpp"
 #include <darmok/math.hpp>
+#include <darmok/stream.hpp>
 #include <glm/detail/qualifier.hpp>
 #include <glm/ext/matrix_float3x3.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
@@ -20,6 +21,8 @@ namespace darmok
     template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q = glm::defaultp>
     static void configLuaGlmMat(sol::usertype<glm::mat<L1, L2, T, Q>>& usertype) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         using mat = glm::mat<L1, L2, T, Q>;
         using val = T;
         LuaGlm::configUsertype(usertype);
@@ -33,11 +36,13 @@ namespace darmok
             [](mat& mat, int idx, const VarLuaTable<typename mat::col_type>& v)
         {
             mat[idx] = LuaGlm::tableGet(v);
-        };
+        }; });
     }
 
-    void LuaMath::bindGlmMat(sol::state_view& lua) noexcept
+    void LuaMath::bindGlmMat(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto mat3 = lua.new_usertype<glm::mat3>("Mat3", sol::constructors<
                                                             glm::mat3(glm::f32),
                                                             glm::mat3(glm::vec3, glm::vec3, glm::vec3)>());
@@ -69,6 +74,6 @@ namespace darmok
             [](const glm::mat4& mat, const glm::vec4& vec)
             { return mat * vec; },
             [](const glm::mat4& mat, const glm::quat& quat)
-            { return mat * glm::mat4_cast(quat); });
+            { return mat * glm::mat4_cast(quat); }); });
     }
 } // namespace darmok

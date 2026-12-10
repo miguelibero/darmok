@@ -25,7 +25,7 @@ namespace darmok
                                       "depth_texture", sol::property(&FrameBuffer::getDepthTexture));
     }
 
-    OptionalRef<FrameBuffer>::std_t LuaRenderChain::getInput(RenderChain& chain) noexcept
+    OptionalRef<FrameBuffer>::std_t LuaRenderChain::getInput(RenderChain& chain)
     {
         return chain.getInput();
     }

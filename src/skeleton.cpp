@@ -177,7 +177,7 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimationSceneComponent::update(float deltaTime) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_scene)
         {
@@ -299,7 +299,7 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorTweenDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto itr = json.find("duration");
         if(itr != json.end())
@@ -402,7 +402,7 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorStateDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto itr = json.find("elements");
         if(itr != json.end())
@@ -493,7 +493,7 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorAnimationDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(json.is_string())
         {
@@ -536,7 +536,7 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorTransitionDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto result = SkeletalAnimatorTweenDefinitionWrapper{*_def->mutable_tween()}.read(json);
         if(!result)
@@ -645,7 +645,7 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto itr = json.find("animationNamePattern");
         if(itr != json.end())

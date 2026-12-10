@@ -16,12 +16,12 @@
 
 namespace darmok
 {
-    std::reference_wrapper<RmluiSceneComponent> LuaRmluiSceneComponent::addSceneComponent(Scene& scene) noexcept
+    std::reference_wrapper<RmluiSceneComponent> LuaRmluiSceneComponent::addSceneComponent(Scene& scene)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<RmluiSceneComponent>());
     }
 
-    OptionalRef<RmluiSceneComponent>::std_t LuaRmluiSceneComponent::getSceneComponent(Scene& scene) noexcept
+    OptionalRef<RmluiSceneComponent>::std_t LuaRmluiSceneComponent::getSceneComponent(Scene& scene)
     {
         return scene.getSceneComponent<RmluiSceneComponent>();
     }
@@ -34,22 +34,22 @@ namespace darmok
                                               "get_scene_component", &LuaRmluiSceneComponent::getSceneComponent);
     }
 
-    std::reference_wrapper<RmluiRenderer> LuaRmluiRenderer::addCameraComponent(Camera& cam) noexcept
+    std::reference_wrapper<RmluiRenderer> LuaRmluiRenderer::addCameraComponent(Camera& cam)
     {
         return LuaUtils::unwrapExpected(cam.addComponent<RmluiRenderer>());
     }
 
-    OptionalRef<RmluiRenderer>::std_t LuaRmluiRenderer::getCameraComponent(Camera& cam) noexcept
+    OptionalRef<RmluiRenderer>::std_t LuaRmluiRenderer::getCameraComponent(Camera& cam)
     {
         return cam.getComponent<RmluiRenderer>();
     }
 
-    void LuaRmluiRenderer::loadFont1(const std::string& path) noexcept
+    void LuaRmluiRenderer::loadFont1(const std::string& path)
     {
         Rml::LoadFontFace(path);
     }
 
-    void LuaRmluiRenderer::loadFont2(const std::string& path, bool fallback) noexcept
+    void LuaRmluiRenderer::loadFont2(const std::string& path, bool fallback)
     {
         Rml::LoadFontFace(path, fallback);
     }

@@ -25,7 +25,7 @@ namespace darmok
 
         static std::reference_wrapper<RmluiDebuggerComponent> addAppComponent1(App& app);
         static std::reference_wrapper<RmluiDebuggerComponent> addAppComponent2(App& app, const Definition& def);
-        static OptionalRef<RmluiDebuggerComponent>::std_t getAppComponent(App& app) noexcept;
+        static OptionalRef<RmluiDebuggerComponent>::std_t getAppComponent(App& app);
     };
 } // namespace darmok
 

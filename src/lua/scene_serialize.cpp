@@ -36,7 +36,7 @@ namespace darmok
                                               "for_each_parent", &LuaEntityDefinition::forEachParent);
     }
 
-    const EntityId& LuaEntityDefinition::getReal() const noexcept
+    const EntityId& LuaEntityDefinition::getReal() const
     {
         return _entity;
     }
@@ -103,7 +103,7 @@ namespace darmok
     {
     }
 
-    const std::shared_ptr<LuaSceneDefinition::Scene>& LuaSceneDefinition::getReal() const noexcept
+    const std::shared_ptr<LuaSceneDefinition::Scene>& LuaSceneDefinition::getReal() const
     {
         return _scene;
     }

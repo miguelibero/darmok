@@ -826,7 +826,7 @@ namespace darmok
                 {
                     return false;
                 }
-                _transition.emplace(transConfig.value(), std::move(*state), std::move(prevState.value()));
+                _transition.emplace(transConfig.value(), std::move(*state), std::move(*prevState));
                 for(auto& listener : listeners)
                 {
                     listener.onAnimatorStateStarted(_animator, _transition->getCurrentState().getName());
@@ -923,7 +923,7 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorImpl::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto& assets = ctxt.getAssets();
 

@@ -18,7 +18,7 @@ namespace darmok
 
     expected<void, std::string> Prefab::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto& scene = ctxt.getScene();
         auto const entity = scene.getEntity(*this);

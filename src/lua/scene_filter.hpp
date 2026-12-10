@@ -10,7 +10,7 @@ namespace darmok
     {
       public:
         static void bind(sol::state_view& lua);
-        static EntityFilter create(const sol::object& value) noexcept;
+        static EntityFilter create(const sol::object& value);
 
       private:
         static EntityFilter operatorOr(const EntityFilter& filter, const sol::object& type) noexcept;

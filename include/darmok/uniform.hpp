@@ -66,7 +66,7 @@ namespace darmok
         }
 
         [[nodiscard]] bgfx::UniformType::Enum getType() const noexcept;
-        [[nodiscard]] const void* ptr() const noexcept;
+        [[nodiscard]] const void* ptr() const;
 
       private:
         Variant _value;

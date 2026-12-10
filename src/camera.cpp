@@ -221,7 +221,7 @@ namespace darmok
         auto const botLeft = dbl ? botLeftRay * *dbl : glm::vec3(-bx::kFloatInfinity);
         auto const topRightRay = viewportPointToRay(glm::vec3(1));
         auto dtr = topRightRay.intersect(plane);
-        auto const topRight = dtr ? topRightRay * dtr.value() : glm::vec3(bx::kFloatInfinity);
+        auto const topRight = dtr ? topRightRay * *dtr : glm::vec3(bx::kFloatInfinity);
 
         auto const centerRay = viewportPointToRay(glm::vec3(0.5));
         return {botLeft, topRight};
@@ -321,7 +321,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> Camera::renderReset(bgfx::ViewId viewId) noexcept
     {
-        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
                                {
         updateProjection();
         auto beforeResult = _renderChain.beforeRenderReset(viewId);
@@ -398,7 +398,7 @@ namespace darmok
 
     expected<void, std::string> Camera::update(float deltaTime) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(_updateEnabled)
         {
@@ -562,7 +562,7 @@ namespace darmok
 
     expected<void, std::string> Camera::addComponent(std::unique_ptr<ICameraComponent> component) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(auto type = component->getCameraComponentType())
         {

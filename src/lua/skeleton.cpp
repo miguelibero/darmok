@@ -43,22 +43,22 @@ namespace darmok
                                     "armature", sol::property(&Skinnable::getArmature, &Skinnable::setArmature));
     }
 
-    Skinnable& LuaSkinnable::addEntityComponent(LuaEntity& entity, const std::shared_ptr<Armature>& armature) noexcept
+    Skinnable& LuaSkinnable::addEntityComponent(LuaEntity& entity, const std::shared_ptr<Armature>& armature)
     {
         return entity.addComponent<Skinnable>(armature);
     }
 
-    OptionalRef<Skinnable>::std_t LuaSkinnable::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<Skinnable>::std_t LuaSkinnable::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<Skinnable>();
     }
 
-    std::optional<LuaEntity> LuaSkinnable::getEntity(const Skinnable& skinnable, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaSkinnable::getEntity(const Skinnable& skinnable, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, skinnable);
     }
 
-    SkeletalAnimator& LuaSkeletalAnimator::addEntityComponent(LuaEntity& entity, const std::shared_ptr<Skeleton>& skel, const sol::table& anims, const Definition& def) noexcept
+    SkeletalAnimator& LuaSkeletalAnimator::addEntityComponent(LuaEntity& entity, const std::shared_ptr<Skeleton>& skel, const sol::table& anims, const Definition& def)
     {
         SkeletalAnimator::AnimationMap animsMap;
         for(auto& [key, val] : anims)
@@ -70,32 +70,32 @@ namespace darmok
         return entity.addComponent<SkeletalAnimator>(skel, animsMap, def);
     }
 
-    OptionalRef<SkeletalAnimator>::std_t LuaSkeletalAnimator::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<SkeletalAnimator>::std_t LuaSkeletalAnimator::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<SkeletalAnimator>();
     }
 
-    std::optional<LuaEntity> LuaSkeletalAnimator::getEntity(const SkeletalAnimator& animator, std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaSkeletalAnimator::getEntity(const SkeletalAnimator& animator, std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, animator);
     }
 
-    bool LuaSkeletalAnimator::play1(SkeletalAnimator& animator, const std::string& name) noexcept
+    bool LuaSkeletalAnimator::play1(SkeletalAnimator& animator, const std::string& name)
     {
         return animator.play(name);
     }
 
-    bool LuaSkeletalAnimator::play2(SkeletalAnimator& animator, const std::string& name, float stateSpeed) noexcept
+    bool LuaSkeletalAnimator::play2(SkeletalAnimator& animator, const std::string& name, float stateSpeed)
     {
         return animator.play(name, stateSpeed);
     }
 
-    OptionalRef<const ISkeletalAnimatorState>::std_t LuaSkeletalAnimator::getCurrentState(const SkeletalAnimator& animator) noexcept
+    OptionalRef<const ISkeletalAnimatorState>::std_t LuaSkeletalAnimator::getCurrentState(const SkeletalAnimator& animator)
     {
         return animator.getCurrentState();
     }
 
-    std::string LuaSkeletalAnimator::getCurrentStateName(const SkeletalAnimator& animator) noexcept
+    std::string LuaSkeletalAnimator::getCurrentStateName(const SkeletalAnimator& animator)
     {
         if(auto const state = animator.getCurrentState())
         {
@@ -104,12 +104,12 @@ namespace darmok
         return {};
     }
 
-    OptionalRef<const ISkeletalAnimatorTransition>::std_t LuaSkeletalAnimator::getCurrentTransition(const SkeletalAnimator& animator) noexcept
+    OptionalRef<const ISkeletalAnimatorTransition>::std_t LuaSkeletalAnimator::getCurrentTransition(const SkeletalAnimator& animator)
     {
         return animator.getCurrentTransition();
     }
 
-    void LuaSkeletalAnimator::setBlendPosition(SkeletalAnimator& animator, const VarLuaVecTable<glm::vec2>& pos) noexcept
+    void LuaSkeletalAnimator::setBlendPosition(SkeletalAnimator& animator, const VarLuaVecTable<glm::vec2>& pos)
     {
         animator.setBlendPosition(LuaGlm::tableGet(pos));
     }
@@ -155,28 +155,28 @@ namespace darmok
                                            "get_state_duration", &SkeletalAnimator::getStateDuration);
     }
 
-    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent1(LuaEntity& entity) noexcept
+    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent1(LuaEntity& entity)
     {
         return addEntityComponent2(entity, nullptr);
     }
 
-    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat) noexcept
+    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat)
     {
         auto boneMesh = std::make_shared<Mesh>(LuaUtils::unwrapExpected(RenderableSkeleton::createBoneMesh()));
         return entity.addComponent<RenderableSkeleton>(boneMesh, mat);
     }
 
-    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent3(LuaEntity& entity, const std::shared_ptr<Mesh>& boneMesh, const std::shared_ptr<Material>& mat) noexcept
+    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent3(LuaEntity& entity, const std::shared_ptr<Mesh>& boneMesh, const std::shared_ptr<Material>& mat)
     {
         return entity.addComponent<RenderableSkeleton>(boneMesh, mat);
     }
 
-    OptionalRef<RenderableSkeleton>::std_t LuaRenderableSkeleton::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<RenderableSkeleton>::std_t LuaRenderableSkeleton::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<RenderableSkeleton>();
     }
 
-    std::optional<LuaEntity> LuaRenderableSkeleton::getEntity(const RenderableSkeleton& skel, std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaRenderableSkeleton::getEntity(const RenderableSkeleton& skel, std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, skel);
     }
@@ -190,12 +190,12 @@ namespace darmok
                                              "get_entity", &LuaRenderableSkeleton::getEntity);
     }
 
-    std::reference_wrapper<SkeletalAnimationSceneComponent> LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene) noexcept
+    std::reference_wrapper<SkeletalAnimationSceneComponent> LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<SkeletalAnimationSceneComponent>());
     }
 
-    OptionalRef<SkeletalAnimationSceneComponent>::std_t LuaSkeletalAnimationSceneComponent::getSceneComponent(Scene& scene) noexcept
+    OptionalRef<SkeletalAnimationSceneComponent>::std_t LuaSkeletalAnimationSceneComponent::getSceneComponent(Scene& scene)
     {
         return scene.getSceneComponent<SkeletalAnimationSceneComponent>();
     }
@@ -208,12 +208,12 @@ namespace darmok
                                                           "get_scene_component", &LuaSkeletalAnimationSceneComponent::getSceneComponent);
     }
 
-    std::reference_wrapper<SkeletalAnimationRenderComponent> LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam) noexcept
+    std::reference_wrapper<SkeletalAnimationRenderComponent> LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam)
     {
         return LuaUtils::unwrapExpected(cam.addComponent<SkeletalAnimationRenderComponent>());
     }
 
-    OptionalRef<SkeletalAnimationRenderComponent>::std_t LuaSkeletalAnimationRenderComponent::getCameraComponent(Camera& cam) noexcept
+    OptionalRef<SkeletalAnimationRenderComponent>::std_t LuaSkeletalAnimationRenderComponent::getCameraComponent(Camera& cam)
     {
         return cam.getComponent<SkeletalAnimationRenderComponent>();
     }

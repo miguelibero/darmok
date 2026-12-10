@@ -43,17 +43,17 @@ namespace darmok
         return audio.setVolume(AudioGroup::Music, v);
     }
 
-    bool LuaAudioSystem::getMusicPlaying(const AudioSystem& audio) noexcept
+    bool LuaAudioSystem::getMusicPlaying(const AudioSystem& audio)
     {
         return audio.getMusicState() == MusicState::Playing;
     }
 
-    bool LuaAudioSystem::getMusicStopped(const AudioSystem& audio) noexcept
+    bool LuaAudioSystem::getMusicStopped(const AudioSystem& audio)
     {
         return audio.getMusicState() == MusicState::Stopped;
     }
 
-    bool LuaAudioSystem::getMusicPaused(const AudioSystem& audio) noexcept
+    bool LuaAudioSystem::getMusicPaused(const AudioSystem& audio)
     {
         return audio.getMusicState() == MusicState::Paused;
     }

@@ -23,7 +23,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(app.addComponent<RmluiDebuggerComponent>(def));
     }
 
-    OptionalRef<RmluiDebuggerComponent>::std_t LuaRmluiDebuggerComponent::getAppComponent(App& app) noexcept
+    OptionalRef<RmluiDebuggerComponent>::std_t LuaRmluiDebuggerComponent::getAppComponent(App& app)
     {
         return app.getComponent<RmluiDebuggerComponent>();
     }

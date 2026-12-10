@@ -130,7 +130,7 @@ namespace darmok
 
     expected<Mesh::TransientMode, std::string> Mesh::TransientMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
     {
-        return catchExceptions([&]() -> expected<Mesh::TransientMode, std::string>
+        return catchExceptions([&] -> expected<Mesh::TransientMode, std::string>
                                {
         TransientMode mode;
         auto vertexResult = TransientVertexBuffer::create(vertices, layout);
@@ -164,7 +164,7 @@ namespace darmok
 
     expected<Mesh, std::string> Mesh::load(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
     {
-        return catchExceptions([&]() -> expected<Mesh, std::string>
+        return catchExceptions([&] -> expected<Mesh, std::string>
                                {
         auto modeResult = createMode(config.type, layout, vertices, indices, config);
         if(!modeResult)
@@ -252,7 +252,7 @@ namespace darmok
 
     expected<void, std::string> Mesh::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         config.fix(static_cast<uint32_t>(_vertNum), static_cast<uint32_t>(_idxNum));
         if(config.numVertices == 0)
@@ -425,7 +425,7 @@ namespace darmok
 
     expected<std::shared_ptr<Mesh>, std::string> MeshData::createSharedMesh(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
     {
-        return catchExceptions([&]() -> expected<std::shared_ptr<Mesh>, std::string>
+        return catchExceptions([&] -> expected<std::shared_ptr<Mesh>, std::string>
                                {
         auto result = Mesh::load(createDefinition(vertexLayout, config));
         if(!result)

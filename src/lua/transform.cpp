@@ -19,87 +19,87 @@
 
 namespace darmok
 {
-    OptionalRef<Transform>::std_t LuaTransform::getParent(Transform& trans) noexcept
+    OptionalRef<Transform>::std_t LuaTransform::getParent(Transform& trans)
     {
         return trans.getParent();
     }
 
-    void LuaTransform::setParent(Transform& trans, OptionalRef<Transform>::std_t parent) noexcept
+    void LuaTransform::setParent(Transform& trans, OptionalRef<Transform>::std_t parent)
     {
         trans.setParent(parent);
     }
 
-    glm::vec3 LuaTransform::worldToLocalPoint(const Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
+    glm::vec3 LuaTransform::worldToLocalPoint(const Transform& trans, const VarLuaTable<glm::vec3>& v)
     {
         return trans.worldToLocalPoint(LuaGlm::tableGet(v));
     }
 
-    glm::vec3 LuaTransform::localToWorldPoint(const Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
+    glm::vec3 LuaTransform::localToWorldPoint(const Transform& trans, const VarLuaTable<glm::vec3>& v)
     {
         return trans.localToWorldPoint(LuaGlm::tableGet(v));
     }
 
-    void LuaTransform::setPosition(Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
+    void LuaTransform::setPosition(Transform& trans, const VarLuaTable<glm::vec3>& v)
     {
         trans.setPosition(LuaGlm::tableGet(v));
     }
 
-    void LuaTransform::setEulerAngles(Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
+    void LuaTransform::setEulerAngles(Transform& trans, const VarLuaTable<glm::vec3>& v)
     {
         trans.setEulerAngles(LuaGlm::tableGet(v));
     }
 
-    void LuaTransform::setRotation(Transform& trans, const VarLuaTable<glm::quat>& v) noexcept
+    void LuaTransform::setRotation(Transform& trans, const VarLuaTable<glm::quat>& v)
     {
         trans.setRotation(LuaGlm::tableGet(v));
     }
 
-    void LuaTransform::setForward(Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
+    void LuaTransform::setForward(Transform& trans, const VarLuaTable<glm::vec3>& v)
     {
         trans.setForward(LuaGlm::tableGet(v));
     }
 
-    void LuaTransform::setScale(Transform& trans, const VarLuaVecTable<glm::vec3>& v) noexcept
+    void LuaTransform::setScale(Transform& trans, const VarLuaVecTable<glm::vec3>& v)
     {
         trans.setScale(LuaGlm::tableGet(v));
     }
 
-    void LuaTransform::setLocalMatrix(Transform& trans, const VarLuaTable<glm::mat4>& v) noexcept
+    void LuaTransform::setLocalMatrix(Transform& trans, const VarLuaTable<glm::mat4>& v)
     {
         trans.setLocalMatrix(LuaGlm::tableGet(v));
     }
 
-    Transform& LuaTransform::lookDir1(Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
+    Transform& LuaTransform::lookDir1(Transform& trans, const VarLuaTable<glm::vec3>& v)
     {
         return trans.lookDir(LuaGlm::tableGet(v));
     }
 
-    Transform& LuaTransform::lookDir2(Transform& trans, const VarLuaTable<glm::vec3>& v, const VarLuaTable<glm::vec3>& up) noexcept
+    Transform& LuaTransform::lookDir2(Transform& trans, const VarLuaTable<glm::vec3>& v, const VarLuaTable<glm::vec3>& up)
     {
         return trans.lookDir(LuaGlm::tableGet(v), LuaGlm::tableGet(up));
     }
 
-    Transform& LuaTransform::lookAt1(Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
+    Transform& LuaTransform::lookAt1(Transform& trans, const VarLuaTable<glm::vec3>& v)
     {
         return trans.lookAt(LuaGlm::tableGet(v));
     }
 
-    Transform& LuaTransform::lookAt2(Transform& trans, const VarLuaTable<glm::vec3>& v, const VarLuaTable<glm::vec3>& up) noexcept
+    Transform& LuaTransform::lookAt2(Transform& trans, const VarLuaTable<glm::vec3>& v, const VarLuaTable<glm::vec3>& up)
     {
         return trans.lookAt(LuaGlm::tableGet(v), LuaGlm::tableGet(up));
     }
 
-    Transform& LuaTransform::rotate1(Transform& trans, float x, float y, float z) noexcept
+    Transform& LuaTransform::rotate1(Transform& trans, float x, float y, float z)
     {
         return trans.rotate(glm::vec3(x, y, z));
     }
 
-    Transform& LuaTransform::rotate2(Transform& trans, const VarLuaTable<glm::vec3>& v) noexcept
+    Transform& LuaTransform::rotate2(Transform& trans, const VarLuaTable<glm::vec3>& v)
     {
         return trans.rotate(LuaGlm::tableGet(v));
     }
 
-    Transform& LuaTransform::rotateAround(Transform& trans, const VarLuaTable<glm::vec3>& point, const VarLuaTable<glm::vec3>& axis, float angle) noexcept
+    Transform& LuaTransform::rotateAround(Transform& trans, const VarLuaTable<glm::vec3>& point, const VarLuaTable<glm::vec3>& axis, float angle)
     {
         return trans.rotateAround(LuaGlm::tableGet(point), LuaGlm::tableGet(axis), angle);
     }
@@ -114,12 +114,12 @@ namespace darmok
         return entity.addComponent<Transform>(LuaGlm::tableGet(pos));
     }
 
-    OptionalRef<Transform>::std_t LuaTransform::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<Transform>::std_t LuaTransform::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<Transform>();
     }
 
-    std::optional<LuaEntity> LuaTransform::getEntity(const Transform& trans, std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaTransform::getEntity(const Transform& trans, std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, trans);
     }

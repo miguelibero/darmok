@@ -1,6 +1,7 @@
 #pragma once
 
 #include <darmok/export.h>
+#include <darmok/stream.hpp>
 
 #include <darmok/app.hpp>
 #include <darmok/expected.hpp>
@@ -333,7 +334,7 @@ namespace darmok
             {
                 return false;
             }
-            entity = getEntity(parent.value());
+            entity = getEntity(*parent);
             return forEachParent(entity, callback);
         }
 
@@ -403,13 +404,14 @@ namespace darmok
         template <typename T, typename C>
         void getComponentsInChildren(Entity entity, C& container) noexcept
         {
-            forEachChild(entity, [&container, this](auto entity, auto& /*trans*/)
-                         {
+            StreamUtils::tryLog([&]
+                                { forEachChild(entity, [&container, this](auto entity, auto& /*trans*/)
+                                               {
                 if (auto const comp = getComponent<T>(entity))
                 {
-                    container.emplace_back(comp.value());
+                    container.emplace_back(*comp);
                 }
-                return false; });
+                return false; }); });
         }
 
         template <typename T>

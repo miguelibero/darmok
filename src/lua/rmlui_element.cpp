@@ -18,17 +18,17 @@
 
 namespace darmok
 {
-    void LuaRmluiElement::addClass(Rml::Element& elm, const std::string& name) noexcept
+    void LuaRmluiElement::addClass(Rml::Element& elm, const std::string& name)
     {
         elm.SetClass(name, true);
     }
 
-    void LuaRmluiElement::removeClass(Rml::Element& elm, const std::string& name) noexcept
+    void LuaRmluiElement::removeClass(Rml::Element& elm, const std::string& name)
     {
         elm.SetClass(name, false);
     }
 
-    std::optional<std::string> LuaRmluiElement::getProperty(Rml::Element& elm, const std::string& name) noexcept
+    std::optional<std::string> LuaRmluiElement::getProperty(Rml::Element& elm, const std::string& name)
     {
         if(const auto* prop = elm.GetProperty(name))
         {
@@ -37,14 +37,14 @@ namespace darmok
         return std::nullopt;
     }
 
-    bool LuaRmluiElement::hasAttribute(const Rml::Element& elm, const std::string& name) noexcept
+    bool LuaRmluiElement::hasAttribute(const Rml::Element& elm, const std::string& name)
     {
         const auto& attrs = elm.GetAttributes();
         auto const itr = attrs.find(name);
         return itr != attrs.end();
     }
 
-    sol::object LuaRmluiElement::getAttribute(const Rml::Element& elm, const std::string& name, sol::this_state ts) noexcept
+    sol::object LuaRmluiElement::getAttribute(const Rml::Element& elm, const std::string& name, sol::this_state ts)
     {
         const auto& attrs = elm.GetAttributes();
         auto const itr = attrs.find(name);
@@ -77,39 +77,39 @@ namespace darmok
         }
     }
 
-    std::vector<Rml::Element*> LuaRmluiElement::getElementsByClassName(Rml::Element& elm, const std::string& cls) noexcept
+    std::vector<Rml::Element*> LuaRmluiElement::getElementsByClassName(Rml::Element& elm, const std::string& cls)
     {
         std::vector<Rml::Element*> elements;
         elm.GetElementsByClassName(elements, cls);
         return elements;
     }
 
-    std::vector<Rml::Element*> LuaRmluiElement::getElementsByTagName(Rml::Element& elm, const std::string& tag) noexcept
+    std::vector<Rml::Element*> LuaRmluiElement::getElementsByTagName(Rml::Element& elm, const std::string& tag)
     {
         std::vector<Rml::Element*> elements;
         elm.GetElementsByTagName(elements, tag);
         return elements;
     }
 
-    std::vector<Rml::Element*> LuaRmluiElement::querySelectorAll(Rml::Element& elm, const std::string& selector) noexcept
+    std::vector<Rml::Element*> LuaRmluiElement::querySelectorAll(Rml::Element& elm, const std::string& selector)
     {
         std::vector<Rml::Element*> elements;
         elm.QuerySelectorAll(elements, selector);
         return elements;
     }
 
-    int LuaRmluiElement::getNumChildren(Rml::Element& elm) noexcept
+    int LuaRmluiElement::getNumChildren(Rml::Element& elm)
     {
         return elm.GetNumChildren();
     }
 
-    Rml::Element& LuaRmluiElement::addEventListener(Rml::Element& elm, const std::string& ev, const sol::object& tab) noexcept
+    Rml::Element& LuaRmluiElement::addEventListener(Rml::Element& elm, const std::string& ev, const sol::object& tab)
     {
         elm.AddEventListener(ev, new LuaRmluiEventListener(tab));
         return elm;
     }
 
-    bool LuaRmluiElement::removeEventListener(Rml::Element& /*elm*/, const std::string& /*ev*/, const sol::object& /*tab*/) noexcept
+    bool LuaRmluiElement::removeEventListener(Rml::Element& /*elm*/, const std::string& /*ev*/, const sol::object& /*tab*/)
     {
         // TODO: find a way of doing this
         return false;
@@ -137,7 +137,7 @@ namespace darmok
         return elm.DispatchEvent(type, dict, interruptible, bubbles);
     }
 
-    bool LuaRmluiElement::focus1(Rml::Element& elm) noexcept
+    bool LuaRmluiElement::focus1(Rml::Element& elm)
     {
         return elm.Focus();
     }
@@ -294,17 +294,17 @@ namespace darmok
         lua.new_usertype<Rml::StyleSheet>("RmluiStyleSheet", sol::no_constructor);
     }
 
-    void LuaRmluiElementDocument::show1(Rml::ElementDocument& doc) noexcept
+    void LuaRmluiElementDocument::show1(Rml::ElementDocument& doc)
     {
         doc.Show();
     }
 
-    void LuaRmluiElementDocument::show2(Rml::ElementDocument& doc, Rml::ModalFlag modal) noexcept
+    void LuaRmluiElementDocument::show2(Rml::ElementDocument& doc, Rml::ModalFlag modal)
     {
         doc.Show(modal);
     }
 
-    void LuaRmluiElementDocument::show3(Rml::ElementDocument& doc, Rml::ModalFlag modal, Rml::FocusFlag focus) noexcept
+    void LuaRmluiElementDocument::show3(Rml::ElementDocument& doc, Rml::ModalFlag modal, Rml::FocusFlag focus)
     {
         doc.Show(modal, focus);
     }

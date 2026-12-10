@@ -22,7 +22,7 @@ namespace darmok::physics3d
     {
     }
 
-    sol::object LuaCollisionListener::getReal() const noexcept
+    sol::object LuaCollisionListener::getReal() const
     {
         return _table;
     }
@@ -61,7 +61,7 @@ namespace darmok::physics3d
     {
     }
 
-    const LuaDelegate& LuaPhysicsUpdater::getDelegate() const noexcept
+    const LuaDelegate& LuaPhysicsUpdater::getDelegate() const
     {
         return _delegate;
     }
@@ -81,7 +81,7 @@ namespace darmok::physics3d
         return updater.getPhysicsUpdaterType() == _type && static_cast<const LuaPhysicsUpdater&>(updater).getDelegate() == _object;
     }
 
-    PhysicsSystem& LuaPhysicsSystem::addUpdater(PhysicsSystem& system, const sol::object& obj) noexcept
+    PhysicsSystem& LuaPhysicsSystem::addUpdater(PhysicsSystem& system, const sol::object& obj)
     {
         auto updater = std::make_unique<LuaPhysicsUpdater>(obj);
         if(updater->getDelegate())
@@ -91,82 +91,82 @@ namespace darmok::physics3d
         return system;
     }
 
-    bool LuaPhysicsSystem::removeUpdater(PhysicsSystem& system, const sol::object& obj) noexcept
+    bool LuaPhysicsSystem::removeUpdater(PhysicsSystem& system, const sol::object& obj)
     {
         return system.removeUpdaters(LuaPhysicsUpdaterFilter(obj)) > 0;
     }
 
-    PhysicsSystem& LuaPhysicsSystem::addListener(PhysicsSystem& system, const sol::table& table) noexcept
+    PhysicsSystem& LuaPhysicsSystem::addListener(PhysicsSystem& system, const sol::table& table)
     {
         return system.addListener(std::make_unique<LuaCollisionListener>(table));
     }
 
-    bool LuaPhysicsSystem::removeListener(PhysicsSystem& system, const sol::table& table) noexcept
+    bool LuaPhysicsSystem::removeListener(PhysicsSystem& system, const sol::table& table)
     {
         return system.removeListeners(LuaCollisionListenerFilter(table)) > 0;
     }
 
-    OptionalRef<Transform>::std_t LuaPhysicsSystem::getRootTransform(PhysicsSystem& system) noexcept
+    OptionalRef<Transform>::std_t LuaPhysicsSystem::getRootTransform(PhysicsSystem& system)
     {
         return system.getRootTransform();
     }
 
-    void LuaPhysicsSystem::setRootTransform(PhysicsSystem& system, OptionalRef<Transform>::std_t root) noexcept
+    void LuaPhysicsSystem::setRootTransform(PhysicsSystem& system, OptionalRef<Transform>::std_t root)
     {
         system.setRootTransform(root);
     }
 
-    bool LuaPhysicsSystem::isValidEntity(PhysicsSystem& system, LuaEntity& entity) noexcept
+    bool LuaPhysicsSystem::isValidEntity(PhysicsSystem& system, LuaEntity& entity)
     {
         return system.isValidEntity(entity.getReal());
     }
 
-    std::optional<RaycastHit> LuaPhysicsSystem::raycast1(const PhysicsSystem& system, const Ray& ray) noexcept
+    std::optional<RaycastHit> LuaPhysicsSystem::raycast1(const PhysicsSystem& system, const Ray& ray)
     {
         return system.raycast(ray);
     }
 
-    std::optional<RaycastHit> LuaPhysicsSystem::raycast2(const PhysicsSystem& system, const Ray& ray, LayerMask layers) noexcept
+    std::optional<RaycastHit> LuaPhysicsSystem::raycast2(const PhysicsSystem& system, const Ray& ray, LayerMask layers)
     {
         return system.raycast(ray, layers);
     }
 
-    std::vector<RaycastHit> LuaPhysicsSystem::raycastAll1(const PhysicsSystem& system, const Ray& ray) noexcept
+    std::vector<RaycastHit> LuaPhysicsSystem::raycastAll1(const PhysicsSystem& system, const Ray& ray)
     {
         return system.raycastAll(ray);
     }
 
-    std::vector<RaycastHit> LuaPhysicsSystem::raycastAll2(const PhysicsSystem& system, const Ray& ray, LayerMask layers) noexcept
+    std::vector<RaycastHit> LuaPhysicsSystem::raycastAll2(const PhysicsSystem& system, const Ray& ray, LayerMask layers)
     {
         return system.raycastAll(ray, layers);
     }
 
-    void LuaPhysicsSystem::activateBodies1(PhysicsSystem& system, const BoundingBox& bbox) noexcept
+    void LuaPhysicsSystem::activateBodies1(PhysicsSystem& system, const BoundingBox& bbox)
     {
         system.activateBodies(bbox);
     }
 
-    void LuaPhysicsSystem::activateBodies2(PhysicsSystem& system, const BoundingBox& bbox, LayerMask layers) noexcept
+    void LuaPhysicsSystem::activateBodies2(PhysicsSystem& system, const BoundingBox& bbox, LayerMask layers)
     {
         system.activateBodies(bbox, layers);
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent1(Scene& scene) noexcept
+    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent1(Scene& scene)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>());
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent2(Scene& scene, const Definition& def) noexcept
+    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent2(Scene& scene, const Definition& def)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>(def));
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc) noexcept
+    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>(def, alloc));
     }
 
-    OptionalRef<PhysicsSystem>::std_t LuaPhysicsSystem::getSceneComponent(Scene& scene) noexcept
+    OptionalRef<PhysicsSystem>::std_t LuaPhysicsSystem::getSceneComponent(Scene& scene)
     {
         return scene.getSceneComponent<PhysicsSystem>();
     }

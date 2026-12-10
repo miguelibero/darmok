@@ -97,6 +97,8 @@ namespace darmok
 
         static void updateDefinition(Definition& def, const nlohmann::json& json) noexcept
         {
+            StreamUtils::tryLog([&]
+                                {
             glm::uvec2 size{0, 48};
             auto itr = json.find("fontSize");
             if(itr != json.end())
@@ -125,7 +127,7 @@ namespace darmok
             if(itr != json.end())
             {
                 def.set_distance_field(itr->get<bool>());
-            }
+            } });
         }
 
     }; // namespace FreetypeUtils
@@ -353,7 +355,7 @@ namespace darmok
 
     expected<void, std::string> FreetypeFont::update(const std::unordered_set<char32_t>& chars) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         // glyphs are never removed so that the atlas is only rebuilt when new characters appear
         bool hasNew = false;
@@ -583,7 +585,7 @@ namespace darmok
             }
 
             auto& glyph = *data.atlas.add_elements();
-            glyph.set_name(chrResult.value());
+            glyph.set_name(*chrResult);
             *glyph.mutable_size() = convert<protobuf::Uvec2>(glyphSize);
             *glyph.mutable_texture_position() = convert<protobuf::Uvec2>(pos);
             *glyph.mutable_offset() = convert<protobuf::Vec2>(glpyhOffset);
@@ -645,7 +647,7 @@ namespace darmok
 
     expected<FreetypeFontFileImporterImpl::Effect, std::string> FreetypeFontFileImporterImpl::prepare(const Input& input) noexcept
     {
-        return catchExceptions([&]() -> expected<FreetypeFontFileImporterImpl::Effect, std::string>
+        return catchExceptions([&] -> expected<FreetypeFontFileImporterImpl::Effect, std::string>
                                {
         Effect effect;
 

@@ -136,7 +136,7 @@ namespace darmok
         return bgfx::UniformType::Count;
     }
 
-    const void* UniformValue::ptr() const noexcept
+    const void* UniformValue::ptr() const
     {
         return std::visit([](const auto& value)
                           { return glm::value_ptr(value); }, _value);

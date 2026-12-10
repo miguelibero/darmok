@@ -142,7 +142,7 @@ namespace darmok
         template <typename T, typename... Args>
         [[nodiscard]] expected<T, std::string> tryGet(const sol::table& table, Args&&... args) const noexcept
         {
-            return catchExceptions([&]() -> expected<T, std::string>
+            return catchExceptions([&] -> expected<T, std::string>
                                    {
             auto const elm = table[_key];
             if(elm.get_type() != sol::type::function)
@@ -217,7 +217,7 @@ namespace darmok
         template <typename T, typename... Args>
         [[nodiscard]] expected<T, std::string> tryGet(Args&&... args) const noexcept
         {
-            return catchExceptions([&]() -> expected<T, std::string>
+            return catchExceptions([&] -> expected<T, std::string>
                                    {
             auto const type = _obj.get_type();
             if(type == sol::type::function)

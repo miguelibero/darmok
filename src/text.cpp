@@ -182,7 +182,7 @@ namespace darmok
 
     expected<void, std::string> Text::setContent(const std::u32string& str) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto result = StringUtils::toUtf8(str);
         if(!result)
@@ -216,7 +216,7 @@ namespace darmok
 
     expected<void, std::string> Text::update(const bgfx::VertexLayout& layout) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_font)
         {
@@ -290,7 +290,7 @@ namespace darmok
 
     expected<void, std::string> Text::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto fontResult = context.getAssets().getFontLoader().load(def.font_path());
         if(!fontResult)
@@ -434,7 +434,7 @@ namespace darmok
 
     expected<MeshData, std::string> Text::createMeshData(const IFont& font, const Definition& def) noexcept
     {
-        return catchExceptions([&]() -> expected<MeshData, std::string>
+        return catchExceptions([&] -> expected<MeshData, std::string>
                                {
         auto contentResult = StringUtils::toUtf32(def.content());
         if(!contentResult)
@@ -457,7 +457,7 @@ namespace darmok
 
     expected<void, std::string> TextRenderer::init(Camera& cam, Scene& scene, App& /*app*/) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_prog)
         {
@@ -503,7 +503,7 @@ namespace darmok
 
     expected<void, std::string> TextRenderer::update(float /*deltaTime*/) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_scene || !_cam)
         {

@@ -27,9 +27,9 @@ namespace darmok
         static float getMusicVolume(const AudioSystem& audio);
         static void setMusicVolume(AudioSystem& audio, float v);
 
-        static bool getMusicPlaying(const AudioSystem& audio) noexcept;
-        static bool getMusicStopped(const AudioSystem& audio) noexcept;
-        static bool getMusicPaused(const AudioSystem& audio) noexcept;
+        static bool getMusicPlaying(const AudioSystem& audio);
+        static bool getMusicStopped(const AudioSystem& audio);
+        static bool getMusicPaused(const AudioSystem& audio);
 
         static void stopMusic(AudioSystem& audio);
         static void pauseMusic(AudioSystem& audio);

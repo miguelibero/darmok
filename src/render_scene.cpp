@@ -87,7 +87,7 @@ namespace darmok
 
     expected<void, std::string> Renderable::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!def.mesh_path().empty())
         {

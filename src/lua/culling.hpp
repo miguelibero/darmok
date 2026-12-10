@@ -15,7 +15,7 @@ namespace darmok
 
       private:
         static std::reference_wrapper<OcclusionCuller> addCameraComponent(Camera& cam);
-        static OptionalRef<OcclusionCuller>::std_t getCameraComponent(Camera& cam) noexcept;
+        static OptionalRef<OcclusionCuller>::std_t getCameraComponent(Camera& cam);
     };
 
     class FrustumCuller;
@@ -27,7 +27,7 @@ namespace darmok
 
       private:
         static std::reference_wrapper<FrustumCuller> addCameraComponent(Camera& cam);
-        static OptionalRef<FrustumCuller>::std_t getCameraComponent(Camera& cam) noexcept;
+        static OptionalRef<FrustumCuller>::std_t getCameraComponent(Camera& cam);
     };
 
     class CullingDebugRenderer;
@@ -40,6 +40,6 @@ namespace darmok
       private:
         static std::reference_wrapper<CullingDebugRenderer> addCameraComponent1(Camera& cam);
         static std::reference_wrapper<CullingDebugRenderer> addCameraComponent2(Camera& cam, Camera& mainCam);
-        static OptionalRef<CullingDebugRenderer>::std_t getCameraComponent(Camera& cam) noexcept;
+        static OptionalRef<CullingDebugRenderer>::std_t getCameraComponent(Camera& cam);
     };
 } // namespace darmok

@@ -149,7 +149,7 @@ namespace darmok
             }
             if(count != std::nullopt)
             {
-                return static_cast<bgfx::Attrib::Enum>(static_cast<int>(bgfx::Attrib::TexCoord0) + count.value());
+                return static_cast<bgfx::Attrib::Enum>(static_cast<int>(bgfx::Attrib::TexCoord0) + *count);
             }
 
             return bgfx::Attrib::Count;
@@ -282,7 +282,7 @@ namespace darmok
 
     expected<void, std::string> VertexAttributeWrapper::read(const std::string& key, const nlohmann::json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto const bgfx = AttribUtils::getBgfx(key);
         if(bgfx == bgfx::Attrib::Count)
@@ -404,7 +404,7 @@ namespace darmok
 
     expected<void, std::string> FragmentAttributeWrapper::read(const std::string& key, const nlohmann::json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto result = read(key);
         if(!result)
@@ -524,7 +524,7 @@ namespace darmok
 
     expected<void, std::string> VertexLayoutWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto const type = json.type();
         if(type == nlohmann::json::value_t::object)
@@ -602,7 +602,7 @@ namespace darmok
 
     expected<void, std::string> FragmentLayoutWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto const type = json.type();
         if(type == nlohmann::json::value_t::object)
@@ -771,7 +771,7 @@ namespace darmok
 
     expected<void, std::string> VaryingDefinitionWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         constexpr std::string_view vertexJsonKey = "vertex";
         constexpr std::string_view fragmentJsonKey = "fragment";
