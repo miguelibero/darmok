@@ -135,7 +135,7 @@ namespace darmok
         {
             return trans->getName();
         }
-        return std::format("{:X}", getId());
+        return StringUtils::format("{:X}", getId());
     }
 
     std::string Camera::toString() const noexcept

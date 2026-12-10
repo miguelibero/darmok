@@ -1,3 +1,4 @@
+#include <darmok/string.hpp>
 #include <darmok/asset_pack.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/prefab.hpp>
@@ -37,7 +38,7 @@ namespace darmok
         auto sceneDefResult = ctxt.getAssets().getSceneDefinitionLoader().load(def.scene_path());
         if(!sceneDefResult)
         {
-            return unexpected<std::string>(std::format("loading prefab scene definition: {}", sceneDefResult.error()));
+            return unexpected<std::string>(StringUtils::format("loading prefab scene definition: {}", sceneDefResult.error()));
         }
 
         auto const sceneDef = sceneDefResult.value();
@@ -50,7 +51,7 @@ namespace darmok
         auto loadResult = loader.load(*sceneDef, scene);
         if(!loadResult)
         {
-            return unexpected<std::string>(std::format("loading prefab scene: {}", loadResult.error()));
+            return unexpected<std::string>(StringUtils::format("loading prefab scene: {}", loadResult.error()));
         }
         _scenePath = def.scene_path();
 

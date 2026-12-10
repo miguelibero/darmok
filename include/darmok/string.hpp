@@ -3,6 +3,7 @@
 #include <darmok/expected.hpp>
 #include <darmok/export.h>
 
+#include <format>
 #include <optional>
 #include <regex>
 #include <sstream>
@@ -16,6 +17,20 @@ namespace darmok
 {
     namespace StringUtils
     {
+        // std::format that does not throw, returns the unformatted format string if formatting fails
+        template <typename... Args>
+        [[nodiscard]] std::string format(std::format_string<Args...> fmt, Args&&... args) noexcept
+        {
+            try
+            {
+                return StringUtils::format(fmt, std::forward<Args>(args)...);
+            }
+            catch(const std::format_error&)
+            {
+                return std::string{fmt.get()};
+            }
+        }
+
         [[nodiscard]] std::string toLower(std::string_view sv) noexcept;
         [[nodiscard]] std::string toUpper(std::string_view sv) noexcept;
         [[nodiscard]] bool contains(std::string_view sv, std::string_view part) noexcept;

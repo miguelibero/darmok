@@ -53,7 +53,7 @@ namespace darmok
         {
             return _name;
         }
-        return std::format("{:X}", getId());
+        return StringUtils::format("{:X}", getId());
     }
 
     expected<void, std::string> SceneImpl::addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept
