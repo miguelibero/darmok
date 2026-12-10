@@ -40,7 +40,7 @@ namespace darmok
 
     std::streampos DataStreamBuffer::seekoff(std::streamoff off, std::ios_base::seekdir way, std::ios_base::openmode which)
     {
-        if (which & std::ios_base::out)
+        if((which & std::ios_base::out) != 0u)
         {
             std::streamoff newpos;
             if (way == std::ios_base::beg)
@@ -71,7 +71,7 @@ namespace darmok
 
     std::streampos DataStreamBuffer::seekpos(std::streampos pos, std::ios_base::openmode which)
     {
-        if (which & std::ios_base::out)
+        if((which & std::ios_base::out) != 0u)
         {
             if (pos < 0 || pos > size())
             {
@@ -90,7 +90,7 @@ namespace darmok
         {
             auto const oldSize = int(pptr() - pbase());
             auto const dataSize = _data.size();
-            _data.resize((dataSize ? dataSize : 1) * _overflowSizeFactor);
+            _data.resize(((dataSize != 0u) ? dataSize : 1) * _overflowSizeFactor);
             auto* base = (char*)_data.ptr();
             auto const size = _data.size();
             setp(base, base + size);

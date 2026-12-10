@@ -31,8 +31,8 @@ namespace darmok
 
 	void DestroyWindowCmd::process(GLFWwindow* glfw) noexcept
 	{
-		glfwSetWindowShouldClose(glfw, true);
-	}
+        glfwSetWindowShouldClose(glfw, 1);
+    }
 
 	RequestVideoModeInfoCmd::RequestVideoModeInfoCmd() noexcept
 		: PlatformCmd(RequestVideoModeInfo)
@@ -256,8 +256,8 @@ namespace darmok
 		}
 
 		FileDialogResult result;
-		if (tfdResult)
-		{
+        if(tfdResult != nullptr)
+        {
             for(auto const& part : StringUtils::split('|', tfdResult))
             {
 				result.push_back(part);
@@ -294,13 +294,11 @@ namespace darmok
 		return true;
 	}
 
-#pragma endregion PlatformCmds	
+#pragma endregion PlatformCmds
 
-	PlatformImpl::PlatformImpl(Platform& plat) noexcept
-		: _plat{ plat }
-		, _window{ nullptr }
-		, _winFrameSize{ glm::uvec2(0), glm::uvec2(0) }
-	{
+    PlatformImpl::PlatformImpl(Platform& plat) noexcept
+        : _plat{plat}, _window{nullptr}, _winFrameSize{.topLeft = glm::uvec2(0), .botRight = glm::uvec2(0)}
+    {
 	}
 
 	GLFWwindow* PlatformImpl::getGlfwWindow() const noexcept
@@ -359,8 +357,8 @@ namespace darmok
 
         auto* window = glfwCreateWindow(
             fsize.x, fsize.y, title, monitor, nullptr);
-        if (!window)
-		{
+        if(window == nullptr)
+        {
 			return window;
 		}
 
@@ -567,18 +565,18 @@ namespace darmok
 		switch (axis)
 		{
 		case GLFW_GAMEPAD_AXIS_LEFT_X:
-			return GamepadAxisConfig{ Gamepad::Definition::StickLeft, 0 };
-		case GLFW_GAMEPAD_AXIS_LEFT_Y:
-			return GamepadAxisConfig{ Gamepad::Definition::StickLeft, 1, true };
-		case GLFW_GAMEPAD_AXIS_LEFT_TRIGGER:
-			return GamepadAxisConfig{ Gamepad::Definition::StickLeft, 2 };
-		case GLFW_GAMEPAD_AXIS_RIGHT_X:
-			return GamepadAxisConfig{ Gamepad::Definition::StickRight, 0 };
-		case GLFW_GAMEPAD_AXIS_RIGHT_Y:
-			return GamepadAxisConfig{ Gamepad::Definition::StickRight, 1, true };
-		case GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER:
-			return GamepadAxisConfig{ Gamepad::Definition::StickRight, 2 };
-		default:
+            return GamepadAxisConfig{.stick = Gamepad::Definition::StickLeft, .index = 0};
+        case GLFW_GAMEPAD_AXIS_LEFT_Y:
+            return GamepadAxisConfig{.stick = Gamepad::Definition::StickLeft, .index = 1, .reverse = true};
+        case GLFW_GAMEPAD_AXIS_LEFT_TRIGGER:
+            return GamepadAxisConfig{.stick = Gamepad::Definition::StickLeft, .index = 2};
+        case GLFW_GAMEPAD_AXIS_RIGHT_X:
+            return GamepadAxisConfig{.stick = Gamepad::Definition::StickRight, .index = 0};
+        case GLFW_GAMEPAD_AXIS_RIGHT_Y:
+            return GamepadAxisConfig{.stick = Gamepad::Definition::StickRight, .index = 1, .reverse = true};
+        case GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER:
+            return GamepadAxisConfig{.stick = Gamepad::Definition::StickRight, .index = 2};
+        default:
 			return std::nullopt;
 		}
 	}
@@ -596,10 +594,10 @@ namespace darmok
 		const float* axes = nullptr;
 		const unsigned char* buttons = nullptr;
 		GLFWgamepadstate state;
-		if (glfwJoystickIsGamepad(id))
-		{
-			if (glfwGetGamepadState(id, &state))
-			{
+        if(glfwJoystickIsGamepad(id) != 0)
+        {
+            if(glfwGetGamepadState(id, &state) != 0)
+            {
 				axes = state.axes;
 				numAxes = GLFW_GAMEPAD_AXIS_LAST + 1;
 				buttons = state.buttons;
@@ -612,8 +610,8 @@ namespace darmok
 			axes = glfwGetJoystickAxes(id, &numAxes);
 			buttons = glfwGetJoystickButtons(id, &numButtons);
 		}
-		if (axes)
-		{
+        if(axes != nullptr)
+        {
 			std::unordered_map<GamepadStick, glm::vec3> stickValues;
 			for (int i = 0; i < numAxes; ++i)
 			{
@@ -635,8 +633,8 @@ namespace darmok
 				_events.post<GamepadStickEvent>(num, elm.first, elm.second);
 			}
 		}
-		if (buttons)
-		{
+        if(buttons != nullptr)
+        {
 			for (int i = 0; i < numButtons; ++i)
 			{
                 auto const button = translateGamepadButton(i);
@@ -666,8 +664,8 @@ namespace darmok
 
 		glfwSetErrorCallback(staticErrorCallback);
 
-		if (!glfwInit())
-		{
+        if(glfwInit() == 0)
+        {
 			return unexpected<std::string>{ "glfwInit failed!" };
 		}
 
@@ -676,17 +674,17 @@ namespace darmok
         auto const winSize = glm::uvec2{DARMOK_DEFAULT_WIDTH, DARMOK_DEFAULT_HEIGHT};
         _window = createWindow(winSize, winTitle.c_str());
 
-		if (!_window)
-		{
+        if(_window == nullptr)
+        {
 			glfwTerminate();
 			return unexpected<std::string>{ "glfwCreateWindow failed!" };
 		}
 
 		int left, right, top, bottom = 0;
 		glfwGetWindowFrameSize(_window, &left, &top, &right, &bottom);
-		_winFrameSize = { {left, top}, {right, bottom} };
+        _winFrameSize = {.topLeft = {left, top}, .botRight = {right, bottom}};
 
-		int w, h = 0;
+        int w, h = 0;
 		glfwGetFramebufferSize(_window, &w, &h);
 		const glm::uvec2 pixelSize(w, h);
 
@@ -709,8 +707,8 @@ namespace darmok
 
 		_thread.init(MainThreadEntry::threadFunc, &_mte);
 
-		while (!glfwWindowShouldClose(_window) && !_mte.finished)
-		{
+        while((glfwWindowShouldClose(_window) == 0) && !_mte.finished)
+        {
 			glfwWaitEventsTimeout(0.016);
 			updateGamepads();
 
@@ -911,14 +909,14 @@ namespace darmok
         const auto* glfwMode = glfwGetVideoMode(mon);
         auto size = glm::uvec2(glfwMode->width, glfwMode->height);
 		auto screenMode = WindowScreenMode::Fullscreen;
-		if (win)
-		{
+        if(win != nullptr)
+        {
 			if (glfwGetWindowMonitor(win) == mon)
 			{
 				screenMode = WindowScreenMode::Fullscreen;
 			}
-			else if (!glfwGetWindowAttrib(win, GLFW_DECORATED))
-			{
+            else if(glfwGetWindowAttrib(win, GLFW_DECORATED) == 0)
+            {
 				screenMode = WindowScreenMode::WindowedFullscreen;
 			}
 			else

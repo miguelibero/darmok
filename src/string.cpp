@@ -231,8 +231,8 @@ namespace darmok::StringUtils
 		for (size_t i = 0; i < str.size(); ++i)
 		{
             auto const chr = str[i];
-            if (i > 0 && std::isupper(chr) && std::islower(str[i - 1]))
-			{
+            if(i > 0 && (std::isupper(chr) != 0) && (std::islower(str[i - 1]) != 0))
+            {
 				result += ' ';
 			}
 			result += std::tolower(chr);

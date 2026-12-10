@@ -90,21 +90,22 @@ namespace darmok
 			{ "Hidden", WindowCursorMode::Hidden }
 		});
 
-		lua.new_usertype<VideoMode>("VideoMode",
-			sol::factories(
-				[]() { return VideoMode(); },
-				[](const VarLuaTable<glm::uvec2>& size) { return VideoMode{ .size = LuaGlm::tableGet(size) }; },
-				[](WindowScreenMode mode) { return VideoMode{ mode }; },
-				[](WindowScreenMode mode, const VarLuaTable<glm::uvec2>& size) {
-					return VideoMode{ mode, LuaGlm::tableGet(size) }; }
-			),
-			"size", &VideoMode::size,
-			"depth", &VideoMode::depth,
-			"refreshRate", &VideoMode::refreshRate,
-			"monitor", &VideoMode::monitor
-		);
+        lua.new_usertype<VideoMode>("VideoMode",
+                                    sol::factories(
+                                        []()
+                                        { return VideoMode(); },
+                                        [](const VarLuaTable<glm::uvec2>& size)
+                                        { return VideoMode{.size = LuaGlm::tableGet(size)}; },
+                                        [](WindowScreenMode mode)
+                                        { return VideoMode{.screenMode = mode}; },
+                                        [](WindowScreenMode mode, const VarLuaTable<glm::uvec2>& size)
+                                        { return VideoMode{.screenMode = mode, .size = LuaGlm::tableGet(size)}; }),
+                                    "size", &VideoMode::size,
+                                    "depth", &VideoMode::depth,
+                                    "refreshRate", &VideoMode::refreshRate,
+                                    "monitor", &VideoMode::monitor);
 
-		lua.new_usertype<MonitorInfo>("MonitorInfo", sol::default_constructor,
+        lua.new_usertype<MonitorInfo>("MonitorInfo", sol::default_constructor,
 			"name", &MonitorInfo::name,
 			"workarea", &MonitorInfo::workarea
 		);

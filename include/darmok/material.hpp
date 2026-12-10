@@ -145,7 +145,7 @@ namespace darmok
         float occlusionStrength = 0.F;
 
         bool multipleScattering = false;
-        float whiteFurnanceFactor = false;
+        float whiteFurnanceFactor = 0.0f;
 
         // Phong
         Color3 specularColor = {};

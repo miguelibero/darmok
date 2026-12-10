@@ -184,7 +184,7 @@ namespace darmok::physics3d
         {
             return unexpected<std::string>("non-uniform scale not supported");
         }
-        return JoltTransform{ darmok::convert<JPH::Vec3>(pos), darmok::convert<JPH::Quat>(rot), scale.x };
+        return JoltTransform{.position = darmok::convert<JPH::Vec3>(pos), .rotation = darmok::convert<JPH::Quat>(rot), .scale = scale.x};
     }
 
     float JoltUtils::getConvexRadius(const glm::vec3& size) noexcept
@@ -408,7 +408,7 @@ namespace darmok::physics3d
             {
                 defi = i;
             }
-            else if (mask & layer)
+            else if((mask & layer) != 0u)
             {
                 return i;
             }
@@ -484,14 +484,11 @@ namespace darmok::physics3d
         {
             return true;
         }
-        return (_layers & layer);
+        return (_layers & layer) != 0;
     }
 
     JoltTempAllocator::JoltTempAllocator(JPH::uint size, OptionalRef<bx::AllocatorI> alloc) noexcept
-        : _alloc{ alloc }
-        , _base{ static_cast<uint8_t*>(this->alloc(size)) }
-        , _size{ _base ? size : 0 }
-        , _top{ 0 }
+        : _alloc{alloc}, _base{static_cast<uint8_t*>(this->alloc(size))}, _size{(_base != nullptr) ? size : 0}, _top{0}
     {
     }
 
@@ -516,7 +513,7 @@ namespace darmok::physics3d
 
     JoltTempAllocator::~JoltTempAllocator() noexcept
     {
-        if (_base)
+        if(_base != nullptr)
         {
             free(_base);
         }
@@ -540,7 +537,7 @@ namespace darmok::physics3d
 
     void JoltTempAllocator::Free(void* addr, JPH::uint size)
     {
-        if (!addr)
+        if(addr == nullptr)
         {
             return;
         }
@@ -700,7 +697,7 @@ namespace darmok::physics3d
         }
         _pendingCollisionEvents.clear();
         // the factory only exists after init, shutdown can be called without it
-        if (JPH::Factory::sInstance)
+        if(JPH::Factory::sInstance != nullptr)
         {
             JPH::UnregisterTypes();
             delete JPH::Factory::sInstance;
@@ -1456,7 +1453,7 @@ namespace darmok::physics3d
         {
             iface.RemoveBody(_bodyId);
         }
-        if (_character)
+        if(_character != nullptr)
         {
             _character = nullptr;
         }
@@ -1558,7 +1555,7 @@ namespace darmok::physics3d
         settings.mUserData = (uint64_t)_body.ptr();
         settings.mIsSensor = def.trigger();
         settings.mInertiaMultiplier = def.inertia_factor();
-        if (def.mass())
+        if(def.mass() != 0.0f)
         {
             settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
             settings.mMassPropertiesOverride.mMass = def.mass();
@@ -1634,7 +1631,7 @@ namespace darmok::physics3d
         {
             return unexpected{ std::move(bodyResult).error() };
         }
-        if (_character)
+        if(_character != nullptr)
         {
             _character->PostSimulation(_maxSepDistance, false);
         }
@@ -1648,7 +1645,7 @@ namespace darmok::physics3d
             {
                 updateJolt(trans->getWorldMatrix());
             }
-            else if (_character)
+            else if(_character != nullptr)
             {
                 getSystemImpl().updateTransform(trans.value(), getBodyInterface()->GetWorldTransform(_bodyId));
             }
@@ -1781,7 +1778,7 @@ namespace darmok::physics3d
 
     GroundState PhysicsBodyImpl::getGroundState() const noexcept
     {
-        if (!_character)
+        if(_character == nullptr)
         {
             return GroundState::NotSupported;
         }
@@ -1857,7 +1854,7 @@ namespace darmok::physics3d
             return {};
         }
         auto const shape = iface->GetShape(_bodyId);
-        if (!shape)
+        if(shape == nullptr)
         {
             return {};
         }
@@ -1872,7 +1869,7 @@ namespace darmok::physics3d
             return {};
 		}
         auto const shape = iface->GetShape(_bodyId);
-        if (!shape)
+        if(shape == nullptr)
         {
             return {};
         }

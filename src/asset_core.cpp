@@ -535,7 +535,7 @@ namespace darmok
         auto updateTime = getUpdateTime(normPath);
         if (itr == _fileCache.end())
         {
-            _fileCache.emplace(normPath, FileCacheData{ updateTime, cacheTime });
+            _fileCache.emplace(normPath, FileCacheData{.updateTime = updateTime, .cacheTime = cacheTime});
             return true;
         }
         auto& data = itr->second;
@@ -570,7 +570,7 @@ namespace darmok
                 if (!std::filesystem::exists(normPath))
                 {
                     auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-                    _fileCache.emplace(normPath, FileCacheData{ now, std::time_t(cacheTime) });
+                    _fileCache.emplace(normPath, FileCacheData{.updateTime = now, .cacheTime = std::time_t(cacheTime)});
                 }
                 else
                 {
@@ -745,7 +745,7 @@ namespace darmok
             }
             for(const auto& [importerName, importer] : _importers)
             {
-                auto& op = ops.emplace_back(*importer, Input{path, _inputPath});
+                auto& op = ops.emplace_back(*importer, Input{.path = path, .basePath = _inputPath});
                 auto const itr = dirConfig.importers.find(importerName);
                 if(itr != dirConfig.importers.end())
                 {
@@ -768,7 +768,7 @@ namespace darmok
             }
             for(const auto& [importerName, importer] : _importers)
             {
-                auto& op = ops.emplace_back(*importer, Input{ path, _inputPath });
+                auto& op = ops.emplace_back(*importer, Input{.path = path, .basePath = _inputPath});
                 auto const itr = fileConfig.importers.find(importerName);
                 if (itr != fileConfig.importers.end())
                 {

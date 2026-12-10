@@ -546,7 +546,7 @@ namespace darmok
     {
         auto& reg = getRegistry();
         auto* storage = reg.storage(typeId);
-        return storage && storage->remove(entity);
+        return (storage != nullptr) && storage->remove(entity);
     }
 
     void SceneImpl::setUpdateFilter(const EntityFilter& filter) noexcept
@@ -639,7 +639,7 @@ namespace darmok
     Entity Scene::getEntity(entt::id_type type, const void* ptr) const noexcept
     {
         const auto* storage = getRegistry().storage(type);
-        if (!storage || storage->empty())
+        if((storage == nullptr) || storage->empty())
         {
             return entt::null;
         }
@@ -664,7 +664,7 @@ namespace darmok
     const void* Scene::getComponent(Entity entity, entt::id_type type) const noexcept
     {
         const auto* storage = getRegistry().storage(type);
-        if (!storage)
+        if(storage == nullptr)
         {
             return nullptr;
         }
@@ -731,7 +731,7 @@ namespace darmok
     bool Scene::hasComponent(Entity entity, entt::id_type typeId) const noexcept
     {
         const auto* storage = getRegistry().storage(typeId);
-        return storage && storage->find(entity) != storage->end();
+        return (storage != nullptr) && storage->find(entity) != storage->end();
     }
 
     std::vector<Entity> Scene::getRootEntities() const noexcept

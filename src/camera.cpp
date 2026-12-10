@@ -845,12 +845,12 @@ namespace darmok
 
     Camera& Camera::setPerspective(float fovy, float near, float far) noexcept
     {
-        return setProjection(CameraPerspectiveData{ fovy, near, far });
+        return setProjection(CameraPerspectiveData{.fovy = fovy, .near = near, .far = far});
     }
 
     Camera& Camera::setOrtho(const glm::vec2& center, float near, float far) noexcept
     {
-        return setProjection(CameraOrthoData{ center, near, far });
+        return setProjection(CameraOrthoData{.center = center, .near = near, .far = far});
     }
 
     EntityView Camera::getEntities(const EntityFilter& filter) const noexcept

@@ -350,7 +350,7 @@ namespace darmok
         {
             return true;
         }
-        return ma_sound_at_end(_sound.get());
+        return ma_sound_at_end(_sound.get()) != 0u;
     }
 
     bool MiniaudioSound::isPlaying() const noexcept
@@ -359,7 +359,7 @@ namespace darmok
         {
             return false;
         }
-        return ma_sound_is_playing(_sound.get());
+        return ma_sound_is_playing(_sound.get()) != 0u;
     }
 
     void MiniaudioSound::setPosition(const glm::vec3& pos) noexcept
@@ -377,7 +377,7 @@ namespace darmok
         {
             return;
         }
-        ma_sound_set_looping(_sound.get(), v);
+        ma_sound_set_looping(_sound.get(), static_cast<ma_bool32>(v));
     }
 
     expected<void, std::string> MiniaudioSound::start() noexcept
@@ -504,7 +504,7 @@ namespace darmok
         {
             return unexpected{ std::move(result).error() };
         }
-        _music = { std::move(result).value(), music };
+        _music = {.miniaudio = std::move(result).value(), .darmok = music};
         auto& maSound = _music->miniaudio;
         maSound.setLooping(true);
         return maSound.start();

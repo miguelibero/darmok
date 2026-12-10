@@ -133,7 +133,7 @@ namespace darmok
             for (int i = 0; i < desc->field_count(); ++i)
             {
                 const auto* field = desc->field(i);
-                if (!field)
+                if(field == nullptr)
                 {
                     continue;
                 }
@@ -352,7 +352,7 @@ namespace darmok
             for (int i = 0; i < desc->field_count(); ++i)
             {
                 const auto* field = desc->field(i);
-                if (!field)
+                if(field == nullptr)
                 {
                     continue;
                 }

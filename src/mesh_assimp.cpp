@@ -46,7 +46,7 @@ namespace darmok
             }
             for (size_t j = 0; j < AI_MAX_NUMBER_OF_COLOR_SETS; ++j)
             {
-                if (_assimpMesh.mColors[j])
+                if(_assimpMesh.mColors[j] != nullptr)
                 {
                     auto const attrib = (bgfx::Attrib::Enum)(bgfx::Attrib::Color0 + j);
                     *v.mutable_color() = convert<protobuf::Color>(convert<Color>(_assimpMesh.mColors[j][i]));
@@ -54,7 +54,7 @@ namespace darmok
             }
             for (size_t j = 0; j < AI_MAX_NUMBER_OF_TEXTURECOORDS; ++j)
             {
-                if (_assimpMesh.mTextureCoords[j])
+                if(_assimpMesh.mTextureCoords[j] != nullptr)
                 {
                     auto const attrib = (bgfx::Attrib::Enum)(bgfx::Attrib::TexCoord0 + j);
                     glm::vec2 const texCoord = convert<glm::vec3>(_assimpMesh.mTextureCoords[j][i]);

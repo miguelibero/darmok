@@ -61,8 +61,8 @@ namespace darmok
 
 	void FrameCoroutine::scheduleFrame(std::coroutine_handle<> handle, float seconds) noexcept
 	{
-		_waiters.push_back(Waiter{ handle, seconds });
-	}
+        _waiters.push_back(Waiter{.handle = handle, .remaining = seconds});
+    }
 
 	expected<void, std::string> FrameCoroutine::update(float dt) noexcept
 	{

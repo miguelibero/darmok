@@ -437,7 +437,7 @@ namespace darmok
         auto* node = _scene.mRootNode->FindNode(boneName.c_str());
 
         aiMatrix4x4 baseTrans;
-        if (node)
+        if(node != nullptr)
         {
             auto* parent = node->mParent;
             while (parent != nullptr && !isBone(*parent))

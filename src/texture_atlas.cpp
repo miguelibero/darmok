@@ -149,11 +149,10 @@ namespace darmok
 	{
 		Bounds getBounds(const Element& elm) noexcept
 		{
-			return {
-				convert<glm::uvec2>(elm.original_size()),
-				convert<glm::vec2>(elm.offset())
-			};
-		}
+            return {
+                .size = convert<glm::uvec2>(elm.original_size()),
+                .offset = convert<glm::vec2>(elm.offset())};
+        }
 
 		size_t getVertexAmount(const Element& elm) noexcept
 		{
@@ -287,29 +286,29 @@ namespace darmok
 			auto& pivot = *elm.mutable_pivot();
 
             auto const xmlX = xml.attribute("x");
-            texPos.set_x(xmlX ? xmlX.as_int() : 0);
+            texPos.set_x((xmlX != nullptr) ? xmlX.as_int() : 0);
             auto const xmlY = xml.attribute("y");
-            texPos.set_y(xmlY ? xmlY.as_int() : 0);
+            texPos.set_y((xmlY != nullptr) ? xmlY.as_int() : 0);
             auto const xmlW = xml.attribute("w");
-            size.set_x(xmlW ? xmlW.as_int() : textureSize.x);
+            size.set_x((xmlW != nullptr) ? xmlW.as_int() : textureSize.x);
             auto const xmlH = xml.attribute("h");
-            size.set_y(xmlH ? xmlH.as_int() : textureSize.y);
+            size.set_y((xmlH != nullptr) ? xmlH.as_int() : textureSize.y);
             auto const xmlOriginalX = xml.attribute("oX");
-            offset.set_x(xmlOriginalX ? xmlOriginalX.as_float() : 0);
+            offset.set_x((xmlOriginalX != nullptr) ? xmlOriginalX.as_float() : 0);
             auto const xmlOriginalY = xml.attribute("oY");
-            offset.set_y(xmlOriginalY ? xmlOriginalY.as_float() : 0);
+            offset.set_y((xmlOriginalY != nullptr) ? xmlOriginalY.as_float() : 0);
             auto const xmlOriginalW = xml.attribute("oW");
-            originalSize.set_x(xmlOriginalW ? xmlOriginalW.as_int() : size.x());
+            originalSize.set_x((xmlOriginalW != nullptr) ? xmlOriginalW.as_int() : size.x());
             auto const xmlOriginalH = xml.attribute("oH");
-            originalSize.set_y(xmlOriginalH ? xmlOriginalH.as_int() : size.y());
-			pivot.set_x(xml.attribute("pX").as_float());
+            originalSize.set_y((xmlOriginalH != nullptr) ? xmlOriginalH.as_int() : size.y());
+            pivot.set_x(xml.attribute("pX").as_float());
 			pivot.set_y(xml.attribute("pY").as_float());
 			elm.set_rotated(std::string(xml.attribute("r").value()) == "y");
 
             auto const xmlVertices = xml.child("vertices");
             std::vector<glm::uvec2> positions;
-			if (xmlVertices)
-			{
+            if(xmlVertices != nullptr)
+            {
 				positions = TextureAtlasDetail::readUvec2List(xmlVertices.text().get());
 			}
 			else
@@ -328,8 +327,8 @@ namespace darmok
 			}
 
             auto const xmlVerticesUV = xml.child("verticesUV");
-            if (xmlVerticesUV)
-			{
+            if(xmlVerticesUV != nullptr)
+            {
 				for (const auto& texCoord : TextureAtlasDetail::readUvec2List(xmlVerticesUV.text().get()))
 				{
 					*elm.add_texture_coords() = convert<protobuf::Uvec2>(texCoord);
@@ -348,8 +347,8 @@ namespace darmok
 
 			std::vector<int> indices = { 0, 1, 2, 2, 3, 0 };
             auto const xmlTriangles = xml.child("triangles");
-            if (xmlTriangles)
-			{
+            if(xmlTriangles != nullptr)
+            {
 				indices = TextureAtlasDetail::readIndexList(xmlTriangles.text().get());
 			}
 			// change indices from CW to CCW
@@ -443,8 +442,8 @@ namespace darmok
             };
 
             static const char* spriteTag = "sprite";
-			for (pugi::xml_node spriteXml = node.child(spriteTag); spriteXml; spriteXml = spriteXml.next_sibling(spriteTag))
-			{
+            for(pugi::xml_node spriteXml = node.child(spriteTag); spriteXml != nullptr; spriteXml = spriteXml.next_sibling(spriteTag))
+            {
 				readTexturePacker(*atlas.add_elements(), spriteXml, size);
 			}
 
@@ -738,8 +737,8 @@ namespace darmok
             auto const sheetNode = _xmlDoc.select_node(
                 "//map[@type='GFileNameMap']/struct[@type='DataFile']"
                 "/key[text()='name']/following::filename");
-            if (sheetNode)
-			{
+            if(sheetNode != nullptr)
+            {
 				const std::string val = sheetNode.node().text().as_string();
 				if (!val.empty())
 				{
@@ -753,8 +752,8 @@ namespace darmok
 			{
                 auto const sheetFormatNode = _xmlDoc.select_node(
                     "//key[text()='dataFormat']/following::string");
-                if (sheetFormatNode)
-				{
+                if(sheetFormatNode != nullptr)
+                {
 					_sheetFormat = sheetFormatNode.node().text().as_string();
 				}
 			}
@@ -767,8 +766,8 @@ namespace darmok
         auto const textureNode = _xmlDoc.select_node(
             "//key[text()='textureSubPath']/following::string");
         std::filesystem::path texturePath;
-		if (textureNode)
-		{
+        if(textureNode != nullptr)
+        {
 			const std::string val = textureNode.node().text().as_string();
 			if (!val.empty())
 			{
@@ -781,8 +780,8 @@ namespace darmok
                 "//key[text()='textureFormat']/following::enum[@type='SettingsBase::TextureFormat']");
 
             std::string ext = ".png";
-			if (textureFormatNode)
-			{
+            if(textureFormatNode != nullptr)
+            {
 				ext = getTextureFormatExt(textureFormatNode.node().text().as_string());
 			}
 

@@ -71,7 +71,7 @@ namespace darmok
         switch (variant.GetType())
         {
         case Rml::Variant::BOOL:
-            obj = sol::object(lua, variant.Get<bool>());
+            obj = sol::object(lua, static_cast<int>(variant.Get<bool>()));
             return true;
         case Rml::Variant::BYTE:
             obj = sol::object(lua, variant.Get<uint8_t>());

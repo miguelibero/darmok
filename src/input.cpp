@@ -39,8 +39,8 @@ namespace darmok
 		}
 		else
 		{
-			if (_keys.erase(key))
-			{
+            if(_keys.erase(key) != 0u)
+            {
 				changed = true;
 			}
 		}
@@ -128,8 +128,8 @@ namespace darmok
 		while (true)
 		{
 			chr = popChar();
-			if (!chr)
-			{
+            if(chr == 0u)
+            {
 				break;
 			}
 			_updateChars.push_back(chr);
@@ -1142,13 +1142,13 @@ namespace darmok
 
 	void InputImpl::addListener(const std::string& tag, const InputEvents& evs, std::unique_ptr<IInputEventListener>&& listener) noexcept
 	{
-		_listeners.push_back(ListenerData{ tag, evs, *listener, std::move(listener) });
-	}
+        _listeners.push_back(ListenerData{.tag = tag, .events = evs, .listener = *listener, .listenerPointer = std::move(listener)});
+    }
 
 	void InputImpl::addListener(const std::string& tag, const InputEvents& evs, IInputEventListener& listener) noexcept
 	{
-		_listeners.push_back(ListenerData{ tag, evs, listener });
-	}
+        _listeners.push_back(ListenerData{.tag = tag, .events = evs, .listener = listener});
+    }
 
 	bool InputImpl::removeListener(const std::string& tag, const IInputEventListener& listener) noexcept
 	{

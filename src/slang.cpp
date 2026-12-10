@@ -57,7 +57,7 @@ namespace darmok
 
         std::string getDiagnosticsString(slang::IBlob *diagnostics) noexcept
         {
-            if (!diagnostics)
+            if(diagnostics == nullptr)
             {
                 return {};
             }
@@ -793,7 +793,7 @@ namespace darmok
             std::vector<LayoutParam> outputParams;
             {
                 auto *varLayout = entryPoint->getResultVarLayout();
-                if (!varLayout)
+                if(varLayout == nullptr)
                 {
                     return unexpected<std::string>{"could not get result layout"};
                 }
@@ -937,19 +937,19 @@ namespace darmok
             const auto addIntOption = [&options](Option name, int value0, int value1 = 0)
             {
                 options.push_back(Entry{
-                    name,
-                    {.kind = slang::CompilerOptionValueKind::Int,
-                     .intValue0 = value0,
-                     .intValue1 = value1}});
+                    .name = name,
+                    .value = {.kind = slang::CompilerOptionValueKind::Int,
+                              .intValue0 = value0,
+                              .intValue1 = value1}});
             };
 
             const auto addStringOption = [&options](Option name, const char* value0, const char* value1 = nullptr)
             {
                 options.push_back(Entry{
-                    name,
-                    {.kind = slang::CompilerOptionValueKind::String,
-                     .stringValue0 = value0,
-                     .stringValue1 = value1}});
+                    .name = name,
+                    .value = {.kind = slang::CompilerOptionValueKind::String,
+                              .stringValue0 = value0,
+                              .stringValue1 = value1}});
             };
 
             if(config.optimizationLevel)
@@ -1191,7 +1191,7 @@ namespace darmok
 
         addLog("loading program source...");
         Slang::ComPtr<slang::IModule> const module{session.loadModuleFromSourceString(src.name().c_str(), path.c_str(), src.data().c_str(), diagnostics.writeRef())};
-        if(!module)
+        if(module == nullptr)
         {
             return std::unexpected{getDiagnosticsString(diagnostics)};
         }
@@ -1208,7 +1208,7 @@ namespace darmok
 
             auto* layout = entryPoint->getLayout();
 
-            if(!layout || layout->getEntryPointCount() == 0)
+            if((layout == nullptr) || layout->getEntryPointCount() == 0)
             {
                 return std::unexpected{
                     std::format("invalid layout for entry point {}", i)};
@@ -1283,7 +1283,7 @@ namespace darmok
             }
             auto linkedProgram = std::move(linkResult).value();
             auto* layout = linkedProgram->getLayout(0, diagnostics.writeRef());
-            if(!layout)
+            if(layout == nullptr)
             {
                 return unexpected{
                     std::format("failed to get linked program layout: {}",

@@ -569,9 +569,8 @@ namespace darmok
 
 	std::string Texture::toString() const noexcept
 	{
-		return "Texture(" + std::to_string(_handle)
-			+ " " + _config.DebugString() + ")";
-	}
+        return "Texture(" + std::to_string(static_cast<int>(_handle)) + " " + _config.DebugString() + ")";
+    }
 
 	TextureHandle Texture::getHandle() const noexcept
 	{
