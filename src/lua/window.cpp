@@ -17,7 +17,7 @@ namespace darmok
     {
     }
 
-    sol::object LuaWindowListener::getReal() const noexcept
+    sol::object LuaWindowListener::getReal() const
     {
         return _table;
     }
@@ -63,22 +63,22 @@ namespace darmok
         return listener.getWindowListenerType() == _type && static_cast<const LuaWindowListener&>(listener).getReal() == _table;
     }
 
-    glm::vec2 LuaWindow::screenToWindowPoint(const Window& win, const VarLuaTable<glm::vec2>& point) noexcept
+    glm::vec2 LuaWindow::screenToWindowPoint(const Window& win, const VarLuaTable<glm::vec2>& point)
     {
         return win.screenToWindowPoint(LuaGlm::tableGet(point));
     }
 
-    glm::vec2 LuaWindow::windowToScreenPoint(const Window& win, const VarLuaTable<glm::vec2>& point) noexcept
+    glm::vec2 LuaWindow::windowToScreenPoint(const Window& win, const VarLuaTable<glm::vec2>& point)
     {
         return win.windowToScreenPoint(LuaGlm::tableGet(point));
     }
 
-    void LuaWindow::addListener(Window& win, const sol::table& table) noexcept
+    void LuaWindow::addListener(Window& win, const sol::table& table)
     {
         win.addListener(std::make_unique<LuaWindowListener>(table));
     }
 
-    bool LuaWindow::removeListener(Window& win, const sol::table& table) noexcept
+    bool LuaWindow::removeListener(Window& win, const sol::table& table)
     {
         return win.removeListeners(LuaWindowListenerFilter(table)) > 0;
     }

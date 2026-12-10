@@ -184,7 +184,7 @@ namespace darmok
 
         static expected<protobuf::VertexLayout, std::string> createVertexLayout(slang::EntryPointReflection& entryPoint) noexcept
         {
-            return catchExceptions([&]() -> expected<protobuf::VertexLayout, std::string>
+            return catchExceptions([&] -> expected<protobuf::VertexLayout, std::string>
                                    {
             if(entryPoint.getStage() != SLANG_STAGE_VERTEX)
             {
@@ -253,7 +253,7 @@ namespace darmok
 
         static expected<protobuf::FragmentLayout, std::string> createFragmentLayout(slang::EntryPointReflection& entryPoint) noexcept
         {
-            return catchExceptions([&]() -> expected<protobuf::FragmentLayout, std::string>
+            return catchExceptions([&] -> expected<protobuf::FragmentLayout, std::string>
                                    {
             if(entryPoint.getStage() != SLANG_STAGE_FRAGMENT)
             {
@@ -618,7 +618,7 @@ namespace darmok
 
         static expected<std::vector<LayoutParam>, std::string> getLayoutParams(slang::VariableLayoutReflection& layout, const std::string& prefix = "") noexcept
         {
-            return catchExceptions([&]() -> expected<std::vector<LayoutParam>, std::string>
+            return catchExceptions([&] -> expected<std::vector<LayoutParam>, std::string>
                                    {
             std::vector<LayoutParam> params;
             auto* typeLayout = layout.getTypeLayout();
@@ -789,7 +789,7 @@ namespace darmok
 
         static expected<protobuf::Shader, std::string> createShader(slang::IComponentType& linkedProgram, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
         {
-            return catchExceptions([&]() -> expected<protobuf::Shader, std::string>
+            return catchExceptions([&] -> expected<protobuf::Shader, std::string>
                                    {
             protobuf::Shader shader;
 
@@ -932,7 +932,7 @@ namespace darmok
 
         static expected<bool, std::string> updateShader(protobuf::RendererProgram& rendererProg, slang::IComponentType& linkedProgram, SlangStage stage, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
         {
-            return catchExceptions([&]() -> expected<bool, std::string>
+            return catchExceptions([&] -> expected<bool, std::string>
                                    {
             auto result = createShader(linkedProgram, renderer, defines);
             if(!result)
@@ -1109,6 +1109,8 @@ namespace darmok
 
     void SlangProgramCompilerConfig::read(const nlohmann::json& json, const ReadConfig& config) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         auto const fixPath = [&config](const std::filesystem::path& path)
         {
             if(path.string().starts_with("/"))
@@ -1132,7 +1134,7 @@ namespace darmok
         if(!config.basePath.empty())
         {
             includePaths.insert(config.basePath);
-        }
+        } });
     }
 
     SlangProgramCompilerImpl::SlangProgramCompilerImpl(Slang::ComPtr<slang::IGlobalSession> globalSession, const Config& config) noexcept
@@ -1298,7 +1300,7 @@ namespace darmok
 
     expected<void, std::string> SlangProgramCompilerImpl::compileProgram(const Source& src, protobuf::Program& progDef, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         using namespace SlangBgfxShaderUtils;
 
@@ -1440,7 +1442,7 @@ namespace darmok
 
     expected<SlangProgramFileImporterImpl::Effect, std::string> SlangProgramFileImporterImpl::prepare(const Input& input) noexcept
     {
-        return catchExceptions([&]() -> expected<SlangProgramFileImporterImpl::Effect, std::string>
+        return catchExceptions([&] -> expected<SlangProgramFileImporterImpl::Effect, std::string>
                                {
         Effect effect;
         if(input.config.is_null())
@@ -1494,7 +1496,7 @@ namespace darmok
             return {};
         }
 
-        SlangProgramCompiler compiler{_config.value()};
+        SlangProgramCompiler compiler{*_config};
         auto compileResult = compiler(_src.value());
         if(!compileResult)
         {

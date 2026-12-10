@@ -49,7 +49,7 @@ namespace darmok
 
     expected<FrameBuffer, std::string> FrameBuffer::load(const glm::uvec2& size, bool depth) noexcept
     {
-        return catchExceptions([&]() -> expected<FrameBuffer, std::string>
+        return catchExceptions([&] -> expected<FrameBuffer, std::string>
                                {
         if(size.x == 0 || size.y == 0)
         {
@@ -156,7 +156,7 @@ namespace darmok
 
     expected<void, std::string> RenderChain::init() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _running = true;
         std::vector<std::string> errors;
@@ -242,7 +242,7 @@ namespace darmok
 
     expected<bool, std::string> RenderChain::setOutputSize(const glm::uvec2& size) noexcept
     {
-        return catchExceptions([&]() -> expected<bool, std::string>
+        return catchExceptions([&] -> expected<bool, std::string>
                                {
         if(_output && size == _output->getSize())
         {
@@ -318,7 +318,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> RenderChain::renderReset(bgfx::ViewId viewId) noexcept
     {
-        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
                                {
         if(_running)
         {
@@ -437,7 +437,7 @@ namespace darmok
 
     expected<std::reference_wrapper<FrameBuffer>, std::string> RenderChain::addBuffer() noexcept
     {
-        return catchExceptions([&]() -> expected<std::reference_wrapper<FrameBuffer>, std::string>
+        return catchExceptions([&] -> expected<std::reference_wrapper<FrameBuffer>, std::string>
                                {
         auto const delegate = getDelegate();
         if(!delegate)
@@ -456,7 +456,7 @@ namespace darmok
 
     expected<void, std::string> RenderChain::addStep(std::unique_ptr<IRenderChainStep>&& step) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto readBufferResult = addBuffer();
         if(!readBufferResult)
@@ -500,7 +500,7 @@ namespace darmok
 
     expected<void, std::string> RenderChain::updateStep(size_t i) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(i < 0 || i >= _steps.size())
         {
@@ -574,7 +574,7 @@ namespace darmok
 
     expected<void, std::string> RenderChain::render() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto* encoder = bgfx::begin();
 
@@ -610,7 +610,7 @@ namespace darmok
 
     expected<void, std::string> ScreenSpaceRenderPass::init(RenderChain& chain) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _chain = chain;
         _texUniform = {"s_texColor", bgfx::UniformType::Sampler};
@@ -635,7 +635,7 @@ namespace darmok
 
     expected<void, std::string> ScreenSpaceRenderPass::updateRenderChain(FrameBuffer& read, OptionalRef<FrameBuffer> write) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _readTex = read;
         _writeTex = write;
@@ -683,7 +683,7 @@ namespace darmok
 
     expected<void, std::string> ScreenSpaceRenderPass::render(bgfx::Encoder& encoder) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_viewId)
         {

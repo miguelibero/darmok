@@ -21,6 +21,24 @@ namespace darmok
         expected<std::string, std::string> readString(const std::filesystem::path& path) noexcept;
         void copy(std::istream& input, std::ostream& output, size_t bufferSize = 4096);
         void log(std::string_view msg, bool error = false) noexcept;
+
+        // runs a function and logs any thrown exception instead of letting it escape
+        template <typename F>
+        void tryLog(F&& func) noexcept
+        {
+            try
+            {
+                std::forward<F>(func)();
+            }
+            catch(const std::exception& ex)
+            {
+                log(ex.what(), true);
+            }
+            catch(...)
+            {
+                log("unknown exception", true);
+            }
+        }
         void writeUtf8Bom(std::ostream& out);
 
         expected<nlohmann::json, std::string> parseJson(std::istream&& input) noexcept;

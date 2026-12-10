@@ -28,7 +28,7 @@
 
 namespace darmok
 {
-    Rml::DataVariableType LuaRmluiUtils::getDataVariableType(const sol::object& obj) noexcept
+    Rml::DataVariableType LuaRmluiUtils::getDataVariableType(const sol::object& obj)
     {
         if(obj.get_type() != sol::type::table)
         {
@@ -42,7 +42,7 @@ namespace darmok
         return Rml::DataVariableType::Struct;
     }
 
-    bool LuaRmluiUtils::setVariant(Rml::Variant& variant, const sol::object& obj) noexcept
+    bool LuaRmluiUtils::setVariant(Rml::Variant& variant, const sol::object& obj)
     {
         auto const type = obj.get_type();
         switch(type)
@@ -90,7 +90,7 @@ namespace darmok
         return false;
     }
 
-    bool LuaRmluiUtils::getVariant(sol::object& obj, const Rml::Variant& variant) noexcept
+    bool LuaRmluiUtils::getVariant(sol::object& obj, const Rml::Variant& variant)
     {
         auto* lua = obj.lua_state();
         switch(variant.GetType())
@@ -155,7 +155,7 @@ namespace darmok
         */
     }
 
-    void LuaRmluiUtils::getVariantList(lua_State* lua, std::vector<sol::object>& objs, const Rml::VariantList& variants) noexcept
+    void LuaRmluiUtils::getVariantList(lua_State* lua, std::vector<sol::object>& objs, const Rml::VariantList& variants)
     {
         for(const auto& variant : variants)
         {
@@ -168,12 +168,12 @@ namespace darmok
     {
     }
 
-    sol::object LuaRmluiVariableDefinition::nilObject() const noexcept
+    sol::object LuaRmluiVariableDefinition::nilObject() const
     {
         return sol::object{_table.lua_state(), sol::nil};
     }
 
-    sol::object LuaRmluiVariableDefinition::getTableValue(const AbsTableKey& key) const noexcept
+    sol::object LuaRmluiVariableDefinition::getTableValue(const AbsTableKey& key) const
     {
         sol::table tab{_table};
         for(size_t i = 0; i < key.size(); ++i)
@@ -195,7 +195,7 @@ namespace darmok
         return tab;
     }
 
-    OptionalRef<const LuaRmluiVariableDefinition::AbsTableKey> LuaRmluiVariableDefinition::getPointerKey(void* ptr) const noexcept
+    OptionalRef<const LuaRmluiVariableDefinition::AbsTableKey> LuaRmluiVariableDefinition::getPointerKey(void* ptr) const
     {
         auto const index = static_cast<int>(reinterpret_cast<intptr_t>(ptr));
         if(index < 0 || index >= _keys.size())
@@ -205,7 +205,7 @@ namespace darmok
         return _keys[index];
     }
 
-    void* LuaRmluiVariableDefinition::getKeyPointer(const AbsTableKey& key) noexcept
+    void* LuaRmluiVariableDefinition::getKeyPointer(const AbsTableKey& key)
     {
         auto const itr = std::ranges::find(_keys, key);
         auto index = 0;
@@ -221,7 +221,7 @@ namespace darmok
         return reinterpret_cast<void*>(static_cast<intptr_t>(index));
     }
 
-    sol::object LuaRmluiVariableDefinition::getPointerObject(void* ptr) const noexcept
+    sol::object LuaRmluiVariableDefinition::getPointerObject(void* ptr) const
     {
         if(auto const key = getPointerKey(ptr))
         {
@@ -236,7 +236,7 @@ namespace darmok
         return LuaRmluiUtils::setVariant(variant, obj);
     }
 
-    bool LuaRmluiVariableDefinition::Set(void* ptr, const Rml::Variant& variant) noexcept
+    bool LuaRmluiVariableDefinition::Set(void* ptr, const Rml::Variant& variant)
     {
         // convert the value and write it to the table, a copy of the object would be lost
         auto const key = getPointerKey(ptr);
@@ -294,12 +294,12 @@ namespace darmok
         return Rml::DataVariable{this, childPtr};
     }
 
-    glm::vec2 LuaRmluiEvent::getUnprojectedMouseScreenPosition(const Rml::Event& ev) noexcept
+    glm::vec2 LuaRmluiEvent::getUnprojectedMouseScreenPosition(const Rml::Event& ev)
     {
         return convert<glm::vec2>(ev.GetUnprojectedMouseScreenPos());
     }
 
-    sol::table LuaRmluiEvent::getParameters(const Rml::Event& ev, sol::this_state ts) noexcept
+    sol::table LuaRmluiEvent::getParameters(const Rml::Event& ev, sol::this_state ts)
     {
         const auto& params = ev.GetParameters();
         auto tab = sol::state_view{ts}.create_table();
@@ -315,7 +315,7 @@ namespace darmok
         return tab;
     }
 
-    sol::object LuaRmluiEvent::getParameter(const Rml::Event& ev, const std::string& key, sol::this_state ts) noexcept
+    sol::object LuaRmluiEvent::getParameter(const Rml::Event& ev, const std::string& key, sol::this_state ts)
     {
         const auto& params = ev.GetParameters();
         auto const itr = params.find(key);
@@ -329,7 +329,7 @@ namespace darmok
         return obj;
     }
 
-    std::string LuaRmluiEvent::toString(const Rml::Event& ev) noexcept
+    std::string LuaRmluiEvent::toString(const Rml::Event& ev)
     {
         return "RmluiEvent(" + ev.GetType() + ")";
     }

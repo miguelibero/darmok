@@ -19,7 +19,7 @@ namespace darmok
         expected<void, std::string> onWindowPhase(WindowPhase phase) noexcept override;
         expected<void, std::string> onWindowVideoMode(const VideoMode& mode) noexcept override;
         expected<void, std::string> onWindowCursorMode(WindowCursorMode mode) noexcept override;
-        [[nodiscard]] sol::object getReal() const noexcept;
+        [[nodiscard]] sol::object getReal() const;
 
       private:
         sol::main_table _table;
@@ -47,10 +47,10 @@ namespace darmok
         static void bind(sol::state_view& lua);
 
       private:
-        static void addListener(Window& win, const sol::table& table) noexcept;
-        static bool removeListener(Window& win, const sol::table& table) noexcept;
+        static void addListener(Window& win, const sol::table& table);
+        static bool removeListener(Window& win, const sol::table& table);
 
-        static glm::vec2 screenToWindowPoint(const Window& win, const VarLuaTable<glm::vec2>& point) noexcept;
-        static glm::vec2 windowToScreenPoint(const Window& win, const VarLuaTable<glm::vec2>& point) noexcept;
+        static glm::vec2 screenToWindowPoint(const Window& win, const VarLuaTable<glm::vec2>& point);
+        static glm::vec2 windowToScreenPoint(const Window& win, const VarLuaTable<glm::vec2>& point);
     };
 } // namespace darmok

@@ -28,7 +28,7 @@ namespace darmok
         static void bind(sol::state_view& lua);
 
       private:
-        static OptionalRef<FrameBuffer>::std_t getInput(RenderChain& chain) noexcept;
+        static OptionalRef<FrameBuffer>::std_t getInput(RenderChain& chain);
     };
 
     class ScreenSpaceRenderPass;

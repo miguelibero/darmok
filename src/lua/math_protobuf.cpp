@@ -3,6 +3,7 @@
 #include <darmok/color_fwd.hpp>
 #include <darmok/glm_serialize.hpp>
 #include <darmok/protobuf/math.pb.h>
+#include <darmok/stream.hpp>
 #include <glm/ext/matrix_float3x3.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -28,8 +29,10 @@ namespace darmok
 
     } // namespace LuaMathProtobufDetail
 
-    void LuaMath::bindProtobuf(sol::state_view& lua) noexcept
+    void LuaMath::bindProtobuf(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         {
             auto def = lua.new_usertype<protobuf::Uvec2>("Uvec2Def", sol::default_constructor);
             LuaMathProtobufDetail::bindGlm<glm::uvec2>(def);
@@ -81,6 +84,6 @@ namespace darmok
             auto def = lua.new_usertype<protobuf::Color3>("Color3Def", sol::default_constructor);
             LuaMathProtobufDetail::bindGlm<darmok::Color3>(def);
             LuaProtobufBinding{std::move(def)};
-        }
+        } });
     }
 } // namespace darmok

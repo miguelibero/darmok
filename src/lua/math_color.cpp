@@ -3,13 +3,16 @@
 #include <cstdint>
 #include <darmok/color.hpp>
 #include <darmok/color_fwd.hpp>
+#include <darmok/stream.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
 
 namespace darmok
 {
-    void LuaMath::bindColor(sol::state_view& lua) noexcept
+    void LuaMath::bindColor(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto color = lua.new_usertype<Color>("Color",
                                              sol::factories(
                                                  [](uint8_t r, uint8_t g, uint8_t b, uint8_t a) -> Color
@@ -46,6 +49,6 @@ namespace darmok
                                                "magenta", sol::var(Colors::magenta3()),
                                                "norm", sol::resolve<glm::vec3(const Color3&)>(Colors::normalize),
                                                "to_num", sol::resolve<uint32_t(const Color3&)>(&Colors::toNumber));
-        LuaGlm::configUsertype(color3);
+        LuaGlm::configUsertype(color3); });
     }
 } // namespace darmok

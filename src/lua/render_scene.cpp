@@ -16,37 +16,37 @@
 
 namespace darmok
 {
-    Renderable& LuaRenderable::addEntityComponent1(LuaEntity& entity, const std::shared_ptr<Mesh>& mesh) noexcept
+    Renderable& LuaRenderable::addEntityComponent1(LuaEntity& entity, const std::shared_ptr<Mesh>& mesh)
     {
         return entity.addComponent<Renderable>(mesh);
     }
 
-    Renderable& LuaRenderable::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& material) noexcept
+    Renderable& LuaRenderable::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& material)
     {
         return entity.addComponent<Renderable>(material);
     }
 
-    Renderable& LuaRenderable::addEntityComponent3(LuaEntity& entity, const std::shared_ptr<Mesh>& mesh, const std::shared_ptr<Material>& material) noexcept
+    Renderable& LuaRenderable::addEntityComponent3(LuaEntity& entity, const std::shared_ptr<Mesh>& mesh, const std::shared_ptr<Material>& material)
     {
         return entity.addComponent<Renderable>(mesh, material);
     }
 
-    Renderable& LuaRenderable::addEntityComponent4(LuaEntity& entity, const std::shared_ptr<Mesh>& mesh, const std::shared_ptr<Texture>& texture) noexcept
+    Renderable& LuaRenderable::addEntityComponent4(LuaEntity& entity, const std::shared_ptr<Mesh>& mesh, const std::shared_ptr<Texture>& texture)
     {
         return entity.addComponent<Renderable>(mesh, texture);
     }
 
-    Renderable& LuaRenderable::addEntityComponent5(LuaEntity& entity, const std::shared_ptr<Mesh>& mesh, const Color& color) noexcept
+    Renderable& LuaRenderable::addEntityComponent5(LuaEntity& entity, const std::shared_ptr<Mesh>& mesh, const Color& color)
     {
         return entity.addComponent<Renderable>(mesh, color);
     }
 
-    OptionalRef<Renderable>::std_t LuaRenderable::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<Renderable>::std_t LuaRenderable::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<Renderable>();
     }
 
-    std::optional<LuaEntity> LuaRenderable::getEntity(const Renderable& renderable, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaRenderable::getEntity(const Renderable& renderable, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, renderable);
     }

@@ -211,7 +211,7 @@ namespace darmok
 
         expected<std::unique_ptr<Mesh>, std::string> createSprite(const Element& elm, const bgfx::VertexLayout& layout, const glm::uvec2& textureSize, const MeshConfig& config) noexcept
         {
-            return catchExceptions([&]() -> expected<std::unique_ptr<Mesh>, std::string>
+            return catchExceptions([&] -> expected<std::unique_ptr<Mesh>, std::string>
                                    {
             auto const vertexAmount = static_cast<uint32_t>(getVertexAmount(elm));
             VertexDataWriter writer(layout, vertexAmount * config.amount.x * config.amount.y);
@@ -484,7 +484,7 @@ namespace darmok
 
         expected<void, std::string> writeTexturePacker(const Atlas& atlas, pugi::xml_node& node, const std::filesystem::path& basePath, const std::optional<ImageLoadContext>& imgLoad) noexcept
         {
-            return catchExceptions([&]() -> expected<void, std::string>
+            return catchExceptions([&] -> expected<void, std::string>
                                    {
             auto const imagePath = basePath / atlas.texture_path();
             node.append_attribute("imagePath") = imagePath.string();
@@ -605,7 +605,7 @@ namespace darmok
 
     expected<std::unique_ptr<Mesh>, std::string> TextureAtlas::createSprite(std::string_view name, const bgfx::VertexLayout& layout, const MeshConfig& config) const noexcept
     {
-        return catchExceptions([&]() -> expected<std::unique_ptr<Mesh>, std::string>
+        return catchExceptions([&] -> expected<std::unique_ptr<Mesh>, std::string>
                                {
         auto const elm = getElement(name);
         if(!elm)

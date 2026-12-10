@@ -16,7 +16,7 @@ namespace darmok
         static void bind(sol::state_view& lua);
 
       private:
-        static protobuf::TextureConfig createSizeConfig(const VarLuaTable<glm::uvec2>& size) noexcept;
+        static protobuf::TextureConfig createSizeConfig(const VarLuaTable<glm::uvec2>& size);
     };
 
     class LuaTextureAtlas final

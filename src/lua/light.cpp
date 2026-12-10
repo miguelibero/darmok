@@ -14,27 +14,27 @@
 
 namespace darmok
 {
-    void LuaPointLight::setColor(PointLight& light, const VarLuaTable<Color3>& color) noexcept
+    void LuaPointLight::setColor(PointLight& light, const VarLuaTable<Color3>& color)
     {
         light.setColor(LuaGlm::tableGet(color));
     }
 
-    PointLight& LuaPointLight::addEntityComponent1(LuaEntity& entity) noexcept
+    PointLight& LuaPointLight::addEntityComponent1(LuaEntity& entity)
     {
         return entity.addComponent<PointLight>();
     }
 
-    PointLight& LuaPointLight::addEntityComponent2(LuaEntity& entity, float intensity) noexcept
+    PointLight& LuaPointLight::addEntityComponent2(LuaEntity& entity, float intensity)
     {
         return entity.addComponent<PointLight>(intensity);
     }
 
-    OptionalRef<PointLight>::std_t LuaPointLight::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<PointLight>::std_t LuaPointLight::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<PointLight>();
     }
 
-    std::optional<LuaEntity> LuaPointLight::getEntity(const PointLight& light, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaPointLight::getEntity(const PointLight& light, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, light);
     }
@@ -67,52 +67,52 @@ namespace darmok
                                     "shadow_type", sol::property(&SpotLight::getShadowType, &SpotLight::setShadowType));
     }
 
-    void LuaSpotLight::setColor(SpotLight& light, const VarLuaTable<Color3>& color) noexcept
+    void LuaSpotLight::setColor(SpotLight& light, const VarLuaTable<Color3>& color)
     {
         light.setColor(LuaGlm::tableGet(color));
     }
 
-    SpotLight& LuaSpotLight::addEntityComponent1(LuaEntity& entity) noexcept
+    SpotLight& LuaSpotLight::addEntityComponent1(LuaEntity& entity)
     {
         return entity.addComponent<SpotLight>();
     }
 
-    SpotLight& LuaSpotLight::addEntityComponent2(LuaEntity& entity, float intensity) noexcept
+    SpotLight& LuaSpotLight::addEntityComponent2(LuaEntity& entity, float intensity)
     {
         return entity.addComponent<SpotLight>(intensity);
     }
 
-    OptionalRef<SpotLight>::std_t LuaSpotLight::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<SpotLight>::std_t LuaSpotLight::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<SpotLight>();
     }
 
-    std::optional<LuaEntity> LuaSpotLight::getEntity(const SpotLight& light, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaSpotLight::getEntity(const SpotLight& light, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaDirectionalLight::setColor(DirectionalLight& light, const VarLuaTable<Color3>& color) noexcept
+    void LuaDirectionalLight::setColor(DirectionalLight& light, const VarLuaTable<Color3>& color)
     {
         light.setColor(LuaGlm::tableGet(color));
     }
 
-    DirectionalLight& LuaDirectionalLight::addEntityComponent1(LuaEntity& entity) noexcept
+    DirectionalLight& LuaDirectionalLight::addEntityComponent1(LuaEntity& entity)
     {
         return entity.addComponent<DirectionalLight>();
     }
 
-    DirectionalLight& LuaDirectionalLight::addEntityComponent2(LuaEntity& entity, float intensity) noexcept
+    DirectionalLight& LuaDirectionalLight::addEntityComponent2(LuaEntity& entity, float intensity)
     {
         return entity.addComponent<DirectionalLight>(intensity);
     }
 
-    OptionalRef<DirectionalLight>::std_t LuaDirectionalLight::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<DirectionalLight>::std_t LuaDirectionalLight::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<DirectionalLight>();
     }
 
-    std::optional<LuaEntity> LuaDirectionalLight::getEntity(const DirectionalLight& light, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaDirectionalLight::getEntity(const DirectionalLight& light, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, light);
     }
@@ -130,27 +130,27 @@ namespace darmok
                                            "shadow_type", sol::property(&DirectionalLight::getShadowType, &DirectionalLight::setShadowType));
     }
 
-    void LuaAmbientLight::setColor(AmbientLight& light, const VarLuaTable<Color3>& color) noexcept
+    void LuaAmbientLight::setColor(AmbientLight& light, const VarLuaTable<Color3>& color)
     {
         light.setColor(LuaGlm::tableGet(color));
     }
 
-    AmbientLight& LuaAmbientLight::addEntityComponent1(LuaEntity& entity) noexcept
+    AmbientLight& LuaAmbientLight::addEntityComponent1(LuaEntity& entity)
     {
         return entity.addComponent<AmbientLight>();
     }
 
-    AmbientLight& LuaAmbientLight::addEntityComponent2(LuaEntity& entity, float intensity) noexcept
+    AmbientLight& LuaAmbientLight::addEntityComponent2(LuaEntity& entity, float intensity)
     {
         return entity.addComponent<AmbientLight>(intensity);
     }
 
-    OptionalRef<AmbientLight>::std_t LuaAmbientLight::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<AmbientLight>::std_t LuaAmbientLight::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<AmbientLight>();
     }
 
-    std::optional<LuaEntity> LuaAmbientLight::getEntity(const AmbientLight& light, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaAmbientLight::getEntity(const AmbientLight& light, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, light);
     }
@@ -172,7 +172,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(cam.addComponent<LightingRenderComponent>());
     }
 
-    OptionalRef<LightingRenderComponent>::std_t LuaLightingRenderComponent::getCameraComponent(Camera& cam) noexcept
+    OptionalRef<LightingRenderComponent>::std_t LuaLightingRenderComponent::getCameraComponent(Camera& cam)
     {
         return cam.getComponent<LightingRenderComponent>();
     }

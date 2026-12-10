@@ -34,7 +34,7 @@ namespace darmok
 
     expected<void, std::string> SkyboxRenderer::init(Camera& cam, Scene& /*scene*/, App& /*app*/) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _cam = cam;
         auto progResult = Program::loadStaticMem(darmok_program_skybox);
@@ -57,7 +57,7 @@ namespace darmok
 
     expected<void, std::string> SkyboxRenderer::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto texResult = context.getAssets().getTextureLoader().load(def.texture_path());
         if(!texResult)
@@ -151,7 +151,7 @@ namespace darmok
 
     expected<void, std::string> GridRenderer::init(Camera& cam, Scene& /*scene*/, App& /*app*/) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto progResult = Program::loadStaticMem(darmok_program_grid);
         if(!progResult)

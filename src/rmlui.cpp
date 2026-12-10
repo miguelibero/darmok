@@ -187,7 +187,7 @@ namespace darmok
 
     expected<void, std::string> RmluiRenderInterface::renderSprite(const Rml::Sprite& sprite, const glm::vec2& position) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto const texture = getSpriteTexture(sprite);
         if(!texture)
@@ -285,7 +285,7 @@ namespace darmok
             onError("LoadTexture", texResult.error());
             return 0;
         }
-        auto texture = std::make_unique<Texture>(std::move(texResult).value());
+        auto texture = std::make_unique<Texture>(*std::move(texResult));
         Rml::TextureHandle const handle = texture->getHandle().idx() + 1;
         _textureSources.emplace(source, *texture);
         _textures.emplace(handle, std::move(texture));
@@ -461,6 +461,8 @@ namespace darmok
 
     void RmluiRenderInterface::CompositeLayers(Rml::LayerHandle source, Rml::LayerHandle destination, Rml::BlendMode blendMode, Rml::Span<const Rml::CompiledFilterHandle> filters) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         if(!_encoder)
         {
             return;
@@ -475,7 +477,7 @@ namespace darmok
             onError("CompositeLayers", "invalid destination layer");
             return;
         }
-        auto const& src = _layers.at(source);
+        auto const& src = _layers[source];
         auto const& dst = _layers.at(destination);
 
         const auto sourceTexture = src.framebuffer.getTexture();
@@ -541,7 +543,7 @@ namespace darmok
             }
         }
 
-        encoder.submit(dst.viewId, _program->getHandle(defines));
+        encoder.submit(dst.viewId, _program->getHandle(defines)); });
     }
 
     void RmluiRenderInterface::PopLayer() noexcept
@@ -860,7 +862,7 @@ namespace darmok
 
     expected<void, std::string> RmluiRenderInterface::renderCanvas(bgfx::Encoder& encoder) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _encoder = encoder;
         _trans = glm::mat4(1.F);
@@ -883,7 +885,7 @@ namespace darmok
 
     expected<void, std::string> RmluiRenderInterface::renderFrame(const CameraRenderContext& ctx, OptionalRef<Camera> cam) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto const tex = _canvas.getFrameTexture();
         if(!tex)
@@ -1002,7 +1004,7 @@ namespace darmok
 
     Rml::FileHandle RmluiFileInterface::Open(const Rml::String& path) noexcept
     {
-        auto dataResult = _dataLoader.value().load(path);
+        auto dataResult = (*_dataLoader).load(path);
         if(!dataResult)
         {
             return (Rml::FileHandle) nullptr;
@@ -1117,7 +1119,7 @@ namespace darmok
 
     expected<void, std::string> RmluiCanvasImpl::init(App& app, RmluiSceneComponentImpl& comp) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(_context)
         {
@@ -2159,6 +2161,8 @@ namespace darmok
 
     void RmluiEventForwarder::remove() noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         for(const auto& [name, attr] : _element.GetAttributes())
         {
             const std::string val = attr.Get<Rml::String>();
@@ -2166,7 +2170,7 @@ namespace darmok
             {
                 _element.RemoveEventListener(name.substr(_eventAttrPrefix.size()), this);
             }
-        }
+        } });
     }
 
     const std::string& RmluiEventForwarder::getValue() const noexcept
@@ -2229,7 +2233,7 @@ namespace darmok
 
     expected<void, std::string> RmluiSceneComponentImpl::update(float deltaTime) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         getRmluiSystem().update(deltaTime);
         if(!_scene)
@@ -2490,7 +2494,7 @@ namespace darmok
 
     expected<void, std::string> RmluiSceneComponentImpl::onKeyboardChar(char32_t chr) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_scene)
         {
@@ -2661,7 +2665,7 @@ namespace darmok
 
     expected<void, std::string> RmluiRendererImpl::render() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto* encoder = bgfx::begin();
         std::vector<std::string> errors;
@@ -2680,7 +2684,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> RmluiRendererImpl::renderReset(bgfx::ViewId viewId) noexcept
     {
-        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
                                {
         for(auto const entity : _cam->getEntities<RmluiCanvas>())
         {
@@ -2692,7 +2696,7 @@ namespace darmok
 
     expected<void, std::string> RmluiRendererImpl::afterRender(const CameraRenderContext& ctx) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         std::vector<std::string> errors;
         for(auto const entity : _cam->getEntities<RmluiCanvas>())

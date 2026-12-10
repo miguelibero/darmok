@@ -95,7 +95,7 @@ namespace darmok
     };
 
     template <typename Loader>
-    std::shared_ptr<ILuaYieldInstruction> makeLuaLoadYield(Loader& loader, std::filesystem::path path) noexcept
+    std::shared_ptr<ILuaYieldInstruction> makeLuaLoadYield(Loader& loader, std::filesystem::path path)
     {
         using Result = typename Loader::Result;
         std::stop_source stop;
@@ -261,7 +261,7 @@ namespace darmok
       public:
         LuaCoroutine(std::shared_ptr<LuaCoroutineState> state) noexcept;
         [[nodiscard]] bool finished() const noexcept override;
-        [[nodiscard]] const std::shared_ptr<LuaCoroutineState>& getState() const noexcept;
+        [[nodiscard]] const std::shared_ptr<LuaCoroutineState>& getState() const;
 
       private:
         std::shared_ptr<LuaCoroutineState> _state;
@@ -276,8 +276,8 @@ namespace darmok
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> update(float deltaTime) noexcept override;
 
-        LuaCoroutine startCoroutine(const sol::function& func) noexcept;
-        bool stopCoroutine(const LuaCoroutine& coroutine) noexcept;
+        LuaCoroutine startCoroutine(const sol::function& func);
+        bool stopCoroutine(const LuaCoroutine& coroutine);
 
         static void bind(sol::state_view& lua);
 
@@ -287,8 +287,8 @@ namespace darmok
         OptionalRef<App> _app;
         std::vector<std::shared_ptr<LuaCoroutineState>> _running;
 
-        static Task<Result> run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state) noexcept;
-        void removeUpdater(LuaCoroutineState& state) noexcept;
-        static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj) noexcept;
+        static Task<Result> run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state);
+        void removeUpdater(LuaCoroutineState& state);
+        static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj);
     };
 } // namespace darmok

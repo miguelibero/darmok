@@ -26,7 +26,7 @@ namespace darmok
 {
     expected<Program::ShaderHandles, std::string> Program::createShaders(const google::protobuf::RepeatedPtrField<protobuf::Shader>& shaders, const std::string& name) noexcept
     {
-        return catchExceptions([&]() -> expected<Program::ShaderHandles, std::string>
+        return catchExceptions([&] -> expected<Program::ShaderHandles, std::string>
                                {
         ShaderHandles handles;
 
@@ -97,7 +97,7 @@ namespace darmok
 
     expected<Program, std::string> Program::load(const Definition& def) noexcept
     {
-        return catchExceptions([&]() -> expected<Program, std::string>
+        return catchExceptions([&] -> expected<Program, std::string>
                                {
         auto result = ConstProgramDefinitionWrapper{def}.getCurrent();
         if(!result)
@@ -220,7 +220,7 @@ namespace darmok
 
     expected<bgfx::VertexLayout, std::string> StandardProgramLoader::loadDefaultVertexLayout() noexcept
     {
-        return catchExceptions([&]() -> expected<bgfx::VertexLayout, std::string>
+        return catchExceptions([&] -> expected<bgfx::VertexLayout, std::string>
                                {
         auto result = loadDefinition(protobuf::StandardProgram::Forward);
         if(!result)
@@ -253,7 +253,7 @@ namespace darmok
 
     expected<std::shared_ptr<Program>, std::string> StandardProgramLoader::load(Type type) noexcept
     {
-        return catchExceptions([&]() -> expected<std::shared_ptr<Program>, std::string>
+        return catchExceptions([&] -> expected<std::shared_ptr<Program>, std::string>
                                {
         auto const itr = _cache.find(type);
         if(itr != _cache.end())

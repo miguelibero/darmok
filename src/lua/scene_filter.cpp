@@ -36,7 +36,7 @@ namespace darmok
         return EntityFilter({filter}, EntityFilterOperation::Not);
     }
 
-    EntityFilter LuaEntityFilter::create(const sol::object& value) noexcept
+    EntityFilter LuaEntityFilter::create(const sol::object& value)
     {
         if(value.is<EntityFilter>())
         {

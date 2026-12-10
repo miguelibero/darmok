@@ -239,7 +239,7 @@ namespace darmok::physics3d
 
     static expected<JPH::ShapeRefC, std::string> joltGetOffsetShape(JPH::ShapeSettings const& settings, const glm::vec3& offset) noexcept
     {
-        return catchExceptions([&]() -> expected<JPH::ShapeRefC, std::string>
+        return catchExceptions([&] -> expected<JPH::ShapeRefC, std::string>
                                {
         auto shapeResult = joltGetShape(settings);
         if(!shapeResult)
@@ -256,7 +256,7 @@ namespace darmok::physics3d
 
     expected<JPH::ShapeRefC, std::string> JoltUtils::convert(const PhysicsShape& shape, float scale) noexcept
     {
-        return catchExceptions([&]() -> expected<JPH::ShapeRefC, std::string>
+        return catchExceptions([&] -> expected<JPH::ShapeRefC, std::string>
                                {
         std::optional<Cube> optCube;
         if(const auto* cubePtr = std::get_if<Cube>(&shape))
@@ -591,7 +591,8 @@ namespace darmok::physics3d
         bx::vsnprintf(buffer, sizeof(buffer), fmt, list);
         va_end(list);
 
-        std::println("{}", buffer);
+        StreamUtils::tryLog([&buffer]
+                            { std::println("{}", buffer); });
     }
 
 #ifdef JPH_ENABLE_ASSERTS
@@ -766,7 +767,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsSystemImpl::update(float deltaTime) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(_paused)
         {
@@ -1096,7 +1097,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsSystemImpl::processPendingCollisionEvents() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         std::scoped_lock const guard{_collisionMutex};
         while(!_pendingCollisionEvents.empty())
@@ -1522,7 +1523,7 @@ namespace darmok::physics3d
 
     expected<JPH::BodyID, std::string> PhysicsBodyImpl::createCharacter(const CharacterDefinition& def, const JoltTransform& trans) noexcept
     {
-        return catchExceptions([&]() -> expected<JPH::BodyID, std::string>
+        return catchExceptions([&] -> expected<JPH::BodyID, std::string>
                                {
         auto const joltSystem = getSystemImpl().getJolt();
         if(!joltSystem)
@@ -1553,7 +1554,7 @@ namespace darmok::physics3d
 
     expected<JPH::BodyID, std::string> PhysicsBodyImpl::createBody(const Definition& def, const JoltTransform& trans) noexcept
     {
-        return catchExceptions([&]() -> expected<JPH::BodyID, std::string>
+        return catchExceptions([&] -> expected<JPH::BodyID, std::string>
                                {
         if(!_system)
         {
@@ -1597,7 +1598,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsBodyImpl::tryCreateBody(OptionalRef<Transform> trans) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_bodyId.IsInvalid())
         {
@@ -1650,7 +1651,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsBodyImpl::update(Entity entity, float /*deltaTime*/) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_system)
         {
@@ -2061,7 +2062,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsBodyImpl::onCollisionEnter(PhysicsBody& other, const Collision& collision) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         for(auto& listener : _listeners)
         {
@@ -2076,7 +2077,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsBodyImpl::onCollisionStay(PhysicsBody& other, const Collision& collision) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         for(auto& listener : _listeners)
         {
@@ -2091,7 +2092,7 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsBodyImpl::onCollisionExit(PhysicsBody& other) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         for(auto& listener : _listeners)
         {

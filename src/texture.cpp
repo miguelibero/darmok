@@ -77,7 +77,7 @@ namespace darmok
 
     expected<void, std::string> ConstTextureDefinitionWrapper::writeImage(bx::AllocatorI& alloc, const std::filesystem::path& path) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto result = createImage(alloc);
         if(!result)
@@ -97,7 +97,7 @@ namespace darmok
 
     expected<void, std::string> TextureDefinitionWrapper::loadSource(const protobuf::TextureSource& src, bx::AllocatorI& alloc, bool generateMips) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto createResult = ConstTextureSourceWrapper{src}.createImage(alloc);
         if(!createResult)
@@ -458,7 +458,7 @@ namespace darmok
 
     expected<Texture, std::string> Texture::load(const Config& cfg, uint64_t flags) noexcept
     {
-        return catchExceptions([&]() -> expected<Texture, std::string>
+        return catchExceptions([&] -> expected<Texture, std::string>
                                {
         auto result = createTextureHandle(cfg, flags);
         if(!result)
@@ -475,7 +475,7 @@ namespace darmok
 
     expected<Texture, std::string> Texture::load(const DataView& data, const Config& cfg, uint64_t flags) noexcept
     {
-        return catchExceptions([&]() -> expected<Texture, std::string>
+        return catchExceptions([&] -> expected<Texture, std::string>
                                {
         // copying the memory of the image because bgfx needs to maintain the memory for some frames
         const auto* const mem = data.copyMem();

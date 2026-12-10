@@ -22,7 +22,7 @@ namespace darmok
 {
     expected<void, std::string> DebugRenderer::init(App& app) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto result = StandardProgramLoader::load(Program::Standard::ForwardBasic);
         if(!result)
@@ -85,7 +85,7 @@ namespace darmok
 
     expected<void, std::string> DebugRenderer::renderMesh(MeshData& meshData, bgfx::ViewId viewId, bgfx::Encoder& encoder, uint8_t debugColor, bool lines) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto const color = Colors::debug(debugColor);
         auto meshResult = meshData.createMesh(_prog->getVertexLayout());

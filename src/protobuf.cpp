@@ -132,7 +132,7 @@ namespace darmok
 
         expected<void, std::string> readJson(Message& msg, std::istream& input) noexcept
         {
-            return catchExceptions([&]() -> expected<void, std::string>
+            return catchExceptions([&] -> expected<void, std::string>
                                    {
             auto readResult = StreamUtils::readString(input);
             if(!readResult)
@@ -171,7 +171,7 @@ namespace darmok
 
         expected<void, std::string> readJson(Message& msg, const FieldDescriptor& field, const nlohmann::json& json) noexcept
         {
-            return catchExceptions([&]() -> expected<void, std::string>
+            return catchExceptions([&] -> expected<void, std::string>
                                    {
             // the json conversions throw on mismatched types, that must not terminate the app
             try
@@ -355,7 +355,7 @@ namespace darmok
 
         expected<void, std::string> writeJson(const Message& msg, std::ostream& output) noexcept
         {
-            return catchExceptions([&]() -> expected<void, std::string>
+            return catchExceptions([&] -> expected<void, std::string>
                                    {
             google::protobuf::util::JsonPrintOptions options;
             options.add_whitespace = true;
@@ -394,7 +394,7 @@ namespace darmok
 
         expected<void, std::string> writeJson(const Message& msg, const FieldDescriptor& field, nlohmann::json& json) noexcept
         {
-            return catchExceptions([&]() -> expected<void, std::string>
+            return catchExceptions([&] -> expected<void, std::string>
                                    {
             const auto& name = field.name();
             const auto* desc = msg.GetDescriptor();

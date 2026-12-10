@@ -60,37 +60,37 @@ namespace darmok::physics3d
         ctrl.setLinearVelocity(LuaGlm::tableGet(velocity));
     }
 
-    void LuaCharacterController::setPosition(CharacterController& ctrl, const VarLuaTable<glm::vec3>& pos) noexcept
+    void LuaCharacterController::setPosition(CharacterController& ctrl, const VarLuaTable<glm::vec3>& pos)
     {
         ctrl.setPosition(LuaGlm::tableGet(pos));
     }
 
-    void LuaCharacterController::setRotation(CharacterController& ctrl, const VarLuaTable<glm::quat>& rot) noexcept
+    void LuaCharacterController::setRotation(CharacterController& ctrl, const VarLuaTable<glm::quat>& rot)
     {
         ctrl.setRotation(LuaGlm::tableGet(rot));
     }
 
-    CharacterController& LuaCharacterController::addEntityComponent1(LuaEntity& entity, const Definition& def) noexcept
+    CharacterController& LuaCharacterController::addEntityComponent1(LuaEntity& entity, const Definition& def)
     {
         return entity.addComponent<CharacterController>(def);
     }
 
-    CharacterController& LuaCharacterController::addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape) noexcept
+    CharacterController& LuaCharacterController::addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape)
     {
         return entity.addComponent<CharacterController>(shape);
     }
 
-    OptionalRef<CharacterController>::std_t LuaCharacterController::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<CharacterController>::std_t LuaCharacterController::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<CharacterController>();
     }
 
-    std::optional<LuaEntity> LuaCharacterController::getEntity(const CharacterController& ctrl, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaCharacterController::getEntity(const CharacterController& ctrl, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, ctrl);
     }
 
-    void LuaCharacterController::setDelegate(CharacterController& ctrl, const sol::table& table) noexcept
+    void LuaCharacterController::setDelegate(CharacterController& ctrl, const sol::table& table)
     {
         ctrl.setDelegate(std::make_unique<LuaCharacterDelegate>(table));
     }

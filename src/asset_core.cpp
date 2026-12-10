@@ -224,6 +224,8 @@ namespace darmok
 
     void FileImporterImpl::DirConfig::updateOperation(Operation& op, const std::string& importerName) const noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         {
             auto const itr = files.find(op.input.path);
             if(itr != files.end())
@@ -257,11 +259,13 @@ namespace darmok
             {
                 op.input.pathMatches = itr->second;
             }
-        }
+        } });
     }
 
     void FileImporterImpl::DirConfig::loadFile(const std::string& key, const nlohmann::json& config, const std::filesystem::path& basePath, const Paths& filePaths) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         auto const fixedConfig = FileConfig::fix(config);
         if(StringUtils::containsGlobPattern(key))
         {
@@ -290,12 +294,12 @@ namespace darmok
         {
             auto const filePath = basePath / key;
             files[filePath] = fixedConfig;
-        }
+        } });
     }
 
     expected<void, std::string> FileImporterImpl::DirConfig::load(const std::filesystem::path& inputPath, const Paths& filePaths) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         path = isPath(inputPath) ? inputPath : getPath(inputPath);
         auto jsonResult = StreamUtils::parseJson(path);
@@ -377,7 +381,7 @@ namespace darmok
 
     expected<void, std::string> FileImporterImpl::FileConfig::load(const nlohmann::json& json) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto config = fix(json);
         auto itr = config.find(_importersKey);
@@ -574,6 +578,8 @@ namespace darmok
 
     void FileImporterImpl::setCachePath(const std::filesystem::path& cachePath) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         auto const basePath = std::filesystem::absolute(cachePath).parent_path();
         auto fileName = std::filesystem::relative(std::filesystem::absolute(_inputPath), basePath).string();
         StringUtils::replace(fileName, "..", "@");
@@ -599,7 +605,7 @@ namespace darmok
                     addFileCachePath(fullPath, cacheTime);
                 }
             }
-        }
+        } });
     }
 
     bool FileImporterImpl::isCached(const std::filesystem::path& path) const noexcept
@@ -692,7 +698,7 @@ namespace darmok
 
     expected<void, std::string> FileImporterImpl::writeCache() const noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(_cachePath.empty())
         {
@@ -742,6 +748,8 @@ namespace darmok
 
     void FileImporterImpl::mergeConfig(nlohmann::json& json, const nlohmann::json& other) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         if(json.empty())
         {
             json = other;
@@ -749,7 +757,7 @@ namespace darmok
         else
         {
             json.update(other);
-        }
+        } });
     }
 
     Task<expected<std::vector<FileImporterImpl::Operation>, std::string>> FileImporterImpl::getOperations(std::stop_token stop) const noexcept
@@ -1438,6 +1446,8 @@ namespace darmok
 
     void CommandLineFileImporterImpl::setup(CLI::App& cli, Config& cfg, bool required) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         cli.set_version_flag("-v,--version", "VERSION " DARMOK_VERSION);
         auto* inputOpt = cli.add_option("-i,--import-input", cfg.inputPath, "Input file path (can be a file or a directory).")
                              ->envname("DARMOK_IMPORT_INPUT")
@@ -1470,7 +1480,7 @@ namespace darmok
             ->envname("DARMOK_IMPORT_SHADER_DEBUG");
         progGroup->add_option("--shader-optimization-level", cfg.shaderOptimizationLevel, "shader optimization level")
             ->option_text("[0-3]")
-            ->envname("DARMOK_IMPORT_SHADER_OPTIMIZATION_LEVEL");
+            ->envname("DARMOK_IMPORT_SHADER_OPTIMIZATION_LEVEL"); });
     }
 
     const std::string CommandLineFileImporterConfig::defaultInputPath = "assets";

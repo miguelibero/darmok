@@ -211,7 +211,7 @@ namespace darmok
 
     expected<void, std::string> AssimpSceneDefinitionConverterImpl::addMeshComponents(EntityId entity, int index, bool addChild) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
@@ -580,7 +580,7 @@ namespace darmok
             {
                 return false;
             }
-            texSrc = *result.value();
+            texSrc = **result;
         }
         else
         {
@@ -769,7 +769,7 @@ namespace darmok
 
     expected<std::string, std::string> AssimpSceneDefinitionConverterImpl::getMesh(int index) noexcept
     {
-        return catchExceptions([&]() -> expected<std::string, std::string>
+        return catchExceptions([&] -> expected<std::string, std::string>
                                {
         if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
@@ -943,7 +943,7 @@ namespace darmok
 
     expected<void, std::string> AssimpSceneFileImporterImpl::loadConfig(const nlohmann::ordered_json& json, const ReadProgramCompilerConfig& progReadConfig, AssimpConfig& config) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto itr = json.find("shadingModel");
         if(itr != json.end())
@@ -1058,7 +1058,7 @@ namespace darmok
 
     expected<AssimpSceneFileImporterImpl::Effect, std::string> AssimpSceneFileImporterImpl::prepare(const Input& input) noexcept
     {
-        return catchExceptions([&]() -> expected<AssimpSceneFileImporterImpl::Effect, std::string>
+        return catchExceptions([&] -> expected<AssimpSceneFileImporterImpl::Effect, std::string>
                                {
         Effect effect;
         if(input.config.is_null())

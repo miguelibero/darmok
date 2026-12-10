@@ -58,7 +58,7 @@ namespace darmok
 
     expected<void, std::string> SceneImpl::addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(auto type = component->getSceneComponentType())
         {
@@ -322,7 +322,7 @@ namespace darmok
 
     expected<void, std::string> SceneImpl::onCameraConstructed(EntityRegistry& registry, Entity entity) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(_app)
         {
@@ -390,7 +390,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> SceneImpl::renderReset(bgfx::ViewId viewId) noexcept
     {
-        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
                                {
         auto beforeResult = _renderChain.beforeRenderReset(viewId);
         if(!beforeResult)
@@ -978,7 +978,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> SceneAppComponent::renderReset(bgfx::ViewId viewId) noexcept
     {
-        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
                                {
         for(auto const& scene : _scenes)
         {

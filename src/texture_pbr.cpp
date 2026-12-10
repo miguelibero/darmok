@@ -12,6 +12,7 @@
 #include <darmok/multiarray.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/protobuf.hpp>
+#include <darmok/stream.hpp>
 #include <darmok/string.hpp>
 #include <darmok/task.hpp>
 #include <darmok/texture.hpp>
@@ -784,6 +785,8 @@ namespace darmok
 
     void GeneratedTextureConfig::parse(const nlohmann::json& json) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         auto itr = json.find("outputPath");
         if(itr != json.end())
         {
@@ -798,7 +801,7 @@ namespace darmok
         if(itr != json.end())
         {
             samples = *itr;
-        }
+        } });
     }
 
     Task<expected<GeneratedTexturesFileImporter::Effect, std::string>> GeneratedTexturesFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept

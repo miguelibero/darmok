@@ -5,6 +5,7 @@
 #include <darmok/glm_serialize.hpp>
 #include <darmok/protobuf/math.pb.h>
 #include <darmok/shape.hpp>
+#include <darmok/stream.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <utility>
@@ -27,8 +28,10 @@ namespace darmok
         bindGrid(lua);
     }
 
-    void LuaShape::bindRectangle(sol::state_view& lua) noexcept
+    void LuaShape::bindRectangle(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto def = lua.new_usertype<Rectangle::Definition>("RectangleDefinition",
                                                            sol::factories([]
                                                                           { return Rectangle::createDefinition(); }));
@@ -49,11 +52,13 @@ namespace darmok
                                     "size", &Rectangle::size,
                                     "origin", &Rectangle::origin,
                                     "to_lines", &Rectangle::toLines,
-                                    sol::meta_function::to_string, &Rectangle::toString);
+                                    sol::meta_function::to_string, &Rectangle::toString); });
     }
 
-    void LuaShape::bindCube(sol::state_view& lua) noexcept
+    void LuaShape::bindCube(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto def = lua.new_usertype<Cube::Definition>("CubeDefinition",
                                                       sol::factories([]
                                                                      { return Cube::createDefinition(); }));
@@ -75,11 +80,13 @@ namespace darmok
                                    { return Cube{LuaGlm::tableGet(size), LuaGlm::tableGet(origin)}; }),
                                "size", &Cube::size,
                                "origin", &Cube::origin,
-                               sol::meta_function::to_string, &Cube::toString);
+                               sol::meta_function::to_string, &Cube::toString); });
     }
 
-    void LuaShape::bindSphere(sol::state_view& lua) noexcept
+    void LuaShape::bindSphere(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto def = lua.new_usertype<Sphere::Definition>("SphereDefinition",
                                                         sol::factories([]
                                                                        { return Sphere::createDefinition(); }));
@@ -102,78 +109,83 @@ namespace darmok
                                      { return Sphere{LuaGlm::tableGet(origin), radius}; }),
                                  "radius", &Sphere::radius,
                                  "origin", &Sphere::origin,
-                                 sol::meta_function::to_string, &Sphere::toString);
+                                 sol::meta_function::to_string, &Sphere::toString); });
     }
 
-    void LuaShape::bindTriangle(sol::state_view& lua) noexcept
+    void LuaShape::bindTriangle(sol::state_view& lua)
     {
-        lua.new_usertype<Triangle>("Triangle",
-                                   sol::factories(
-                                       [](const Triangle::Vertices& vertices)
-                                       { return Triangle{vertices}; },
-                                       [](const Triangle::Definition& def)
-                                       { return Triangle{def}; },
-                                       [](const VarLuaTable<glm::vec3>& p1, const VarLuaTable<glm::vec3>& p2, const VarLuaTable<glm::vec3>& p3)
-                                       {
-                                           return Triangle{LuaGlm::tableGet(p1), LuaGlm::tableGet(p2), LuaGlm::tableGet(p3)};
-                                       }),
-                                   "vertices", &Triangle::vertices,
-                                   sol::meta_function::to_string, &Triangle::toString);
+        StreamUtils::tryLog([&]
+                            { lua.new_usertype<Triangle>("Triangle",
+                                                         sol::factories(
+                                                             [](const Triangle::Vertices& vertices)
+                                                             { return Triangle{vertices}; },
+                                                             [](const Triangle::Definition& def)
+                                                             { return Triangle{def}; },
+                                                             [](const VarLuaTable<glm::vec3>& p1, const VarLuaTable<glm::vec3>& p2, const VarLuaTable<glm::vec3>& p3)
+                                                             {
+                                                                 return Triangle{LuaGlm::tableGet(p1), LuaGlm::tableGet(p2), LuaGlm::tableGet(p3)};
+                                                             }),
+                                                         "vertices", &Triangle::vertices,
+                                                         sol::meta_function::to_string, &Triangle::toString); });
     }
 
-    void LuaShape::bindPolygon(sol::state_view& lua) noexcept
+    void LuaShape::bindPolygon(sol::state_view& lua)
     {
-        lua.new_usertype<Polygon>("Polygon",
-                                  sol::factories(
-                                      []
-                                      { return Polygon{}; },
-                                      [](const Polygon::Triangles& triangles)
-                                      { return Polygon{triangles}; },
-                                      [](const Polygon::Definition& def)
-                                      { return Polygon{def}; },
-                                      [](const sol::table& table)
-                                      {
-                                          Polygon poly;
-                                          size_t const count = table.size();
-                                          poly.triangles.resize(count);
-                                          for(size_t i = 0; i < count; i++)
-                                          {
-                                              sol::table elm = table[i + 1];
-                                              auto& tri = poly.triangles[i];
-                                              LuaGlm::tableInit(tri.vertices[0], elm[1]);
-                                              LuaGlm::tableInit(tri.vertices[1], elm[2]);
-                                              LuaGlm::tableInit(tri.vertices[2], elm[3]);
-                                          }
-                                          return poly;
-                                      }),
-                                  "triangles", &Polygon::triangles,
-                                  "origin", &Polygon::origin,
-                                  sol::meta_function::to_string, &Polygon::toString);
+        StreamUtils::tryLog([&]
+                            { lua.new_usertype<Polygon>("Polygon",
+                                                        sol::factories(
+                                                            []
+                                                            { return Polygon{}; },
+                                                            [](const Polygon::Triangles& triangles)
+                                                            { return Polygon{triangles}; },
+                                                            [](const Polygon::Definition& def)
+                                                            { return Polygon{def}; },
+                                                            [](const sol::table& table)
+                                                            {
+                                                                Polygon poly;
+                                                                size_t const count = table.size();
+                                                                poly.triangles.resize(count);
+                                                                for(size_t i = 0; i < count; i++)
+                                                                {
+                                                                    sol::table elm = table[i + 1];
+                                                                    auto& tri = poly.triangles[i];
+                                                                    LuaGlm::tableInit(tri.vertices[0], elm[1]);
+                                                                    LuaGlm::tableInit(tri.vertices[1], elm[2]);
+                                                                    LuaGlm::tableInit(tri.vertices[2], elm[3]);
+                                                                }
+                                                                return poly;
+                                                            }),
+                                                        "triangles", &Polygon::triangles,
+                                                        "origin", &Polygon::origin,
+                                                        sol::meta_function::to_string, &Polygon::toString); });
     }
 
-    void LuaShape::bindPlane(sol::state_view& lua) noexcept
+    void LuaShape::bindPlane(sol::state_view& lua)
     {
-        lua.new_usertype<Plane>("Plane",
-                                sol::factories(
-                                    []
-                                    { return Plane{}; },
-                                    [](const Plane::Definition& def)
-                                    { return Plane{def}; },
-                                    [](const VarLuaTable<glm::vec3>& normal)
-                                    { return Plane{LuaGlm::tableGet(normal)}; },
-                                    [](const VarLuaTable<glm::vec3>& normal, float distance)
-                                    { return Plane{LuaGlm::tableGet(normal), distance}; }),
-                                "normal", &Plane::normal,
-                                "distance", &Plane::distance,
-                                "signed_distance_to", &Plane::signedDistanceTo,
-                                "origin", sol::property(&Plane::getOrigin),
-                                "along", sol::property(&Plane::getAlong),
-                                sol::meta_function::multiplication, &Plane::operator*,
-                                sol::meta_function::to_string, &Plane::toString);
+        StreamUtils::tryLog([&]
+                            { lua.new_usertype<Plane>("Plane",
+                                                      sol::factories(
+                                                          []
+                                                          { return Plane{}; },
+                                                          [](const Plane::Definition& def)
+                                                          { return Plane{def}; },
+                                                          [](const VarLuaTable<glm::vec3>& normal)
+                                                          { return Plane{LuaGlm::tableGet(normal)}; },
+                                                          [](const VarLuaTable<glm::vec3>& normal, float distance)
+                                                          { return Plane{LuaGlm::tableGet(normal), distance}; }),
+                                                      "normal", &Plane::normal,
+                                                      "distance", &Plane::distance,
+                                                      "signed_distance_to", &Plane::signedDistanceTo,
+                                                      "origin", sol::property(&Plane::getOrigin),
+                                                      "along", sol::property(&Plane::getAlong),
+                                                      sol::meta_function::multiplication, &Plane::operator*,
+                                                      sol::meta_function::to_string, &Plane::toString); });
     }
 
-    void LuaShape::bindCapsule(sol::state_view& lua) noexcept
+    void LuaShape::bindCapsule(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto def = lua.new_usertype<Capsule::Definition>("CapsuleDefinition",
                                                          sol::factories([]
                                                                         { return Capsule::createDefinition(); }));
@@ -193,7 +205,7 @@ namespace darmok
                                   "cylinder_height", &Capsule::cylinderHeight,
                                   "radius", &Capsule::radius,
                                   "origin", &Capsule::origin,
-                                  sol::meta_function::to_string, &Capsule::toString);
+                                  sol::meta_function::to_string, &Capsule::toString); });
     }
 
 } // namespace darmok

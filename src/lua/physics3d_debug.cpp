@@ -25,7 +25,7 @@ namespace darmok::physics3d
         return LuaUtils::unwrapExpected(cam.addComponent<PhysicsDebugRenderer>(def));
     }
 
-    OptionalRef<PhysicsDebugRenderer>::std_t LuaPhysicsDebugRenderer::getCameraComponent(Camera& cam) noexcept
+    OptionalRef<PhysicsDebugRenderer>::std_t LuaPhysicsDebugRenderer::getCameraComponent(Camera& cam)
     {
         return cam.getComponent<PhysicsDebugRenderer>();
     }

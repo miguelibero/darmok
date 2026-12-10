@@ -73,6 +73,8 @@ namespace darmok
 
     static void addLuaPackagePath(sol::state_view lua, const std::string& path, bool binary = false) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         static const char sep = ';';
         std::string fpath{path};
         std::ranges::replace(fpath, ',', sep);
@@ -99,10 +101,10 @@ namespace darmok
             }
             current += (!current.empty() ? ";" : "") + std::filesystem::absolute(spath).string();
         }
-        lua["package"][key] = current;
+        lua["package"][key] = current; });
     }
 
-    sol::state createLuaState(App& app) noexcept
+    sol::state createLuaState(App& app)
     {
         sol::state lua;
 
@@ -172,7 +174,7 @@ namespace darmok
         return _delegate.tryRun(deltaTime);
     }
 
-    const LuaDelegate& LuaAppUpdater::getDelegate() const noexcept
+    const LuaDelegate& LuaAppUpdater::getDelegate() const
     {
         return _delegate;
     }
@@ -187,7 +189,7 @@ namespace darmok
         return updater.getAppUpdaterType() == _type && static_cast<const LuaAppUpdater&>(updater).getDelegate() == _object;
     }
 
-    App& LuaApp::addUpdater(App& app, const sol::object& updater) noexcept
+    App& LuaApp::addUpdater(App& app, const sol::object& updater)
     {
         auto ptr = std::make_unique<LuaAppUpdater>(updater);
         if(ptr->getDelegate())
@@ -197,7 +199,7 @@ namespace darmok
         return app;
     }
 
-    bool LuaApp::removeUpdater(App& app, const sol::object& updater) noexcept
+    bool LuaApp::removeUpdater(App& app, const sol::object& updater)
     {
         return app.removeUpdaters(LuaAppUpdaterFilter(updater)) > 0;
     }
@@ -208,7 +210,7 @@ namespace darmok
         return runner.get().startCoroutine(func);
     }
 
-    bool LuaApp::stopCoroutine(App& app, const LuaCoroutine& coroutine) noexcept
+    bool LuaApp::stopCoroutine(App& app, const LuaCoroutine& coroutine)
     {
         if(auto const runner = app.getComponent<LuaCoroutineRunner>())
         {
@@ -240,7 +242,7 @@ namespace darmok
         LuaUtils::unwrapExpected(app.addComponent(std::make_unique<LuaAppComponent>(table)));
     }
 
-    sol::object LuaApp::getLuaComponent(App& app, const sol::object& type) noexcept
+    sol::object LuaApp::getLuaComponent(App& app, const sol::object& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -253,7 +255,7 @@ namespace darmok
         return sol::nil;
     }
 
-    bool LuaApp::getDebug() noexcept
+    bool LuaApp::getDebug()
     {
 #if _DEBUG
         return true;
@@ -262,12 +264,12 @@ namespace darmok
 #endif
     }
 
-    void LuaApp::setDebugFlag(App& app, uint32_t flag) noexcept
+    void LuaApp::setDebugFlag(App& app, uint32_t flag)
     {
         app.setDebugFlag(flag);
     }
 
-    void LuaApp::setResetFlag(App& app, uint32_t flag) noexcept
+    void LuaApp::setResetFlag(App& app, uint32_t flag)
     {
         app.setResetFlag(flag);
     }
@@ -380,14 +382,14 @@ namespace darmok
     {
     }
 
-    void LuaAppDelegateImpl::luaDebugScreenText(const glm::uvec2& pos, const std::string& msg) noexcept
+    void LuaAppDelegateImpl::luaDebugScreenText(const glm::uvec2& pos, const std::string& msg)
     {
         _dbgTexts.emplace_back(pos, msg);
     }
 
-    expected<int32_t, std::string> LuaAppDelegateImpl::setup(const CmdArgs& args) noexcept
+    expected<int32_t, std::string> LuaAppDelegateImpl::setup(const CmdArgs& args)
     {
-        return catchExceptions([&]() -> expected<int32_t, std::string>
+        return catchExceptions([&] -> expected<int32_t, std::string>
                                {
         CLI::App cli{"darmok lua"};
 
@@ -424,9 +426,9 @@ namespace darmok
         } });
     }
 
-    expected<int32_t, std::string> LuaAppDelegateImpl::loadLua(const std::filesystem::path& mainPath) noexcept
+    expected<int32_t, std::string> LuaAppDelegateImpl::loadLua(const std::filesystem::path& mainPath)
     {
-        return catchExceptions([&]() -> expected<int32_t, std::string>
+        return catchExceptions([&] -> expected<int32_t, std::string>
                                {
         auto const mainDir = mainPath.parent_path().string();
 
@@ -455,7 +457,7 @@ namespace darmok
         return 0; });
     }
 
-    void LuaAppDelegateImpl::unloadLua() noexcept
+    void LuaAppDelegateImpl::unloadLua()
     {
         _lua.reset();
     }
@@ -498,9 +500,9 @@ namespace darmok
         return std::nullopt;
     }
 
-    expected<void, std::string> LuaAppDelegateImpl::init() noexcept
+    expected<void, std::string> LuaAppDelegateImpl::init()
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(_lua == nullptr)
         {
@@ -523,7 +525,7 @@ namespace darmok
         return {}; });
     }
 
-    bool LuaAppDelegateImpl::importAssets(const CommandLineFileImporterConfig& cfg) noexcept
+    bool LuaAppDelegateImpl::importAssets(const CommandLineFileImporterConfig& cfg)
     {
         if(cfg.dry)
         {
@@ -549,7 +551,7 @@ namespace darmok
         return true;
     }
 
-    expected<void, std::string> LuaAppDelegateImpl::render() noexcept
+    expected<void, std::string> LuaAppDelegateImpl::render()
     {
         for(auto const& text : _dbgTexts)
         {
@@ -559,9 +561,9 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> LuaAppDelegateImpl::earlyShutdown() noexcept
+    expected<void, std::string> LuaAppDelegateImpl::earlyShutdown()
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(!_lua)
         {
@@ -575,7 +577,7 @@ namespace darmok
         return LuaUtils::wrapResult<void>(shutdown()); });
     }
 
-    expected<void, std::string> LuaAppDelegateImpl::shutdown() noexcept
+    expected<void, std::string> LuaAppDelegateImpl::shutdown()
     {
         unloadLua();
         return {};
@@ -586,7 +588,7 @@ namespace darmok
     {
     }
 
-    sol::object LuaAppComponent::getReal() const noexcept
+    sol::object LuaAppComponent::getReal() const
     {
         return _table;
     }

@@ -32,7 +32,7 @@ namespace darmok
         return !_state || _state->finished;
     }
 
-    const std::shared_ptr<LuaCoroutineState>& LuaCoroutine::getState() const noexcept
+    const std::shared_ptr<LuaCoroutineState>& LuaCoroutine::getState() const
     {
         return _state;
     }
@@ -365,7 +365,7 @@ namespace darmok
         return {};
     }
 
-    void LuaCoroutineRunner::removeUpdater(LuaCoroutineState& state) noexcept
+    void LuaCoroutineRunner::removeUpdater(LuaCoroutineState& state)
     {
         if(_app && (state.updater != nullptr))
         {
@@ -375,7 +375,7 @@ namespace darmok
         state.finished = true;
     }
 
-    Task<LuaCoroutineRunner::Result> LuaCoroutineRunner::run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state) noexcept
+    Task<LuaCoroutineRunner::Result> LuaCoroutineRunner::run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state)
     {
         // runs when the task ends, finishes or is destroyed while suspended
         struct FinishGuard final
@@ -423,7 +423,7 @@ namespace darmok
         co_return Result{};
     }
 
-    LuaCoroutine LuaCoroutineRunner::startCoroutine(const sol::function& func) noexcept
+    LuaCoroutine LuaCoroutineRunner::startCoroutine(const sol::function& func)
     {
         auto const state = std::make_shared<LuaCoroutineState>();
         state->bundle = std::make_shared<LuaBundledCoroutine>(func);
@@ -439,7 +439,7 @@ namespace darmok
         return LuaCoroutine{state};
     }
 
-    bool LuaCoroutineRunner::stopCoroutine(const LuaCoroutine& coroutine) noexcept
+    bool LuaCoroutineRunner::stopCoroutine(const LuaCoroutine& coroutine)
     {
         const auto& state = coroutine.getState();
         if(!state || state->finished)
@@ -469,7 +469,7 @@ namespace darmok
         return {};
     }
 
-    std::shared_ptr<ILuaYieldInstruction> LuaCoroutineRunner::readYieldInstruction(const sol::object& obj) noexcept
+    std::shared_ptr<ILuaYieldInstruction> LuaCoroutineRunner::readYieldInstruction(const sol::object& obj)
     {
         auto const type = obj.get_type();
         if(type == sol::type::table)

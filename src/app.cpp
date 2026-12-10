@@ -454,7 +454,7 @@ namespace darmok
 
     expected<void, std::string> AppImpl::bgfxInit() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         bgfx::Init init;
         _renderSize = _window.getSize();
@@ -489,7 +489,7 @@ namespace darmok
 
     expected<void, std::string> AppImpl::init() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _lastUpdate = bx::getHPCounter();
         _runResult = AppRunResult::Continue;
@@ -719,7 +719,7 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> AppImpl::renderReset() noexcept
     {
-        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
                                {
         bgfx::reset(_renderSize.x, _renderSize.y, _activeResetFlags);
 
@@ -853,7 +853,7 @@ namespace darmok
 
     expected<void, std::string> AppImpl::setNextRenderer() noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         auto const renderer = bgfx::getCaps()->rendererType;
         const auto& renderers = getSupportedRenderers();
@@ -876,7 +876,7 @@ namespace darmok
 
     expected<void, std::string> AppImpl::handleDebugShortcuts(KeyboardKey key, const KeyboardModifiers& modifiers) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         static const KeyboardModifiers ctrl{Keyboard::Definition::ModifierCtrl};
         static const KeyboardModifiers alt{Keyboard::Definition::ModifierAlt};

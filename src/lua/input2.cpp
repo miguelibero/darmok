@@ -22,7 +22,7 @@ namespace darmok
         return _delegate.tryRun(tag);
     }
 
-    const LuaDelegate& LuaInputEventListener::getDelegate() const noexcept
+    const LuaDelegate& LuaInputEventListener::getDelegate() const
     {
         return _delegate;
     }
@@ -45,7 +45,7 @@ namespace darmok
         return static_cast<const LuaInputEventListener&>(listener).getDelegate() == _obj;
     }
 
-    OptionalRef<Gamepad>::std_t LuaInput::getGamepad(Input& input, uint8_t num) noexcept
+    OptionalRef<Gamepad>::std_t LuaInput::getGamepad(Input& input, uint8_t num)
     {
         return input.getGamepad(num);
     }
@@ -64,17 +64,17 @@ namespace darmok
         }
     }
 
-    bool LuaInput::removeListener1(Input& input, const std::string& tag, const sol::object& listener) noexcept
+    bool LuaInput::removeListener1(Input& input, const std::string& tag, const sol::object& listener)
     {
         return input.removeListeners(LuaInputEventListenerFilter(listener, tag)) > 0;
     }
 
-    bool LuaInput::removeListener2(Input& input, const sol::object& listener) noexcept
+    bool LuaInput::removeListener2(Input& input, const sol::object& listener)
     {
         return input.removeListeners(LuaInputEventListenerFilter(listener)) > 0;
     }
 
-    bool LuaInput::checkEvent(const Input& input, const sol::object& val) noexcept
+    bool LuaInput::checkEvent(const Input& input, const sol::object& val)
     {
         auto ev = readEvent(val);
         if(!ev)
@@ -84,7 +84,7 @@ namespace darmok
         return input.checkEvent(*ev);
     }
 
-    bool LuaInput::checkEvents(const Input& input, const sol::table& evs) noexcept
+    bool LuaInput::checkEvents(const Input& input, const sol::table& evs)
     {
         auto const size = evs.size();
         for(auto i = 1; std::cmp_less_equal(i, size); ++i)
@@ -97,14 +97,14 @@ namespace darmok
         return false;
     }
 
-    float LuaInput::getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj) noexcept
+    float LuaInput::getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj)
     {
         auto const neg = readDirs(negObj);
         auto const pos = readDirs(posObj);
         return input.getAxis(neg, pos);
     }
 
-    InputEvents LuaInput::readEvents(const sol::object& val) noexcept
+    InputEvents LuaInput::readEvents(const sol::object& val)
     {
         InputEvents evs;
         if(val.get_type() == sol::type::table)
@@ -125,19 +125,19 @@ namespace darmok
             auto ev = readEvent(val);
             if(ev)
             {
-                evs.push_back(ev.value());
+                evs.push_back(*ev);
             }
         }
         return evs;
     }
 
-    std::optional<InputEvent> LuaInput::readEvent(const sol::object& val) noexcept
+    std::optional<InputEvent> LuaInput::readEvent(const sol::object& val)
     {
         if(val.is<std::string>())
         {
             if(auto ev = Input::readEvent(val.as<std::string>()))
             {
-                return ev.value();
+                return *ev;
             }
         }
         if(auto kbEv = LuaKeyboard::readEvent(val))
@@ -167,7 +167,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<InputDirType> LuaInput::readDirType(const sol::object& val) noexcept
+    std::optional<InputDirType> LuaInput::readDirType(const sol::object& val)
     {
         if(val.is<std::string>())
         {
@@ -176,13 +176,13 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<InputDir> LuaInput::readDir(const sol::object& val) noexcept
+    std::optional<InputDir> LuaInput::readDir(const sol::object& val)
     {
         if(val.is<std::string>())
         {
             if(auto dir = Input::readDir(val.as<std::string>()))
             {
-                return dir.value();
+                return *dir;
             }
         }
         if(auto mouseDir = LuaMouse::readDir(val))
@@ -206,7 +206,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    InputDirs LuaInput::readDirs(const sol::object& val) noexcept
+    InputDirs LuaInput::readDirs(const sol::object& val)
     {
         InputDirs dirs;
         if(val.get_type() == sol::type::table)
@@ -227,7 +227,7 @@ namespace darmok
             auto dir = readDir(val);
             if(dir)
             {
-                dirs.push_back(dir.value());
+                dirs.push_back(*dir);
             }
         }
         return dirs;

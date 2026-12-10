@@ -36,117 +36,117 @@
 
 namespace darmok
 {
-    Camera& LuaCamera::setPerspective1(Camera& cam, float fovy) noexcept
+    Camera& LuaCamera::setPerspective1(Camera& cam, float fovy)
     {
         return cam.setPerspective(fovy);
     }
 
-    Camera& LuaCamera::setPerspective2(Camera& cam, float fovy, float near, float far) noexcept
+    Camera& LuaCamera::setPerspective2(Camera& cam, float fovy, float near, float far)
     {
         return cam.setPerspective(fovy, near, far);
     }
 
-    Camera& LuaCamera::setOrtho1(Camera& cam, const VarLuaTable<glm::vec2>& center) noexcept
+    Camera& LuaCamera::setOrtho1(Camera& cam, const VarLuaTable<glm::vec2>& center)
     {
         return cam.setOrtho(LuaGlm::tableGet(center));
     }
 
-    Camera& LuaCamera::setOrtho2(Camera& cam, const VarLuaTable<glm::vec2>& center, float near, float far) noexcept
+    Camera& LuaCamera::setOrtho2(Camera& cam, const VarLuaTable<glm::vec2>& center, float near, float far)
     {
         return cam.setOrtho(LuaGlm::tableGet(center), near, far);
     }
 
-    void LuaCamera::setBaseViewport(Camera& cam, std::optional<VarViewport> viewport) noexcept
+    void LuaCamera::setBaseViewport(Camera& cam, std::optional<VarViewport> viewport)
     {
         cam.setBaseViewport(LuaViewport::tableGet(viewport));
     }
 
-    std::optional<Viewport> LuaCamera::getBaseViewport(const Camera& cam) noexcept
+    std::optional<Viewport> LuaCamera::getBaseViewport(const Camera& cam)
     {
         return cam.getBaseViewport();
     }
 
-    void LuaCamera::setViewport(Camera& cam, const VarLuaTable<glm::vec4>& viewport) noexcept
+    void LuaCamera::setViewport(Camera& cam, const VarLuaTable<glm::vec4>& viewport)
     {
         cam.setViewport(LuaGlm::tableGet(viewport));
     }
 
-    glm::vec4 LuaCamera::getViewport(const Camera& cam) noexcept
+    glm::vec4 LuaCamera::getViewport(const Camera& cam)
     {
         return cam.getViewport();
     }
 
-    OptionalRef<Transform>::std_t LuaCamera::getTransform(const Camera& cam) noexcept
+    OptionalRef<Transform>::std_t LuaCamera::getTransform(const Camera& cam)
     {
         return cam.getTransform();
     }
 
-    Ray LuaCamera::screenPointToRay1(const Camera& cam, const glm::vec2& point) noexcept
+    Ray LuaCamera::screenPointToRay1(const Camera& cam, const glm::vec2& point)
     {
         return cam.screenPointToRay(glm::vec3(point, 0));
     }
 
-    Ray LuaCamera::screenPointToRay2(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    Ray LuaCamera::screenPointToRay2(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.screenPointToRay(LuaGlm::tableGet(point));
     }
 
-    Ray LuaCamera::viewportPointToRay(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    Ray LuaCamera::viewportPointToRay(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.viewportPointToRay(LuaGlm::tableGet(point));
     }
 
-    glm::vec3 LuaCamera::worldToScreenPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    glm::vec3 LuaCamera::worldToScreenPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.worldToScreenPoint(LuaGlm::tableGet(point));
     }
 
-    glm::vec3 LuaCamera::worldToViewportPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    glm::vec3 LuaCamera::worldToViewportPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.worldToViewportPoint(LuaGlm::tableGet(point));
     }
 
-    glm::vec3 LuaCamera::screenToWorldPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    glm::vec3 LuaCamera::screenToWorldPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.screenToWorldPoint(LuaGlm::tableGet(point));
     }
 
-    glm::vec3 LuaCamera::viewportToWorldPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    glm::vec3 LuaCamera::viewportToWorldPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.viewportToWorldPoint(LuaGlm::tableGet(point));
     }
 
-    glm::vec3 LuaCamera::viewportToScreenPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    glm::vec3 LuaCamera::viewportToScreenPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.viewportToScreenPoint(LuaGlm::tableGet(point));
     }
 
-    glm::vec3 LuaCamera::screenToViewportPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    glm::vec3 LuaCamera::screenToViewportPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.screenToViewportPoint(LuaGlm::tableGet(point));
     }
 
-    bool LuaCamera::isWorldPointVisible(const Camera& cam, const VarLuaTable<glm::vec3>& point) noexcept
+    bool LuaCamera::isWorldPointVisible(const Camera& cam, const VarLuaTable<glm::vec3>& point)
     {
         return cam.isWorldPointVisible(LuaGlm::tableGet(point));
     }
 
-    Camera& LuaCamera::addEntityComponent(LuaEntity& entity) noexcept
+    Camera& LuaCamera::addEntityComponent(LuaEntity& entity)
     {
         return entity.addComponent<Camera>();
     }
 
-    OptionalRef<Camera>::std_t LuaCamera::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<Camera>::std_t LuaCamera::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<Camera>();
     }
 
-    std::optional<LuaEntity> LuaCamera::getEntity(const Camera& cam, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaCamera::getEntity(const Camera& cam, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, cam);
     }
 
-    void LuaCamera::setCullingFilter(Camera& cam, const sol::object& filter) noexcept
+    void LuaCamera::setCullingFilter(Camera& cam, const sol::object& filter)
     {
         cam.setCullingFilter(LuaEntityFilter::create(filter));
     }

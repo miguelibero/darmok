@@ -13,7 +13,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(cam.addComponent<ForwardRenderer>());
     }
 
-    OptionalRef<ForwardRenderer>::std_t LuaForwardRenderer::getCameraComponent(Camera& cam) noexcept
+    OptionalRef<ForwardRenderer>::std_t LuaForwardRenderer::getCameraComponent(Camera& cam)
     {
         return cam.getComponent<ForwardRenderer>();
     }

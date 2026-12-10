@@ -24,7 +24,7 @@ namespace darmok
     {
     }
 
-    sol::object LuaKeyboardListener::getReal() const noexcept
+    sol::object LuaKeyboardListener::getReal() const
     {
         return _table;
     }
@@ -52,7 +52,7 @@ namespace darmok
         return listener.getKeyboardListenerType() == _type && static_cast<const LuaKeyboardListener&>(listener).getReal() == _table;
     }
 
-    std::optional<KeyboardKey> LuaKeyboard::readKey(const sol::object& val) noexcept
+    std::optional<KeyboardKey> LuaKeyboard::readKey(const sol::object& val)
     {
         if(val.is<std::string>())
         {
@@ -61,7 +61,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<KeyboardModifier> LuaKeyboard::readModifier(const sol::object& val) noexcept
+    std::optional<KeyboardModifier> LuaKeyboard::readModifier(const sol::object& val)
     {
         if(val.is<std::string>())
         {
@@ -70,7 +70,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<KeyboardInputEvent> LuaKeyboard::readEvent(const sol::object& val) noexcept
+    std::optional<KeyboardInputEvent> LuaKeyboard::readEvent(const sol::object& val)
     {
         if(val.is<KeyboardInputEvent>())
         {
@@ -98,7 +98,7 @@ namespace darmok
             return std::nullopt;
         }
         KeyboardInputEvent ev;
-        ev.set_key(key.value());
+        ev.set_key(*key);
         for(size_t i = 2; i <= size; i++)
         {
             if(auto mod = readModifier(tab[i]))
@@ -114,12 +114,12 @@ namespace darmok
         return LuaUtils::unwrapExpected(StringUtils::toUtf8(kb.getUpdateChars()));
     }
 
-    void LuaKeyboard::addListener(Keyboard& kb, const sol::table& table) noexcept
+    void LuaKeyboard::addListener(Keyboard& kb, const sol::table& table)
     {
         kb.addListener(std::make_unique<LuaKeyboardListener>(table));
     }
 
-    bool LuaKeyboard::removeListener(Keyboard& kb, const sol::table& table) noexcept
+    bool LuaKeyboard::removeListener(Keyboard& kb, const sol::table& table)
     {
         return kb.removeListeners(LuaKeyboardListenerFilter(table)) > 0;
     }
@@ -143,7 +143,7 @@ namespace darmok
     {
     }
 
-    sol::object LuaMouseListener::getReal() const noexcept
+    sol::object LuaMouseListener::getReal() const
     {
         return _table;
     }
@@ -177,32 +177,32 @@ namespace darmok
         return listener.getMouseListenerType() == _type && static_cast<const LuaMouseListener&>(listener).getReal() == _table;
     }
 
-    bool LuaMouse::getLeftButton(const Mouse& mouse) noexcept
+    bool LuaMouse::getLeftButton(const Mouse& mouse)
     {
         return mouse.getButton(Mouse::Definition::ButtonLeft);
     }
 
-    bool LuaMouse::getMiddleButton(const Mouse& mouse) noexcept
+    bool LuaMouse::getMiddleButton(const Mouse& mouse)
     {
         return mouse.getButton(Mouse::Definition::ButtonMiddle);
     }
 
-    bool LuaMouse::getRightButton(const Mouse& mouse) noexcept
+    bool LuaMouse::getRightButton(const Mouse& mouse)
     {
         return mouse.getButton(Mouse::Definition::ButtonRight);
     }
 
-    bool LuaMouse::removeListener(Mouse& mouse, const sol::table& table) noexcept
+    bool LuaMouse::removeListener(Mouse& mouse, const sol::table& table)
     {
         return mouse.removeListeners(LuaMouseListenerFilter(table)) > 0;
     }
 
-    void LuaMouse::addListener(Mouse& mouse, const sol::table& table) noexcept
+    void LuaMouse::addListener(Mouse& mouse, const sol::table& table)
     {
         mouse.addListener(std::make_unique<LuaMouseListener>(table));
     }
 
-    std::optional<MouseButton> LuaMouse::readButton(const sol::object& val) noexcept
+    std::optional<MouseButton> LuaMouse::readButton(const sol::object& val)
     {
         if(val.is<std::string>())
         {
@@ -211,7 +211,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<MouseInputEvent> LuaMouse::readEvent(const sol::object& val) noexcept
+    std::optional<MouseInputEvent> LuaMouse::readEvent(const sol::object& val)
     {
         if(val.is<MouseInputEvent>())
         {
@@ -227,7 +227,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<MouseInputDir> LuaMouse::readDir(const sol::object& val) noexcept
+    std::optional<MouseInputDir> LuaMouse::readDir(const sol::object& val)
     {
         if(val.is<MouseInputDir>())
         {
@@ -255,11 +255,11 @@ namespace darmok
         }
         MouseInputDir dir;
         dir.set_analog(*analog);
-        dir.set_type(dirType.value());
+        dir.set_type(*dirType);
         return dir;
     }
 
-    std::optional<MouseAnalog> LuaMouse::readAnalog(const sol::object& val) noexcept
+    std::optional<MouseAnalog> LuaMouse::readAnalog(const sol::object& val)
     {
         if(val.is<std::string>())
         {
@@ -294,7 +294,7 @@ namespace darmok
     {
     }
 
-    sol::object LuaGamepadListener::getReal() const noexcept
+    sol::object LuaGamepadListener::getReal() const
     {
         return _table;
     }
@@ -328,27 +328,27 @@ namespace darmok
         return listener.getGamepadListenerType() == _type && static_cast<const LuaGamepadListener&>(listener).getReal() == _table;
     }
 
-    void LuaGamepad::addListener(Gamepad& gamepad, const sol::table& table) noexcept
+    void LuaGamepad::addListener(Gamepad& gamepad, const sol::table& table)
     {
         gamepad.addListener(std::make_unique<LuaGamepadListener>(table));
     }
 
-    bool LuaGamepad::removeListener(Gamepad& gamepad, const sol::table& table) noexcept
+    bool LuaGamepad::removeListener(Gamepad& gamepad, const sol::table& table)
     {
         return gamepad.removeListeners(LuaGamepadListenerFilter(table)) > 0;
     }
 
-    const glm::vec3& LuaGamepad::getLeftStick(const Gamepad& gamepad) noexcept
+    const glm::vec3& LuaGamepad::getLeftStick(const Gamepad& gamepad)
     {
         return gamepad.getStick(Gamepad::Definition::StickLeft);
     }
 
-    const glm::vec3& LuaGamepad::getRightStick(const Gamepad& gamepad) noexcept
+    const glm::vec3& LuaGamepad::getRightStick(const Gamepad& gamepad)
     {
         return gamepad.getStick(Gamepad::Definition::StickRight);
     }
 
-    std::optional<GamepadButton> LuaGamepad::readButton(const sol::object& val) noexcept
+    std::optional<GamepadButton> LuaGamepad::readButton(const sol::object& val)
     {
         if(val.is<std::string>())
         {
@@ -357,7 +357,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<GamepadInputEvent> LuaGamepad::readButtonEvent(const sol::object& val) noexcept
+    std::optional<GamepadInputEvent> LuaGamepad::readButtonEvent(const sol::object& val)
     {
         if(val.is<GamepadInputEvent>())
         {
@@ -390,12 +390,12 @@ namespace darmok
             gamepad = tab[2];
         }
         GamepadInputEvent ev;
-        ev.set_button(button.value());
+        ev.set_button(*button);
         ev.set_gamepad(gamepad);
         return ev;
     }
 
-    std::optional<GamepadStickInputEvent> LuaGamepad::readStickEvent(const sol::object& val) noexcept
+    std::optional<GamepadStickInputEvent> LuaGamepad::readStickEvent(const sol::object& val)
     {
         if(val.is<GamepadStickInputEvent>())
         {
@@ -428,12 +428,12 @@ namespace darmok
         }
         GamepadStickInputEvent ev;
         ev.set_stick(*stick);
-        ev.set_dir(dirType.value());
+        ev.set_dir(*dirType);
         ev.set_gamepad(gamepad);
         return ev;
     }
 
-    std::optional<GamepadStick> LuaGamepad::readStick(const sol::object& val) noexcept
+    std::optional<GamepadStick> LuaGamepad::readStick(const sol::object& val)
     {
         if(val.is<std::string>())
         {
@@ -442,7 +442,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<GamepadInputDir> LuaGamepad::readDir(const sol::object& val) noexcept
+    std::optional<GamepadInputDir> LuaGamepad::readDir(const sol::object& val)
     {
         if(val.is<GamepadInputDir>())
         {
@@ -475,7 +475,7 @@ namespace darmok
         }
         GamepadInputDir dir;
         dir.set_stick(*stick);
-        dir.set_type(dirType.value());
+        dir.set_type(*dirType);
         dir.set_gamepad(gamepad);
         return dir;
     }

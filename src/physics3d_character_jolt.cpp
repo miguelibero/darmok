@@ -11,6 +11,7 @@
 #include <darmok/scene_fwd.hpp>
 #include <darmok/scene_serialize.hpp>
 #include <darmok/shape.hpp>
+#include <darmok/stream.hpp>
 #include <darmok/string.hpp>
 #include <darmok/transform.hpp>
 #include <entt/entity/entity.hpp>
@@ -233,6 +234,8 @@ namespace darmok::physics3d
 
     void CharacterControllerImpl::OnAdjustBodyVelocity(const JPH::CharacterVirtual* /*character*/, const JPH::Body& body2, JPH::Vec3& linearVelocity, JPH::Vec3& angularVelocity) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         if(!_delegate || !_ctrl || !_system)
         {
             return;
@@ -245,13 +248,13 @@ namespace darmok::physics3d
         }
         auto linv = convert<glm::vec3>(linearVelocity);
         auto angv = convert<glm::vec3>(angularVelocity);
-        auto result = _delegate->onAdjustBodyVelocity(*_ctrl, body.value(), linv, angv);
+        auto result = _delegate->onAdjustBodyVelocity(*_ctrl, *body, linv, angv);
         if(!result)
         {
             _pendingErrors.push_back("onAdjustBodyVelocity: " + result.error());
         }
         linearVelocity = convert<JPH::Vec3>(linv);
-        angularVelocity = convert<JPH::Vec3>(angv);
+        angularVelocity = convert<JPH::Vec3>(angv); });
     }
 
     bool CharacterControllerImpl::OnContactValidate(const JPH::CharacterVirtual* /*inCharacter*/, const JPH::CharacterContact& inContact) noexcept
@@ -265,7 +268,7 @@ namespace darmok::physics3d
         {
             return true;
         }
-        auto result = _delegate->onContactValidate(_ctrl.value(), body.value());
+        auto result = _delegate->onContactValidate(*_ctrl, body.value());
         if(!result)
         {
             _pendingErrors.push_back("onContactValidate: " + result.error());
@@ -276,6 +279,8 @@ namespace darmok::physics3d
 
     void CharacterControllerImpl::OnContactAdded(const JPH::CharacterVirtual* /*inCharacter*/, const JPH::CharacterContact& inContact, JPH::CharacterContactSettings& ioSettings) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         if(!_delegate || !_ctrl || !_system)
         {
             return;
@@ -291,17 +296,19 @@ namespace darmok::physics3d
             .canPushCharacter = ioSettings.mCanPushCharacter,
             .canReceiveImpulses = ioSettings.mCanReceiveImpulses,
         };
-        auto result = _delegate->onContactAdded(*_ctrl, body.value(), contact, darmokSettings);
+        auto result = _delegate->onContactAdded(*_ctrl, *body, contact, darmokSettings);
         if(!result)
         {
             _pendingErrors.push_back("onContactAdded: " + result.error());
         }
         ioSettings.mCanPushCharacter = darmokSettings.canPushCharacter;
-        ioSettings.mCanReceiveImpulses = darmokSettings.canReceiveImpulses;
+        ioSettings.mCanReceiveImpulses = darmokSettings.canReceiveImpulses; });
     }
 
     void CharacterControllerImpl::OnContactSolve(const JPH::CharacterVirtual* /*character*/, const JPH::BodyID& bodyID2, const JPH::SubShapeID& /*subShapeID2*/, JPH::RVec3Arg contactPosition, JPH::Vec3Arg contactNormal, JPH::Vec3Arg contactVelocity, const JPH::PhysicsMaterial* /*contactMaterial*/, JPH::Vec3Arg characterVelocity, JPH::Vec3& newCharacterVelocity) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         if(!_delegate || !_ctrl || !_system)
         {
             return;
@@ -313,17 +320,17 @@ namespace darmok::physics3d
         }
         Contact const contact{.position = convert<glm::vec3>(contactPosition), .normal = convert<glm::vec3>(contactNormal), .velocity = convert<glm::vec3>(contactVelocity)};
         glm::vec3 charVel = convert<glm::vec3>(characterVelocity);
-        auto result = _delegate->onContactSolve(*_ctrl, body.value(), contact, charVel);
+        auto result = _delegate->onContactSolve(*_ctrl, *body, contact, charVel);
         if(!result)
         {
             _pendingErrors.push_back("onContactSolve: " + result.error());
         }
-        newCharacterVelocity = convert<JPH::Vec3>(charVel);
+        newCharacterVelocity = convert<JPH::Vec3>(charVel); });
     }
 
     expected<void, std::string> CharacterControllerImpl::tryCreateCharacter(Transform& trans) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         if(_jolt != nullptr)
         {

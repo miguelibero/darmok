@@ -19,7 +19,7 @@
 
 namespace darmok::physics3d
 {
-    OptionalRef<PhysicsSystem>::std_t LuaPhysicsBody::getSystem(PhysicsBody& body) noexcept
+    OptionalRef<PhysicsSystem>::std_t LuaPhysicsBody::getSystem(PhysicsBody& body)
     {
         return body.getSystem();
     }
@@ -39,62 +39,62 @@ namespace darmok::physics3d
         body.setLinearVelocity(LuaGlm::tableGet(velocity));
     }
 
-    PhysicsBody& LuaPhysicsBody::addTorque(PhysicsBody& body, const VarLuaTable<glm::vec3>& torque) noexcept
+    PhysicsBody& LuaPhysicsBody::addTorque(PhysicsBody& body, const VarLuaTable<glm::vec3>& torque)
     {
         return body.addTorque(LuaGlm::tableGet(torque));
     }
 
-    PhysicsBody& LuaPhysicsBody::addForce(PhysicsBody& body, const VarLuaTable<glm::vec3>& force) noexcept
+    PhysicsBody& LuaPhysicsBody::addForce(PhysicsBody& body, const VarLuaTable<glm::vec3>& force)
     {
         return body.addForce(LuaGlm::tableGet(force));
     }
 
-    PhysicsBody& LuaPhysicsBody::addImpulse(PhysicsBody& body, const VarLuaTable<glm::vec3>& impulse) noexcept
+    PhysicsBody& LuaPhysicsBody::addImpulse(PhysicsBody& body, const VarLuaTable<glm::vec3>& impulse)
     {
         return body.addImpulse(LuaGlm::tableGet(impulse));
     }
 
-    PhysicsBody& LuaPhysicsBody::move1(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, const VarLuaTable<glm::quat>& rot) noexcept
+    PhysicsBody& LuaPhysicsBody::move1(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, const VarLuaTable<glm::quat>& rot)
     {
         return body.move(LuaGlm::tableGet(pos), LuaGlm::tableGet(rot));
     }
 
-    PhysicsBody& LuaPhysicsBody::move2(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, const VarLuaTable<glm::quat>& rot, float deltaTime) noexcept
+    PhysicsBody& LuaPhysicsBody::move2(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, const VarLuaTable<glm::quat>& rot, float deltaTime)
     {
         return body.move(LuaGlm::tableGet(pos), LuaGlm::tableGet(rot), deltaTime);
     }
 
-    PhysicsBody& LuaPhysicsBody::movePosition1(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos) noexcept
+    PhysicsBody& LuaPhysicsBody::movePosition1(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos)
     {
         return body.movePosition(LuaGlm::tableGet(pos));
     }
 
-    PhysicsBody& LuaPhysicsBody::movePosition2(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, float deltaTime) noexcept
+    PhysicsBody& LuaPhysicsBody::movePosition2(PhysicsBody& body, const VarLuaTable<glm::vec3>& pos, float deltaTime)
     {
         return body.movePosition(LuaGlm::tableGet(pos), deltaTime);
     }
 
-    PhysicsBody& LuaPhysicsBody::addListener(PhysicsBody& body, const sol::table& table) noexcept
+    PhysicsBody& LuaPhysicsBody::addListener(PhysicsBody& body, const sol::table& table)
     {
         return body.addListener(std::make_unique<LuaCollisionListener>(table));
     }
 
-    bool LuaPhysicsBody::removeListener(PhysicsBody& body, const sol::table& table) noexcept
+    bool LuaPhysicsBody::removeListener(PhysicsBody& body, const sol::table& table)
     {
         return body.removeListeners(LuaCollisionListenerFilter(table)) > 0;
     }
 
-    PhysicsBody& LuaPhysicsBody::addEntityComponent1(LuaEntity& entity, const PhysicsShape& shape) noexcept
+    PhysicsBody& LuaPhysicsBody::addEntityComponent1(LuaEntity& entity, const PhysicsShape& shape)
     {
         return entity.addComponent<PhysicsBody>(shape);
     }
 
-    PhysicsBody& LuaPhysicsBody::addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape, MotionType motion) noexcept
+    PhysicsBody& LuaPhysicsBody::addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape, MotionType motion)
     {
         return entity.addComponent<PhysicsBody>(shape, motion);
     }
 
-    PhysicsBody& LuaPhysicsBody::addEntityComponent3(LuaEntity& entity, const PhysicsShape& shape, MotionType motion, bool trigger) noexcept
+    PhysicsBody& LuaPhysicsBody::addEntityComponent3(LuaEntity& entity, const PhysicsShape& shape, MotionType motion, bool trigger)
     {
         auto def = PhysicsBody::createDefinition();
         *def.mutable_shape() = convert<protobuf::PhysicsShape>(shape);
@@ -103,22 +103,22 @@ namespace darmok::physics3d
         return entity.addComponent<PhysicsBody>(def);
     }
 
-    PhysicsBody& LuaPhysicsBody::addEntityComponent4(LuaEntity& entity, const Definition& def) noexcept
+    PhysicsBody& LuaPhysicsBody::addEntityComponent4(LuaEntity& entity, const Definition& def)
     {
         return entity.addComponent<PhysicsBody>(def);
     }
 
-    PhysicsBody& LuaPhysicsBody::addEntityComponent5(LuaEntity& entity, const CharacterDefinition& def) noexcept
+    PhysicsBody& LuaPhysicsBody::addEntityComponent5(LuaEntity& entity, const CharacterDefinition& def)
     {
         return entity.addComponent<PhysicsBody>(def);
     }
 
-    OptionalRef<PhysicsBody>::std_t LuaPhysicsBody::getEntityComponent(LuaEntity& entity) noexcept
+    OptionalRef<PhysicsBody>::std_t LuaPhysicsBody::getEntityComponent(LuaEntity& entity)
     {
         return entity.getComponent<PhysicsBody>();
     }
 
-    std::optional<LuaEntity> LuaPhysicsBody::getEntity(const PhysicsBody& body, const std::shared_ptr<Scene>& scene) noexcept
+    std::optional<LuaEntity> LuaPhysicsBody::getEntity(const PhysicsBody& body, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, body);
     }

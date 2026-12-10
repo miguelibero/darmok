@@ -31,7 +31,7 @@ namespace darmok
         LuaEntityDefinition(EntityId entity, const std::weak_ptr<Scene>& scene);
         static void bind(sol::state_view& lua);
 
-        [[nodiscard]] const EntityId& getReal() const noexcept;
+        [[nodiscard]] const EntityId& getReal() const;
         std::shared_ptr<Scene> getScene();
 
         template <typename T>
@@ -65,7 +65,7 @@ namespace darmok
 
         static void bind(sol::state_view& lua);
 
-        [[nodiscard]] const std::shared_ptr<Scene>& getReal() const noexcept;
+        [[nodiscard]] const std::shared_ptr<Scene>& getReal() const;
 
         template <typename T>
         std::shared_ptr<T> getAsset(std::string_view path) noexcept

@@ -48,7 +48,7 @@ namespace darmok
 
     expected<void, std::string> ForwardRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _cam = cam;
         _scene = scene;

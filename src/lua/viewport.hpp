@@ -16,8 +16,8 @@ namespace darmok
     class LuaViewport final
     {
       public:
-        static Viewport tableGet(const VarViewport& vp) noexcept;
-        static std::optional<Viewport> tableGet(const std::optional<VarViewport>& vp) noexcept;
+        static Viewport tableGet(const VarViewport& vp);
+        static std::optional<Viewport> tableGet(const std::optional<VarViewport>& vp);
         static void bind(sol::state_view& lua);
     };
 } // namespace darmok

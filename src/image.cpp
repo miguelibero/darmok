@@ -66,7 +66,7 @@ namespace darmok
 
     expected<Image, std::string> Image::load(const std::array<DataView, 6>& facesData, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
     {
-        return catchExceptions([&]() -> expected<Image, std::string>
+        return catchExceptions([&] -> expected<Image, std::string>
                                {
         std::vector<Image> faces;
         auto fformat = bimg::TextureFormat::Unknown;
@@ -502,7 +502,7 @@ namespace darmok
 
     expected<PixelArray2d, std::string> Image::getPixels(uint8_t face, uint8_t lod) const noexcept
     {
-        return catchExceptions([&]() -> expected<PixelArray2d, std::string>
+        return catchExceptions([&] -> expected<PixelArray2d, std::string>
                                {
         auto convertResult = convertFormat(bimg::TextureFormat::RGBA32F);
         if(!convertResult)
@@ -524,7 +524,7 @@ namespace darmok
 
     expected<PixelArray3d, std::string> Image::getCubemapPixels(uint8_t lod) const noexcept
     {
-        return catchExceptions([&]() -> expected<PixelArray3d, std::string>
+        return catchExceptions([&] -> expected<PixelArray3d, std::string>
                                {
         if(_container == nullptr)
         {
@@ -688,7 +688,7 @@ namespace darmok
 
     expected<Image, std::string> Image::generateMips() const noexcept
     {
-        return catchExceptions([&]() -> expected<Image, std::string>
+        return catchExceptions([&] -> expected<Image, std::string>
                                {
         if(_container == nullptr)
         {
@@ -904,7 +904,7 @@ namespace darmok
             {
                 return unexpected{std::move(convertResult).error()};
             }
-            img = std::move(convertResult).value();
+            img = *std::move(convertResult);
         }
 
         return std::make_shared<Image>(img);
@@ -922,7 +922,7 @@ namespace darmok
 
     expected<void, std::string> BaseImageFileImporter::prepare(const Input& input) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _cubemapFaces.reset();
         // the importer is reused for every file, the options of the previous one must not stay
@@ -990,7 +990,7 @@ namespace darmok
             std::array<Data, 6> faceData;
             std::array<DataView, 6> faceDataView;
             size_t i = 0;
-            for(auto const& facePath : _cubemapFaces.value())
+            for(auto const& facePath : *_cubemapFaces)
             {
                 auto readResult = Data::fromFile(facePath);
                 if(!readResult)

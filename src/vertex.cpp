@@ -94,7 +94,7 @@ namespace darmok
 
     expected<TransientVertexBuffer, std::string> TransientVertexBuffer::create(DataView data, const bgfx::VertexLayout& layout) noexcept
     {
-        return catchExceptions([&]() -> expected<TransientVertexBuffer, std::string>
+        return catchExceptions([&] -> expected<TransientVertexBuffer, std::string>
                                {
         auto const stride = layout.getStride();
         if(stride == 0)
@@ -139,7 +139,7 @@ namespace darmok
 
     expected<TransientIndexBuffer, std::string> TransientIndexBuffer::create(DataView data, bool index32) noexcept
     {
-        return catchExceptions([&]() -> expected<TransientIndexBuffer, std::string>
+        return catchExceptions([&] -> expected<TransientIndexBuffer, std::string>
                                {
         auto const idxSize = index32 ? 4 : sizeof(VertexIndex);
         auto const idxNum = static_cast<uint32_t>(data.size() / idxSize);
@@ -244,7 +244,7 @@ namespace darmok
             }
             else if(attr == bgfx::Attrib::Weight)
             {
-                input.at(0) = 1.F; // take only first weight
+                input[0] = 1.F; // take only first weight
             }
             else if(attr >= bgfx::Attrib::Color0 && attr <= bgfx::Attrib::Color3)
             {

@@ -15,6 +15,6 @@ namespace darmok
 
       private:
         static std::reference_wrapper<ForwardRenderer> addCameraComponent(Camera& cam);
-        static OptionalRef<ForwardRenderer>::std_t getCameraComponent(Camera& cam) noexcept;
+        static OptionalRef<ForwardRenderer>::std_t getCameraComponent(Camera& cam);
     };
 } // namespace darmok

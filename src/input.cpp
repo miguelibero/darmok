@@ -81,7 +81,7 @@ namespace darmok
 
     expected<void, std::string> KeyboardImpl::pushChar(char32_t data) noexcept
     {
-        return catchExceptions([&]() -> expected<void, std::string>
+        return catchExceptions([&] -> expected<void, std::string>
                                {
         _chars.at(_charsWrite) = data;
         _charsWrite = (_charsWrite + 1) % _chars.size();
@@ -256,7 +256,7 @@ namespace darmok
 
     expected<KeyboardInputEvent, std::string> KeyboardImpl::readEvent(std::string_view name) noexcept
     {
-        return catchExceptions([&]() -> expected<KeyboardInputEvent, std::string>
+        return catchExceptions([&] -> expected<KeyboardInputEvent, std::string>
                                {
         auto parts = StringUtils::split('+', name);
         if(parts.empty())
@@ -601,7 +601,7 @@ namespace darmok
 
     expected<MouseInputEvent, std::string> MouseImpl::readEvent(std::string_view name) noexcept
     {
-        return catchExceptions([&]() -> expected<MouseInputEvent, std::string>
+        return catchExceptions([&] -> expected<MouseInputEvent, std::string>
                                {
         auto button = readButton(name);
         if(!button)
@@ -615,7 +615,7 @@ namespace darmok
 
     expected<MouseInputDir, std::string> MouseImpl::readDir(std::string_view name) noexcept
     {
-        return catchExceptions([&]() -> expected<MouseInputDir, std::string>
+        return catchExceptions([&] -> expected<MouseInputDir, std::string>
                                {
         auto parts = StringUtils::split(':', name);
         auto const size = parts.size();
@@ -947,7 +947,7 @@ namespace darmok
 
     expected<GamepadInputEvent, std::string> GamepadImpl::readEvent(std::string_view name) noexcept
     {
-        return catchExceptions([&]() -> expected<GamepadInputEvent, std::string>
+        return catchExceptions([&] -> expected<GamepadInputEvent, std::string>
                                {
         auto parts = StringUtils::split(':', name);
         auto const size = parts.size();
@@ -969,7 +969,7 @@ namespace darmok
 
     expected<GamepadStickInputEvent, std::string> GamepadImpl::readStickEvent(std::string_view name) noexcept
     {
-        return catchExceptions([&]() -> expected<GamepadStickInputEvent, std::string>
+        return catchExceptions([&] -> expected<GamepadStickInputEvent, std::string>
                                {
         auto parts = StringUtils::split(':', name);
         auto const size = parts.size();
@@ -997,7 +997,7 @@ namespace darmok
 
     expected<GamepadInputDir, std::string> GamepadImpl::readDir(std::string_view name) noexcept
     {
-        return catchExceptions([&]() -> expected<GamepadInputDir, std::string>
+        return catchExceptions([&] -> expected<GamepadInputDir, std::string>
                                {
         auto parts = StringUtils::split(':', name);
         auto const size = parts.size();
@@ -1464,7 +1464,7 @@ namespace darmok
 
     expected<InputEvent, std::string> InputImpl::readEvent(std::string_view name) noexcept
     {
-        return catchExceptions([&]() -> expected<InputEvent, std::string>
+        return catchExceptions([&] -> expected<InputEvent, std::string>
                                {
         if(name.starts_with(_keyboardPrefix))
         {
@@ -1515,7 +1515,7 @@ namespace darmok
 
     expected<InputDir, std::string> InputImpl::readDir(std::string_view name) noexcept
     {
-        return catchExceptions([&]() -> expected<InputDir, std::string>
+        return catchExceptions([&] -> expected<InputDir, std::string>
                                {
         if(name.starts_with(_gamepadPrefix))
         {

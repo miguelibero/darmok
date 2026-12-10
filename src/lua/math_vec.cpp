@@ -2,6 +2,7 @@
 #include "lua/math.hpp"
 #include <cmath>
 #include <darmok/math.hpp>
+#include <darmok/stream.hpp>
 #include <glm/detail/qualifier.hpp>
 #include <glm/detail/type_quat.hpp>
 #include <glm/detail/type_vec3.hpp>
@@ -29,6 +30,8 @@ namespace darmok
     template <glm::length_t L, glm::qualifier Q = glm::defaultp>
     static void configLuaGlmFloatVec(sol::usertype<glm::vec<L, glm::f32, Q>>& usertype) noexcept
     {
+        StreamUtils::tryLog([&]
+                            {
         using vec = glm::vec<L, glm::f32, Q>;
         using val = glm::f32;
         LuaGlm::configVec(usertype);
@@ -47,11 +50,13 @@ namespace darmok
         usertype["lerp"] = &Math::lerp<vec>;
         usertype["length"] = sol::resolve<val(const vec&)>(&glm::length);
         usertype["length2"] = sol::resolve<val(const vec&)>(&glm::length2);
-        usertype["abs"] = sol::resolve<vec(const vec&)>(&glm::abs);
+        usertype["abs"] = sol::resolve<vec(const vec&)>(&glm::abs); });
     }
 
-    void LuaMath::bindGlmVec(sol::state_view& lua) noexcept
+    void LuaMath::bindGlmVec(sol::state_view& lua)
     {
+        StreamUtils::tryLog([&]
+                            {
         auto vec4 = lua.new_usertype<glm::vec4>("Vec4",
                                                 sol::factories(
                                                     [](float v)
@@ -156,6 +161,6 @@ namespace darmok
                                                                                                           { return std::atan2(v.y, v.x); }),
                                                 "vert_angle", sol::property([](const glm::vec2& v)
                                                                             { return std::atan2(v.x, v.y); }));
-        configLuaGlmFloatVec(vec2);
+        configLuaGlmFloatVec(vec2); });
     }
 } // namespace darmok

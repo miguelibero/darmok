@@ -21,7 +21,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(cam.addComponent<OcclusionCuller>());
     }
 
-    OptionalRef<OcclusionCuller>::std_t LuaOcclusionCuller::getCameraComponent(Camera& cam) noexcept
+    OptionalRef<OcclusionCuller>::std_t LuaOcclusionCuller::getCameraComponent(Camera& cam)
     {
         return cam.getComponent<OcclusionCuller>();
     }
@@ -39,7 +39,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(cam.addComponent<FrustumCuller>());
     }
 
-    OptionalRef<FrustumCuller>::std_t LuaFrustumCuller::getCameraComponent(Camera& cam) noexcept
+    OptionalRef<FrustumCuller>::std_t LuaFrustumCuller::getCameraComponent(Camera& cam)
     {
         return cam.getComponent<FrustumCuller>();
     }
@@ -62,7 +62,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(cam.addComponent<CullingDebugRenderer>(mainCam));
     }
 
-    OptionalRef<CullingDebugRenderer>::std_t LuaCullingDebugRenderer::getCameraComponent(Camera& cam) noexcept
+    OptionalRef<CullingDebugRenderer>::std_t LuaCullingDebugRenderer::getCameraComponent(Camera& cam)
     {
         return cam.getComponent<CullingDebugRenderer>();
     }

@@ -48,14 +48,14 @@ namespace darmok::physics3d
 
       private:
         static void setLinearVelocity(CharacterController& ctrl, const VarLuaTable<glm::vec3>& velocity);
-        static void setPosition(CharacterController& ctrl, const VarLuaTable<glm::vec3>& pos) noexcept;
-        static void setRotation(CharacterController& ctrl, const VarLuaTable<glm::quat>& rot) noexcept;
+        static void setPosition(CharacterController& ctrl, const VarLuaTable<glm::vec3>& pos);
+        static void setRotation(CharacterController& ctrl, const VarLuaTable<glm::quat>& rot);
 
-        static void setDelegate(CharacterController& ctrl, const sol::table& table) noexcept;
+        static void setDelegate(CharacterController& ctrl, const sol::table& table);
 
-        static CharacterController& addEntityComponent1(LuaEntity& entity, const Definition& def) noexcept;
-        static CharacterController& addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape) noexcept;
-        static OptionalRef<CharacterController>::std_t getEntityComponent(LuaEntity& entity) noexcept;
-        static std::optional<LuaEntity> getEntity(const CharacterController& ctrl, const std::shared_ptr<Scene>& scene) noexcept;
+        static CharacterController& addEntityComponent1(LuaEntity& entity, const Definition& def);
+        static CharacterController& addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape);
+        static OptionalRef<CharacterController>::std_t getEntityComponent(LuaEntity& entity);
+        static std::optional<LuaEntity> getEntity(const CharacterController& ctrl, const std::shared_ptr<Scene>& scene);
     };
 } // namespace darmok::physics3d
