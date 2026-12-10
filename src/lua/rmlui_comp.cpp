@@ -8,6 +8,11 @@
 #include <darmok/scene.hpp>
 
 #include <RmlUi/Core.h>
+#include <darmok/optional_ref.hpp>
+#include <RmlUi/Core/Core.h>
+#include <entt/core/type_info.hpp>
+#include <functional>
+#include <string>
 
 namespace darmok
 {

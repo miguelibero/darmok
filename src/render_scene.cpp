@@ -8,6 +8,11 @@
 #include <darmok/protobuf.hpp>
 #include <darmok/scene_serialize.hpp>
 #include "detail/scene.hpp"
+#include <darmok/color_fwd.hpp>
+#include <darmok/expected.hpp>
+#include <bgfx/bgfx.h>
+#include <memory>
+#include <string>
 
 using namespace entt::literals;
 

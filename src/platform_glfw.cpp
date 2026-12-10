@@ -14,6 +14,26 @@
 #include <GLFW/glfw3native.h>
 
 #include <tinyfiledialogs.h>
+#include <darmok/expected.hpp>
+#include <darmok/input.hpp>
+#include <darmok/string.hpp>
+#include <darmok/window_fwd.hpp>
+#include "detail/platform.hpp"
+#include <GLFW/glfw3.h>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bx/bx.h>
+#include <bx/platform.h>
+#include <cstdint>
+#include <filesystem>
+#include <glm/ext/vector_float3.hpp>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

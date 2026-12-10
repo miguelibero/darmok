@@ -7,6 +7,15 @@
 #include <cstdio>
 #include <array>
 #include <fstream>
+#include <algorithm>
+#include <bx/error.h>
+#include <cstdint>
+#include <entt/core/fwd.hpp>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
 
 #ifdef _MSC_VER
 #include <io.h>

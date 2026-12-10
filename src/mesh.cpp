@@ -1,6 +1,12 @@
 #include <darmok/mesh.hpp>
 #include <darmok/program.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/mesh_core.hpp>
+#include <bgfx/bgfx.h>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

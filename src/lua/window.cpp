@@ -1,6 +1,14 @@
 #include "lua/window.hpp"
 #include "lua/utils.hpp"
 #include <darmok/window.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/window_fwd.hpp>
+#include "lua/glm.hpp"
+#include <entt/core/type_info.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <memory>
+#include <string>
 
 namespace darmok
 {

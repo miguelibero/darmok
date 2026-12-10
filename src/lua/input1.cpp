@@ -8,6 +8,14 @@
 #include <sstream>
 
 #include <glm/gtx/string_cast.hpp>
+#include <darmok/expected.hpp>
+#include <cstddef>
+#include <cstdint>
+#include <entt/core/type_info.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <memory>
+#include <optional>
 
 namespace darmok
 {

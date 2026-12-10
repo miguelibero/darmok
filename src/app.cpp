@@ -25,6 +25,36 @@
 #include <optional>
 #include <string_view>
 #include <utility>
+#include <darmok/app_fwd.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/input.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/utils.hpp>
+#include <darmok/window_fwd.hpp>
+#include "detail/platform.hpp"
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <bx/debug.h>
+#include <bx/platform.h>
+#include <bx/readerwriter.h>
+#include <bx/string.h>
+#include <cstdarg>
+#include <cstdint>
+#include <cstring>
+#include <ctime>
+#include <entt/core/fwd.hpp>
+#include <fstream>
+#include <functional>
+#include <iterator>
+#include <memory>
+#include <mutex>
+#include <sstream>
+#include <stop_token>
+#include <string>
+#include <system_error>
+#include <taskflow/observer/tfprof.hpp>
+#include <vector>
 
 #if BX_PLATFORM_EMSCRIPTEN
 #	include <emscripten.h>

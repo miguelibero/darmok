@@ -4,6 +4,16 @@
 #include "lua/protobuf.hpp"
 #include <darmok/physics3d.hpp>
 #include <darmok/transform.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf/math.pb.h>
+#include <darmok/shape.hpp>
+#include <entt/core/type_info.hpp>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace darmok::physics3d
 {

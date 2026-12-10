@@ -7,6 +7,12 @@
 #include <darmok/material.hpp>
 #include <darmok/texture.hpp>
 #include <darmok/program.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/optional_ref.hpp>
+#include <entt/core/type_info.hpp>
+#include <memory>
+#include <optional>
+#include <utility>
 
 namespace darmok
 {

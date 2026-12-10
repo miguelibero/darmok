@@ -2,6 +2,13 @@
 #include "lua/utils.hpp"
 #include "lua/scene.hpp"
 #include "lua/app.hpp"
+#include <darmok/expected.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <algorithm>
+#include <memory>
+#include <string_view>
+#include <utility>
 
 namespace darmok
 {

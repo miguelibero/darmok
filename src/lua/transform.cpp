@@ -6,6 +6,16 @@
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/transform.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf/math.pb.h>
+#include "lua/glm.hpp"
+#include <entt/core/type_info.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/fwd.hpp>
+#include <memory>
+#include <optional>
+#include <utility>
 
 namespace darmok
 {

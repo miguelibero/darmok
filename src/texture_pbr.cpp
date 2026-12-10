@@ -3,6 +3,33 @@
 #include <darmok/math.hpp>
 #include <format>
 #include <magic_enum/magic_enum_format.hpp>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/image.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/string.hpp>
+#include <darmok/task.hpp>
+#include <darmok/texture.hpp>
+#include <algorithm>
+#include <bx/allocator.h>
+#include <bx/uint32_t.h>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <filesystem>
+#include <glm/common.hpp>
+#include <glm/detail/type_vec2.hpp>
+#include <glm/ext/scalar_constants.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/geometric.hpp>
+#include <iterator>
+#include <nlohmann/json_fwd.hpp>
+#include <stop_token>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

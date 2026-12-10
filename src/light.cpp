@@ -12,6 +12,23 @@
 #include <glm/gtx/matrix_operation.hpp>
 #include <glm/gtx/component_wise.hpp>
 #include "detail/render_samplers.hpp"
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/protobuf/light.pb.h>
+#include <darmok/scene_fwd.hpp>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstddef>
+#include <cstdint>
+#include <glm/ext/matrix_float3x3.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/matrix.hpp>
+#include <glm/trigonometric.hpp>
+#include <string>
+#include <vector>
 
 namespace darmok
 {

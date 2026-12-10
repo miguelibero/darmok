@@ -17,6 +17,9 @@
 #include <darmok/scene_assimp.hpp>
 #include <darmok/audio.hpp>
 #include <darmok/scene_serialize.hpp>
+#include "lua/utils.hpp"
+#include <memory>
+#include <string>
 
 namespace darmok
 {	

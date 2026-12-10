@@ -11,6 +11,37 @@
 #include <darmok/stream.hpp>
 #include <format>
 #include <magic_enum/magic_enum_format.hpp>
+#include <darmok/collection.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/string.hpp>
+#include <darmok/task.hpp>
+#include <darmok/protobuf/program.pb.h>
+#include <darmok/protobuf/varying.pb.h>
+#include <bgfx/bgfx.h>
+#include <bx/platform.h>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <filesystem>
+#include <functional>
+#include <google/protobuf/repeated_ptr_field.h>
+#include <iterator>
+#include <limits>
+#include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <optional>
+#include <slang-com-ptr.h>
+#include <slang.h>
+#include <sstream>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 #define SLANG_TRY(desc, failable)                             \
     do {                                                      \

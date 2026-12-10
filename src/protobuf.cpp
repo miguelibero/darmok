@@ -4,6 +4,25 @@
 #include <google/protobuf/util/json_util.h>
 #include <google/protobuf/any.h>
 #include <magic_enum/magic_enum.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <google/protobuf/descriptor.h>
+#include <ios>
+#include <istream>
+#include <nlohmann/json_fwd.hpp>
+#include <optional>
+#include <ostream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

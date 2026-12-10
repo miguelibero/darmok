@@ -2,6 +2,12 @@
 #include "lua/glm.hpp"
 #include "lua/utils.hpp"
 #include <darmok/render_chain.hpp>
+#include <darmok/optional_ref.hpp>
+#include <functional>
+#include <glm/ext/vector_uint2.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

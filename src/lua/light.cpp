@@ -3,6 +3,14 @@
 #include "lua/render_scene.hpp"
 #include <darmok/light.hpp>
 #include <darmok/camera.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/optional_ref.hpp>
+#include "lua/glm.hpp"
+#include "lua/utils.hpp"
+#include <entt/core/type_info.hpp>
+#include <functional>
+#include <memory>
+#include <optional>
 
 namespace darmok
 {

@@ -7,6 +7,14 @@
 #include <darmok/stream.hpp>
 #include <darmok/utils.hpp>
 #include <darmok/app.hpp>
+#include <darmok/expected.hpp>
+#include <cstdint>
+#include <entt/core/fwd.hpp>
+#include <lauxlib.h>
+#include <lua.h>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 namespace darmok
 {

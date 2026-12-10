@@ -11,6 +11,19 @@
 #include "generated/shaders/core/skybox.h"
 #include "generated/shaders/core/grid.h"
 #include "detail/render_samplers.hpp"
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/math.hpp>
+#include <darmok/mesh_core.hpp>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstdint>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

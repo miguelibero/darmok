@@ -1,5 +1,29 @@
 #include "lua/rmlui.hpp"
 #include "detail/rmlui.hpp"
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/optional_ref.hpp>
+#include "lua/utils.hpp"
+#include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/DataTypes.h>
+#include <RmlUi/Core/DataVariable.h>
+#include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/Event.h>
+#include <RmlUi/Core/ID.h>
+#include <RmlUi/Core/Input.h>
+#include <RmlUi/Core/Math.h>
+#include <RmlUi/Core/Types.h>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <iterator>
+#include <lua.h>
+#include <string>
+#include <vector>
 
 namespace darmok
 {

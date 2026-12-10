@@ -9,6 +9,35 @@
 
 #include "detail/mesh_core.hpp"
 #include <meshoptimizer.h>
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/vertex_fwd.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <bx/bx.h>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <glm/common.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/ext/scalar_constants.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/trigonometric.hpp>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <unordered_map>
+#include <utility>
+#include <variant>
+#include <vector>
 
 namespace darmok
 {

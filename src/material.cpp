@@ -15,6 +15,24 @@
 #include "detail/render_samplers.hpp"
 #include "generated/textures/albedo_lut.h"
 #include "generated/textures/brdf_lut.h"
+#include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/uniform.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <bx/allocator.h>
+#include <cstdint>
+#include <glm/ext/vector_float4.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
 
 namespace darmok
 {

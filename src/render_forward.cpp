@@ -12,6 +12,14 @@
 #include <darmok/shadow.hpp>
 #include <darmok/skeleton.hpp>
 #include "detail/render_samplers.hpp"
+#include <darmok/expected.hpp>
+#include <darmok/program_core.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/string.hpp>
+#include <bgfx/bgfx.h>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

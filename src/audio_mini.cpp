@@ -9,6 +9,18 @@
 #endif
 #define MINIAUDIO_IMPLEMENTATION
 #include <miniaudio.h>
+#include <darmok/audio_fwd.hpp>
+#include <darmok/audio_mini.hpp>
+#include <darmok/data.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/optional_ref.hpp>
+#include <filesystem>
+#include <functional>
+#include <glm/ext/vector_float3.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

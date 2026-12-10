@@ -6,6 +6,17 @@
 #include <stdexcept>
 
 #include <glm/gtc/type_ptr.hpp>
+#include <darmok/convert.hpp>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <cstdint>
+#include <glm/ext/matrix_float3x3.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <limits>
+#include <string>
+#include <utility>
+#include <variant>
 
 namespace darmok
 {

@@ -1,4 +1,13 @@
 #include <darmok/coroutine.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/task.hpp>
+#include <coroutine>
+#include <exception>
+#include <stop_token>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

@@ -17,6 +17,33 @@
 #include <darmok/glm_serialize.hpp>
 #include "generated/shaders/core/shadow.h"
 #include "detail/render_samplers.hpp"
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <algorithm>
+#include <array>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstddef>
+#include <cstdint>
+#include <entt/entity/entity.hpp>
+#include <entt/entity/fwd.hpp>
+#include <glm/common.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/scalar_constants.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <glm/fwd.hpp>
+#include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/matrix.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

@@ -14,6 +14,24 @@
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/DataModelHandle.h>
+#include <darmok/optional_ref.hpp>
+#include <darmok/rmlui_fwd.hpp>
+#include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/DataVariable.h>
+#include <RmlUi/Core/ScrollTypes.h>
+#include <RmlUi/Core/Traits.h>
+#include <RmlUi/Core/Types.h>
+#include <cstddef>
+#include <entt/core/fwd.hpp>
+#include <entt/core/type_info.hpp>
+#include <functional>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 
 namespace darmok

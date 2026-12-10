@@ -1,6 +1,10 @@
 #include "lua/audio.hpp"
 #include "lua/utils.hpp"
 #include <darmok/audio.hpp>
+#include <darmok/audio_fwd.hpp>
+#include "lua/glm.hpp"
+#include <glm/ext/vector_float3.hpp>
+#include <memory>
 
 namespace darmok
 {

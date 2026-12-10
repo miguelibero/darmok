@@ -16,6 +16,16 @@
 #include "detail/render_samplers.hpp"
 #include "generated/shaders/core/deferred_geo.h"
 #include "generated/shaders/core/deferred_light.h"
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/program_core.hpp>
+#include <darmok/scene_fwd.hpp>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstdint>
+#include <glm/ext/vector_uint2.hpp>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

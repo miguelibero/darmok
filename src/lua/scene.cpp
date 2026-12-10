@@ -12,6 +12,23 @@
 #include <darmok/scene_filter.hpp>
 #include <darmok/string.hpp>
 #include <darmok/transform.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/scene_fwd.hpp>
+#include "lua/glm.hpp"
+#include "lua/utils.hpp"
+#include "lua/viewport.hpp"
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <entt/core/fwd.hpp>
+#include <entt/core/type_info.hpp>
+#include <entt/entity/entity.hpp>
+#include <functional>
+#include <glm/ext/vector_float3.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
 
 #ifdef DARMOK_OZZ
 #include "skeleton.hpp"

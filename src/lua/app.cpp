@@ -39,6 +39,27 @@
 
 #include <filesystem>
 #include <CLI/CLI.hpp>
+#include <darmok/asset_core.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/export.h>
+#include <darmok/task.hpp>
+#include "lua/coroutine.hpp"
+#include "lua/glm.hpp"
+#include "lua/utils.hpp"
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <bx/platform.h>
+#include <cstdint>
+#include <entt/core/type_info.hpp>
+#include <functional>
+#include <glm/ext/vector_uint2.hpp>
+#include <iostream>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {	

@@ -2,6 +2,9 @@
 #include "lua/scene.hpp"
 #include <darmok/camera.hpp>
 #include <darmok/freelook.hpp>
+#include "lua/utils.hpp"
+#include <entt/core/type_info.hpp>
+#include <functional>
 
 namespace darmok
 {

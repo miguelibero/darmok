@@ -25,6 +25,43 @@
 
 #include <magic_enum/magic_enum.hpp>
 #include <utility>
+#include <darmok/assimp.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/image_fwd.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/protobuf/light.pb.h>
+#include <darmok/protobuf/material.pb.h>
+#include <darmok/protobuf/math.pb.h>
+#include <darmok/scene_fwd.hpp>
+#include <darmok/scene_serialize.hpp>
+#include <darmok/skeleton.hpp>
+#include <darmok/task.hpp>
+#include <darmok/texture.hpp>
+#include <assimp/color4.h>
+#include <assimp/defs.h>
+#include <assimp/light.h>
+#include <assimp/material.h>
+#include <assimp/matrix4x4.h>
+#include <assimp/types.h>
+#include <bgfx/defines.h>
+#include <cmath>
+#include <cstddef>
+#include <entt/entity/entity.hpp>
+#include <glm/common.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/matrix.hpp>
+#include <google/protobuf/repeated_ptr_field.h>
+#include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <ostream>
+#include <regex>
+#include <string>
+#include <vector>
 
 namespace darmok
 {

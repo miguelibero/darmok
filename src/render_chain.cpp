@@ -5,6 +5,22 @@
 #include <darmok/shape.hpp>
 #include <darmok/string.hpp>
 #include <utility>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/uniform.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <bgfx/defines.h>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <glm/ext/vector_uint2.hpp>
+#include <iterator>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace darmok
 {

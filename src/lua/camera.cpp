@@ -12,6 +12,15 @@
 #include <darmok/scene_filter.hpp>
 #include <darmok/light.hpp>
 #include <darmok/transform.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/viewport.hpp>
+#include "lua/glm.hpp"
+#include "lua/viewport.hpp"
+#include <entt/core/type_info.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <memory>
+#include <optional>
 
 #ifdef DARMOK_JOLT
 #ifdef _DEBUG

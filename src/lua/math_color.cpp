@@ -1,6 +1,10 @@
 #include "lua/math.hpp"
 #include "lua/glm.hpp"
 #include <darmok/color.hpp>
+#include <darmok/color_fwd.hpp>
+#include <cstdint>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 namespace darmok
 {

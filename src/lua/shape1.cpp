@@ -3,6 +3,11 @@
 #include "lua/protobuf.hpp"
 #include <darmok/shape.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/protobuf/math.pb.h>
+#include <cstddef>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <utility>
 
 namespace darmok
 {

@@ -9,6 +9,15 @@
 #include <darmok/asset_pack.hpp>
 #include <darmok/stream.hpp>
 #include <darmok/camera.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/scene_fwd.hpp>
+#include "lua/utils.hpp"
+#include <entt/entity/entity.hpp>
+#include <memory>
+#include <optional>
+#include <unordered_map>
+#include <vector>
 
 namespace darmok
 {

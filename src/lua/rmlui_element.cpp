@@ -3,6 +3,17 @@
 
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/StyleSheet.h>
+#include <darmok/convert.hpp>
+#include "lua/glm.hpp"
+#include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/Math.h>
+#include <RmlUi/Core/ScrollTypes.h>
+#include <RmlUi/Core/StyleTypes.h>
+#include <RmlUi/Core/Types.h>
+#include <glm/ext/vector_float2.hpp>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace darmok
 {

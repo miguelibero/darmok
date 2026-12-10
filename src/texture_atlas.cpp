@@ -15,6 +15,29 @@
 #include <filesystem>
 #include <charconv>
 #include <pugixml.hpp>
+#include <darmok/convert.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/loader.hpp>
+#include <darmok/mesh_core.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/task.hpp>
+#include <darmok/vertex_fwd.hpp>
+#include <algorithm>
+#include <bgfx/bgfx.h>
+#include <cstddef>
+#include <cstdint>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_uint2.hpp>
+#include <glm/ext/vector_uint4.hpp>
+#include <memory>
+#include <optional>
+#include <ostream>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace darmok
 {

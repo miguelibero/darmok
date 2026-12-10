@@ -7,6 +7,16 @@
 #include <darmok/texture.hpp>
 #include <darmok/program.hpp>
 #include <darmok/glm_serialize.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/protobuf/material.pb.h>
+#include <darmok/protobuf/math.pb.h>
+#include <cstdint>
+#include <glm/ext/matrix_float3x3.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace darmok
 {

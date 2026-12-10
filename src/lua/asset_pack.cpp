@@ -2,6 +2,8 @@
 #include "lua/utils.hpp"
 #include <darmok/stream.hpp>
 #include <darmok/asset_pack.hpp>
+#include <darmok/asset.hpp>
+#include <filesystem>
 
 namespace darmok
 {

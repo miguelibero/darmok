@@ -1,3 +1,11 @@
+#include <darmok/expected.hpp>
+#include <darmok/input.hpp>
+#include <darmok/rmlui_debug.hpp>
+#include <darmok/window_fwd.hpp>
+#include <RmlUi/Debugger/Debugger.h>
+#include <algorithm>
+#include <memory>
+#include <string>
 #ifdef _DEBUG
 
 #include "detail/rmlui_debug.hpp"
