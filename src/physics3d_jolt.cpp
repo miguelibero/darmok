@@ -271,27 +271,27 @@ namespace darmok::physics3d
         {
             auto const cube = optCube.value() * scale;
             auto const radius = JoltUtils::getConvexRadius(cube.size);
-            JPH::BoxShapeSettings settings{JoltUtils::convertSize(cube.size * 0.5F), radius};
+            JPH::BoxShapeSettings const settings{JoltUtils::convertSize(cube.size * 0.5F), radius};
             return joltGetOffsetShape(settings, cube.origin);
         }
 
         if(const auto* spherePtr = std::get_if<Sphere>(&shape))
         {
             auto const sphere = *spherePtr * scale;
-            JPH::SphereShapeSettings settings{sphere.radius};
+            JPH::SphereShapeSettings const settings{sphere.radius};
             return joltGetOffsetShape(settings, sphere.origin);
         }
         if(const auto* capsPtr = std::get_if<Capsule>(&shape))
         {
             auto const caps = *capsPtr * scale;
-            JPH::CapsuleShapeSettings settings{caps.cylinderHeight * 0.5F, caps.radius};
+            JPH::CapsuleShapeSettings const settings{caps.cylinderHeight * 0.5F, caps.radius};
             return joltGetOffsetShape(settings, caps.origin);
         }
         if(const auto* polyPtr = std::get_if<Polygon>(&shape))
         {
             auto const poly = *polyPtr * scale;
             auto const tris = darmok::convert<JPH::TriangleList>(poly);
-            JPH::MeshShapeSettings settings{tris};
+            JPH::MeshShapeSettings const settings{tris};
             return joltGetOffsetShape(settings, poly.origin);
         }
         return unexpected<std::string>{"unknown shape type"}; });
@@ -520,7 +520,7 @@ namespace darmok::physics3d
     }
 
     JoltTempAllocator::JoltTempAllocator(JPH::uint size, OptionalRef<bx::AllocatorI> alloc) noexcept
-        : _alloc{alloc}, _base{static_cast<uint8_t*>(this->alloc(size))}, _size{(_base != nullptr) ? size : 0}
+        : _alloc{std::move(alloc)}, _base{static_cast<uint8_t*>(this->alloc(size))}, _size{(_base != nullptr) ? size : 0}
     {
     }
 
@@ -609,8 +609,8 @@ namespace darmok::physics3d
 
 #endif // JPH_ENABLE_ASSERTS
 
-    PhysicsSystemImpl::PhysicsSystemImpl(PhysicsSystem& system, const Definition& def, OptionalRef<bx::AllocatorI> alloc) noexcept
-        : _system{system}, _def{def}, _broadPhaseLayer{_def}, _objVsBroadPhaseLayerFilter{_def}, _objLayerPairFilter{_def}
+    PhysicsSystemImpl::PhysicsSystemImpl(PhysicsSystem& system, Definition  def, OptionalRef<bx::AllocatorI> alloc) noexcept
+        : _system{system}, _def{std::move(def)}, _broadPhaseLayer{_def}, _objVsBroadPhaseLayerFilter{_def}, _objLayerPairFilter{_def}
     {
         // has to be done before any Jolt allocation, the temp allocator allocates its buffer
         JPH::RegisterDefaultAllocator();

@@ -44,7 +44,7 @@ namespace darmok::physics3d
     class LuaCollisionListenerFilter final : public ICollisionListenerFilter
     {
       public:
-        LuaCollisionListenerFilter(const sol::table& table) noexcept;
+        LuaCollisionListenerFilter(sol::table  table) noexcept;
         bool operator()(const ICollisionListener& listener) const noexcept override;
 
       private:
@@ -67,7 +67,7 @@ namespace darmok::physics3d
     class LuaPhysicsUpdaterFilter final : public IPhysicsUpdaterFilter
     {
       public:
-        LuaPhysicsUpdaterFilter(const sol::object& obj) noexcept;
+        LuaPhysicsUpdaterFilter(sol::object  obj) noexcept;
         bool operator()(const IPhysicsUpdater& updater) const noexcept override;
 
       private:

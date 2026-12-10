@@ -866,7 +866,7 @@ namespace darmok
     }
 
     ImageLoader::ImageLoader(IDataLoader& dataLoader, OptionalRef<bx::AllocatorI> alloc) noexcept
-        : DataDecodingLoader<IImageLoader>{dataLoader}, _alloc{alloc}
+        : DataDecodingLoader<IImageLoader>{dataLoader}, _alloc{std::move(alloc)}
     {
     }
 
@@ -916,7 +916,7 @@ namespace darmok
     }
 
     BaseImageFileImporter::BaseImageFileImporter(OptionalRef<bx::AllocatorI> alloc)
-        : _alloc{alloc}
+        : _alloc{std::move(alloc)}
     {
     }
 

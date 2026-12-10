@@ -60,7 +60,7 @@ namespace darmok
         using CompilerConfig = ShaderCompilerConfig;
         using CompilerOperation = ShaderCompilerOperation;
 
-        ShaderParser(const IncludePaths& includePaths) noexcept;
+        ShaderParser(IncludePaths  includePaths) noexcept;
 
         size_t getDependencies(std::istream& in, Dependencies& deps) const noexcept;
         size_t getDefines(std::istream& in, Defines& defines) const noexcept;
@@ -104,7 +104,7 @@ namespace darmok
         using Operation = ShaderCompilerOperation;
         using PlatformType = ShaderCompilerPlatformType;
 
-        ShaderCompiler(const Config& config) noexcept;
+        ShaderCompiler(Config  config) noexcept;
         expected<void, std::string> operator()(const Operation& op) const noexcept;
 
         static std::optional<PlatformType> getDefaultPlatform() noexcept;

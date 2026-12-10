@@ -301,7 +301,7 @@ namespace darmok
     }
 
     AssimpOzzAnimationConverter::AssimpOzzAnimationConverter(const aiScene& scene, OptionalRef<std::ostream> log) noexcept
-        : _scene(scene), _log(log)
+        : _scene(scene), _log(std::move(log))
     {
     }
 
@@ -948,7 +948,7 @@ namespace darmok
                 {
                     return unexpected<std::string>{"missing animation name for output " + std::to_string(i)};
                 }
-                auto& animName = _currentAnimationNames[i];
+                auto const& animName = _currentAnimationNames[i];
                 auto animResult = readAnimation(input.path, animName);
                 if(!animResult)
                 {

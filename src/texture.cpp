@@ -433,8 +433,8 @@ namespace darmok
         return flags;
     }
 
-    Texture::Texture(TextureOwnedHandle handle, const Config& cfg) noexcept
-        : _handle{std::move(handle)}, _config{cfg}
+    Texture::Texture(TextureOwnedHandle handle, Config  cfg) noexcept
+        : _handle{std::move(handle)}, _config{std::move(cfg)}
     {
     }
 
@@ -652,7 +652,7 @@ namespace darmok
     }
 
     TextureDefinitionFromSourceLoader::TextureDefinitionFromSourceLoader(ITextureSourceLoader& srcLoader, OptionalRef<bx::AllocatorI> alloc) noexcept
-        : FromDefinitionLoader(srcLoader), _alloc{alloc}
+        : FromDefinitionLoader(srcLoader), _alloc{std::move(alloc)}
     {
     }
 

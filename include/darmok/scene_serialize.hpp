@@ -722,7 +722,7 @@ namespace darmok
         using Config = SceneDefinitionCompilerConfig;
         using Definition = protobuf::Scene;
 
-        SceneDefinitionCompiler(const Config& config = {}, OptionalRef<IProgramDefinitionLoader> progLoader = nullptr) noexcept;
+        SceneDefinitionCompiler(Config  config = {}, OptionalRef<IProgramDefinitionLoader> progLoader = nullptr) noexcept;
         expected<void, std::string> operator()(Definition& def);
 
       private:

@@ -25,6 +25,7 @@
 #include <streambuf>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #ifdef _WIN32
@@ -150,8 +151,8 @@ namespace darmok
         }
     } // namespace StreamUtils
 
-    PrefixBuffer::PrefixBuffer(OptionalRef<std::streambuf> buffer, const std::string& prefix) noexcept
-        : _buffer(buffer), _prefix(prefix)
+    PrefixBuffer::PrefixBuffer(OptionalRef<std::streambuf> buffer, std::string  prefix) noexcept
+        : _buffer(std::move(buffer)), _prefix(std::move(prefix))
     {
     }
 

@@ -81,7 +81,7 @@ namespace darmok
     }; // namespace AssimpUtils
 
     AssimpSceneDefinitionLoaderImpl::AssimpSceneDefinitionLoaderImpl(bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader) noexcept
-        : _allocator{allocator}, _texLoader{texLoader}
+        : _allocator{allocator}, _texLoader{std::move(texLoader)}
     {
     }
 
@@ -174,9 +174,9 @@ namespace darmok
         co_return co_await convert(stop, *scene, textures);
     }
 
-    AssimpSceneDefinitionConverterImpl::AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, const ImportConfig& config,
+    AssimpSceneDefinitionConverterImpl::AssimpSceneDefinitionConverterImpl(const aiScene& assimpScene, Definition& sceneDef, ImportConfig  config,
                                                                            bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader, OptionalRef<IProgramSourceLoader> progLoader) noexcept
-        : _assimpScene{assimpScene}, _scene{sceneDef}, _config{config}, _allocator{alloc}, _texLoader{texLoader}, _progLoader{progLoader}
+        : _assimpScene{assimpScene}, _scene{sceneDef}, _config{std::move(config)}, _allocator{alloc}, _texLoader{std::move(texLoader)}, _progLoader{std::move(progLoader)}
     {
     }
 

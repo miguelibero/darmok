@@ -302,7 +302,7 @@ namespace darmok
         using MousePositionMode = RmluiCanvasMousePositionMode;
         using Definition = RmluiCanvas::Definition;
 
-        RmluiCanvasImpl(RmluiCanvas& canvas, const std::string& name, const std::optional<glm::uvec2>& size = std::nullopt) noexcept;
+        RmluiCanvasImpl(RmluiCanvas& canvas, std::string  name, const std::optional<glm::uvec2>& size = std::nullopt) noexcept;
         ~RmluiCanvasImpl() noexcept;
 
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& context) noexcept;
@@ -418,7 +418,7 @@ namespace darmok
     class RmluiEventForwarder final : public Rml::EventListener
     {
       public:
-        RmluiEventForwarder(const std::string& value, Rml::Element& element) noexcept;
+        RmluiEventForwarder(std::string  value, Rml::Element& element) noexcept;
         ~RmluiEventForwarder() noexcept override;
         void remove() noexcept;
         void ProcessEvent(Rml::Event& event) override;

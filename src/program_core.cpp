@@ -92,7 +92,7 @@ namespace darmok
 
     expected<std::reference_wrapper<const ConstProgramDefinitionWrapper::RendererDefinition>, std::string> ConstProgramDefinitionWrapper::getCurrent() noexcept
     {
-        auto render = bgfx::getRendererType();
+        auto const render = bgfx::getRendererType();
         auto const protoRender = darmok::convert<protobuf::Program::Renderer>(render);
 
         for(const auto& rendererProgram : _def.renderers())
@@ -201,8 +201,8 @@ namespace darmok
         return result; });
     }
 
-    ShaderParser::ShaderParser(const IncludePaths& includePaths) noexcept
-        : _includePaths{includePaths}
+    ShaderParser::ShaderParser(IncludePaths  includePaths) noexcept
+        : _includePaths{std::move(includePaths)}
     {
     }
 
@@ -527,8 +527,8 @@ namespace darmok
         return suffix + op.profile + std::string{protobuf::getExtension()};
     }
 
-    ShaderCompiler::ShaderCompiler(const Config& config) noexcept
-        : _config{config}
+    ShaderCompiler::ShaderCompiler(Config  config) noexcept
+        : _config{std::move(config)}
     {
     }
 
@@ -767,8 +767,8 @@ namespace darmok
         } });
     }
 
-    ProgramCompiler::ProgramCompiler(const Config& config) noexcept
-        : _config{config}
+    ProgramCompiler::ProgramCompiler(Config  config) noexcept
+        : _config{std::move(config)}
     {
     }
 
@@ -798,7 +798,7 @@ namespace darmok
                 return opsResult.error();
             }
             ShaderCompiler const shaderCompiler{shaderConfig};
-            for(auto& op : *opsResult)
+            for(auto const& op : *opsResult)
             {
                 auto compileResult = shaderCompiler(op);
                 if(!compileResult)

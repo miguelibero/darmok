@@ -49,7 +49,7 @@ namespace darmok
     {
       public:
         using Definition = protobuf::FreelookController;
-        FreelookController(OptionalRef<Camera> cam = nullptr, const Definition& def = createDefinition()) noexcept;
+        FreelookController(OptionalRef<Camera> cam = nullptr, Definition  def = createDefinition()) noexcept;
 
         expected<void, std::string> init(Scene& scene, App& app) noexcept override;
         expected<void, std::string> shutdown() noexcept override;

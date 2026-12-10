@@ -894,7 +894,7 @@ namespace darmok
     }
 
     EnvironmentTextureFileImporter::EnvironmentTextureFileImporter(OptionalRef<bx::AllocatorI> alloc) noexcept
-        : _alloc{alloc}
+        : _alloc{std::move(alloc)}
     {
     }
 

@@ -380,7 +380,7 @@ namespace darmok
 
         static expected<bgfx::UniformType::Enum, std::string> convertUniformType(slang::TypeReflection& type, bool isCompute) noexcept
         {
-            auto kind = type.getKind();
+            auto const kind = type.getKind();
             switch(kind)
             {
             case slang::TypeReflection::Kind::Resource:
@@ -402,7 +402,7 @@ namespace darmok
             }
             case slang::TypeReflection::Kind::Vector:
             {
-                auto count = type.getElementCount();
+                auto const count = type.getElementCount();
                 if(count == 4)
                 {
                     return bgfx::UniformType::Vec4;
@@ -411,7 +411,7 @@ namespace darmok
             }
             case slang::TypeReflection::Kind::Matrix:
             {
-                auto count = type.getRowCount();
+                auto const count = type.getRowCount();
                 switch(count)
                 {
                 case 3:
@@ -630,7 +630,7 @@ namespace darmok
                 for(int i = 0; i < typeLayout->getFieldCount(); i++)
                 {
                     auto* field = typeLayout->getFieldByIndex(i);
-                    auto subprefix = layout.getName() != nullptr ? prefix + layout.getName() + "." : "";
+                    auto const subprefix = layout.getName() != nullptr ? prefix + layout.getName() + "." : "";
                     auto subparams = getLayoutParams(*field, subprefix);
                     if(!subparams)
                     {
@@ -861,7 +861,7 @@ namespace darmok
 
             if(GlslCompiler::supports(renderer))
             {
-                auto profile = ShaderParser::getRendererProfile(renderer);
+                auto const profile = ShaderParser::getRendererProfile(renderer);
                 auto bgfxResult = GlslCompiler::compileToBgfx(shaderData, convertShaderType(stage), profile);
                 if(!bgfxResult)
                 {
@@ -1320,7 +1320,7 @@ namespace darmok
         auto& rendererProg = ProgramDefinitionWrapper{progDef}.getRendererProgram(renderer);
         Slang::ComPtr<slang::IBlob> diagnostics;
 
-        for(auto stage : stages)
+        for(auto const stage : stages)
         {
             auto sessionResult = createSession(renderer, stage, defines);
             if(!sessionResult)
@@ -1398,8 +1398,8 @@ namespace darmok
         return programDef;
     }
 
-    SlangProgramCompiler::SlangProgramCompiler(const Config& config) noexcept
-        : _config{config}
+    SlangProgramCompiler::SlangProgramCompiler(Config  config) noexcept
+        : _config{std::move(config)}
     {
     }
 

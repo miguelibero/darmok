@@ -597,8 +597,8 @@ namespace darmok
         return StringUtils::joinExpectedErrors(errors); });
     }
 
-    ScreenSpaceRenderPass::ScreenSpaceRenderPass(const std::shared_ptr<Program>& prog, const std::string& name, int priority) noexcept
-        : _program{prog}, _name{name}, _priority{priority}
+    ScreenSpaceRenderPass::ScreenSpaceRenderPass(const std::shared_ptr<Program>& prog, std::string  name, int priority) noexcept
+        : _program{prog}, _name{std::move(name)}, _priority{priority}
     {
         if(_name.empty())
         {

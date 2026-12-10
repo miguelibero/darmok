@@ -116,8 +116,8 @@ namespace darmok
         return def;
     }
 
-    GridRenderer::GridRenderer(const Definition& def) noexcept
-        : _def{def}
+    GridRenderer::GridRenderer(Definition  def) noexcept
+        : _def{std::move(def)}
     {
     }
 

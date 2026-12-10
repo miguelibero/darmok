@@ -230,8 +230,8 @@ namespace darmok
         return def;
     }
 
-    ShadowRenderer::ShadowRenderer(const Definition& def) noexcept
-        : _def{def}, _crop{1}
+    ShadowRenderer::ShadowRenderer(Definition  def) noexcept
+        : _def{std::move(def)}, _crop{1}
     {
         _shadowTransLayout.begin()
             .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Float)

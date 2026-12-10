@@ -17,6 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #if defined(_DEBUG) && defined(JPH_DEBUG_RENDERER)
@@ -378,8 +379,8 @@ namespace darmok::physics3d
         }
     }
 
-    PhysicsDebugRendererImpl::PhysicsDebugRendererImpl(const Definition& def) noexcept
-        : _def{def}
+    PhysicsDebugRendererImpl::PhysicsDebugRendererImpl(Definition  def) noexcept
+        : _def{std::move(def)}
     {
     }
 

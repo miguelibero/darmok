@@ -14,13 +14,14 @@
 #include <darmok/rmlui.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/window.hpp>
+#include <utility>
 
 #include "detail/rmlui.hpp"
 
 namespace darmok
 {
-    RmluiDebuggerComponentImpl::RmluiDebuggerComponentImpl(const Definition& def) noexcept
-        : _def{def}
+    RmluiDebuggerComponentImpl::RmluiDebuggerComponentImpl(Definition  def) noexcept
+        : _def{std::move(def)}
     {
     }
 

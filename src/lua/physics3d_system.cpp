@@ -46,8 +46,8 @@ namespace darmok::physics3d
         return _exitDef.tryRun(_table, body1, body2);
     }
 
-    LuaCollisionListenerFilter::LuaCollisionListenerFilter(const sol::table& table) noexcept
-        : _table(table), _type(entt::type_hash<LuaCollisionListener>::value())
+    LuaCollisionListenerFilter::LuaCollisionListenerFilter(sol::table  table) noexcept
+        : _table(std::move(table)), _type(entt::type_hash<LuaCollisionListener>::value())
     {
     }
 
@@ -71,8 +71,8 @@ namespace darmok::physics3d
         return _delegate.tryRun(fixedDeltaTime);
     }
 
-    LuaPhysicsUpdaterFilter::LuaPhysicsUpdaterFilter(const sol::object& obj) noexcept
-        : _object(obj), _type(entt::type_hash<LuaPhysicsUpdater>::value())
+    LuaPhysicsUpdaterFilter::LuaPhysicsUpdaterFilter(sol::object  obj) noexcept
+        : _object(std::move(obj)), _type(entt::type_hash<LuaPhysicsUpdater>::value())
     {
     }
 
