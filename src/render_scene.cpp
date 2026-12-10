@@ -87,6 +87,8 @@ namespace darmok
 
     expected<void, std::string> Renderable::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!def.mesh_path().empty())
         {
             auto meshResult = ctxt.getAssets().getMeshLoader().load(def.mesh_path());
@@ -106,7 +108,7 @@ namespace darmok
             _material = matResult.value();
         }
 
-        return {};
+        return {}; });
     }
 
     Renderable::Definition Renderable::createDefinition() noexcept

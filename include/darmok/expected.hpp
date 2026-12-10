@@ -1,7 +1,9 @@
 #pragma once
 
+#include <exception>
 #include <expected>
 #include <string>
+#include <type_traits>
 
 namespace darmok
 {
@@ -14,6 +16,24 @@ namespace darmok
     inline unexpected<std::string> prefixError(std::string_view prefix, const std::string& error) noexcept
     {
         return unexpected<std::string>{std::string(prefix) + ": " + error};
+    }
+
+    // runs a function returning an expected<T, std::string> and converts any thrown exception to an error
+    template <typename F>
+    [[nodiscard]] auto catchExceptions(F&& func) noexcept -> std::invoke_result_t<F>
+    {
+        try
+        {
+            return std::forward<F>(func)();
+        }
+        catch(const std::exception& ex)
+        {
+            return unexpected<std::string>{ex.what()};
+        }
+        catch(...)
+        {
+            return unexpected<std::string>{"unknown exception"};
+        }
     }
 } // namespace darmok
 

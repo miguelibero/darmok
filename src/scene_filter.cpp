@@ -41,7 +41,7 @@ namespace darmok
         }
         if(auto typeId = getTypeId(elm))
         {
-            elements.emplace_back(typeId.value());
+            elements.emplace_back(*typeId);
         }
         else
         {
@@ -77,7 +77,7 @@ namespace darmok
         }
         if(auto typeId = getTypeId(elm))
         {
-            elements.emplace_back(typeId.value());
+            elements.emplace_back(*typeId);
         }
         else
         {

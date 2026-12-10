@@ -176,7 +176,7 @@ namespace darmok
         {
             return nullptr;
         }
-        return result.value();
+        return *result;
     }
 
     Task<FreetypeFontDefinitionLoader::Result> FreetypeFontDefinitionLoader::loadAsync(std::stop_token stop, std::filesystem::path path) noexcept
@@ -269,7 +269,7 @@ namespace darmok
         {
             return unexpected{faceResult.error()};
         }
-        return std::make_shared<FreetypeFont>(def, faceResult.value(), _libraryOwner, _alloc);
+        return std::make_shared<FreetypeFont>(def, *faceResult, _libraryOwner, _alloc);
     }
 
     FreetypeFontLoader::FreetypeFontLoader(IFreetypeFontDefinitionLoader& defLoader, bx::AllocatorI& alloc) noexcept
@@ -353,6 +353,8 @@ namespace darmok
 
     expected<void, std::string> FreetypeFont::update(const std::unordered_set<char32_t>& chars) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         // glyphs are never removed so that the atlas is only rebuilt when new characters appear
         bool hasNew = false;
         for(auto const chr : chars)
@@ -409,7 +411,7 @@ namespace darmok
         _glyphs = std::move(glyphs);
         _renderedChars = std::move(allChars);
         ++_revision;
-        return {};
+        return {}; });
     }
 
     FreetypeFontAtlasGenerator::FreetypeFontAtlasGenerator(FT_Face face, FT_Library library, bx::AllocatorI& alloc) noexcept
@@ -446,7 +448,7 @@ namespace darmok
             {
                 continue;
             }
-            const auto& bitmap = bitmapResult.value().get();
+            const auto& bitmap = (*bitmapResult).get();
             if(pos.x + bitmap.width >= _size.x)
             {
                 pos.x = 0;
@@ -531,7 +533,7 @@ namespace darmok
             {
                 return unexpected{std::move(bitmapResult).error()};
             }
-            const auto& bitmap = bitmapResult.value().get();
+            const auto& bitmap = (*bitmapResult).get();
             if(bitmap.width > 0 && bitmap.rows > 0 && bitmap.pixel_mode != FT_PIXEL_MODE_GRAY)
             {
                 // only 8 bit gray bitmaps can be copied into the atlas
@@ -599,7 +601,7 @@ namespace darmok
         {
             return unexpected{std::move(result).error()};
         }
-        return (*this)(result.value());
+        return (*this)(*result);
     }
 
     FreetypeFontFileImporterImpl::FreetypeFontFileImporterImpl() noexcept
@@ -643,6 +645,8 @@ namespace darmok
 
     expected<FreetypeFontFileImporterImpl::Effect, std::string> FreetypeFontFileImporterImpl::prepare(const Input& input) noexcept
     {
+        return catchExceptions([&]() -> expected<FreetypeFontFileImporterImpl::Effect, std::string>
+                               {
         Effect effect;
 
         if(input.config.is_null())
@@ -726,7 +730,7 @@ namespace darmok
         effect.outputs.emplace_back(_imagePath, true);
         effect.outputs.emplace_back(_atlasPath, false);
 
-        return effect;
+        return effect; });
     }
 
     expected<void, std::string> FreetypeFontFileImporterImpl::operator()(const Input& /*input*/, Config& config) noexcept

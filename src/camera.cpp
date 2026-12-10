@@ -145,19 +145,19 @@ namespace darmok
 
     Scene& Camera::getScene() noexcept
     {
-        return _scene.value();
+        return *_scene;
     }
 
     const Scene& Camera::getScene() const noexcept
     {
-        return _scene.value();
+        return *_scene;
     }
 
     bool Camera::isEnabled() const noexcept
     {
         if(_updateEnabled)
         {
-            return _updateEnabled.value();
+            return *_updateEnabled;
         }
         return _enabled;
     }
@@ -218,7 +218,7 @@ namespace darmok
     {
         auto const botLeftRay = viewportPointToRay(glm::vec3(0));
         auto dbl = botLeftRay.intersect(plane);
-        auto const botLeft = dbl ? botLeftRay * dbl.value() : glm::vec3(-bx::kFloatInfinity);
+        auto const botLeft = dbl ? botLeftRay * *dbl : glm::vec3(-bx::kFloatInfinity);
         auto const topRightRay = viewportPointToRay(glm::vec3(1));
         auto dtr = topRightRay.intersect(plane);
         auto const topRight = dtr ? topRightRay * dtr.value() : glm::vec3(bx::kFloatInfinity);
@@ -321,6 +321,8 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> Camera::renderReset(bgfx::ViewId viewId) noexcept
     {
+        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+                               {
         updateProjection();
         auto beforeResult = _renderChain.beforeRenderReset(viewId);
         if(!beforeResult)
@@ -343,7 +345,7 @@ namespace darmok
             return result;
         }
         viewId = result.value();
-        return viewId;
+        return viewId; });
     }
 
     expected<void, std::string> Camera::render() noexcept
@@ -396,6 +398,8 @@ namespace darmok
 
     expected<void, std::string> Camera::update(float deltaTime) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(_updateEnabled)
         {
             _enabled = _updateEnabled.value();
@@ -431,7 +435,7 @@ namespace darmok
             onTransformChanged();
         }
 
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     std::string Camera::getViewName(std::string_view baseName) const noexcept
@@ -558,6 +562,8 @@ namespace darmok
 
     expected<void, std::string> Camera::addComponent(std::unique_ptr<ICameraComponent> component) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(auto type = component->getCameraComponentType())
         {
             auto result = removeComponent(type->hash());
@@ -575,7 +581,7 @@ namespace darmok
             }
         }
         _components.push_back(std::move(component));
-        return {};
+        return {}; });
     }
 
     struct CameraComponentTypeHashFinder final
@@ -709,7 +715,7 @@ namespace darmok
         Viewport vp;
         if(_baseViewport)
         {
-            vp = _baseViewport.value();
+            vp = *_baseViewport;
         }
         else if(_scene)
         {

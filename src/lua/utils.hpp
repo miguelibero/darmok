@@ -140,8 +140,10 @@ namespace darmok
         }
 
         template <typename T, typename... Args>
-        [[nodiscard]] expected<T, std::string> tryGet(const sol::table& table, Args&&... args) const
+        [[nodiscard]] expected<T, std::string> tryGet(const sol::table& table, Args&&... args) const noexcept
         {
+            return catchExceptions([&]() -> expected<T, std::string>
+                                   {
             auto const elm = table[_key];
             if(elm.get_type() != sol::type::function)
             {
@@ -149,7 +151,7 @@ namespace darmok
             }
             sol::protected_function const func = elm;
             auto const result = func(table, std::forward<Args>(args)...);
-            return LuaUtils::wrapResult<T>(std::move(result), _desc);
+            return LuaUtils::wrapResult<T>(std::move(result), _desc); });
         }
 
         template <typename T, typename... Args>
@@ -213,8 +215,10 @@ namespace darmok
         }
 
         template <typename T, typename... Args>
-        [[nodiscard]] expected<T, std::string> tryGet(Args&&... args) const
+        [[nodiscard]] expected<T, std::string> tryGet(Args&&... args) const noexcept
         {
+            return catchExceptions([&]() -> expected<T, std::string>
+                                   {
             auto const type = _obj.get_type();
             if(type == sol::type::function)
             {
@@ -233,7 +237,7 @@ namespace darmok
                 return unexpected<std::string>{"function not found in table"};
             }
 
-            return LuaUtils::wrapObject<T>(_obj, _desc);
+            return LuaUtils::wrapObject<T>(_obj, _desc); });
         }
 
       private:

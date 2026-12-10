@@ -151,17 +151,17 @@ namespace darmok::physics3d
         system.activateBodies(bbox, layers);
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent1(Scene& scene)
+    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent1(Scene& scene) noexcept
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>());
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent2(Scene& scene, const Definition& def)
+    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent2(Scene& scene, const Definition& def) noexcept
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>(def));
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc)
+    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc) noexcept
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>(def, alloc));
     }

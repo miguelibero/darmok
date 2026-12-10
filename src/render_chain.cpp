@@ -49,6 +49,8 @@ namespace darmok
 
     expected<FrameBuffer, std::string> FrameBuffer::load(const glm::uvec2& size, bool depth) noexcept
     {
+        return catchExceptions([&]() -> expected<FrameBuffer, std::string>
+                               {
         if(size.x == 0 || size.y == 0)
         {
             return FrameBuffer{};
@@ -72,7 +74,7 @@ namespace darmok
             handles.push_back(depthTex->getHandle());
         }
         auto const handle = bgfx::createFrameBuffer(handles.size(), &handles.front());
-        return FrameBuffer{handle, colorTex, depthTex};
+        return FrameBuffer{handle, colorTex, depthTex}; });
     }
 
     void FrameBuffer::reset() noexcept
@@ -154,6 +156,8 @@ namespace darmok
 
     expected<void, std::string> RenderChain::init() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _running = true;
         std::vector<std::string> errors;
         for(size_t i = 0; i < _steps.size(); ++i)
@@ -173,7 +177,7 @@ namespace darmok
                 }
             }
         }
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     expected<void, std::string> RenderChain::shutdown() noexcept
@@ -238,6 +242,8 @@ namespace darmok
 
     expected<bool, std::string> RenderChain::setOutputSize(const glm::uvec2& size) noexcept
     {
+        return catchExceptions([&]() -> expected<bool, std::string>
+                               {
         if(_output && size == _output->getSize())
         {
             return false;
@@ -252,7 +258,7 @@ namespace darmok
         {
             return unexpected{std::move(setResult).error()};
         }
-        return true;
+        return true; });
     }
 
     std::shared_ptr<FrameBuffer> RenderChain::getOutput() const noexcept
@@ -312,6 +318,8 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> RenderChain::renderReset(bgfx::ViewId viewId) noexcept
     {
+        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+                               {
         if(_running)
         {
             for(size_t i = 0; i < _steps.size(); ++i)
@@ -331,7 +339,7 @@ namespace darmok
             }
         }
 
-        return viewId;
+        return viewId; });
     }
 
     bool RenderChain::updateViewport() noexcept
@@ -429,6 +437,8 @@ namespace darmok
 
     expected<std::reference_wrapper<FrameBuffer>, std::string> RenderChain::addBuffer() noexcept
     {
+        return catchExceptions([&]() -> expected<std::reference_wrapper<FrameBuffer>, std::string>
+                               {
         auto const delegate = getDelegate();
         if(!delegate)
         {
@@ -441,11 +451,13 @@ namespace darmok
         {
             return unexpected{std::move(fbResult).error()};
         }
-        return *_buffers.emplace_back(std::make_unique<FrameBuffer>(std::move(fbResult).value()));
+        return *_buffers.emplace_back(std::make_unique<FrameBuffer>(std::move(fbResult).value())); });
     }
 
     expected<void, std::string> RenderChain::addStep(std::unique_ptr<IRenderChainStep>&& step) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto readBufferResult = addBuffer();
         if(!readBufferResult)
         {
@@ -483,17 +495,19 @@ namespace darmok
         {
             delegate->onRenderChainChanged();
         }
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> RenderChain::updateStep(size_t i) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(i < 0 || i >= _steps.size())
         {
             return {};
         }
         auto& step = _steps[i];
-        return step->updateRenderChain(getReadBuffer(i).value(), getWriteBuffer(i));
+        return step->updateRenderChain(getReadBuffer(i).value(), getWriteBuffer(i)); });
     }
 
     expected<bool, std::string> RenderChain::removeStep(const IRenderChainStep& step) noexcept
@@ -560,6 +574,8 @@ namespace darmok
 
     expected<void, std::string> RenderChain::render() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto* encoder = bgfx::begin();
 
         if(_viewId)
@@ -578,7 +594,7 @@ namespace darmok
         }
 
         bgfx::end(encoder);
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     ScreenSpaceRenderPass::ScreenSpaceRenderPass(const std::shared_ptr<Program>& prog, const std::string& name, int priority) noexcept
@@ -594,6 +610,8 @@ namespace darmok
 
     expected<void, std::string> ScreenSpaceRenderPass::init(RenderChain& chain) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _chain = chain;
         _texUniform = {"s_texColor", bgfx::UniformType::Sampler};
 
@@ -604,7 +622,7 @@ namespace darmok
             return unexpected{std::move(meshResult).error()};
         }
         _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> ScreenSpaceRenderPass::shutdown() noexcept
@@ -617,13 +635,15 @@ namespace darmok
 
     expected<void, std::string> ScreenSpaceRenderPass::updateRenderChain(FrameBuffer& read, OptionalRef<FrameBuffer> write) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _readTex = read;
         _writeTex = write;
         if(write && _viewId)
         {
             write->configureView(_viewId.value());
         }
-        return {};
+        return {}; });
     }
 
     expected<bgfx::ViewId, std::string> ScreenSpaceRenderPass::renderReset(bgfx::ViewId viewId) noexcept
@@ -663,6 +683,8 @@ namespace darmok
 
     expected<void, std::string> ScreenSpaceRenderPass::render(bgfx::Encoder& encoder) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_viewId)
         {
             return unexpected<std::string>{"empty viewId"};
@@ -689,6 +711,6 @@ namespace darmok
         encoder.setState(state);
         encoder.submit(viewId, _program->getHandle());
 
-        return {};
+        return {}; });
     }
 } // namespace darmok

@@ -499,6 +499,8 @@ namespace darmok
         template <typename T, typename Def = T::Definition>
         expected<std::reference_wrapper<T>, std::string> loadCameraComponent(Entity entity, Def def) noexcept
         {
+            return catchExceptions([&]() -> expected<std::reference_wrapper<T>, std::string>
+                                   {
             auto const cam = getScene().getComponent<Camera>(entity);
             if(!cam)
             {
@@ -514,7 +516,7 @@ namespace darmok
             {
                 return unexpected{std::move(loadResult).error()};
             }
-            return compResult;
+            return compResult; });
         }
 
       private:

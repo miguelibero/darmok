@@ -31,7 +31,7 @@ namespace darmok
         }
 
         OptionalRef(const std_t& value) noexcept
-            : _value{value ? &value.value().get() : nullptr}
+            : _value{value ? &(*value).get() : nullptr}
         {
         }
 

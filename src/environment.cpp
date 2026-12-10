@@ -34,6 +34,8 @@ namespace darmok
 
     expected<void, std::string> SkyboxRenderer::init(Camera& cam, Scene& /*scene*/, App& /*app*/) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _cam = cam;
         auto progResult = Program::loadStaticMem(darmok_program_skybox);
         if(!progResult)
@@ -50,18 +52,20 @@ namespace darmok
             return unexpected{std::move(meshResult).error()};
         }
         _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> SkyboxRenderer::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto texResult = context.getAssets().getTextureLoader().load(def.texture_path());
         if(!texResult)
         {
             return unexpected{std::move(texResult).error()};
         }
         _texture = texResult.value();
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> SkyboxRenderer::shutdown() noexcept
@@ -147,6 +151,8 @@ namespace darmok
 
     expected<void, std::string> GridRenderer::init(Camera& cam, Scene& /*scene*/, App& /*app*/) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto progResult = Program::loadStaticMem(darmok_program_grid);
         if(!progResult)
         {
@@ -171,7 +177,7 @@ namespace darmok
         }
         _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
         _cam = cam;
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> GridRenderer::shutdown() noexcept

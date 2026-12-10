@@ -1,9 +1,9 @@
-#include <darmok/string.hpp>
 #include <darmok/asset_pack.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/prefab.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/scene_serialize.hpp>
+#include <darmok/string.hpp>
 #include <darmok/transform.hpp>
 #include <format>
 #include <string>
@@ -18,6 +18,8 @@ namespace darmok
 
     expected<void, std::string> Prefab::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto& scene = ctxt.getScene();
         auto const entity = scene.getEntity(*this);
 
@@ -55,7 +57,7 @@ namespace darmok
         }
         _scenePath = def.scene_path();
 
-        return {};
+        return {}; });
     }
 
     Prefab::Definition Prefab::createDefinition() noexcept

@@ -160,7 +160,7 @@ namespace darmok
         return addEntityComponent2(entity, nullptr);
     }
 
-    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat)
+    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat) noexcept
     {
         auto boneMesh = std::make_shared<Mesh>(LuaUtils::unwrapExpected(RenderableSkeleton::createBoneMesh()));
         return entity.addComponent<RenderableSkeleton>(boneMesh, mat);
@@ -190,7 +190,7 @@ namespace darmok
                                              "get_entity", &LuaRenderableSkeleton::getEntity);
     }
 
-    std::reference_wrapper<SkeletalAnimationSceneComponent> LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene)
+    std::reference_wrapper<SkeletalAnimationSceneComponent> LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene) noexcept
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<SkeletalAnimationSceneComponent>());
     }
@@ -208,7 +208,7 @@ namespace darmok
                                                           "get_scene_component", &LuaSkeletalAnimationSceneComponent::getSceneComponent);
     }
 
-    std::reference_wrapper<SkeletalAnimationRenderComponent> LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam)
+    std::reference_wrapper<SkeletalAnimationRenderComponent> LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam) noexcept
     {
         return LuaUtils::unwrapExpected(cam.addComponent<SkeletalAnimationRenderComponent>());
     }

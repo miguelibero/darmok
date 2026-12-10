@@ -137,6 +137,8 @@ namespace darmok
 
     expected<void, std::string> Material::load(const Definition& def, ITextureLoader& texLoader) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         shadingModel = def.shading_model();
         textures.clear();
         textures.reserve(def.textures_size());
@@ -183,7 +185,7 @@ namespace darmok
             uniformValues.emplace(key, defVal);
         }
 
-        return {};
+        return {}; });
     }
 
     Material::Definition Material::createDefinition() noexcept
@@ -467,13 +469,15 @@ namespace darmok
 
     expected<void, std::string> MaterialAppComponent::init(App& app) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto texResult = Texture::load(Image{Colors::cyan(), app.getAssets().getAllocator()});
         if(!texResult)
         {
             return unexpected{std::move(texResult).error()};
         }
         _renderConfig->defaultTexture = std::make_shared<Texture>(std::move(texResult).value());
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> MaterialAppComponent::update(float deltaTime) noexcept

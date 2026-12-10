@@ -71,7 +71,7 @@ namespace darmok
         StreamUtils::log(StringUtils::join(", ", strArgs) + "\n");
     }
 
-    static void addLuaPackagePath(sol::state_view lua, const std::string& path, bool binary = false)
+    static void addLuaPackagePath(sol::state_view lua, const std::string& path, bool binary = false) noexcept
     {
         static const char sep = ';';
         std::string fpath{path};
@@ -102,7 +102,7 @@ namespace darmok
         lua["package"][key] = current;
     }
 
-    sol::state createLuaState(App& app)
+    sol::state createLuaState(App& app) noexcept
     {
         sol::state lua;
 
@@ -240,11 +240,11 @@ namespace darmok
         LuaUtils::unwrapExpected(app.addComponent(std::make_unique<LuaAppComponent>(table)));
     }
 
-    sol::object LuaApp::getLuaComponent(App& app, const sol::object& type)
+    sol::object LuaApp::getLuaComponent(App& app, const sol::object& type) noexcept
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
-            if(auto const comp = app.getComponent(typeId.value()))
+            if(auto const comp = app.getComponent(*typeId))
             {
                 auto const& luaComp = static_cast<LuaAppComponent&>(*comp);
                 return luaComp.getReal();
@@ -385,8 +385,10 @@ namespace darmok
         _dbgTexts.emplace_back(pos, msg);
     }
 
-    expected<int32_t, std::string> LuaAppDelegateImpl::setup(const CmdArgs& args)
+    expected<int32_t, std::string> LuaAppDelegateImpl::setup(const CmdArgs& args) noexcept
     {
+        return catchExceptions([&]() -> expected<int32_t, std::string>
+                               {
         CLI::App cli{"darmok lua"};
 
         CliConfig cfg;
@@ -419,11 +421,13 @@ namespace darmok
         catch(const CLI::ParseError& ex)
         {
             return cli.exit(ex);
-        }
+        } });
     }
 
-    expected<int32_t, std::string> LuaAppDelegateImpl::loadLua(const std::filesystem::path& mainPath)
+    expected<int32_t, std::string> LuaAppDelegateImpl::loadLua(const std::filesystem::path& mainPath) noexcept
     {
+        return catchExceptions([&]() -> expected<int32_t, std::string>
+                               {
         auto const mainDir = mainPath.parent_path().string();
 
         _lua = std::make_unique<sol::state>(createLuaState(_app));
@@ -448,7 +452,7 @@ namespace darmok
         {
             return obj.as<int32_t>();
         }
-        return 0;
+        return 0; });
     }
 
     void LuaAppDelegateImpl::unloadLua() noexcept
@@ -494,8 +498,10 @@ namespace darmok
         return std::nullopt;
     }
 
-    expected<void, std::string> LuaAppDelegateImpl::init()
+    expected<void, std::string> LuaAppDelegateImpl::init() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(_lua == nullptr)
         {
             auto result = loadLua(_mainLuaPath);
@@ -514,10 +520,10 @@ namespace darmok
             }
         }
         LuaApp::addUpdater(_app, lua["update"]);
-        return {};
+        return {}; });
     }
 
-    bool LuaAppDelegateImpl::importAssets(const CommandLineFileImporterConfig& cfg)
+    bool LuaAppDelegateImpl::importAssets(const CommandLineFileImporterConfig& cfg) noexcept
     {
         if(cfg.dry)
         {
@@ -531,7 +537,7 @@ namespace darmok
 
         DarmokAssetFileImporter const importer{cfg};
         auto outcome = blockOn(importer.run(std::stop_token{}, std::cout));
-        if(!outcome || !outcome.value())
+        if(!outcome || !*outcome)
         {
             return false;
         }
@@ -553,8 +559,10 @@ namespace darmok
         return {};
     }
 
-    expected<void, std::string> LuaAppDelegateImpl::earlyShutdown()
+    expected<void, std::string> LuaAppDelegateImpl::earlyShutdown() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_lua)
         {
             return unexpected<std::string>{"lua not loaded"};
@@ -564,7 +572,7 @@ namespace darmok
         {
             return {};
         }
-        return LuaUtils::wrapResult<void>(shutdown());
+        return LuaUtils::wrapResult<void>(shutdown()); });
     }
 
     expected<void, std::string> LuaAppDelegateImpl::shutdown() noexcept

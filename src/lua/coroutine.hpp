@@ -95,7 +95,7 @@ namespace darmok
     };
 
     template <typename Loader>
-    std::shared_ptr<ILuaYieldInstruction> makeLuaLoadYield(Loader& loader, std::filesystem::path path)
+    std::shared_ptr<ILuaYieldInstruction> makeLuaLoadYield(Loader& loader, std::filesystem::path path) noexcept
     {
         using Result = typename Loader::Result;
         std::stop_source stop;
@@ -107,7 +107,7 @@ namespace darmok
     {
       public:
         LuaCombinedYieldInstruction(const std::vector<std::shared_ptr<ILuaYieldInstruction>>& instructions) noexcept;
-        void update(float deltaTime) override;
+        void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
       private:
@@ -289,6 +289,6 @@ namespace darmok
 
         static Task<Result> run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state) noexcept;
         void removeUpdater(LuaCoroutineState& state) noexcept;
-        static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj);
+        static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj) noexcept;
     };
 } // namespace darmok

@@ -218,7 +218,7 @@ namespace darmok
             return unexpected<std::string>{skelResult.error()};
         }
         return std::make_shared<Skeleton>(
-            std::make_unique<SkeletonImpl>(std::move(skelResult.value())));
+            std::make_unique<SkeletonImpl>(std::move(*skelResult)));
     }
 
     OzzSkeletalAnimationLoader::OzzSkeletalAnimationLoader(IDataLoader& dataLoader) noexcept
@@ -234,7 +234,7 @@ namespace darmok
             return unexpected<std::string>{"archive doesn't contain an animation"};
         }
         return std::make_shared<SkeletalAnimation>(
-            std::make_unique<SkeletalAnimationImpl>(std::move(anim.value())));
+            std::make_unique<SkeletalAnimationImpl>(std::move(*anim)));
     }
 
     SkeletalAnimatorImpl::SkeletalAnimatorImpl(SkeletalAnimator& animator) noexcept
@@ -315,7 +315,7 @@ namespace darmok
         {
             return nullptr;
         }
-        return _state.value();
+        return *_state;
     }
 
     OptionalRef<SkeletalAnimatorImpl::State> SkeletalAnimatorImpl::getCurrentOzzState() noexcept
@@ -328,7 +328,7 @@ namespace darmok
         {
             return nullptr;
         }
-        return _state.value();
+        return *_state;
     }
 
     OptionalRef<const ISkeletalAnimatorTransition> SkeletalAnimatorImpl::getCurrentTransition() const noexcept
@@ -337,7 +337,7 @@ namespace darmok
         {
             return nullptr;
         }
-        return _transition.value();
+        return *_transition;
     }
 
     OptionalRef<SkeletalAnimatorImpl::Transition> SkeletalAnimatorImpl::getCurrentOzzTransition() noexcept
@@ -346,7 +346,7 @@ namespace darmok
         {
             return nullptr;
         }
-        return _transition.value();
+        return *_transition;
     }
 
     float SkeletalAnimatorImpl::getStateDuration(const std::string& name) const noexcept
@@ -804,7 +804,7 @@ namespace darmok
         std::optional<State> prevState;
         if(_state)
         {
-            prevState.emplace(std::move(_state.value()));
+            prevState.emplace(std::move(*_state));
             _state.reset();
         }
         if(_transition)
@@ -923,6 +923,8 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorImpl::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto& assets = ctxt.getAssets();
 
         auto skelResult = assets.getSkeletonLoader().load(def.skeleton_path());
@@ -935,7 +937,7 @@ namespace darmok
 
         load(skelResult.value(), std::move(animations), def);
 
-        return {};
+        return {}; });
     }
 
     SkeletalAnimator::~SkeletalAnimator() noexcept = default;

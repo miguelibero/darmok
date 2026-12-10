@@ -252,7 +252,7 @@ namespace darmok
 
         for(size_t i = 0; i < rootNode.mNumChildren; ++i)
         {
-            update(*rootNode.mChildren[i], rootJoint.value(), aiMatrix4x4(), boneNodes);
+            update(*rootNode.mChildren[i], *rootJoint, aiMatrix4x4(), boneNodes);
         }
         return true;
     }
@@ -367,7 +367,7 @@ namespace darmok
             }
         }
 
-        if(jointOptimizer(animation, _skeleton.value(), &optimizedAnim))
+        if(jointOptimizer(animation, *_skeleton, &optimizedAnim))
         {
             return optimizedAnim;
         }
@@ -377,6 +377,8 @@ namespace darmok
 
     expected<AssimpOzzAnimationConverter::Animation, std::string> AssimpOzzAnimationConverter::createAnimation(const std::string& name) noexcept
     {
+        return catchExceptions([&]() -> expected<AssimpOzzAnimationConverter::Animation, std::string>
+                               {
         RawAnimation rawAnim;
         if(!update(name, rawAnim))
         {
@@ -398,7 +400,7 @@ namespace darmok
         {
             return unexpected<std::string>{"failed to build the animation"};
         }
-        return std::move(*animation);
+        return std::move(*animation); });
     }
 
     expected<AssimpOzzAnimationConverter::Animation, std::string> AssimpOzzAnimationConverter::createAnimation() noexcept
@@ -618,7 +620,7 @@ namespace darmok
         {
             return unexpected<std::string>{"could not load assimp scene"};
         }
-        auto ozzResult = AssimpOzzSkeletonConverter(*assimpResult.value()).createSkeleton();
+        auto ozzResult = AssimpOzzSkeletonConverter(**assimpResult).createSkeleton();
         if(!ozzResult)
         {
             return unexpected{std::move(ozzResult).error()};
@@ -666,6 +668,8 @@ namespace darmok
 
     expected<AssimpSkeletonFileImporterImpl::OzzSkeleton, std::string> AssimpSkeletonFileImporterImpl::read(const std::filesystem::path& path, const nlohmann::json& config) const noexcept
     {
+        return catchExceptions([&]() -> expected<AssimpSkeletonFileImporterImpl::OzzSkeleton, std::string>
+                               {
         auto assimpConfig = createAssimpSkeletonLoadConfig();
         assimpConfig.populateArmature = true;
         auto sceneResult = _assimpLoader.loadFromFile(path, assimpConfig);
@@ -675,7 +679,7 @@ namespace darmok
         }
         AssimpOzzSkeletonConverter converter(*sceneResult.value());
         converter.setConfig(config);
-        return converter.createSkeleton();
+        return converter.createSkeleton(); });
     }
 
     expected<AssimpSkeletonFileImporterImpl::Effect, std::string> AssimpSkeletonFileImporterImpl::prepare(const Input& input) noexcept
@@ -706,7 +710,7 @@ namespace darmok
         {
             if(out)
             {
-                AssimpOzzUtils::writeToStream(result.value(), *out, _bufferSize);
+                AssimpOzzUtils::writeToStream(*result, *out, _bufferSize);
             }
         }
 
@@ -814,6 +818,8 @@ namespace darmok
 
     expected<AssimpSkeletalAnimationFileImporterImpl::Effect, std::string> AssimpSkeletalAnimationFileImporterImpl::prepare(const Input& input) noexcept
     {
+        return catchExceptions([&]() -> expected<AssimpSkeletalAnimationFileImporterImpl::Effect, std::string>
+                               {
         Effect effect;
         // the importer is reused for every file, nothing from the previous one must stay
         _currentAnimationNames.clear();
@@ -916,7 +922,7 @@ namespace darmok
             }
         }
 
-        return effect;
+        return effect; });
     }
 
     expected<void, std::string> AssimpSkeletalAnimationFileImporterImpl::operator()(const Input& input, Config& config) noexcept
@@ -948,7 +954,7 @@ namespace darmok
                 {
                     return unexpected<std::string>{StringUtils::format("failed to read animation {}: {}", animName, animResult.error())};
                 }
-                AssimpOzzUtils::writeToStream(animResult.value(), *out, _bufferSize);
+                AssimpOzzUtils::writeToStream(*animResult, *out, _bufferSize);
             }
             ++i;
         }
@@ -986,6 +992,8 @@ namespace darmok
 
     expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string> AssimpSkeletalAnimationFileImporterImpl::readAnimation(const std::filesystem::path& /*path*/, const std::string& animationName) noexcept
     {
+        return catchExceptions([&]() -> expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string>
+                               {
         AssimpOzzAnimationConverter converter(*_currentScene, _log);
         if(_currentSkeleton)
         {
@@ -999,7 +1007,7 @@ namespace darmok
         {
             converter.setMinKeyframeDuration(_currentMinKeyframeDuration.value());
         }
-        return converter.createAnimation(animationName);
+        return converter.createAnimation(animationName); });
     }
 
     const std::string& AssimpSkeletalAnimationFileImporterImpl::getName() const noexcept

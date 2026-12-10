@@ -18,7 +18,7 @@ namespace darmok
         LuaScript(std::string_view content = {}) noexcept;
         ~LuaScript() noexcept;
 
-        expected<void, std::string> init(sol::state_view& lua, const LuaEntity& entity);
+        expected<void, std::string> init(sol::state_view& lua, const LuaEntity& entity) noexcept;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<void, std::string> update(float deltaTime) noexcept;

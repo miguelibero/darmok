@@ -68,7 +68,7 @@ namespace darmok
 
     const ConstSceneDefinitionWrapper::Definition& ConstSceneDefinitionWrapper::getDefinition() const noexcept
     {
-        return _def.value();
+        return *_def;
     }
 
     OptionalRef<const ConstSceneDefinitionWrapper::Any> ConstSceneDefinitionWrapper::getSceneComponent(IdType typeId) const noexcept
@@ -383,7 +383,7 @@ namespace darmok
 
     SceneDefinitionWrapper::Definition& SceneDefinitionWrapper::getDefinition() noexcept
     {
-        return _def.value();
+        return *_def;
     }
 
     bool SceneDefinitionWrapper::setSceneComponent(const Message& comp) noexcept

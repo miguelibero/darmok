@@ -8,7 +8,7 @@
 
 namespace darmok
 {
-    void LuaMath::bindColor(sol::state_view& lua)
+    void LuaMath::bindColor(sol::state_view& lua) noexcept
     {
         auto color = lua.new_usertype<Color>("Color",
                                              sol::factories(

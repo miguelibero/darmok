@@ -211,6 +211,8 @@ namespace darmok
 
     expected<void, std::string> AssimpSceneDefinitionConverterImpl::addMeshComponents(EntityId entity, int index, bool addChild) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
             return unexpected<std::string>{"invalid mesh index"};
@@ -257,7 +259,7 @@ namespace darmok
             _scene.setComponent(entity, skinnable);
         }
 
-        return {};
+        return {}; });
     }
 
     Task<expected<void, std::string>> AssimpSceneDefinitionConverterImpl::run(std::stop_token stop) noexcept
@@ -574,7 +576,7 @@ namespace darmok
         else if(_texLoader)
         {
             auto result = (*_texLoader).load(path);
-            if(!result || !result.value())
+            if(!result || !*result)
             {
                 return false;
             }
@@ -767,6 +769,8 @@ namespace darmok
 
     expected<std::string, std::string> AssimpSceneDefinitionConverterImpl::getMesh(int index) noexcept
     {
+        return catchExceptions([&]() -> expected<std::string, std::string>
+                               {
         if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
             return {};
@@ -798,7 +802,7 @@ namespace darmok
         {
             return unexpected{std::move(assetResult).error()};
         }
-        return assetResult->string();
+        return assetResult->string(); });
     }
 
     std::string AssimpSceneDefinitionConverterImpl::getArmature(int index) noexcept
@@ -939,6 +943,8 @@ namespace darmok
 
     expected<void, std::string> AssimpSceneFileImporterImpl::loadConfig(const nlohmann::ordered_json& json, const ReadProgramCompilerConfig& progReadConfig, AssimpConfig& config) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto itr = json.find("shadingModel");
         if(itr != json.end())
         {
@@ -1047,11 +1053,13 @@ namespace darmok
             config.set_shadow_type(shadowType);
         }
 
-        return {};
+        return {}; });
     }
 
     expected<AssimpSceneFileImporterImpl::Effect, std::string> AssimpSceneFileImporterImpl::prepare(const Input& input) noexcept
     {
+        return catchExceptions([&]() -> expected<AssimpSceneFileImporterImpl::Effect, std::string>
+                               {
         Effect effect;
         if(input.config.is_null())
         {
@@ -1143,7 +1151,7 @@ namespace darmok
                 effect.dependencies.insert(basePath / depPath);
             }
         }
-        return effect;
+        return effect; });
     }
 
     Task<expected<void, std::string>> AssimpSceneFileImporterImpl::run(std::stop_token stop, const Input& input, ImportConfig& config) noexcept

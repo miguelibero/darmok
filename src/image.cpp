@@ -66,6 +66,8 @@ namespace darmok
 
     expected<Image, std::string> Image::load(const std::array<DataView, 6>& facesData, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
     {
+        return catchExceptions([&]() -> expected<Image, std::string>
+                               {
         std::vector<Image> faces;
         auto fformat = bimg::TextureFormat::Unknown;
         glm::uvec2 size;
@@ -117,7 +119,7 @@ namespace darmok
                 faceSize);
         }
 
-        return Image{container};
+        return Image{container}; });
     }
 
     Image::Image(const Color& color, bx::AllocatorI& alloc, const glm::uvec2& size) noexcept
@@ -500,6 +502,8 @@ namespace darmok
 
     expected<PixelArray2d, std::string> Image::getPixels(uint8_t face, uint8_t lod) const noexcept
     {
+        return catchExceptions([&]() -> expected<PixelArray2d, std::string>
+                               {
         auto convertResult = convertFormat(bimg::TextureFormat::RGBA32F);
         if(!convertResult)
         {
@@ -515,11 +519,13 @@ namespace darmok
         {
             return unexpected{StringUtils::format("Failed to convert image mip to array: {}", arrayResult.error())};
         }
-        return arrayResult;
+        return arrayResult; });
     }
 
     expected<PixelArray3d, std::string> Image::getCubemapPixels(uint8_t lod) const noexcept
     {
+        return catchExceptions([&]() -> expected<PixelArray3d, std::string>
+                               {
         if(_container == nullptr)
         {
             return unexpected{"image is empty"};
@@ -561,7 +567,7 @@ namespace darmok
             pixels[faceIndex] = std::move(result).value();
         }
 
-        return pixels;
+        return pixels; });
     }
 
     glm::vec4 Image::sampleBilinear(const PixelArray2d& pixels, glm::vec2 uv) noexcept
@@ -682,6 +688,8 @@ namespace darmok
 
     expected<Image, std::string> Image::generateMips() const noexcept
     {
+        return catchExceptions([&]() -> expected<Image, std::string>
+                               {
         if(_container == nullptr)
         {
             return unexpected{"image is empty"};
@@ -759,7 +767,7 @@ namespace darmok
             }
         }
 
-        return image;
+        return image; });
     }
 
     uint8_t Image::getMipCountForSize(glm::uint size)
@@ -888,7 +896,7 @@ namespace darmok
         {
             return unexpected{std::move(loadResult).error()};
         }
-        auto img = std::move(loadResult).value();
+        auto img = *std::move(loadResult);
         for(auto const& converter : _converters)
         {
             auto convertResult = (*converter)(img);
@@ -914,6 +922,8 @@ namespace darmok
 
     expected<void, std::string> BaseImageFileImporter::prepare(const Input& input) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _cubemapFaces.reset();
         // the importer is reused for every file, the options of the previous one must not stay
         _convertCubemap = false;
@@ -963,7 +973,7 @@ namespace darmok
         }
         _format = Image::readFormat(formatStr);
 
-        return {};
+        return {}; });
     }
 
     FileImportDependencies BaseImageFileImporter::getDependencies() const noexcept
@@ -987,7 +997,7 @@ namespace darmok
                 {
                     return unexpected{"failed to read face data: " + readResult.error()};
                 }
-                faceData[i] = readResult.value();
+                faceData[i] = *readResult;
                 faceDataView[i] = faceData[i];
                 ++i;
             }

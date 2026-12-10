@@ -4,6 +4,7 @@
 #include "lua/utils.hpp"
 #include <darmok/convert.hpp>
 #include <darmok/protobuf.hpp>
+#include <darmok/stream.hpp>
 
 namespace darmok
 {
@@ -27,31 +28,31 @@ namespace darmok
         // registers a lua property for a field with the given converter,
         // repeated fields are exposed as a vector
         template <typename Converter, typename V>
-        void fieldProperty(const google::protobuf::FieldDescriptor& field)
+        void fieldProperty(const google::protobuf::FieldDescriptor& field) noexcept
         {
             if(field.is_repeated())
             {
-                _userType[field.name()] = sol::property(
-                    [&field](const Message& msg)
-                    {
-                        return Converter{field}.getVector(msg);
-                    },
-                    [&field](Message& msg, const std::vector<V>& val)
-                    {
-                        Converter{field}.setVector(msg, val);
-                    });
+                setProperty(field.name(), sol::property(
+                                              [&field](const Message& msg)
+                                              {
+                                                  return Converter{field}.getVector(msg);
+                                              },
+                                              [&field](Message& msg, const std::vector<V>& val)
+                                              {
+                                                  Converter{field}.setVector(msg, val);
+                                              }));
             }
             else
             {
-                _userType[field.name()] = sol::property(
-                    [&field](const Message& msg) -> V
-                    {
-                        return Converter{field}.get(msg);
-                    },
-                    [&field](Message& msg, const V& val)
-                    {
-                        Converter{field}.set(msg, val);
-                    });
+                setProperty(field.name(), sol::property(
+                                              [&field](const Message& msg) -> V
+                                              {
+                                                  return Converter{field}.get(msg);
+                                              },
+                                              [&field](Message& msg, const V& val)
+                                              {
+                                                  Converter{field}.set(msg, val);
+                                              }));
             }
         }
 
@@ -86,13 +87,27 @@ namespace darmok
             }
         }
 
+        // sol can throw while registering, log the error instead of terminating
+        template <typename K, typename V>
+        void setProperty(K&& key, V&& value) noexcept
+        {
+            try
+            {
+                _userType[std::forward<K>(key)] = std::forward<V>(value);
+            }
+            catch(const std::exception& ex)
+            {
+                StreamUtils::log(std::string{"could not bind lua property: "} + ex.what(), true);
+            }
+        }
+
       public:
-        LuaProtobufBinding(sol::usertype<T>&& userType, bool autoRegister = true)
+        LuaProtobufBinding(sol::usertype<T>&& userType, bool autoRegister = true) noexcept
             : _userType{std::move(userType)}
         {
             if(autoRegister)
             {
-                _userType["type_id"] = sol::property(&protobuf::getTypeId<T>);
+                setProperty("type_id", sol::property(&protobuf::getTypeId<T>));
                 auto desc = T::descriptor();
                 for(int i = 0; i < desc->field_count(); ++i)
                 {
@@ -106,7 +121,7 @@ namespace darmok
             }
         }
 
-        LuaProtobufBinding(sol::state_view& lua, std::string_view name = {}, bool autoRegister = true)
+        LuaProtobufBinding(sol::state_view& lua, std::string_view name = {}, bool autoRegister = true) noexcept
             : LuaProtobufBinding(lua.new_usertype<T>(getProtobufName(name), sol::default_constructor), autoRegister)
         {
         }
@@ -123,7 +138,7 @@ namespace darmok
         }
 
         template <typename P>
-        LuaProtobufBinding& protobufProperty(std::string_view name)
+        LuaProtobufBinding& protobufProperty(std::string_view name) noexcept
             requires std::is_base_of_v<Message, P>
         {
             auto desc = T::descriptor();
@@ -133,23 +148,23 @@ namespace darmok
                 return *this;
             }
 
-            _userType[name] = sol::property(
-                [field](T& msg)
-                {
-                    auto sub = msg.GetReflection()->MutableMessage(&msg, field);
-                    return static_cast<P*>(sub);
-                },
-                [field](T& msg, const P& val)
-                {
-                    auto sub = msg.GetReflection()->MutableMessage(&msg, field);
-                    sub->CopyFrom(val);
-                });
+            setProperty(name, sol::property(
+                                  [field](T& msg)
+                                  {
+                                      auto sub = msg.GetReflection()->MutableMessage(&msg, field);
+                                      return static_cast<P*>(sub);
+                                  },
+                                  [field](T& msg, const P& val)
+                                  {
+                                      auto sub = msg.GetReflection()->MutableMessage(&msg, field);
+                                      sub->CopyFrom(val);
+                                  }));
 
             return *this;
         }
 
         template <typename V, typename P, typename ConvertTo, typename ConvertFrom>
-        LuaProtobufBinding& convertProtobufProperty(std::string_view name, ConvertTo convertTo, ConvertFrom convertFrom)
+        LuaProtobufBinding& convertProtobufProperty(std::string_view name, ConvertTo convertTo, ConvertFrom convertFrom) noexcept
             requires std::is_base_of_v<Message, P> && (std::invocable<ConvertTo, const P&> && std::same_as<std::invoke_result_t<ConvertTo, const P&>, V>) && (std::invocable<ConvertFrom, const V&> && std::same_as<std::invoke_result_t<ConvertFrom, const V&>, P>)
         {
             auto desc = T::descriptor();
@@ -159,17 +174,17 @@ namespace darmok
                 return *this;
             }
 
-            _userType[name] = sol::property(
-                [field, convertTo = std::move(convertTo)](T& msg) -> V
-                {
-                    auto sub = msg.GetReflection()->MutableMessage(&msg, field);
-                    return convertTo(static_cast<P&>(*sub));
-                },
-                [field, convertFrom = std::move(convertFrom)](T& msg, const V& val)
-                {
-                    auto sub = msg.GetReflection()->MutableMessage(&msg, field);
-                    sub->CopyFrom(convertFrom(val));
-                });
+            setProperty(name, sol::property(
+                                  [field, convertTo = std::move(convertTo)](T& msg) -> V
+                                  {
+                                      auto sub = msg.GetReflection()->MutableMessage(&msg, field);
+                                      return convertTo(static_cast<P&>(*sub));
+                                  },
+                                  [field, convertFrom = std::move(convertFrom)](T& msg, const V& val)
+                                  {
+                                      auto sub = msg.GetReflection()->MutableMessage(&msg, field);
+                                      sub->CopyFrom(convertFrom(val));
+                                  }));
 
             return *this;
         }

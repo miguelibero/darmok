@@ -39,7 +39,7 @@ namespace darmok
         {
             if(auto const bbox = scene.getComponent<BoundingBox>(entity))
             {
-                return bbox.value();
+                return *bbox;
             }
 #ifdef DARMOK_JOLT
             if(auto const body = scene.getComponent<physics3d::PhysicsBody>(entity))
@@ -93,6 +93,8 @@ namespace darmok
 
     expected<void, std::string> OcclusionCuller::init(Camera& cam, Scene& scene, App& /*app*/) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _cam = cam;
         _scene = scene;
         auto progResult = StandardProgramLoader::load(Program::Standard::Shadow);
@@ -108,7 +110,7 @@ namespace darmok
         }
         _boxMesh = std::make_unique<Mesh>(std::move(boxResult).value());
         scene.onDestroyComponent<Renderable>().connect<&OcclusionCuller::onRenderableDestroyed>(*this);
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> OcclusionCuller::load(const Definition& def) noexcept
@@ -129,6 +131,8 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> OcclusionCuller::renderReset(bgfx::ViewId viewId) noexcept
     {
+        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+                               {
         _viewId.reset();
         if(!_cam)
         {
@@ -151,7 +155,7 @@ namespace darmok
         }
         _frameBuffer->configureView(viewId);
 
-        return ++viewId;
+        return ++viewId; });
     }
 
     expected<void, std::string> OcclusionCuller::shutdown() noexcept
@@ -190,6 +194,8 @@ namespace darmok
 
     expected<void, std::string> OcclusionCuller::updateQueries() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_scene || !_viewId || !_cam || !_cam->isEnabled())
         {
             return {};
@@ -269,12 +275,14 @@ namespace darmok
         }
 
         bgfx::end(&encoder);
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     expected<void, std::string> OcclusionCuller::submitBox(bgfx::Encoder& encoder, bgfx::ViewId viewId, Entity entity,
                                                            const BoundingBox& bounds, uint64_t state, std::optional<bgfx::OcclusionQueryHandle> query) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_boxMesh)
         {
             return unexpected<std::string>{"box mesh not loaded"};
@@ -297,7 +305,7 @@ namespace darmok
         {
             encoder.submit(viewId, prog);
         }
-        return {};
+        return {}; });
     }
 
     OcclusionCuller::QueryData& OcclusionCuller::getQuery(Entity entity) noexcept
@@ -386,7 +394,7 @@ namespace darmok
         {
             if(auto bounds = CullingUtils::getEntityBounds(scene, entity))
             {
-                if(!CullingUtils::canSee(scene, entity, bounds.value(), camFrust))
+                if(!CullingUtils::canSee(scene, entity, *bounds, camFrust))
                 {
                     _culled.insert(entity);
                 }
@@ -431,6 +439,8 @@ namespace darmok
 
     expected<void, std::string> CullingDebugRenderer::afterRender(const RenderContext& ctx) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         uint8_t debugColor = 0;
         MeshData meshData;
 
@@ -469,6 +479,6 @@ namespace darmok
                 }
             }
         }
-        return {};
+        return {}; });
     }
 } // namespace darmok

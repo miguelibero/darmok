@@ -31,7 +31,7 @@ namespace darmok
         LuaGlm::configVec(usertype);
     }
 
-    void LuaMath::bindGlmUvec(sol::state_view& lua)
+    void LuaMath::bindGlmUvec(sol::state_view& lua) noexcept
     {
         auto uvec4 = lua.new_usertype<glm::uvec4>("Uvec4",
                                                   sol::factories(
@@ -121,7 +121,7 @@ namespace darmok
         configLuaGlmUintVec(uvec2);
     }
 
-    void LuaMath::bindGlmIvec(sol::state_view& lua)
+    void LuaMath::bindGlmIvec(sol::state_view& lua) noexcept
     {
         auto ivec4 = lua.new_usertype<glm::ivec4>("Ivec4",
                                                   sol::factories(

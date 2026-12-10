@@ -140,6 +140,8 @@ namespace darmok
 
     expected<void, std::string> DeferredRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _cam = cam;
         _scene = scene;
         _app = app;
@@ -181,7 +183,7 @@ namespace darmok
         }
         _screenMesh = std::move(meshResult).value();
 
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> DeferredRenderer::load(const Definition& /*def*/) noexcept
@@ -191,6 +193,8 @@ namespace darmok
 
     expected<void, std::string> DeferredRenderer::recreateGeoBuffer() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         if(!_cam)
         {
             return unexpected<std::string>{"camera not set"};
@@ -212,7 +216,7 @@ namespace darmok
             return unexpected{std::move(result).error()};
         }
         _gbuffer = std::move(result).value();
-        return {};
+        return {}; });
     }
 
     expected<bgfx::ViewId, std::string> DeferredRenderer::renderReset(bgfx::ViewId viewId) noexcept

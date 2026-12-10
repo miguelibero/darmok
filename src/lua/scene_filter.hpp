@@ -10,11 +10,11 @@ namespace darmok
     {
       public:
         static void bind(sol::state_view& lua);
-        static EntityFilter create(const sol::object& value);
+        static EntityFilter create(const sol::object& value) noexcept;
 
       private:
-        static EntityFilter operatorOr(const EntityFilter& filter, const sol::object& type);
-        static EntityFilter operatorAnd(const EntityFilter& filter, const sol::object& type);
+        static EntityFilter operatorOr(const EntityFilter& filter, const sol::object& type) noexcept;
+        static EntityFilter operatorAnd(const EntityFilter& filter, const sol::object& type) noexcept;
         static EntityFilter operatorNot(const EntityFilter& filter) noexcept;
     };
 } // namespace darmok

@@ -146,7 +146,7 @@ namespace darmok
                 {
                     break;
                 }
-                list.push_back(val.value());
+                list.push_back(*val);
                 i = nextPos;
             }
             return list;
@@ -211,6 +211,8 @@ namespace darmok
 
         expected<std::unique_ptr<Mesh>, std::string> createSprite(const Element& elm, const bgfx::VertexLayout& layout, const glm::uvec2& textureSize, const MeshConfig& config) noexcept
         {
+            return catchExceptions([&]() -> expected<std::unique_ptr<Mesh>, std::string>
+                                   {
             auto const vertexAmount = static_cast<uint32_t>(getVertexAmount(elm));
             VertexDataWriter writer(layout, vertexAmount * config.amount.x * config.amount.y);
             std::vector<VertexIndex> totalIndices;
@@ -268,7 +270,7 @@ namespace darmok
             {
                 return unexpected{std::move(meshResult).error()};
             }
-            return std::make_unique<Mesh>(std::move(meshResult).value());
+            return std::make_unique<Mesh>(std::move(meshResult).value()); });
         }
 
         bool isRect(const Element& elm) noexcept
@@ -482,6 +484,8 @@ namespace darmok
 
         expected<void, std::string> writeTexturePacker(const Atlas& atlas, pugi::xml_node& node, const std::filesystem::path& basePath, const std::optional<ImageLoadContext>& imgLoad) noexcept
         {
+            return catchExceptions([&]() -> expected<void, std::string>
+                                   {
             auto const imagePath = basePath / atlas.texture_path();
             node.append_attribute("imagePath") = imagePath.string();
             if(imgLoad)
@@ -502,7 +506,7 @@ namespace darmok
                 auto sprite = node.append_child("sprite");
                 writeTexturePacker(elm, sprite);
             }
-            return {};
+            return {}; });
         }
 
         expected<void, std::string> writeRmlui(const Atlas& atlas, std::ostream& out, const RmluiConfig& config) noexcept
@@ -601,13 +605,15 @@ namespace darmok
 
     expected<std::unique_ptr<Mesh>, std::string> TextureAtlas::createSprite(std::string_view name, const bgfx::VertexLayout& layout, const MeshConfig& config) const noexcept
     {
+        return catchExceptions([&]() -> expected<std::unique_ptr<Mesh>, std::string>
+                               {
         auto const elm = getElement(name);
         if(!elm)
         {
             return unexpected<std::string>{"missing element \"" + std::string{name} + "\""};
         }
         const auto& size = texture->getSize();
-        return TextureAtlasUtils::createSprite(*elm, layout, size, config);
+        return TextureAtlasUtils::createSprite(*elm, layout, size, config); });
     }
 
     std::vector<AnimationFrame> TextureAtlas::createAnimation(const bgfx::VertexLayout& layout, std::string_view namePrefix, float frameDuration, const MeshConfig& config) const noexcept
@@ -621,7 +627,7 @@ namespace darmok
             {
                 if(auto meshResult = TextureAtlasUtils::createSprite(elm, layout, size, config))
                 {
-                    frames.emplace_back(std::move(meshResult).value(), frameDuration);
+                    frames.emplace_back(*std::move(meshResult), frameDuration);
                 }
             }
         }
@@ -666,7 +672,7 @@ namespace darmok
         }
         auto atlas = std::make_shared<TextureAtlas>();
         atlas->elements.insert(atlas->elements.end(), def->elements().begin(), def->elements().end());
-        atlas->texture = texResult.value();
+        atlas->texture = *texResult;
         return atlas;
     }
 

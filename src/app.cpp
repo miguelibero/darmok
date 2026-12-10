@@ -174,7 +174,7 @@ namespace darmok
         {
             if(auto code = setup())
             {
-                return code.value();
+                return *code;
             }
             auto result = AppRunResult::Continue;
             if(init())
@@ -215,7 +215,7 @@ namespace darmok
             _app->onUnexpected(AppPhase::Setup, result.error());
             return -1;
         }
-        if(auto v = result.value())
+        if(auto v = *result)
         {
             return v;
         }
@@ -259,7 +259,7 @@ namespace darmok
                 _app->onUnexpected(AppPhase::Update, runResult.error());
                 return AppRunResult::Exit;
             }
-            result = runResult.value();
+            result = *runResult;
         }
 #endif // BX_PLATFORM_EMSCRIPTEN
         return result;
@@ -347,7 +347,7 @@ namespace darmok
 
     tf::Executor& AppImpl::getTaskExecutor()
     {
-        return _taskExecutor.value();
+        return *_taskExecutor;
     }
 
     const tf::Executor& AppImpl::getTaskExecutor() const
@@ -454,6 +454,8 @@ namespace darmok
 
     expected<void, std::string> AppImpl::bgfxInit() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         bgfx::Init init;
         _renderSize = _window.getSize();
         _videoMode = _window.getVideoMode();
@@ -482,11 +484,13 @@ namespace darmok
         // bgfx::setPaletteColor(1, UINT32_C(0x303030ff));
         bgfx::setPaletteColor(1, Colors::toNumber(_clearColor));
         bgfx::setPaletteColor(2, UINT32_C(0xFFFFFFFF));
-        return {};
+        return {}; });
     }
 
     expected<void, std::string> AppImpl::init() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         _lastUpdate = bx::getHPCounter();
         _runResult = AppRunResult::Continue;
 
@@ -540,7 +544,7 @@ namespace darmok
             }
         }
 
-        return StringUtils::joinExpectedErrors(errors);
+        return StringUtils::joinExpectedErrors(errors); });
     }
 
     expected<void, std::string> AppImpl::shutdown() noexcept
@@ -715,6 +719,8 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> AppImpl::renderReset() noexcept
     {
+        return catchExceptions([&]() -> expected<bgfx::ViewId, std::string>
+                               {
         bgfx::reset(_renderSize.x, _renderSize.y, _activeResetFlags);
 
         auto const numViews = bgfx::getCaps()->limits.maxViews;
@@ -755,7 +761,7 @@ namespace darmok
             }
             viewId = result.value();
         }
-        return viewId;
+        return viewId; });
     }
 
     expected<void, std::string> AppImpl::render() const noexcept
@@ -847,6 +853,8 @@ namespace darmok
 
     expected<void, std::string> AppImpl::setNextRenderer() noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         auto const renderer = bgfx::getCaps()->rendererType;
         const auto& renderers = getSupportedRenderers();
         auto const itr = std::ranges::find(renderers, renderer);
@@ -856,7 +864,7 @@ namespace darmok
             i = std::distance(renderers.begin(), itr);
             i = (i + 1) % renderers.size();
         }
-        return setRendererType(renderers.at(i));
+        return setRendererType(renderers.at(i)); });
     }
 
     void AppImpl::requestNextVideoMode() noexcept
@@ -868,6 +876,8 @@ namespace darmok
 
     expected<void, std::string> AppImpl::handleDebugShortcuts(KeyboardKey key, const KeyboardModifiers& modifiers) noexcept
     {
+        return catchExceptions([&]() -> expected<void, std::string>
+                               {
         static const KeyboardModifiers ctrl{Keyboard::Definition::ModifierCtrl};
         static const KeyboardModifiers alt{Keyboard::Definition::ModifierAlt};
         static const KeyboardModifiers shift{Keyboard::Definition::ModifierShift};
@@ -939,7 +949,7 @@ namespace darmok
             _paused = !_paused;
             return {};
         }
-        return {};
+        return {}; });
     }
 
     std::string AppImpl::getTimeSuffix() noexcept

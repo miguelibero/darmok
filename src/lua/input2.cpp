@@ -74,14 +74,14 @@ namespace darmok
         return input.removeListeners(LuaInputEventListenerFilter(listener)) > 0;
     }
 
-    bool LuaInput::checkEvent(const Input& input, const sol::object& val)
+    bool LuaInput::checkEvent(const Input& input, const sol::object& val) noexcept
     {
         auto ev = readEvent(val);
         if(!ev)
         {
             return false;
         }
-        return input.checkEvent(ev.value());
+        return input.checkEvent(*ev);
     }
 
     bool LuaInput::checkEvents(const Input& input, const sol::table& evs) noexcept
@@ -104,7 +104,7 @@ namespace darmok
         return input.getAxis(neg, pos);
     }
 
-    InputEvents LuaInput::readEvents(const sol::object& val)
+    InputEvents LuaInput::readEvents(const sol::object& val) noexcept
     {
         InputEvents evs;
         if(val.get_type() == sol::type::table)
@@ -116,7 +116,7 @@ namespace darmok
                 auto ev = readEvent(tab[i]);
                 if(ev)
                 {
-                    evs.push_back(ev.value());
+                    evs.push_back(*ev);
                 }
             }
         }
@@ -131,7 +131,7 @@ namespace darmok
         return evs;
     }
 
-    std::optional<InputEvent> LuaInput::readEvent(const sol::object& val)
+    std::optional<InputEvent> LuaInput::readEvent(const sol::object& val) noexcept
     {
         if(val.is<std::string>())
         {
@@ -143,7 +143,7 @@ namespace darmok
         if(auto kbEv = LuaKeyboard::readEvent(val))
         {
             InputEvent ev;
-            *ev.mutable_keyboard() = std::move(kbEv).value();
+            *ev.mutable_keyboard() = *std::move(kbEv);
             return ev;
         }
         if(auto mouseEv = LuaMouse::readEvent(val))
@@ -176,7 +176,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<InputDir> LuaInput::readDir(const sol::object& val)
+    std::optional<InputDir> LuaInput::readDir(const sol::object& val) noexcept
     {
         if(val.is<std::string>())
         {
@@ -188,7 +188,7 @@ namespace darmok
         if(auto mouseDir = LuaMouse::readDir(val))
         {
             InputDir dir;
-            *dir.mutable_mouse() = std::move(mouseDir).value();
+            *dir.mutable_mouse() = *std::move(mouseDir);
             return dir;
         }
         if(auto gpDir = LuaGamepad::readDir(val))
@@ -206,7 +206,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    InputDirs LuaInput::readDirs(const sol::object& val)
+    InputDirs LuaInput::readDirs(const sol::object& val) noexcept
     {
         InputDirs dirs;
         if(val.get_type() == sol::type::table)
@@ -218,7 +218,7 @@ namespace darmok
                 auto dir = readDir(tab[i]);
                 if(dir)
                 {
-                    dirs.push_back(dir.value());
+                    dirs.push_back(*dir);
                 }
             }
         }
