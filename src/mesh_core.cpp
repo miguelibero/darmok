@@ -580,7 +580,7 @@ namespace darmok
 
         for(int i = 0; std::cmp_less(i, lod); ++i)
         {
-            float const angle = 2.0F * glm::pi<float>() * i / lod;
+            float const angle = 2.0F * glm::pi<float>() * static_cast<float>(i) / static_cast<float>(lod);
             float const x = std::cos(angle) * circle.radius;
             float const y = std::sin(angle) * circle.radius;
 
@@ -794,14 +794,14 @@ namespace darmok
             float const f = topCap ? 1.F : -1.F;
             for(int i = 0; std::cmp_less_equal(i, capSegments); ++i)
             {
-                float const v = static_cast<float>(i) / capSegments;
+                float const v = static_cast<float>(i) / static_cast<float>(capSegments);
                 float const theta = v * glm::half_pi<float>();
                 float const sinTheta = glm::sin(theta);
                 float const cosTheta = glm::cos(theta);
 
                 for(int j = 0; std::cmp_less_equal(j, radialSegments); ++j)
                 {
-                    float u = static_cast<float>(j) / radialSegments;
+                    float u = static_cast<float>(j) / static_cast<float>(radialSegments);
                     if(!topCap)
                     {
                         u = 1.F - u;
@@ -851,7 +851,7 @@ namespace darmok
 
             for(int j = 0; std::cmp_less_equal(j, radialSegments); ++j)
             {
-                float const u = static_cast<float>(j) / radialSegments;
+                float const u = static_cast<float>(j) / static_cast<float>(radialSegments);
                 float const phi = u * glm::two_pi<float>();
                 float const sinPhi = glm::sin(phi);
                 float const cosPhi = glm::cos(phi);
@@ -1021,7 +1021,7 @@ namespace darmok
         const uint32_t apexIndex = 0;
         const uint32_t baseCenterIndex = 1;
         float const coneRatio = cone.radius / cone.height;
-        float const angleFactor = 2.0F * glm::pi<float>() / lod;
+        float const angleFactor = 2.0F * glm::pi<float>() / static_cast<float>(lod);
 
         vertices.reserve((lod * 2) + 3);
         indices.reserve(lod * 6);
@@ -1042,12 +1042,12 @@ namespace darmok
 
         for(int i = 0; std::cmp_less_equal(i, lod); ++i)
         {
-            float const angle = angleFactor * i;
+            float const angle = angleFactor * static_cast<float>(i);
             float const x = cone.radius * std::cos(angle);
             float const z = cone.radius * std::sin(angle);
             glm::vec3 const pos{x, -cone.height * 0.5F, z};
             glm::vec3 const normal = glm::normalize(glm::vec3{pos.x, coneRatio, pos.z});
-            glm::vec2 const uv{static_cast<float>(i) / lod, 0.0F};
+            glm::vec2 const uv{static_cast<float>(i) / static_cast<float>(lod), 0.0F};
 
             vertices.push_back({.position = pos, .texCoord = uv, .normal = normal});
 
@@ -1089,7 +1089,7 @@ namespace darmok
 
         for(int i = 0; std::cmp_less_equal(i, lod); ++i)
         {
-            float const u = static_cast<float>(i) / lod;
+            float const u = static_cast<float>(i) / static_cast<float>(lod);
             float const angle = u * 2.0F * glm::pi<float>();
 
             float const x = cylinder.radius * std::cos(angle);

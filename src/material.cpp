@@ -13,13 +13,14 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include "detail/render_samplers.hpp"
+#include <cstdint>
+
 #include "generated/textures/albedo_lut.h"
 #include "generated/textures/brdf_lut.h"
 #include <algorithm>
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <bx/allocator.h>
-#include <cstdint>
 #include <darmok/color.hpp>
 #include <darmok/color_fwd.hpp>
 #include <darmok/convert.hpp>

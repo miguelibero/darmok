@@ -96,31 +96,31 @@ namespace darmok
         switch(variant.GetType())
         {
         case Rml::Variant::BOOL:
-            obj = sol::object(lua, static_cast<int>(variant.Get<bool>()));
+            obj = sol::make_object(lua, variant.Get<bool>());
             return true;
         case Rml::Variant::BYTE:
-            obj = sol::object(lua, variant.Get<uint8_t>());
+            obj = sol::make_object(lua, static_cast<int>(variant.Get<uint8_t>()));
             return true;
         case Rml::Variant::CHAR:
-            obj = sol::object(lua, variant.Get<char>());
+            obj = sol::make_object(lua, static_cast<int>(variant.Get<char>()));
             return true;
         case Rml::Variant::FLOAT:
-            obj = sol::object(lua, variant.Get<float>());
+            obj = sol::make_object(lua, variant.Get<float>());
             return true;
         case Rml::Variant::DOUBLE:
-            obj = sol::object(lua, variant.Get<double>());
+            obj = sol::make_object(lua, variant.Get<double>());
             return true;
         case Rml::Variant::INT:
-            obj = sol::object(lua, variant.Get<int>());
+            obj = sol::make_object(lua, variant.Get<int>());
             return true;
         case Rml::Variant::INT64:
-            obj = sol::object(lua, variant.Get<int64_t>());
+            obj = sol::make_object(lua, static_cast<double>(variant.Get<int64_t>()));
             return true;
         case Rml::Variant::UINT:
-            obj = sol::object(lua, variant.Get<unsigned int>());
+            obj = sol::make_object(lua, variant.Get<unsigned int>());
             return true;
         case Rml::Variant::UINT64:
-            obj = sol::object(lua, variant.Get<uint64_t>());
+            obj = sol::make_object(lua, static_cast<double>(variant.Get<uint64_t>()));
             return true;
         case Rml::Variant::STRING:
             obj = sol::make_object(lua, variant.Get<Rml::String>());
@@ -208,14 +208,14 @@ namespace darmok
     void* LuaRmluiVariableDefinition::getKeyPointer(const AbsTableKey& key)
     {
         auto const itr = std::ranges::find(_keys, key);
-        auto index = 0;
+        int index = 0;
         if(itr != _keys.end())
         {
-            index = std::distance(_keys.begin(), itr);
+            index = static_cast<int>(std::distance(_keys.begin(), itr));
         }
         else
         {
-            index = _keys.size();
+            index = static_cast<int>(_keys.size());
             _keys.emplace_back(key);
         }
         return reinterpret_cast<void*>(static_cast<intptr_t>(index));
@@ -271,7 +271,7 @@ namespace darmok
             return 0;
         }
         sol::table const table = obj;
-        return table.size();
+        return static_cast<int>(table.size());
     }
 
     Rml::DataVariable LuaRmluiVariableDefinition::Child(void* ptr, const Rml::DataAddressEntry& address) noexcept

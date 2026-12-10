@@ -165,36 +165,40 @@ namespace darmok
 
     glm::vec4 Colors::normalize(const Color& color) noexcept
     {
+        const auto maxValue = static_cast<float>(getMaxValue());
         return glm::vec4{
-            static_cast<float>(color.r) / getMaxValue(),
-            static_cast<float>(color.g) / getMaxValue(),
-            static_cast<float>(color.b) / getMaxValue(),
-            static_cast<float>(color.a) / getMaxValue()};
+            static_cast<float>(color.r) / maxValue,
+            static_cast<float>(color.g) / maxValue,
+            static_cast<float>(color.b) / maxValue,
+            static_cast<float>(color.a) / maxValue};
     }
 
     glm::vec3 Colors::normalize(const Color3& color) noexcept
     {
+        const auto maxValue = static_cast<float>(getMaxValue());
         return glm::vec3{
-            static_cast<float>(color.r) / getMaxValue(),
-            static_cast<float>(color.g) / getMaxValue(),
-            static_cast<float>(color.b) / getMaxValue()};
+            static_cast<float>(color.r) / maxValue,
+            static_cast<float>(color.g) / maxValue,
+            static_cast<float>(color.b) / maxValue};
     }
 
     Color Colors::denormalize(const glm::vec4& v) noexcept
     {
+        const auto maxValue = static_cast<float>(getMaxValue());
         return Color{
-            v.r * getMaxValue(),
-            v.g * getMaxValue(),
-            v.b * getMaxValue(),
-            v.a * getMaxValue()};
+            static_cast<Color::value_type>(v.r * maxValue),
+            static_cast<Color::value_type>(v.g * maxValue),
+            static_cast<Color::value_type>(v.b * maxValue),
+            static_cast<Color::value_type>(v.a * maxValue)};
     }
 
     Color3 Colors::denormalize(const glm::vec3& v) noexcept
     {
+        const auto maxValue = static_cast<float>(getMaxValue());
         return Color3{
-            v.r * getMaxValue(),
-            v.g * getMaxValue(),
-            v.b * getMaxValue()};
+            static_cast<Color::value_type>(v.r * maxValue),
+            static_cast<Color::value_type>(v.g * maxValue),
+            static_cast<Color::value_type>(v.b * maxValue)};
     }
 
     // TODO: check that this works as expected with bimg::solid, I think alpha is not working

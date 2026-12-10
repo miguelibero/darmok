@@ -70,7 +70,7 @@ namespace darmok
                 { return idx >= 0 && static_cast<std::size_t>(idx) < positions.size(); };
                 if(inRange(indices[i]) && inRange(indices[i + 1]) && inRange(indices[i + 2]))
                 {
-                    valid.insert(valid.end(), indices.begin() + i, indices.begin() + i + 3);
+                    valid.insert(valid.end(), indices.begin() + static_cast<std::ptrdiff_t>(i), indices.begin() + static_cast<std::ptrdiff_t>(i) + 3);
                 }
             }
             indices = std::move(valid);
@@ -187,8 +187,8 @@ namespace darmok
             mesh.scaleTexCoords(bounds.size);
             mesh.translateTexCoords(bounds.offset);
 
-            elm.mutable_positions()->Reserve(mesh.vertices.size());
-            elm.mutable_indices()->Reserve(mesh.indices.size());
+            elm.mutable_positions()->Reserve(static_cast<int>(mesh.vertices.size()));
+            elm.mutable_indices()->Reserve(static_cast<int>(mesh.indices.size()));
 
             for(auto const& vert : mesh.vertices)
             {
@@ -238,9 +238,9 @@ namespace darmok
                     auto const elmOffset = baseOffset + amountOffset;
                     for(uint32_t i = 0; i < vertexAmount; i++)
                     {
-                        auto const texPos = convert<glm::uvec2>(elm.positions()[i]);
-                        auto const texCoord = convert<glm::uvec2>(elm.texture_coords()[i]);
-                        auto const pos = (elmOffset + glm::vec3(texPos.x, static_cast<float>(originalSize.y) - texPos.y, 0)) * config.scale;
+                        auto const texPos = convert<glm::uvec2>(elm.positions()[static_cast<int>(i)]);
+                        auto const texCoord = convert<glm::uvec2>(elm.texture_coords()[static_cast<int>(i)]);
+                        auto const pos = (elmOffset + glm::vec3(static_cast<float>(texPos.x), static_cast<float>(originalSize.y) - static_cast<float>(texPos.y), 0)) * config.scale;
                         writer.write(bgfx::Attrib::Position, vertexIndex + i, pos);
                         auto const ftexCoord = glm::vec2(texCoord) / fatlasSize;
                         writer.write(bgfx::Attrib::TexCoord0, vertexIndex + i, ftexCoord);

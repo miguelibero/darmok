@@ -1,9 +1,10 @@
 #include "detail/render_samplers.hpp"
+#include <cstdint>
+
 #include "generated/shaders/core/grid.h"
 #include "generated/shaders/core/skybox.h"
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
-#include <cstdint>
 #include <darmok/camera.hpp>
 #include <darmok/color.hpp>
 #include <darmok/color_fwd.hpp>

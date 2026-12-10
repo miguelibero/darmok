@@ -121,13 +121,13 @@ namespace darmok
             }
             glfwWindowHint(GLFW_DECORATED, GLFW_TRUE);
             glfwSetWindowAttrib(win, GLFW_FLOATING, GLFW_FALSE);
-            glfwSetWindowMonitor(win, nullptr, workArea.origin.x + frame.topLeft.x, workArea.origin.y + frame.topLeft.y, _mode.size.x, _mode.size.y, refreshRate);
+            glfwSetWindowMonitor(win, nullptr, static_cast<int>(workArea.origin.x + frame.topLeft.x), static_cast<int>(workArea.origin.y + frame.topLeft.y), static_cast<int>(_mode.size.x), static_cast<int>(_mode.size.y), refreshRate);
             break;
         }
         case WindowScreenMode::Fullscreen:
         {
             glfwSetWindowAttrib(win, GLFW_FLOATING, GLFW_FALSE);
-            glfwSetWindowMonitor(win, monitor, 0, 0, _mode.size.x, _mode.size.y, refreshRate);
+            glfwSetWindowMonitor(win, monitor, 0, 0, static_cast<int>(_mode.size.x), static_cast<int>(_mode.size.y), refreshRate);
             break;
         }
         case WindowScreenMode::WindowedFullscreen:
@@ -356,7 +356,7 @@ namespace darmok
         }
 
         auto* window = glfwCreateWindow(
-            fsize.x, fsize.y, title, monitor, nullptr);
+            static_cast<int>(fsize.x), static_cast<int>(fsize.y), title, monitor, nullptr);
         if(window == nullptr)
         {
             return window;
@@ -888,7 +888,7 @@ namespace darmok
         glfwSetWindowSizeCallback(win, nullptr);
         glfwSetFramebufferSizeCallback(win, nullptr);
         glfwSetWindowMonitor(win, nullptr,
-                             pos.x, pos.y, size.x, size.y, GLFW_DONT_CARE);
+                             static_cast<int>(pos.x), static_cast<int>(pos.y), static_cast<int>(size.x), static_cast<int>(size.y), GLFW_DONT_CARE);
         glfwSetWindowSizeCallback(win, staticWindowSizeCallback);
         glfwSetFramebufferSizeCallback(win, staticFramebufferSizeCallback);
     }

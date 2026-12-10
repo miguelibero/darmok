@@ -21,6 +21,8 @@
 #include "lua/texture.hpp"
 #include "lua/window.hpp"
 
+#include <cstdint>
+
 #include "generated/lua/base.h"
 #include "generated/lua/bit.h"
 #include "generated/lua/class.h"
@@ -45,7 +47,6 @@
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <bx/platform.h>
-#include <cstdint>
 #include <darmok/asset_core.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/export.h>

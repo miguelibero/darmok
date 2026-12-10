@@ -1,9 +1,10 @@
 #include "detail/render_samplers.hpp"
+#include <cstdint>
+
 #include "generated/shaders/core/deferred_geo.h"
 #include "generated/shaders/core/deferred_light.h"
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
-#include <cstdint>
 #include <darmok/camera.hpp>
 #include <darmok/convert.hpp>
 #include <darmok/expected.hpp>
