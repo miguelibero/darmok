@@ -488,7 +488,7 @@ namespace darmok
             {
                 return compResult;
             }
-            auto loadResult = loadComponent<T, Def>(compResult.value().get(), def, getComponentLoadContext());
+            auto loadResult = loadComponent<T, Def>((*compResult).get(), def, getComponentLoadContext());
             if(!loadResult)
             {
                 return unexpected{std::move(loadResult).error()};
@@ -673,7 +673,7 @@ namespace darmok
                 {
                     return unexpected{std::move(result).error()};
                 }
-                return result.value().get();
+                return (*result).get();
             }
             return OptionalRef<T>{};
         }

@@ -17,7 +17,7 @@ namespace darmok
     class LuaFrameBuffer final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
     };
 
     class RenderChain;
@@ -25,7 +25,7 @@ namespace darmok
     class LuaRenderChain final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static OptionalRef<FrameBuffer>::std_t getInput(RenderChain& chain) noexcept;
@@ -37,7 +37,7 @@ namespace darmok
     class LuaScreenSpaceRenderPass final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep1(RenderChain& chain, const std::shared_ptr<Program>& prog);

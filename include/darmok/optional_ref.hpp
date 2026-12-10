@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <cassert>
 #include <optional>
 
 namespace darmok
@@ -70,21 +71,16 @@ namespace darmok
             _value = nullptr;
         }
 
-        [[nodiscard]] T* operator->() const
+        // like std::optional, access through operator-> and operator* is unchecked, use value() for checked access
+        [[nodiscard]] T* operator->() const noexcept
         {
-            if(_value == nullptr)
-            {
-                throw std::bad_optional_access();
-            }
+            assert(_value != nullptr);
             return _value;
         }
 
-        [[nodiscard]] T& operator*() const
+        [[nodiscard]] T& operator*() const noexcept
         {
-            if(_value == nullptr)
-            {
-                throw std::bad_optional_access();
-            }
+            assert(_value != nullptr);
             return *_value;
         }
 

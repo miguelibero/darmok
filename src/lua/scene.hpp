@@ -20,7 +20,7 @@ namespace darmok
     {
       public:
         LuaEntityComponent(const sol::table& table) noexcept;
-        [[nodiscard]] entt::id_type getType() const noexcept;
+        [[nodiscard]] entt::id_type getType() const;
         [[nodiscard]] sol::object getReal() const noexcept;
 
       private:
@@ -61,18 +61,18 @@ namespace darmok
             return std::nullopt;
         }
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         Entity _entity;
         std::weak_ptr<Scene> _scene;
 
-        [[nodiscard]] std::string toString() const noexcept;
+        [[nodiscard]] std::string toString() const;
         [[nodiscard]] bool isValid() const noexcept;
-        bool removeComponent(const sol::object& type) noexcept;
-        [[nodiscard]] bool hasComponent(const sol::object& type) const noexcept;
+        bool removeComponent(const sol::object& type);
+        [[nodiscard]] bool hasComponent(const sol::object& type) const;
         void addLuaComponent(const sol::table& comp);
-        sol::object getLuaComponent(const sol::object& type) noexcept;
+        sol::object getLuaComponent(const sol::object& type);
 
         bool forEachChild(const sol::protected_function& callback);
         bool forEachParent(const sol::protected_function& callback);
@@ -94,22 +94,22 @@ namespace darmok
             return LuaEntity(entity, scene);
         }
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static bool removeSceneComponent(Scene& scene, const sol::object& type);
         static bool hasSceneComponent(const Scene& scene, const sol::object& type);
         static void addLuaSceneComponent(const std::shared_ptr<Scene>& scene, const sol::table& table);
-        static sol::object getLuaSceneComponent(Scene& scene, const sol::object& type) noexcept;
+        static sol::object getLuaSceneComponent(Scene& scene, const sol::object& type);
 
-        static LuaEntity createEntity1(const std::shared_ptr<Scene>& scene) noexcept;
-        static LuaEntity createEntity2(const std::shared_ptr<Scene>& scene, LuaEntity& parent) noexcept;
-        static LuaEntity createEntity3(const std::shared_ptr<Scene>& scene, Transform& parent) noexcept;
-        static LuaEntity createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const VarLuaTable<glm::vec3>& position) noexcept;
-        static LuaEntity createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const VarLuaTable<glm::vec3>& position) noexcept;
-        static LuaEntity createEntity6(const std::shared_ptr<Scene>& scene, const VarLuaTable<glm::vec3>& position) noexcept;
+        static LuaEntity createEntity1(const std::shared_ptr<Scene>& scene);
+        static LuaEntity createEntity2(const std::shared_ptr<Scene>& scene, LuaEntity& parent);
+        static LuaEntity createEntity3(const std::shared_ptr<Scene>& scene, Transform& parent);
+        static LuaEntity createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const VarLuaTable<glm::vec3>& position);
+        static LuaEntity createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const VarLuaTable<glm::vec3>& position);
+        static LuaEntity createEntity6(const std::shared_ptr<Scene>& scene, const VarLuaTable<glm::vec3>& position);
         static void destroyEntity(Scene& scene, const LuaEntity& entity) noexcept;
-        static std::optional<LuaEntity> getEntity(const std::shared_ptr<Scene>& scene, const sol::object& comp) noexcept;
+        static std::optional<LuaEntity> getEntity(const std::shared_ptr<Scene>& scene, const sol::object& comp);
 
         static std::optional<Viewport> getViewport(const Scene& scene) noexcept;
         static void setViewport(Scene& scene, std::optional<VarViewport> vp) noexcept;
@@ -145,7 +145,7 @@ namespace darmok
     class LuaSceneAppComponent final : public IAppComponent
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static std::reference_wrapper<SceneAppComponent> addAppComponent1(App& app);

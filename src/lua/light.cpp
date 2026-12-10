@@ -39,7 +39,7 @@ namespace darmok
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaPointLight::bind(sol::state_view& lua) noexcept
+    void LuaPointLight::bind(sol::state_view& lua)
     {
         lua.new_usertype<PointLight>("PointLight", sol::no_constructor,
                                      "type_id", sol::property(&entt::type_hash<PointLight>::value),
@@ -52,7 +52,7 @@ namespace darmok
                                      "shadow_type", sol::property(&PointLight::getShadowType, &PointLight::setShadowType));
     }
 
-    void LuaSpotLight::bind(sol::state_view& lua) noexcept
+    void LuaSpotLight::bind(sol::state_view& lua)
     {
         lua.new_usertype<SpotLight>("SpotLight", sol::no_constructor,
                                     "type_id", sol::property(&entt::type_hash<SpotLight>::value),
@@ -117,7 +117,7 @@ namespace darmok
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaDirectionalLight::bind(sol::state_view& lua) noexcept
+    void LuaDirectionalLight::bind(sol::state_view& lua)
     {
         lua.new_usertype<DirectionalLight>("DirectionalLight", sol::no_constructor,
                                            "type_id", sol::property(&entt::type_hash<DirectionalLight>::value),
@@ -155,7 +155,7 @@ namespace darmok
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaAmbientLight::bind(sol::state_view& lua) noexcept
+    void LuaAmbientLight::bind(sol::state_view& lua)
     {
         lua.new_usertype<AmbientLight>("AmbientLight", sol::no_constructor,
                                        "type_id", sol::property(&entt::type_hash<AmbientLight>::value),
@@ -177,7 +177,7 @@ namespace darmok
         return cam.getComponent<LightingRenderComponent>();
     }
 
-    void LuaLightingRenderComponent::bind(sol::state_view& lua) noexcept
+    void LuaLightingRenderComponent::bind(sol::state_view& lua)
     {
         LuaAmbientLight::bind(lua);
         LuaDirectionalLight::bind(lua);

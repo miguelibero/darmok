@@ -119,7 +119,7 @@ namespace darmok
         return makeLuaLoadYield(assets.getSkeletalAnimationLoader(), path);
     }
 
-    void LuaAssetContext::bind(sol::state_view& lua) noexcept
+    void LuaAssetContext::bind(sol::state_view& lua)
     {
         LuaProgram::bind(lua);
         LuaTexture::bind(lua);

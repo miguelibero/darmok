@@ -22,7 +22,7 @@
 
 namespace darmok
 {
-    void LuaMesh::bind(sol::state_view& lua) noexcept
+    void LuaMesh::bind(sol::state_view& lua)
     {
         lua.new_usertype<Mesh>("Mesh", sol::factories([](const Mesh::Definition& def)
                                                       {

@@ -68,7 +68,7 @@ namespace darmok
         LuaUtils::unwrapExpected(audio.pauseMusic());
     }
 
-    void LuaAudioSystem::bind(sol::state_view& lua) noexcept
+    void LuaAudioSystem::bind(sol::state_view& lua)
     {
         lua.new_enum<MusicState>("MusicState", {
                                                    {"Stopped", MusicState::Stopped},

@@ -3,7 +3,7 @@
 
 namespace darmok
 {
-    void LuaImage::bind(sol::state_view& lua) noexcept
+    void LuaImage::bind(sol::state_view& lua)
     {
         lua.new_usertype<Image>("Image", sol::no_constructor,
                                 "size", sol::property(&Image::getSize),

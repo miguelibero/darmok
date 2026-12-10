@@ -80,7 +80,7 @@ namespace darmok::physics3d
       public:
         using Definition = PhysicsSystem::Definition;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static PhysicsSystem& addUpdater(PhysicsSystem& system, const sol::object& obj) noexcept;
@@ -102,9 +102,9 @@ namespace darmok::physics3d
         static void activateBodies1(PhysicsSystem& system, const BoundingBox& bbox) noexcept;
         static void activateBodies2(PhysicsSystem& system, const BoundingBox& bbox, LayerMask layers) noexcept;
 
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent1(Scene& scene) noexcept;
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent2(Scene& scene, const Definition& def) noexcept;
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc) noexcept;
+        static std::reference_wrapper<PhysicsSystem> addSceneComponent1(Scene& scene);
+        static std::reference_wrapper<PhysicsSystem> addSceneComponent2(Scene& scene, const Definition& def);
+        static std::reference_wrapper<PhysicsSystem> addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc);
         static OptionalRef<PhysicsSystem>::std_t getSceneComponent(Scene& scene) noexcept;
     };
 
@@ -116,7 +116,7 @@ namespace darmok::physics3d
         using Definition = PhysicsBody::Definition;
         using CharacterDefinition = PhysicsBody::CharacterDefinition;
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static OptionalRef<PhysicsSystem>::std_t getSystem(PhysicsBody& body) noexcept;

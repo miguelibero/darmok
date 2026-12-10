@@ -126,15 +126,17 @@ namespace darmok
         template <typename T>
         [[nodiscard]] std::optional<T> readEnum(std::string_view name, std::string_view removePrefix = {}, std::string_view addPrefix = {}) noexcept
         {
-            std::string fname{name};
-            if(!removePrefix.empty() && fname.starts_with(removePrefix))
+            std::string_view view{name};
+            if(!removePrefix.empty() && view.starts_with(removePrefix))
             {
-                fname = fname.substr(removePrefix.size());
+                view.remove_prefix(removePrefix.size());
             }
-            if(!addPrefix.empty() && !fname.starts_with(addPrefix))
+            std::string fname;
+            if(!addPrefix.empty() && !view.starts_with(addPrefix))
             {
-                fname = std::string{addPrefix} + fname;
+                fname = std::string{addPrefix};
             }
+            fname.append(view);
             return magic_enum::enum_cast<T>(fname, magic_enum::case_insensitive);
         }
 

@@ -447,7 +447,7 @@ namespace darmok
             {
                 return unexpected{std::move(defResult).error()};
             }
-            return loadResource(defResult.value(), true);
+            return loadResource(*defResult, true);
         }
     };
 
@@ -589,7 +589,7 @@ namespace darmok
             auto result = create(def);
             if(result)
             {
-                _resCache[def] = result.value();
+                _resCache[def] = *result;
             }
             return result;
         }
@@ -635,7 +635,7 @@ namespace darmok
             {
                 return unexpected<Error>{defResult.error()};
             }
-            auto const newDef = defResult.value();
+            auto const newDef = *defResult;
             auto result = load(*res, newDef);
             if(!result)
             {
@@ -756,7 +756,7 @@ namespace darmok
                 {
                     return unexpected{std::move(result).error()};
                 }
-                return std::make_shared<Resource>(std::move(result).value());
+                return std::make_shared<Resource>(std::move(*result));
             }
             else if constexpr(std::is_default_constructible_v<Resource> && HasDefinitionLoad<Resource, Def>)
             {
@@ -806,7 +806,7 @@ namespace darmok
             auto resultPtr = tryCreate(def);
             if(resultPtr)
             {
-                return resultPtr.value();
+                return *resultPtr;
             }
             auto result = tryCreate(*def);
             if(result)
@@ -839,7 +839,7 @@ namespace darmok
                 {
                     return unexpected<Error>{std::move(result).error()};
                 }
-                res = std::move(*result.value());
+                res = std::move(**result);
                 return {};
             }
             else if constexpr(std::is_copy_assignable_v<Resource>)

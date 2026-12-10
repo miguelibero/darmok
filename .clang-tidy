@@ -8,6 +8,7 @@ Checks: >
   misc-*,
   -modernize-use-trailing-return-type,
   -performance-unnecessary-value-param,
+  -misc-use-anonymous-namespace,
   -misc-no-recursion
 
 WarningsAsErrors: 'true'
@@ -17,3 +18,6 @@ CheckOptions:
     value: "^(i|j|k|x|y|z|w|v|h|id)$"
   - key: misc-include-cleaner.IgnoreHeaders
     value: "sol/.*;Jolt/.*"
+  # allocation failures are not considered recoverable
+  - key: bugprone-exception-escape.IgnoredExceptions
+    value: "std::bad_alloc,std::bad_array_new_length,std::length_error,bad_alloc,bad_array_new_length,length_error"

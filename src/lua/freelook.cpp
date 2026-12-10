@@ -18,7 +18,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(scene.addSceneComponent<FreelookController>(cam, def));
     }
 
-    void LuaFreelookController::bind(sol::state_view& lua) noexcept
+    void LuaFreelookController::bind(sol::state_view& lua)
     {
         lua.new_usertype<FreelookController>("FreelookController", sol::no_constructor,
                                              "type_id", sol::property(&entt::type_hash<FreelookController>::value),

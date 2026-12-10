@@ -28,7 +28,7 @@ namespace darmok
 
     } // namespace LuaMathProtobufDetail
 
-    void LuaMath::bindProtobuf(sol::state_view& lua) noexcept
+    void LuaMath::bindProtobuf(sol::state_view& lua)
     {
         {
             auto def = lua.new_usertype<protobuf::Uvec2>("Uvec2Def", sol::default_constructor);

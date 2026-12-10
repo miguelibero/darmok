@@ -83,7 +83,7 @@ namespace darmok
         return win.removeListeners(LuaWindowListenerFilter(table)) > 0;
     }
 
-    void LuaWindow::bind(sol::state_view& lua) noexcept
+    void LuaWindow::bind(sol::state_view& lua)
     {
         lua.new_enum<WindowScreenMode>("WindowScreenMode", {
                                                                {"Normal", WindowScreenMode::Normal},

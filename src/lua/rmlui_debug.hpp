@@ -18,7 +18,7 @@ namespace darmok
     class LuaRmluiDebuggerComponent final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         using Definition = protobuf::RmluiDebuggerComponent;

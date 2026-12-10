@@ -14,7 +14,7 @@ namespace darmok
     class LuaAudioSystem final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static void play1(AudioSystem& audio, const std::shared_ptr<Sound>& sound);

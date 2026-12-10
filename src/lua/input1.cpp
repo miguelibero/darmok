@@ -70,7 +70,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<KeyboardInputEvent> LuaKeyboard::readEvent(const sol::object& val) noexcept
+    std::optional<KeyboardInputEvent> LuaKeyboard::readEvent(const sol::object& val)
     {
         if(val.is<KeyboardInputEvent>())
         {
@@ -124,7 +124,7 @@ namespace darmok
         return kb.removeListeners(LuaKeyboardListenerFilter(table)) > 0;
     }
 
-    void LuaKeyboard::bind(sol::state_view& lua) noexcept
+    void LuaKeyboard::bind(sol::state_view& lua)
     {
         LuaUtils::newEnum<KeyboardKey>(lua, "KeyboardKey", true, "Key");
         LuaUtils::newEnum<KeyboardModifier>(lua, "KeyboardModifier", true, "Modifier");
@@ -211,7 +211,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<MouseInputEvent> LuaMouse::readEvent(const sol::object& val) noexcept
+    std::optional<MouseInputEvent> LuaMouse::readEvent(const sol::object& val)
     {
         if(val.is<MouseInputEvent>())
         {
@@ -227,7 +227,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<MouseInputDir> LuaMouse::readDir(const sol::object& val) noexcept
+    std::optional<MouseInputDir> LuaMouse::readDir(const sol::object& val)
     {
         if(val.is<MouseInputDir>())
         {
@@ -268,7 +268,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    void LuaMouse::bind(sol::state_view& lua) noexcept
+    void LuaMouse::bind(sol::state_view& lua)
     {
         LuaUtils::newEnum<MouseAnalog>(lua, "MouseAnalog", true, "Analog");
         LuaUtils::newEnum<MouseButton>(lua, "MouseButton", true, "Button");
@@ -357,7 +357,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<GamepadInputEvent> LuaGamepad::readButtonEvent(const sol::object& val) noexcept
+    std::optional<GamepadInputEvent> LuaGamepad::readButtonEvent(const sol::object& val)
     {
         if(val.is<GamepadInputEvent>())
         {
@@ -395,7 +395,7 @@ namespace darmok
         return ev;
     }
 
-    std::optional<GamepadStickInputEvent> LuaGamepad::readStickEvent(const sol::object& val) noexcept
+    std::optional<GamepadStickInputEvent> LuaGamepad::readStickEvent(const sol::object& val)
     {
         if(val.is<GamepadStickInputEvent>())
         {
@@ -442,7 +442,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<GamepadInputDir> LuaGamepad::readDir(const sol::object& val) noexcept
+    std::optional<GamepadInputDir> LuaGamepad::readDir(const sol::object& val)
     {
         if(val.is<GamepadInputDir>())
         {
@@ -480,7 +480,7 @@ namespace darmok
         return dir;
     }
 
-    void LuaGamepad::bind(sol::state_view& lua) noexcept
+    void LuaGamepad::bind(sol::state_view& lua)
     {
         LuaUtils::newEnum<GamepadButton>(lua, "GamepadButton", true, "Button");
         LuaUtils::newEnum<GamepadStick>(lua, "GamepadStick", true, "Stick");

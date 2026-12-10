@@ -30,7 +30,7 @@ namespace darmok::physics3d
         return cam.getComponent<PhysicsDebugRenderer>();
     }
 
-    void LuaPhysicsDebugRenderer::bind(sol::state_view& lua) noexcept
+    void LuaPhysicsDebugRenderer::bind(sol::state_view& lua)
     {
         LuaProtobufBinding<PhysicsDebugRenderer::Definition>(lua, "PhysicsDebugRendererDefinition")
             .protobufProperty<InputEvent>("enable_events");

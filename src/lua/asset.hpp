@@ -31,7 +31,7 @@ namespace darmok
     class LuaAssetContext final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static std::shared_ptr<Program> loadProgram(IAssetContext& assets, const std::string& path);

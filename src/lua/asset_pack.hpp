@@ -11,7 +11,7 @@ namespace darmok
     class LuaAssetPack final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static void reloadAsset(AssetPack& assetPack, const std::filesystem::path& path);

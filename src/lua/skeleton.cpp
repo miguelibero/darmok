@@ -23,7 +23,7 @@
 
 namespace darmok
 {
-    void LuaSkeleton::bind(sol::state_view& lua) noexcept
+    void LuaSkeleton::bind(sol::state_view& lua)
     {
         lua.new_usertype<Skeleton>("Skeleton", sol::no_constructor,
                                    sol::meta_function::to_string, &Skeleton::toString);
@@ -33,7 +33,7 @@ namespace darmok
                                             sol::meta_function::to_string, &SkeletalAnimation::toString);
     }
 
-    void LuaSkinnable::bind(sol::state_view& lua) noexcept
+    void LuaSkinnable::bind(sol::state_view& lua)
     {
         lua.new_usertype<Skinnable>("Skinnable", sol::no_constructor,
                                     "type_id", sol::property(&entt::type_hash<Skinnable>::value),
@@ -114,7 +114,7 @@ namespace darmok
         animator.setBlendPosition(LuaGlm::tableGet(pos));
     }
 
-    void LuaSkeletalAnimator::bind(sol::state_view& lua) noexcept
+    void LuaSkeletalAnimator::bind(sol::state_view& lua)
     {
         LuaProtobufBinding<protobuf::ArmatureJoint>{lua, "ArmatureJointDefinition"}
             .protobufProperty<protobuf::Mat4>("inverse_bind_pose");
@@ -160,7 +160,7 @@ namespace darmok
         return addEntityComponent2(entity, nullptr);
     }
 
-    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat) noexcept
+    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat)
     {
         auto boneMesh = std::make_shared<Mesh>(LuaUtils::unwrapExpected(RenderableSkeleton::createBoneMesh()));
         return entity.addComponent<RenderableSkeleton>(boneMesh, mat);
@@ -181,7 +181,7 @@ namespace darmok
         return LuaScene::getEntity(scene, skel);
     }
 
-    void LuaRenderableSkeleton::bind(sol::state_view& lua) noexcept
+    void LuaRenderableSkeleton::bind(sol::state_view& lua)
     {
         lua.new_usertype<RenderableSkeleton>("RenderableSkeleton", sol::no_constructor,
                                              "type_id", sol::property(&entt::type_hash<RenderableSkeleton>::value),
@@ -190,7 +190,7 @@ namespace darmok
                                              "get_entity", &LuaRenderableSkeleton::getEntity);
     }
 
-    std::reference_wrapper<SkeletalAnimationSceneComponent> LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene) noexcept
+    std::reference_wrapper<SkeletalAnimationSceneComponent> LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<SkeletalAnimationSceneComponent>());
     }
@@ -200,7 +200,7 @@ namespace darmok
         return scene.getSceneComponent<SkeletalAnimationSceneComponent>();
     }
 
-    void LuaSkeletalAnimationSceneComponent::bind(sol::state_view& lua) noexcept
+    void LuaSkeletalAnimationSceneComponent::bind(sol::state_view& lua)
     {
         lua.new_usertype<SkeletalAnimationSceneComponent>("SkeletalAnimationSceneComponent", sol::no_constructor,
                                                           "type_id", sol::property(&entt::type_hash<SkeletalAnimationSceneComponent>::value),
@@ -208,7 +208,7 @@ namespace darmok
                                                           "get_scene_component", &LuaSkeletalAnimationSceneComponent::getSceneComponent);
     }
 
-    std::reference_wrapper<SkeletalAnimationRenderComponent> LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam) noexcept
+    std::reference_wrapper<SkeletalAnimationRenderComponent> LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam)
     {
         return LuaUtils::unwrapExpected(cam.addComponent<SkeletalAnimationRenderComponent>());
     }
@@ -218,7 +218,7 @@ namespace darmok
         return cam.getComponent<SkeletalAnimationRenderComponent>();
     }
 
-    void LuaSkeletalAnimationRenderComponent::bind(sol::state_view& lua) noexcept
+    void LuaSkeletalAnimationRenderComponent::bind(sol::state_view& lua)
     {
         lua.new_usertype<SkeletalAnimationRenderComponent>("SkeletalAnimationRenderComponent", sol::no_constructor,
                                                            "type_id", sol::property(&entt::type_hash<SkeletalAnimationRenderComponent>::value),

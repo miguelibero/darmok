@@ -44,7 +44,7 @@ namespace darmok::physics3d
     {
       public:
         using Definition = CharacterController::Definition;
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         static void setLinearVelocity(CharacterController& ctrl, const VarLuaTable<glm::vec3>& velocity);

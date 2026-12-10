@@ -27,7 +27,7 @@ namespace darmok
         bindGrid(lua);
     }
 
-    void LuaShape::bindRectangle(sol::state_view& lua) noexcept
+    void LuaShape::bindRectangle(sol::state_view& lua)
     {
         auto def = lua.new_usertype<Rectangle::Definition>("RectangleDefinition",
                                                            sol::factories([]
@@ -52,7 +52,7 @@ namespace darmok
                                     sol::meta_function::to_string, &Rectangle::toString);
     }
 
-    void LuaShape::bindCube(sol::state_view& lua) noexcept
+    void LuaShape::bindCube(sol::state_view& lua)
     {
         auto def = lua.new_usertype<Cube::Definition>("CubeDefinition",
                                                       sol::factories([]
@@ -78,7 +78,7 @@ namespace darmok
                                sol::meta_function::to_string, &Cube::toString);
     }
 
-    void LuaShape::bindSphere(sol::state_view& lua) noexcept
+    void LuaShape::bindSphere(sol::state_view& lua)
     {
         auto def = lua.new_usertype<Sphere::Definition>("SphereDefinition",
                                                         sol::factories([]
@@ -105,7 +105,7 @@ namespace darmok
                                  sol::meta_function::to_string, &Sphere::toString);
     }
 
-    void LuaShape::bindTriangle(sol::state_view& lua) noexcept
+    void LuaShape::bindTriangle(sol::state_view& lua)
     {
         lua.new_usertype<Triangle>("Triangle",
                                    sol::factories(
@@ -121,7 +121,7 @@ namespace darmok
                                    sol::meta_function::to_string, &Triangle::toString);
     }
 
-    void LuaShape::bindPolygon(sol::state_view& lua) noexcept
+    void LuaShape::bindPolygon(sol::state_view& lua)
     {
         lua.new_usertype<Polygon>("Polygon",
                                   sol::factories(
@@ -151,7 +151,7 @@ namespace darmok
                                   sol::meta_function::to_string, &Polygon::toString);
     }
 
-    void LuaShape::bindPlane(sol::state_view& lua) noexcept
+    void LuaShape::bindPlane(sol::state_view& lua)
     {
         lua.new_usertype<Plane>("Plane",
                                 sol::factories(
@@ -172,7 +172,7 @@ namespace darmok
                                 sol::meta_function::to_string, &Plane::toString);
     }
 
-    void LuaShape::bindCapsule(sol::state_view& lua) noexcept
+    void LuaShape::bindCapsule(sol::state_view& lua)
     {
         auto def = lua.new_usertype<Capsule::Definition>("CapsuleDefinition",
                                                          sol::factories([]

@@ -10,7 +10,7 @@
 
 namespace darmok
 {
-    void LuaProgram::bind(sol::state_view& lua) noexcept
+    void LuaProgram::bind(sol::state_view& lua)
     {
         lua.new_usertype<Program>("Program",
                                   sol::factories(

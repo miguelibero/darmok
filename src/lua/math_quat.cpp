@@ -17,7 +17,7 @@
 
 namespace darmok
 {
-    void LuaMath::bindGlmQuat(sol::state_view& lua) noexcept
+    void LuaMath::bindGlmQuat(sol::state_view& lua)
     {
         lua.new_usertype<glm::quat>("Quat", sol::factories([]
                                                            { return glm::identity<glm::quat>(); }, [](float w, float x, float y, float z)

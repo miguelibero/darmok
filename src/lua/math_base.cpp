@@ -10,7 +10,7 @@
 
 namespace darmok
 {
-    void LuaMath::bind(sol::state_view& lua) noexcept
+    void LuaMath::bind(sol::state_view& lua)
     {
         auto degrees = sol::resolve<float(float)>(&glm::degrees);
         auto radians = sol::resolve<float(float)>(&glm::radians);

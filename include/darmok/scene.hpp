@@ -156,7 +156,7 @@ namespace darmok
         {
             if(auto const comp = getSceneComponent<T>())
             {
-                return comp.value();
+                return *comp;
             }
             return addSceneComponent<T>(std::forward<A>(args)...);
         }

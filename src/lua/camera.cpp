@@ -151,7 +151,7 @@ namespace darmok
         cam.setCullingFilter(LuaEntityFilter::create(filter));
     }
 
-    void LuaCamera::bind(sol::state_view& lua) noexcept
+    void LuaCamera::bind(sol::state_view& lua)
     {
         LuaViewport::bind(lua);
         LuaForwardRenderer::bind(lua);

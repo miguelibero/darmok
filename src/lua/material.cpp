@@ -89,7 +89,7 @@ namespace darmok
         mat.uniformValues[name] = LuaGlm::tableGet(val);
     }
 
-    void LuaMaterial::bind(sol::state_view& lua) noexcept
+    void LuaMaterial::bind(sol::state_view& lua)
     {
         LuaUtils::newEnum<MaterialPrimitiveType>(lua, "MaterialPrimitiveType");
         LuaUtils::newEnum<MaterialTextureType>(lua, "MaterialTextureType");

@@ -5,7 +5,7 @@
 namespace darmok
 {
 
-    EntityFilter LuaEntityFilter::operatorOr(const EntityFilter& filter, const sol::object& type) noexcept
+    EntityFilter LuaEntityFilter::operatorOr(const EntityFilter& filter, const sol::object& type)
     {
         if(type.is<EntityFilter>())
         {
@@ -18,7 +18,7 @@ namespace darmok
         return filter;
     }
 
-    EntityFilter LuaEntityFilter::operatorAnd(const EntityFilter& filter, const sol::object& type) noexcept
+    EntityFilter LuaEntityFilter::operatorAnd(const EntityFilter& filter, const sol::object& type)
     {
         if(type.is<EntityFilter>())
         {
@@ -36,7 +36,7 @@ namespace darmok
         return EntityFilter({filter}, EntityFilterOperation::Not);
     }
 
-    EntityFilter LuaEntityFilter::create(const sol::object& value) noexcept
+    EntityFilter LuaEntityFilter::create(const sol::object& value)
     {
         if(value.is<EntityFilter>())
         {
@@ -67,7 +67,7 @@ namespace darmok
         return {};
     }
 
-    void LuaEntityFilter::bind(sol::state_view& lua) noexcept
+    void LuaEntityFilter::bind(sol::state_view& lua)
     {
         lua.new_usertype<EntityFilter>("EntityFilter",
                                        sol::factories(&LuaEntityFilter::create),

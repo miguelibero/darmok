@@ -29,7 +29,7 @@ namespace darmok
         using Scene = protobuf::Scene;
 
         LuaEntityDefinition(EntityId entity, const std::weak_ptr<Scene>& scene);
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
         [[nodiscard]] const EntityId& getReal() const noexcept;
         std::shared_ptr<Scene> getScene();
@@ -63,7 +63,7 @@ namespace darmok
 
         LuaSceneDefinition(const std::shared_ptr<Scene>& scene);
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
         [[nodiscard]] const std::shared_ptr<Scene>& getReal() const noexcept;
 
@@ -97,7 +97,7 @@ namespace darmok
         LuaSceneLoader(sol::this_state ts);
         ~LuaSceneLoader();
 
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
 
       private:
         std::optional<LuaEntity> run(const LuaSceneDefinition& sceneDef, const std::shared_ptr<Scene>& scene);

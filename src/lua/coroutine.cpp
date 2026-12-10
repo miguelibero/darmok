@@ -77,7 +77,7 @@ namespace darmok
         return _secs <= 0;
     }
 
-    void LuaWaitForSeconds::bind(sol::state_view& lua) noexcept
+    void LuaWaitForSeconds::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaWaitForSeconds>("WaitForSeconds",
                                             sol::factories(
@@ -103,7 +103,7 @@ namespace darmok
         return _trans.get().getPosition() == _position;
     }
 
-    void LuaMoveTowards::bind(sol::state_view& lua) noexcept
+    void LuaMoveTowards::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaMoveTowards>("MoveTowards",
                                          sol::factories(
@@ -131,7 +131,7 @@ namespace darmok
         return _trans.get().getRotation() == _rotation;
     }
 
-    void LuaRotateTowards::bind(sol::state_view& lua) noexcept
+    void LuaRotateTowards::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaRotateTowards>("RotateTowards",
                                            sol::factories(
@@ -166,7 +166,7 @@ namespace darmok
         return _normalizedTime >= 1.F;
     }
 
-    void LuaEasePosition::bind(sol::state_view& lua) noexcept
+    void LuaEasePosition::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaEasePosition>("EasePosition",
                                           sol::factories(
@@ -220,7 +220,7 @@ namespace darmok
         return _normalizedTime >= 1.F;
     }
 
-    void LuaEaseRotation::bind(sol::state_view& lua) noexcept
+    void LuaEaseRotation::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaEaseRotation>("EaseRotation",
                                           sol::factories(
@@ -267,7 +267,7 @@ namespace darmok
         return _normalizedTime >= 1.F;
     }
 
-    void LuaEaseScale::bind(sol::state_view& lua) noexcept
+    void LuaEaseScale::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaEaseScale>("EaseScale",
                                        sol::factories(
@@ -328,7 +328,7 @@ namespace darmok
         _animator.reset();
     }
 
-    void LuaPlayAnimation::bind(sol::state_view& lua) noexcept
+    void LuaPlayAnimation::bind(sol::state_view& lua)
     {
         lua.new_usertype<LuaPlayAnimation>("PlayAnimation",
                                            sol::factories(
@@ -469,7 +469,7 @@ namespace darmok
         return {};
     }
 
-    std::shared_ptr<ILuaYieldInstruction> LuaCoroutineRunner::readYieldInstruction(const sol::object& obj) noexcept
+    std::shared_ptr<ILuaYieldInstruction> LuaCoroutineRunner::readYieldInstruction(const sol::object& obj)
     {
         auto const type = obj.get_type();
         if(type == sol::type::table)
@@ -510,7 +510,7 @@ namespace darmok
         return nullptr;
     }
 
-    void LuaCoroutineRunner::bind(sol::state_view& lua) noexcept
+    void LuaCoroutineRunner::bind(sol::state_view& lua)
     {
         LuaWaitForSeconds::bind(lua);
         LuaMoveTowards::bind(lua);

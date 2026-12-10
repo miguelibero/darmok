@@ -7,6 +7,6 @@ namespace darmok
     class LuaImage final
     {
       public:
-        static void bind(sol::state_view& lua) noexcept;
+        static void bind(sol::state_view& lua);
     };
 } // namespace darmok

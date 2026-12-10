@@ -45,7 +45,7 @@ end
         return {};
     }
 
-    expected<void, std::string> LuaScript::init(sol::state_view& lua, const LuaEntity& entity) noexcept
+    expected<void, std::string> LuaScript::init(sol::state_view& lua, const LuaEntity& entity)
     {
         sol::environment env{lua, sol::create, lua.globals()};
         env["entity"] = entity;
@@ -106,7 +106,7 @@ end
     {
     }
 
-    expected<void, std::string> LuaScriptRunner::init(Scene& scene, App& app) noexcept
+    expected<void, std::string> LuaScriptRunner::init(Scene& scene, App& app)
     {
         if(!_luaView)
         {

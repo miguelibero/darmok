@@ -20,7 +20,7 @@
 
 namespace darmok
 {
-    void LuaTexture::bind(sol::state_view& lua) noexcept
+    void LuaTexture::bind(sol::state_view& lua)
     {
         auto textureFlagTable = lua.create_named_table("TextureFlag");
         for(const auto& [name, flag] : Texture::getTextureFlags())
@@ -108,7 +108,7 @@ namespace darmok
         return config;
     };
 
-    void LuaTextureAtlas::bind(sol::state_view& lua) noexcept
+    void LuaTextureAtlas::bind(sol::state_view& lua)
     {
         lua.new_usertype<TextureAtlas>("TextureAtlas", sol::no_constructor,
                                        "texture", &TextureAtlas::texture,
