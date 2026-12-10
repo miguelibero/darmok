@@ -24,6 +24,7 @@
 #include <assimp/GltfMaterial.h>
 
 #include <magic_enum/magic_enum.hpp>
+#include <utility>
 
 namespace darmok
 {
@@ -850,7 +851,7 @@ namespace darmok
 
     Task<expected<void, std::string>> AssimpSceneDefinitionConverter::run(std::stop_token stop) noexcept
     {
-        return _impl->run(stop);
+        return _impl->run(std::move(stop));
     }
 
     AssimpSceneDefinitionLoader::AssimpSceneDefinitionLoader(IDataLoader& dataLoader, bx::AllocatorI& allocator, OptionalRef<ITextureSourceLoader> texLoader) noexcept

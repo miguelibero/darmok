@@ -104,7 +104,7 @@ namespace darmok
             {
                 return readJson(msg, input);
             }
-            else if (!msg.ParseFromIstream(&input))
+            if(!msg.ParseFromIstream(&input))
             {
                 return unexpected{ "failed to parse from binary file" };
             }
@@ -321,7 +321,7 @@ namespace darmok
             {
                 return writeJson(msg, output);
             }
-            else if (!msg.SerializeToOstream(&output))
+            if(!msg.SerializeToOstream(&output))
             {
                 return unexpected{ "failed to serialize to binary file" };
             }

@@ -1,3 +1,5 @@
+#include <utility>
+
 #include "lua/input.hpp"
 
 namespace darmok
@@ -17,11 +19,9 @@ namespace darmok
 		return _delegate;
 	}
 
-	LuaInputEventListenerFilter::LuaInputEventListenerFilter(const sol::object& obj, std::optional<std::string> tag) noexcept
-		: _obj(obj)
-		, _type(entt::type_hash<LuaInputEventListener>::value())
-		, _tag(tag)
-	{
+    LuaInputEventListenerFilter::LuaInputEventListenerFilter(const sol::object& obj, std::optional<std::string> tag) noexcept
+        : _obj(obj), _type(entt::type_hash<LuaInputEventListener>::value()), _tag(std::move(tag))
+    {
 	}
 
 	bool LuaInputEventListenerFilter::operator()(const std::string& tag, const IInputEventListener& listener) const noexcept

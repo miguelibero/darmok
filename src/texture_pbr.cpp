@@ -409,7 +409,9 @@ namespace darmok
                     std::max(L.z, 0.0F);
 
                 if(NoL <= 0.0F)
+                {
                     continue;
+                }
 
                 const float NoH =
                     std::max(H.z, 0.0F);
@@ -478,7 +480,9 @@ namespace darmok
                         0.0F);
 
                 if(NoL <= 0.0F)
+                {
                     continue;
+                }
 
                 result +=
                     sampleEquirectangular(
@@ -878,7 +882,7 @@ namespace darmok
             co_return effect;
         }
 
-        auto const addOutput = [&](std::filesystem::path path)
+        auto const addOutput = [&](const std::filesystem::path& path)
         {
             auto str = path.string();
             StringUtils::replace(str, "{name}", input.path.stem().string());

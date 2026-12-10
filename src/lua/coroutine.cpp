@@ -1,10 +1,11 @@
 #include "lua/coroutine.hpp"
-#include "lua/utils.hpp"
 #include "lua/glm.hpp"
-#include <darmok/transform.hpp>
-#include <darmok/math.hpp>
+#include "lua/utils.hpp"
 #include <darmok/easing.hpp>
+#include <darmok/math.hpp>
 #include <darmok/skeleton.hpp>
+#include <darmok/transform.hpp>
+#include <utility>
 
 namespace darmok
 {
@@ -442,10 +443,9 @@ namespace darmok
 			state->finished = true;
 			return LuaCoroutine{ state };
 		}
-		auto& updater = _app->startCoroutine([state](std::stop_token stop, FrameCoroutine& updater) {
-			return run(stop, updater, state);
-		});
-		state->updater = &updater;
+        auto& updater = _app->startCoroutine([state](std::stop_token stop, FrameCoroutine& updater)
+                                             { return run(std::move(stop), updater, state); });
+        state->updater = &updater;
 		_running.push_back(state);
 		return LuaCoroutine{ state };
 	}

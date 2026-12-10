@@ -383,13 +383,13 @@ namespace darmok
 		return _impl->getTitle();
 	}
 
-	void Window::requestTitle(std::string title) noexcept
-	{
+    void Window::requestTitle(const std::string& title) noexcept
+    {
 		_impl->requestTitle(std::move(title));
 	}
 
-	void Window::openFileDialog(FileDialogOptions options, FileDialogCallback callback) noexcept
-	{
+    void Window::openFileDialog(const FileDialogOptions& options, const FileDialogCallback& callback) noexcept
+    {
 		_impl->openFileDialog(std::move(options), std::move(callback));
 	}
 

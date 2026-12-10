@@ -118,10 +118,10 @@ namespace darmok
 		void requestCursorMode(WindowCursorMode mode) noexcept;
 		void requestDestruction() noexcept;
 		void requestVideoModeInfo() noexcept;
-		void requestTitle(std::string title) noexcept;
-		void openFileDialog(FileDialogOptions options, FileDialogCallback callback) noexcept;
+        void requestTitle(const std::string& title) noexcept;
+        void openFileDialog(const FileDialogOptions& options, const FileDialogCallback& callback) noexcept;
 
-		[[nodiscard]] const std::string& getTitle() const noexcept;
+        [[nodiscard]] const std::string& getTitle() const noexcept;
 		[[nodiscard]] float getAspect() const noexcept;
 		[[nodiscard]] const glm::uvec2& getSize() const noexcept;
 		[[nodiscard]] const glm::uvec2& getPixelSize() const noexcept;

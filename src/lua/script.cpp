@@ -92,11 +92,9 @@ end
 		return def;
 	}
 
-	LuaScriptRunner::LuaScriptRunner() noexcept
-	{
-	}
+    LuaScriptRunner::LuaScriptRunner() noexcept = default;
 
-	LuaScriptRunner::LuaScriptRunner(const sol::state_view& lua) noexcept
+    LuaScriptRunner::LuaScriptRunner(const sol::state_view& lua) noexcept
 		: _luaView{ lua }
 	{
 	}

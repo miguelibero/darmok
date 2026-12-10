@@ -304,8 +304,8 @@ namespace darmok
 		return scene.getViewport();
 	}
 
-	void LuaScene::setViewport(Scene& scene, std::optional<VarViewport> vp) noexcept
-	{
+    void LuaScene::setViewport(Scene& scene, std::optional<VarViewport> vp) noexcept
+    {
 		if (vp)
 		{
 			scene.setViewport(LuaViewport::tableGet(vp));
@@ -397,10 +397,8 @@ namespace darmok
         {
             return _initDef.tryRun(_table, scene);
         }
-        else
-        {
+
             return unexpected<std::string>{"scene expired in lua scene component init"};
-        }
     }
 
     expected<void, std::string> LuaSceneComponent::shutdown() noexcept

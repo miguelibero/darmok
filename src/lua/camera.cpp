@@ -47,8 +47,8 @@ namespace darmok
 		return cam.setOrtho(LuaGlm::tableGet(center), near, far);
 	}
 
-	void LuaCamera::setBaseViewport(Camera& cam, std::optional<VarViewport> viewport) noexcept
-	{
+    void LuaCamera::setBaseViewport(Camera& cam, std::optional<VarViewport> viewport) noexcept
+    {
 		cam.setBaseViewport(LuaViewport::tableGet(viewport));
 	}
 

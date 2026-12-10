@@ -479,7 +479,7 @@ namespace darmok
             }
         }
 
-        template<typename T, typename Def = T::Definition>
+        template <typename T, typename Def = T::Definition>
         expected<std::reference_wrapper<T>, std::string> loadSceneComponent(Def def) noexcept
         {
             auto compResult = getScene().getOrAddSceneComponent<T>();
@@ -495,7 +495,7 @@ namespace darmok
             return compResult;
         }
 
-        template<typename T, typename Def = T::Definition>
+        template <typename T, typename Def = T::Definition>
         expected<std::reference_wrapper<T>, std::string> loadCameraComponent(Entity entity, Def def) noexcept
         {
             auto const cam = getScene().getComponent<Camera>(entity);

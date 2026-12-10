@@ -1,19 +1,20 @@
 #include "detail/skeleton_ozz.hpp"
-#include <ranges>
-#include <darmok/skeleton_ozz.hpp>
 #include <darmok/data.hpp>
-#include <darmok/scene.hpp>
-#include <darmok/scene_serialize.hpp>
-#include <darmok/math.hpp>
 #include <darmok/easing.hpp>
 #include <darmok/glm_serialize.hpp>
-#include <ozz/base/io/archive.h>
-#include <ozz/base/span.h>
-#include <ozz/base/maths/simd_math.h>
-#include <ozz/animation/runtime/local_to_model_job.h>
+#include <darmok/math.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/scene_serialize.hpp>
+#include <darmok/skeleton_ozz.hpp>
 #include <glm/gtx/quaternion.hpp>
 #include <optional>
+#include <ozz/animation/runtime/local_to_model_job.h>
+#include <ozz/base/io/archive.h>
+#include <ozz/base/maths/simd_math.h>
+#include <ozz/base/span.h>
+#include <ranges>
 #include <sstream>
+#include <utility>
 
 namespace darmok
 {
@@ -1079,7 +1080,7 @@ namespace darmok
     SkeletalAnimator::SkeletalAnimator(std::shared_ptr<Skeleton> skel, AnimationMap anims, Definition def) noexcept
         : _impl{ std::make_unique<SkeletalAnimatorImpl>(*this) }
     {
-		_impl->load(std::move(skel), std::move(anims), def);
+        _impl->load(std::move(skel), std::move(anims), std::move(def));
     }
 
     SkeletalAnimator& SkeletalAnimator::addListener(std::unique_ptr<ISkeletalAnimatorListener> listener) noexcept

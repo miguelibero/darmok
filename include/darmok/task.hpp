@@ -671,7 +671,7 @@ namespace darmok
                 }
             }
 
-            void setException(std::exception_ptr exception) noexcept
+            void setException(const std::exception_ptr& exception) noexcept
             {
                 if (!_hasException.exchange(true))
                 {

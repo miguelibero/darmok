@@ -1,10 +1,10 @@
-#include <darmok/render_chain.hpp>
-#include <darmok/shape.hpp>
+#include <darmok/glm_serialize.hpp>
 #include <darmok/mesh.hpp>
 #include <darmok/program.hpp>
+#include <darmok/render_chain.hpp>
+#include <darmok/shape.hpp>
 #include <darmok/string.hpp>
-#include <darmok/glm_serialize.hpp>
-
+#include <utility>
 
 namespace darmok
 {
@@ -26,11 +26,9 @@ namespace darmok
 		return config;
 	}
 
-	FrameBuffer::FrameBuffer(FrameBufferOwnedHandle handle, std::shared_ptr<Texture> colorTex, std::shared_ptr<Texture> depthTex) noexcept
-		: _handle{ std::move(handle) }
-		, _colorTex{ colorTex }
-		, _depthTex{ depthTex }
-	{
+    FrameBuffer::FrameBuffer(FrameBufferOwnedHandle handle, std::shared_ptr<Texture> colorTex, std::shared_ptr<Texture> depthTex) noexcept
+        : _handle{std::move(handle)}, _colorTex{std::move(colorTex)}, _depthTex{std::move(depthTex)}
+    {
 	}
 
 	expected<FrameBuffer, std::string> FrameBuffer::load(const glm::uvec2& size, bool depth) noexcept

@@ -18,6 +18,7 @@
 #include <queue>
 
 #include <CLI/CLI.hpp>
+#include <utility>
 
 namespace darmok
 {
@@ -54,8 +55,7 @@ namespace darmok
             outputPath /= itr->get<std::filesystem::path>();
             return outputPath;
         }
-        else
-        {
+
             itr = dirConfig.find(configKey);
             if (itr != dirConfig.end())
             {
@@ -68,7 +68,7 @@ namespace darmok
                 outputPath /= v;
                 return outputPath;
             }
-        }
+
         if (defaultExt.empty())
         {
             // defaultExt == "" means we dont want a default output path
@@ -1233,12 +1233,12 @@ namespace darmok
 
     Task<expected<FileImporter::Paths, std::string>> FileImporter::getOutputPaths(std::stop_token stop) const noexcept
     {
-        return _impl->getOutputPaths(stop);
+        return _impl->getOutputPaths(std::move(stop));
     }
 
     Task<bool> FileImporter::run(std::stop_token stop, std::ostream& out) const noexcept
     {
-        return _impl->run(stop, out);
+        return _impl->run(std::move(stop), out);
     }
 
     CopyFileImporter::CopyFileImporter(size_t bufferSize) noexcept
@@ -1384,12 +1384,12 @@ namespace darmok
 
     Task<expected<DarmokCoreAssetFileImporter::Paths, std::string>> DarmokCoreAssetFileImporter::getOutputPaths(std::stop_token stop) const noexcept
     {
-        return _importer.getOutputPaths(stop);
+        return _importer.getOutputPaths(std::move(stop));
     }
 
     Task<bool> DarmokCoreAssetFileImporter::run(std::stop_token stop, std::ostream& out) const noexcept
     {
-        return _importer.run(stop, out);
+        return _importer.run(std::move(stop), out);
     }
 
     BaseCommandLineFileImporter::BaseCommandLineFileImporter() noexcept

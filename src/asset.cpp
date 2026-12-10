@@ -3,6 +3,7 @@
 #include <darmok/asset_pack.hpp>
 #include <darmok/slang.hpp>
 #include <darmok/texture_pbr.hpp>
+#include <utility>
 
 namespace darmok
 {
@@ -213,11 +214,9 @@ namespace darmok
 	{
 	}
 
-	AssetContext::~AssetContext() noexcept
-	{
-	}
+    AssetContext::~AssetContext() noexcept = default;
 
-	IDataLoader& AssetContext::getDataLoader() noexcept
+    IDataLoader& AssetContext::getDataLoader() noexcept
 	{
 		return _impl->getDataLoader();
 	}
@@ -396,11 +395,11 @@ namespace darmok
 
 	Task<expected<DarmokAssetFileImporter::Paths, std::string>> DarmokAssetFileImporter::getOutputPaths(std::stop_token stop) const noexcept
 	{
-		return _importer.getOutputPaths(stop);
-	}
+        return _importer.getOutputPaths(std::move(stop));
+    }
 
 	Task<bool> DarmokAssetFileImporter::run(std::stop_token stop, std::ostream& log) const noexcept
 	{
-		return _importer.run(stop, log);
-	}
+        return _importer.run(std::move(stop), log);
+    }
 }

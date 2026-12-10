@@ -25,6 +25,7 @@
 #include <darmok/prefab.hpp>
 
 #include <format>
+#include <utility>
 
 namespace darmok
 {
@@ -1087,7 +1088,7 @@ namespace darmok
 
     Task<SceneLoader::EntityResult> SceneLoader::loadAsync(std::stop_token stop, const Definition& sceneDef, Scene& scene) noexcept
     {
-		return _impl->load(stop, sceneDef, scene);
+        return _impl->load(std::move(stop), sceneDef, scene);
     }
 
     SceneLoader::EntityResult SceneLoader::load(const Definition& sceneDef, Scene& scene) noexcept

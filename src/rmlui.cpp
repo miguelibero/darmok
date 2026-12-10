@@ -1180,7 +1180,7 @@ namespace darmok
             _frameBuffer.reset();
             return true;
         }
-        else if (!_frameBuffer || _frameBuffer->getSize() != size)
+        if(!_frameBuffer || _frameBuffer->getSize() != size)
         {
             if (auto fbResult = FrameBuffer::load(size, false))
             {
