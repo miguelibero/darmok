@@ -723,3 +723,116 @@ TEST_CASE("async observer skips destroyed waiters", "[task]")
     scope.reset();
     REQUIRE(state == 0);
 }
+
+namespace
+{
+    Task<std::thread::id> afterResult(Stop stop, TaskCompletionSource<int>& source, int& value)
+    {
+        value = co_await source.getTask(stop);
+        co_return std::this_thread::get_id();
+    }
+}
+
+TEST_CASE("completion source result, exception and stop", "[task]")
+{
+    {
+        TaskCompletionSource<int> source;
+        source.setResult(42);
+        REQUIRE(run(source.getTask(noStop)) == 42);
+        REQUIRE_FALSE(source.trySetResult(1));
+        REQUIRE_THROWS_AS(source.setResult(2), std::logic_error);
+        REQUIRE_THROWS_AS(source.setStopped(), std::logic_error);
+        REQUIRE(run(source.getTask(noStop)) == 42);
+    }
+    {
+        TaskCompletionSource<> source;
+        REQUIRE(source.trySetResult());
+        run(source.getTask(noStop));
+        REQUIRE_FALSE(source.trySetStopped());
+    }
+    {
+        TaskCompletionSource<int> source;
+        source.setException(std::make_exception_ptr(std::runtime_error{"boom"}));
+        REQUIRE_THROWS_AS(run(source.getTask(noStop)), std::runtime_error);
+        REQUIRE_THROWS_AS(source.trySetException(nullptr), std::logic_error);
+    }
+    {
+        TaskCompletionSource<int> source;
+        source.setStopped();
+        REQUIRE_FALSE(syncWait(source.getTask(noStop)));
+        REQUIRE_FALSE(source.trySetResult(1));
+    }
+    {
+        TaskCompletionSource<int> source;
+        auto moved = std::move(source);
+        REQUIRE_THROWS_AS(source.getTask(noStop), std::logic_error);
+        auto copy = moved;
+        copy.setResult(9);
+        REQUIRE(run(moved.getTask(noStop)) == 9);
+    }
+}
+
+TEST_CASE("completion source waits, and every waiter gets the result", "[task]")
+{
+    TaskCompletionSource<int> source;
+    auto first = spawn(source.getTask(noStop));
+    auto second = spawn(source.getTask(noStop));
+    std::jthread producer{[&source]
+                          { source.setResult(7); }};
+    REQUIRE(first.get().value() == 7);
+    REQUIRE(second.get().value() == 7);
+
+    TaskCompletionSource<int> raced;
+    std::atomic<int> wins = 0;
+    {
+        std::jthread left{[&]
+                          {
+                              if(raced.trySetResult(1))
+                              {
+                                  ++wins;
+                              }
+                          }};
+        std::jthread right{[&]
+                           {
+                               if(raced.trySetResult(2))
+                               {
+                                   ++wins;
+                               }
+                           }};
+    }
+    REQUIRE(wins == 1);
+    auto const value = run(raced.getTask(noStop));
+    REQUIRE((value == 1 || value == 2));
+}
+
+TEST_CASE("completion source resumes on the home queue", "[task]")
+{
+    ManualCallQueue main;
+    TaskCompletionSource<int> source;
+    int value = 0;
+    auto task = afterResult(noStop, source, value);
+    task.setHomeQueue(main);
+    std::jthread producer{[&source]
+                          { source.setResult(5); }};
+    auto const id = syncWait(std::move(task), [&main]
+                              { main.drain(); })
+                        .value();
+    REQUIRE(value == 5);
+    REQUIRE(id == std::this_thread::get_id());
+}
+
+TEST_CASE("a stopped completion source does not continue the task", "[task]")
+{
+    TaskCompletionSource<int> source;
+    bool reached = false;
+    auto task = [&](Stop stop) -> Task<int>
+    {
+        auto const value = co_await source.getTask(stop);
+        reached = true;
+        co_return value;
+    }(noStop);
+    auto future = spawn(std::move(task));
+    source.setStopped();
+    REQUIRE_FALSE(future.get());
+    REQUIRE_FALSE(reached);
+}

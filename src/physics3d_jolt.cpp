@@ -586,7 +586,7 @@ namespace darmok::physics3d
 
     static void joltTraceImpl(const char* fmt, ...) noexcept
     {
-        va_list list = nullptr;
+        va_list list;
         va_start(list, fmt);
         char buffer[1024];
         bx::vsnprintf(buffer, sizeof(buffer), fmt, list);
