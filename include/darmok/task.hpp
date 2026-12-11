@@ -50,6 +50,18 @@
  *    it as they please, use `co_await stopPoint()` to check for a stop request there
  *  - exceptions are still propagated as exceptions
  *
+ * TaskCompletionSource<T> (TaskCompletionSource<> when there is no result) is the producer
+ * side of a task, with the same shape as the C# type:
+ *  - getTask(stop) is its Task. It finishes when the source is completed. Call it again to
+ *    wait from another task; every waiter gets a copy of the result, so T is copyable
+ *    (hold a move-only result in a std::shared_ptr).
+ *  - setResult / setException / setStopped complete it. Completing it again throws
+ *    std::logic_error. trySetResult / trySetException / trySetStopped return false instead.
+ *  - setStopped finishes the waiting tasks as stopped. It is not an exception, and the
+ *    coroutine body does not continue.
+ *  - setResult and setException resume those tasks on their home queue.
+ *  - copies share the source. A source destroyed before it completes leaves its tasks waiting.
+ *
  * Note: syncWait, blockOn and std::future::get block the calling thread, don't call
  * them from an executor worker that the awaited work depends on.
  */
@@ -558,6 +570,68 @@ namespace darmok
                     resumeOnHome(handle, promise, goHome);
                 }
             }
+        };
+
+        // shared completion state for TaskCompletionSource. The result itself lives in TaskCompletionState<T>.
+        class DARMOK_EXPORT TaskCompletionCore
+        {
+          public:
+            enum class CompletionType
+            {
+                Empty,
+                Result,
+                Exception,
+                Stopped,
+            };
+
+            enum class ParkType
+            {
+                Suspended,
+                Ready,
+                Stopped,
+            };
+
+            TaskCompletionCore() noexcept;
+            ~TaskCompletionCore();
+
+            TaskCompletionCore(const TaskCompletionCore&) = delete;
+            TaskCompletionCore& operator=(const TaskCompletionCore&) = delete;
+
+            [[nodiscard]] ParkType park(ResumeTarget waiter);
+            // nullopt when the source was already completed. publish runs under the lock, before waiters are taken.
+            [[nodiscard]] std::optional<std::vector<ResumeTarget>> complete(CompletionType completionType, std::exception_ptr exception, void (*publish)(void*), void* context);
+            void wake(std::vector<ResumeTarget> waiters, CompletionType completionType) noexcept;
+
+            template <typename F>
+            decltype(auto) withLock(F&& func) const
+            {
+                std::scoped_lock const lock{_mutex};
+                return std::forward<F>(func)();
+            }
+
+            // read while withLock is held
+            [[nodiscard]] CompletionType completionType() const noexcept
+            {
+                return _completionType;
+            }
+
+            [[nodiscard]] std::exception_ptr exception() const noexcept
+            {
+                return _exception;
+            }
+
+          private:
+            mutable std::mutex _mutex;
+            CompletionType _completionType = CompletionType::Empty;
+            std::exception_ptr _exception;
+            std::vector<ResumeTarget> _waiters;
+        };
+
+        template <typename T>
+        struct TaskCompletionState final : TaskCompletionCore
+        {
+            using Storage = std::conditional_t<std::is_void_v<T>, std::monostate, T>;
+            std::optional<Storage> value;
         };
 
         template <typename T>
@@ -1289,6 +1363,198 @@ namespace darmok
         task.setHomeQueue(home);
         return syncWait(std::move(task), [&home]
                         { home.drain(); });
+    }
+
+    // C# TaskCompletionSource. Copies share one source; a moved-from source is empty.
+    template <typename T = void>
+    class TaskCompletionSource final
+    {
+        static_assert(std::is_void_v<T> || std::is_copy_constructible_v<T>, "TaskCompletionSource<T> copies the result to every waiter; wrap a move-only T in std::shared_ptr");
+
+      public:
+        TaskCompletionSource()
+            : _state{std::make_shared<TaskDetail::TaskCompletionState<T>>()}
+        {
+        }
+
+        [[nodiscard]] Task<T> getTask(std::stop_token stop) const;
+
+        void setResult()
+            requires(std::is_void_v<T>)
+        {
+            rejectIfCompleted(trySetResult());
+        }
+
+        template <typename U = T>
+            requires(!std::is_void_v<T> && std::is_constructible_v<T, U>)
+        void setResult(U&& result)
+        {
+            rejectIfCompleted(trySetResult(std::forward<U>(result)));
+        }
+
+        [[nodiscard]] bool trySetResult()
+            requires(std::is_void_v<T>)
+        {
+            return finish(TaskDetail::TaskCompletionCore::CompletionType::Result, nullptr, nullptr, nullptr);
+        }
+
+        template <typename U = T>
+            requires(!std::is_void_v<T> && std::is_constructible_v<T, U>)
+        [[nodiscard]] bool trySetResult(U&& result)
+        {
+            ensure();
+            struct Pending final
+            {
+                TaskDetail::TaskCompletionState<T>* state;
+                T result;
+            };
+            Pending pending{_state.get(), T{std::forward<U>(result)}};
+            auto const publish = [](void* pointer)
+            {
+                auto& pending = *static_cast<Pending*>(pointer);
+                pending.state->value.emplace(std::move(pending.result));
+            };
+            return finish(TaskDetail::TaskCompletionCore::CompletionType::Result, nullptr, publish, &pending);
+        }
+
+        void setException(std::exception_ptr exception)
+        {
+            rejectIfCompleted(trySetException(std::move(exception)));
+        }
+
+        [[nodiscard]] bool trySetException(std::exception_ptr exception)
+        {
+            if(!exception)
+            {
+                throw std::logic_error{"TaskCompletionSource exception is empty"};
+            }
+            return finish(TaskDetail::TaskCompletionCore::CompletionType::Exception, std::move(exception), nullptr, nullptr);
+        }
+
+        void setStopped()
+        {
+            rejectIfCompleted(trySetStopped());
+        }
+
+        [[nodiscard]] bool trySetStopped()
+        {
+            return finish(TaskDetail::TaskCompletionCore::CompletionType::Stopped, nullptr, nullptr, nullptr);
+        }
+
+      private:
+        class Awaiter final
+        {
+          public:
+            explicit Awaiter(std::shared_ptr<TaskDetail::TaskCompletionState<T>> state) noexcept
+                : _state{std::move(state)}
+            {
+            }
+
+            [[nodiscard]] bool await_ready() const noexcept
+            {
+                return false;
+            }
+
+            template <typename P>
+            std::coroutine_handle<> await_suspend(std::coroutine_handle<P> handle)
+            {
+                static_assert(std::is_base_of_v<TaskDetail::TaskPromiseBase, P>, "a TaskCompletionSource task can only be awaited from another Task, use syncWait or spawn");
+                using ParkType = TaskDetail::TaskCompletionCore::ParkType;
+                switch(_state->park(TaskDetail::ResumeTarget::of(handle)))
+                {
+                case ParkType::Suspended:
+                    return std::noop_coroutine();
+                case ParkType::Stopped:
+                    return handle.promise().unhandledStopped();
+                case ParkType::Ready:
+                    return handle;
+                }
+                return std::noop_coroutine();
+            }
+
+            using Resume = std::conditional_t<std::is_void_v<T>, void, T>;
+
+            Resume await_resume()
+            {
+                std::exception_ptr exception;
+                std::optional<std::conditional_t<std::is_void_v<T>, std::monostate, T>> value;
+                _state->withLock([&]()
+                                 {
+                    exception = _state->exception();
+                    if constexpr(!std::is_void_v<T>)
+                    {
+                        value = _state->value;
+                    } });
+                if(exception)
+                {
+                    std::rethrow_exception(exception);
+                }
+                if constexpr(!std::is_void_v<T>)
+                {
+                    if(!value)
+                    {
+                        throw std::logic_error{"TaskCompletionSource has no result"};
+                    }
+                    return std::move(*value);
+                }
+            }
+
+          private:
+            std::shared_ptr<TaskDetail::TaskCompletionState<T>> _state;
+        };
+
+        void ensure() const
+        {
+            if(!_state)
+            {
+                throw std::logic_error{"TaskCompletionSource is empty"};
+            }
+        }
+
+        static void rejectIfCompleted(bool accepted)
+        {
+            if(!accepted)
+            {
+                throw std::logic_error{"TaskCompletionSource is already completed"};
+            }
+        }
+
+        [[nodiscard]] bool finish(TaskDetail::TaskCompletionCore::CompletionType completionType, std::exception_ptr exception, void (*publish)(void*), void* context)
+        {
+            ensure();
+            auto waiters = _state->complete(completionType, std::move(exception), publish, context);
+            if(!waiters)
+            {
+                return false;
+            }
+            _state->wake(std::move(*waiters), completionType);
+            return true;
+        }
+
+        [[nodiscard]] static Task<T> wait(std::stop_token stop, std::shared_ptr<TaskDetail::TaskCompletionState<T>> state);
+
+        std::shared_ptr<TaskDetail::TaskCompletionState<T>> _state;
+    };
+
+    template <typename T>
+    Task<T> TaskCompletionSource<T>::getTask(std::stop_token stop) const
+    {
+        ensure();
+        return wait(std::move(stop), _state);
+    }
+
+    template <typename T>
+    Task<T> TaskCompletionSource<T>::wait(std::stop_token, std::shared_ptr<TaskDetail::TaskCompletionState<T>> state)
+    {
+        if constexpr(std::is_void_v<T>)
+        {
+            co_await Awaiter{std::move(state)};
+            co_return;
+        }
+        else
+        {
+            co_return co_await Awaiter{std::move(state)};
+        }
     }
 
     template <typename Arg>

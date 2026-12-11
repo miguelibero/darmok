@@ -223,5 +223,76 @@ namespace darmok
                 handle.resume();
             }
         }
+
+        TaskCompletionCore::TaskCompletionCore() noexcept = default;
+
+        TaskCompletionCore::~TaskCompletionCore() = default;
+
+        TaskCompletionCore::ParkType TaskCompletionCore::park(ResumeTarget waiter)
+        {
+            std::scoped_lock const lock{_mutex};
+            switch(_completionType)
+            {
+            case CompletionType::Empty:
+                _waiters.push_back(std::move(waiter));
+                return ParkType::Suspended;
+            case CompletionType::Stopped:
+                return ParkType::Stopped;
+            case CompletionType::Result:
+            case CompletionType::Exception:
+                return ParkType::Ready;
+            }
+            std::unreachable();
+        }
+
+        std::optional<std::vector<ResumeTarget>> TaskCompletionCore::complete(CompletionType completionType, std::exception_ptr exception, void (*publish)(void*), void* context)
+        {
+            std::scoped_lock const lock{_mutex};
+            if(_completionType != CompletionType::Empty)
+            {
+                return std::nullopt;
+            }
+            if(publish != nullptr)
+            {
+                publish(context);
+            }
+            _completionType = completionType;
+            _exception = std::move(exception);
+            std::vector<ResumeTarget> waiters;
+            waiters.swap(_waiters);
+            return waiters;
+        }
+
+        void TaskCompletionCore::wake(std::vector<ResumeTarget> waiters, CompletionType completionType) noexcept
+        {
+            if(completionType == CompletionType::Stopped)
+            {
+                // a parent and a child can both be waiting; unhandledStopped walks to the same root
+                std::vector<std::coroutine_handle<>> resumes;
+                resumes.reserve(waiters.size());
+                for(auto const& waiter : waiters)
+                {
+                    if(!waiter.isAlive())
+                    {
+                        continue;
+                    }
+                    auto const next = waiter.promise ? waiter.promise->unhandledStopped() : waiter.handle;
+                    if(std::find(resumes.begin(), resumes.end(), next) == resumes.end())
+                    {
+                        resumes.push_back(next);
+                    }
+                }
+                for(auto const handle : resumes)
+                {
+                    handle.resume();
+                }
+                return;
+            }
+
+            for(auto const& waiter : waiters)
+            {
+                waiter.resume();
+            }
+        }
     } // namespace TaskDetail
 } // namespace darmok
