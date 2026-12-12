@@ -23,6 +23,12 @@ namespace darmok
         FrameCoroutine(Function func, OptionalRef<ICallQueue> home = nullptr, std::stop_token parentStop = {}) noexcept;
         ~FrameCoroutine() noexcept override;
 
+        FrameCoroutine(const FrameCoroutine&) = delete;
+        FrameCoroutine& operator=(const FrameCoroutine&) = delete;
+
+        FrameCoroutine(FrameCoroutine&& other) noexcept = default;
+        FrameCoroutine& operator=(FrameCoroutine&& other) noexcept = default;
+
         // awaits a number of seconds, resumes with the frame delta time
         // only valid inside the task run by this updater
         class FrameAwaiter final

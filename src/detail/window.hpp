@@ -3,6 +3,7 @@
 #include <darmok/collection.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/window.hpp>
+#include <darmok/task.hpp>
 #include <unordered_set>
 
 namespace darmok
@@ -40,7 +41,7 @@ namespace darmok
         void requestVideoMode(const VideoMode& mode) noexcept;
         void requestCursorMode(WindowCursorMode mode) noexcept;
         void requestDestruction() noexcept;
-        void openFileDialog(const FileDialogOptions& options, const FileDialogCallback& callback) noexcept;
+        Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept;
 
         [[nodiscard]] glm::vec2 screenToWindowPoint(const glm::vec2& point) const noexcept;
         [[nodiscard]] glm::vec2 windowToScreenPoint(const glm::vec2& point) const noexcept;

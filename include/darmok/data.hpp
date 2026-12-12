@@ -151,6 +151,15 @@ namespace darmok
         [[nodiscard]] static Data fromHex(std::string_view hex, const OptionalRef<bx::AllocatorI>& alloc = nullptr);
         [[nodiscard]] static expected<Data, std::string> fromFile(const std::filesystem::path& path, const OptionalRef<bx::AllocatorI>& alloc = nullptr);
 
+        struct AsyncReadConfig final
+        {
+            OptionalRef<bx::AllocatorI> alloc;
+            size_t blockSize{1024 * 1024};
+            OptionalRef<ICallQueue> queue;
+        };
+
+        [[nodiscard]] static Task<expected<Data, std::string>> fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config = {});
+
       private:
         void* _ptr;
         size_t _size;

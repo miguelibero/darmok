@@ -1147,7 +1147,7 @@ namespace darmok
         const auto& name = op.importer.getName();
         if(!prepareResult)
         {
-            log << name << " error in prepare: " << prepareResult.error();
+            log << name << " error in prepare: " << prepareResult.error() << "\n";
             result.error = true;
             co_return result;
         }
@@ -1183,10 +1183,10 @@ namespace darmok
             auto const relOutput = std::filesystem::relative(outputPath, _outputPath);
             if(result.inputCached && std::filesystem::exists(outputPath))
             {
-                // log << name << ": skipping " << relInput << " -> " << relOutput << std::endl;
+                // log << name << ": skipping " << relInput << " -> " << relOutput << "\n";
                 continue;
             }
-            log << op.importer.getName() << ": " << relInput << " -> " << relOutput << "..." << '\n';
+            log << op.importer.getName() << ": " << relInput << " -> " << relOutput << "...\n";
             result.updatedOutputPaths.push_back(outputPath);
             std::filesystem::create_directories(outputPath.parent_path());
             config.outputStreams[i] = std::make_unique<DataOutputStream>(datas[i]);

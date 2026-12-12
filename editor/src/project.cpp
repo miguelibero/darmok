@@ -12,6 +12,9 @@
 #include <darmok/window.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/physics3d.hpp>
+#include <darmok/assimp.hpp>
+#include <darmok/scene_assimp.hpp>
+#include <darmok/coroutine.hpp>
 
 // default scene
 #include <darmok/scene_serialize.hpp>
@@ -29,7 +32,13 @@ namespace darmok::editor
     const FileDialogOptions EditorProject::_dialogOptions =
     {
         .filters = { "*.dpj", "*.dpj.xml", "*.dpj.json" },
-		.filterDesc = "Darmok Project Files"
+		.filterDesc = "Darmok Project Files",
+    };
+
+    const FileDialogOptions EditorProject::_importDialogOptions =
+    {
+        .filters = {"*.glb", "*.fbx"},
+        .filterDesc = "Import Project Files",
     };
 
     EditorProject::EditorProject(App& app) noexcept
@@ -75,58 +84,75 @@ namespace darmok::editor
         return protobuf::write(_sceneDef, _path);
     }
 
-    expected<void, std::string> EditorProject::saveScene(bool forceNewPath) noexcept
+    FrameCoroutine& EditorProject::saveSceneSpawn(bool forceNewPath) noexcept
+    {
+        return _app.startCoroutine([this, forceNewPath](std::stop_token stop)
+                            { return saveSceneAsync(stop, forceNewPath); });
+    }
+
+    FrameCoroutine& EditorProject::openSceneSpawn() noexcept
+    {
+        return _app.startCoroutine([this](std::stop_token stop)
+                                   { return openSceneAsync(stop); });
+    }
+
+    FrameCoroutine& EditorProject::importSceneSpawn() noexcept
+    {
+        return _app.startCoroutine([this](std::stop_token stop)
+                                   { return importSceneAsync(stop); });
+    }
+
+    FrameCoroutine& EditorProject::exportSceneSpawn() noexcept
+    {
+        return _app.startCoroutine([this](std::stop_token stop)
+                                   { return exportSceneAsync(stop); });
+    }
+
+    Task<expected<void, std::string>> EditorProject::saveSceneAsync(std::stop_token stop, bool forceNewPath) noexcept
     {
         if (_path.empty() || forceNewPath)
         {
-            auto dialogCallback = [this](auto& result) -> expected<void, std::string>
-                {
-                    if (!result.empty())
-                    {
-                        clearPath();
-                        _path = result.front();
-                    }
-                    return doSaveScene();
-                };
-
             auto options = _dialogOptions;
             options.type = FileDialogType::Save;
             options.title = "Save Project";
             options.defaultPath = _path;
-            _app.getWindow().openFileDialog(std::move(options), std::move(dialogCallback));
-            return {};
-        }
-        return doSaveScene();
-    }
-
-    expected<void, std::string> EditorProject::doExportScene(std::filesystem::path path) noexcept
-    {
-        SceneDefinitionCompiler compiler{};
-        auto sceneDef = _sceneDef;
-        DARMOK_TRY_PREFIX(compiler(sceneDef), "compiling scene: ");
-        DARMOK_TRY_PREFIX(protobuf::write(sceneDef, path), "writing scene: ");
-        return {};
-    }
-
-    expected<void, std::string> EditorProject::exportScene() noexcept
-    {
-        auto dialogCallback = [this](auto& result) -> expected<void, std::string>
+            auto result = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+            if (!result)
             {
-                if (result.empty())
-                {
-                    return {};
-                }
-                return doExportScene(result.front());
-            };
+                co_return unexpected{std::move(result).error()};
+            }
+            if(!result->empty())
+            {
+                clearPath();
+                _path = result->front();
+            }
+        }
+        co_return doSaveScene();
+    }
 
+    Task<expected<void, std::string>> EditorProject::exportSceneAsync(std::stop_token stop) noexcept
+    {
         FileDialogOptions options;
         options.filters = { "*.dsc", "*.dsc.xml", "*.dsc.json" };
         options.filterDesc = "Darmok Scene Files";
         options.type = FileDialogType::Save;
         options.title = "Export Scene";
         options.defaultPath = _path;
-        _app.getWindow().openFileDialog(std::move(options), std::move(dialogCallback));
-        return {};
+        auto result = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+        if(!result)
+        {
+            co_return unexpected{std::move(result).error()};
+        }
+        if(result->empty())
+        {
+            co_return {};
+        }
+        auto path = result->front();
+        SceneDefinitionCompiler compiler{};
+        auto sceneDef = _sceneDef;
+        DARMOK_CO_TRY_PREFIX(compiler(sceneDef), "compiling scene: ");
+        DARMOK_CO_TRY_PREFIX(protobuf::write(sceneDef, path), "writing scene: ");
+        co_return expected<void, std::string>{};
     }
 
     expected<void, std::string> EditorProject::render() noexcept
@@ -249,30 +275,87 @@ namespace darmok::editor
         return updateScene();
     }
 
-    expected<void, std::string> EditorProject::openScene() noexcept
+    Task<expected<void, std::string>> EditorProject::openSceneAsync(std::stop_token stop) noexcept
     {
-		auto dialogCallback = [this](auto& dialogResult) -> expected<void, std::string>
-        {
-            if (dialogResult.empty())
-            {
-                return {};
-            }
-            std::filesystem::path path{ dialogResult[0] };
-            if (!std::filesystem::exists(path))
-            {
-                return unexpected<std::string>{"path does not exist"};
-            }
-            clearPath();
-            _path = path;
-            return reloadScene();
-		};
-
 		auto options = _dialogOptions;
         options.type = FileDialogType::Open;
         options.title = "Open Project";
         options.defaultPath = "./";
-        _app.getWindow().openFileDialog(std::move(options), std::move(dialogCallback));
-        return {};
+        auto result = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+        if(!result)
+        {
+            co_return unexpected{std::move(result).error()};
+        }
+        if(result->empty())
+        {
+            co_return {};
+        }
+        std::filesystem::path path{result->front()};
+        if(!std::filesystem::exists(path))
+        {
+            co_return unexpected<std::string>{"path does not exist"};
+        }
+        clearPath();
+        _path = path;
+        co_return reloadScene();
+    }
+    
+    Task<expected<void, std::string>> EditorProject::importSceneAsync(std::stop_token stop) noexcept
+    {
+        auto options = _importDialogOptions;
+        options.type = FileDialogType::Open;
+        options.title = "Import Project";
+        options.defaultPath = "./";
+        auto openResult = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+        DARMOK_CO_TRY_PREFIX(openResult, "opening import dialog: ");
+
+        if(openResult->empty())
+        {
+            co_return {};
+        }
+        std::filesystem::path path{openResult->front()};
+        if(!std::filesystem::exists(path))
+        {
+            co_return unexpected<std::string>{"path does not exist"};
+        }
+        auto sceneResult = co_await importSceneFile(std::stop_token{}, path);
+        DARMOK_CO_TRY_PREFIX(sceneResult, "importing scene file: ");
+        clearPath();
+        _path = path;
+        _sceneDef = std::move(sceneResult).value();
+        DARMOK_CO_TRY_PREFIX(updateScene(), "updating scene: ");
+        co_return expected<void, std::string>{};
+    }
+
+    Task<expected<Scene::Definition, std::string>> EditorProject::importSceneFile(std::stop_token stop, const std::filesystem::path& path) noexcept
+    {
+        auto& assets = _app.getAssets();
+        auto dataResult = co_await assets.getDataLoader().loadAsync(stop, path);
+        DARMOK_CO_TRY_PREFIX(dataResult, "loading scene file: ");
+
+        AssimpLoader loader;
+        AssimpLoader::Config config;
+        config.setPath(path);
+        auto sceneResult = loader.loadFromMemory(dataResult.value(), config);
+        DARMOK_CO_TRY_PREFIX(sceneResult, "loading scene: ");
+        auto assimpScene = std::move(sceneResult).value();
+
+        AssimpSceneDefinitionConverter::ImportConfig importConfig;
+        importConfig.set_embed_textures(true);
+        importConfig.set_shading_model(Material::Definition::Lit);
+        FileDataLoader dataLoader;
+        dataLoader.setAbsolutePathsAllowed(true);
+        dataLoader.setBasePath(path.parent_path());
+        dataLoader.addRootPath(path.parent_path());
+        ImageTextureSourceLoader texLoader{dataLoader};
+        ProgramSourceLoader progLoader{dataLoader};
+
+        auto scene = Scene::Definition{};
+        AssimpSceneDefinitionConverter converter{*assimpScene, scene, importConfig, assets.getAllocator(), texLoader, progLoader};
+        auto convertOutcome = co_await converter.run(stop);
+        DARMOK_CO_TRY_PREFIX(convertOutcome, "converting scene: ");
+
+        co_return std::move(scene);
     }
 
     std::shared_ptr<Scene> EditorProject::getScene() noexcept

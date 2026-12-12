@@ -225,19 +225,23 @@ namespace darmok::editor
                 }
                 if (ImGui::MenuItem("Open...", "Ctrl+O"))
                 {
-                    result = _proj.openScene();
+                    _proj.openSceneSpawn();
                 }
                 if (ImGui::MenuItem("Save", "Ctrl+S"))
                 {
-                    result = _proj.saveScene();
+                    _proj.saveSceneSpawn();
                 }
                 if (ImGui::MenuItem("Save As...", "Ctrl+Shift+S"))
                 {
-                    result = _proj.saveScene(true);
+                    _proj.saveSceneSpawn(true);
+                }
+                if(ImGui::MenuItem("Import..."))
+                {
+                    _proj.importSceneSpawn();
                 }
                 if (ImGui::MenuItem("Export..."))
                 {
-                    result = _proj.exportScene();
+                    _proj.exportSceneSpawn();
                 }
                 DARMOK_TRY(onMainMenuRender(MainMenuSection::File));
                 ImGui::Separator();
@@ -443,12 +447,12 @@ namespace darmok::editor
             ImGui::BeginGroup();
             if (ImGui::ButtonEx(ICON_MD_SAVE))
             {
-                result = _proj.saveScene();
+                _proj.saveSceneSpawn();
             }
             ImGui::SameLine();
             if (ImGui::ButtonEx(ICON_MD_FOLDER_OPEN))
             {
-                result = _proj.openScene();
+                _proj.openSceneSpawn();
             }
             ImGui::EndGroup();
             ImGui::SameLine();
@@ -838,8 +842,7 @@ namespace darmok::editor
     {
         auto buttonPressed = ImGui::Button(label);
 
-        auto ptr = &path;
-        auto itr = _fileInputResults.find(ptr);
+        auto itr = _fileInputResults.find(path);
         if (itr != _fileInputResults.end())
         {
             const auto selected = itr->second && !itr->second.value().empty();
@@ -860,12 +863,19 @@ namespace darmok::editor
         {
             options.title = label;
 		}
-		getWindow().openFileDialog(std::move(options), [this, ptr](const auto& result) -> expected<void, std::string>
+
+        _app.startCoroutine([this, path, options = std::move(options)](std::stop_token stop) -> Task<expected<void, std::string>>
         {
-			_fileInputResults[ptr] = result;
-            return {};
+            _fileInputResults[path] = std::nullopt;
+            auto result = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+            if(!result)
+            {
+                co_return unexpected{std::move(result).error()};
+            }
+            _fileInputResults[path] = std::move(result).value();
+            co_return expected<void, std::string>{};
         });
-        return false;
+        return true;
     }
 
     std::optional<std::filesystem::path> EditorApp::getSelectedAssetPath() const noexcept

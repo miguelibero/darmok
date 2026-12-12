@@ -37,36 +37,51 @@ namespace darmok
     }
 } // namespace darmok
 
-#define DARMOK_TRY_VALUE_PREFIX(value, failable, prefix)        \
-    do                                                          \
-    {                                                           \
-        auto result = (failable);                               \
-        if(!result)                                             \
-            return darmok::prefixError(prefix, result.error()); \
-        value = std::move(*result);                             \
+
+#define BASE_DARMOK_TRY_VALUE_PREFIX(value, failable, prefix, ret)  \
+    do                                                              \
+    {                                                               \
+        auto __res = (failable);                                    \
+        if(!__res)                                                  \
+            ret darmok::prefixError(prefix, __res.error());         \
+        value = std::move(*__res);                                  \
     } while(false)
 
-#define DARMOK_TRY_VALUE(value, failable)                         \
-    do                                                            \
-    {                                                             \
-        auto result = (failable);                                 \
-        if(!result)                                               \
-            return darmok::unexpected{std::move(result).error()}; \
-        value = std::move(*result);                               \
+#define BASE_DARMOK_TRY_VALUE(value, failable, ret)                 \
+    do                                                              \
+    {                                                               \
+        auto __res = (failable);                                    \
+        if(!__res)                                                  \
+            ret darmok::unexpected{std::move(__res).error()};       \
+        value = std::move(*__res);                                  \
+    } while(false)                                                  
+                                                                    
+#define BASE_DARMOK_TRY_PREFIX(failable, prefix, ret)               \
+    do                                                              \
+    {                                                               \
+        auto __res = (failable);                                    \
+        if(!__res)                                                  \
+            ret darmok::prefixError(prefix, __res.error());         \
+    } while(false)                                                  
+                                                                    
+#define BASE_DARMOK_TRY(failable, ret)                              \
+    do                                                              \
+    {                                                               \
+        auto __res = (failable);                                    \
+        if(!__res)                                                  \
+            ret darmok::unexpected{std::move(__res).error()};       \
     } while(false)
 
-#define DARMOK_TRY_PREFIX(failable, prefix)                     \
-    do                                                          \
-    {                                                           \
-        auto result = (failable);                               \
-        if(!result)                                             \
-            return darmok::prefixError(prefix, result.error()); \
-    } while(false)
 
-#define DARMOK_TRY(failable)                                      \
-    do                                                            \
-    {                                                             \
-        auto result = (failable);                                 \
-        if(!result)                                               \
-            return darmok::unexpected{std::move(result).error()}; \
-    } while(false)
+// ---
+
+#define DARMOK_TRY_VALUE_PREFIX(value, failable, prefix) BASE_DARMOK_TRY_VALUE_PREFIX(value, failable, prefix, return)
+#define DARMOK_TRY_VALUE(value, failable) BASE_DARMOK_TRY_VALUE(value, failable, return)
+#define DARMOK_TRY_PREFIX(failable, prefix) BASE_DARMOK_TRY_PREFIX(failable, prefix, return)
+#define DARMOK_TRY(failable) BASE_DARMOK_TRY(failable, return)
+
+#define DARMOK_CO_TRY_VALUE_PREFIX(value, failable, prefix) BASE_DARMOK_TRY_VALUE_PREFIX(value, failable, prefix, co_return)
+#define DARMOK_CO_TRY_VALUE(value, failable) BASE_DARMOK_TRY_VALUE(value, failable, co_return)
+#define DARMOK_CO_TRY_PREFIX(failable, prefix) BASE_DARMOK_TRY_PREFIX(failable, prefix, co_return)
+#define DARMOK_CO_TRY(failable) BASE_DARMOK_TRY(failable, co_return)
+
