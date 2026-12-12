@@ -852,6 +852,21 @@ namespace darmok
         reload();
 
         std::fprintf(stderr, "TEMP-DIAG load: loadFuncs=%zu defEntities=%u components types=%zu\n", _loadFuncs.size(), (unsigned)_sceneDef.registry().entities(), (size_t)_sceneDef.registry().components().size());
+        {
+            auto const& tdesc = *Transform::Definition::descriptor();
+            std::string const tname{tdesc.full_name()};
+            std::fprintf(stderr, "TEMP-DIAG transform name=%s idDesc=%u idHashString=%u idHashView=%u\n", tname.c_str(),
+                (unsigned)protobuf::getTypeId(tdesc), (unsigned)std::hash<std::string>{}(tname), (unsigned)std::hash<std::string_view>{}(std::string_view{tname}));
+            for(auto const& [key, value] : _sceneDef.registry().components())
+            {
+                std::fprintf(stderr, "TEMP-DIAG def key=%u comps=%d\n", (unsigned)key, (int)value.components_size());
+                for(auto const& [eid, any] : value.components())
+                {
+                    std::fprintf(stderr, "TEMP-DIAG   entity=%u url=%s idMsg=%u\n", (unsigned)eid, any.type_url().c_str(),
+                        (unsigned)protobuf::getTypeId(any));
+                }
+            }
+        }
         _loader.get<entt::entity>(*this);
         std::fprintf(stderr, "TEMP-DIAG entities loaded, registry size=%zu\n", (size_t)scene.getRegistry().storage<entt::entity>().size());
 
