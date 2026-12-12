@@ -26,8 +26,9 @@ namespace darmok
         FrameCoroutine(const FrameCoroutine&) = delete;
         FrameCoroutine& operator=(const FrameCoroutine&) = delete;
 
-        FrameCoroutine(FrameCoroutine&& other) noexcept = default;
-        FrameCoroutine& operator=(FrameCoroutine&& other) noexcept = default;
+        // the parent stop callback captures this
+        FrameCoroutine(FrameCoroutine&&) = delete;
+        FrameCoroutine& operator=(FrameCoroutine&&) = delete;
 
         // awaits a number of seconds, resumes with the frame delta time
         // only valid inside the task run by this updater

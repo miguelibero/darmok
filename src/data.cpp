@@ -577,6 +577,11 @@ namespace darmok
         return data;
     }
 
+    Task<expected<Data, std::string>> Data::fromFileAsync(std::stop_token stop, const std::filesystem::path& path)
+    {
+        return fromFileAsync(std::move(stop), path, AsyncReadConfig{});
+    }
+
     Task<expected<Data, std::string>> Data::fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config)
     {
         co_await scheduleOn(config.queue);

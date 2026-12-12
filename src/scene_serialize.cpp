@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "detail/scene_serialize.hpp"
 #include <darmok/scene.hpp>
 #include <darmok/scene_serialize.hpp>
@@ -850,7 +851,9 @@ namespace darmok
 
         reload();
 
+        std::fprintf(stderr, "TEMP-DIAG load: loadFuncs=%zu defEntities=%u components types=%zu\n", _loadFuncs.size(), (unsigned)_sceneDef.registry().entities(), (size_t)_sceneDef.registry().components().size());
         _loader.get<entt::entity>(*this);
+        std::fprintf(stderr, "TEMP-DIAG entities loaded, registry size=%zu\n", (size_t)scene.getRegistry().storage<entt::entity>().size());
 
         for(auto const& func : _loadFuncs)
         {
@@ -869,6 +872,7 @@ namespace darmok
             }
         }
 
+        std::fprintf(stderr, "TEMP-DIAG loadFuncs done, postLoadFuncs=%zu\n", _postLoadFuncs.size());
         _loader.orphans();
         std::vector<std::string> errors;
 
@@ -917,6 +921,9 @@ namespace darmok
             if(itr != typeComps.end())
             {
                 count = itr->second.components_size();
+            }
+            {
+                std::fprintf(stderr, "TEMP-DIAG count typeId=%u found=%d count=%u\n", (unsigned)_typeId, itr != typeComps.end() ? 1 : 0, (unsigned)count);
             }
         }
         _count = 0;

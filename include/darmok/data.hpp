@@ -158,7 +158,9 @@ namespace darmok
             OptionalRef<ICallQueue> queue;
         };
 
-        [[nodiscard]] static Task<expected<Data, std::string>> fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config = {});
+        [[nodiscard]] static Task<expected<Data, std::string>> fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config);
+        // clang rejects `= {}` here: the nested default member initializers are not complete yet
+        [[nodiscard]] static Task<expected<Data, std::string>> fromFileAsync(std::stop_token stop, const std::filesystem::path& path);
 
       private:
         void* _ptr;
