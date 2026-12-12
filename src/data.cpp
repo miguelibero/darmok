@@ -1,224 +1,203 @@
-#include <algorithm>
 #include <darmok/data.hpp>
-#include <darmok/string.hpp>
-
-#include <bx/allocator.h>
-#include <bx/file.h>
-
-#include <algorithm>
-#include <bgfx/bgfx.h>
-#include <bx/bx.h>
-#include <cerrno>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <darmok/expected.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/task.hpp>
+
+#include <bgfx/bgfx.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cerrno>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <iomanip>
-#include <ios>
 #include <istream>
+#include <new>
 #include <ostream>
 #include <sstream>
-#include <stdexcept>
 #include <stop_token>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 
 namespace darmok
 {
-    DataView::DataView(const void* ptr, size_t size, bool writable) noexcept
-        : _ptr{ptr}, _size{size}, _writable{writable}
-    {
-    }
-
     DataView::DataView(const void* ptr, size_t size) noexcept
-        : DataView(ptr, size, false)
-    {
-    }
-
-    DataView::DataView(void* ptr, size_t size) noexcept
-        : DataView(ptr, size, true)
+        : _span{static_cast<const uint8_t*>(ptr), ptr == nullptr ? 0 : size}
     {
     }
 
     DataView::DataView(std::string_view str) noexcept
-        : DataView(str.data(), str.size(), false)
-    {
-    }
-
-    DataView::DataView(Data& data) noexcept
-        : DataView(data.ptr(), data.size(), true)
-    {
-    }
-
-    DataView::DataView(bgfx::Memory& mem) noexcept
-        : DataView(mem.data, mem.size, true)
+        : DataView(str.data(), str.size())
     {
     }
 
     DataView::DataView(const Data& data) noexcept
-        : DataView(data.ptr(), data.size(), false)
+        : _span{data.span()}
     {
     }
 
     DataView::DataView(const bgfx::Memory& mem) noexcept
-        : DataView(mem.data, mem.size, false)
+        : DataView(mem.data, mem.size)
     {
     }
 
-    bool DataView::writable() const noexcept
+    DataView::DataView(const bgfx::TransientVertexBuffer& buffer) noexcept
+        : DataView(buffer.data, buffer.size)
     {
-        return _writable;
     }
 
-    void* DataView::writePtr() const noexcept
+    DataView::DataView(const bgfx::TransientIndexBuffer& buffer) noexcept
+        : DataView(buffer.data, buffer.size)
     {
-        return _writable ? const_cast<void*>(_ptr) : nullptr;
     }
 
-    const void* DataView::ptr() const noexcept
+    DataView::DataView(std::span<const uint8_t> span) noexcept
+        : _span{span}
     {
-        return _ptr;
     }
 
-    const void* DataView::end() const noexcept
+    DataView::DataView(std::span<uint8_t> span) noexcept
+        : _span{span}
     {
-        return static_cast<const uint8_t*>(_ptr) + _size;
     }
 
-    size_t DataView::size() const noexcept
+    std::span<const uint8_t> DataView::span() const noexcept
     {
-        return _size;
+        return _span;
     }
 
-    bool DataView::empty() const noexcept
+    namespace
     {
-        return _ptr == nullptr || _size == 0;
-    }
-
-    bool DataView::operator==(const DataView& other) const noexcept
-    {
-        if(_size != other._size)
+        Data::Allocator makeAllocator(const OptionalRef<bx::AllocatorI>& alloc) noexcept
         {
-            return false;
+            return alloc ? Data::Allocator{*alloc} : Data::Allocator{};
         }
-        return std::memcmp(_ptr, other._ptr, _size) == 0;
+
+        struct ScopedFile final
+        {
+            FILE* _fh;
+            ScopedFile(FILE* fh) noexcept
+                : _fh{fh}
+            {
+            }
+
+            ScopedFile(const ScopedFile&) = delete;
+            ScopedFile& operator=(const ScopedFile&) = delete;
+
+            ScopedFile(ScopedFile&& other) noexcept
+                : _fh{ std::exchange(other._fh, nullptr) }
+            {
+            }
+
+            void close() noexcept
+            {
+                if(_fh != nullptr)
+                {
+                    std::fclose(_fh);
+                    _fh = nullptr;
+                }
+            }
+
+            ScopedFile& operator=(ScopedFile&& other) noexcept
+            {
+                if(this != &other)
+                {
+                    close();
+                    _fh = std::exchange(other._fh, nullptr);
+                }
+                return *this;
+            }
+
+            ~ScopedFile() noexcept
+            {
+                close();
+            }
+
+            operator FILE*() const noexcept
+            {
+                return _fh;
+            }
+
+            [[nodiscard]] static std::expected<ScopedFile, std::string> open(const std::filesystem::path& path, const char* mode) noexcept
+            {
+                FILE* fh = nullptr;
+    #ifdef _MSC_VER
+                auto err = fopen_s(&fh, path.string().c_str(), mode);
+    #else
+                fh = std::fopen(path.string().c_str(), mode);
+                int err = 0;
+                if(fh == nullptr)
+                {
+                    err = errno;
+                }
+    #endif
+                if(err != 0)
+                {
+                    return unexpected<std::string>{std::strerror(err)};
+                }
+                return ScopedFile{fh};
+            }
+        };
+
+        // gets the size of an open file, leaving it at the start
+        expected<size_t, std::string> getFileSize(FILE* fh, const std::filesystem::path& path) noexcept
+        {
+            if(std::fseek(fh, 0, SEEK_END) != 0)
+            {
+                return unexpected<std::string>{"failed to seek to end of file: " + path.string()};
+            }
+            auto const size = std::ftell(fh);
+            if(size < 0)
+            {
+                return unexpected<std::string>{"failed to get the size of " + path.string()};
+            }
+            if(std::fseek(fh, 0, SEEK_SET) != 0)
+            {
+                return unexpected<std::string>{"failed to seek to beginning of file: " + path.string()};
+            }
+            return static_cast<size_t>(size);
+        }
+
+        int hexValue(char c) noexcept
+        {
+            if(c >= '0' && c <= '9')
+            {
+                return c - '0';
+            }
+            if(c >= 'a' && c <= 'f')
+            {
+                return c - 'a' + 10;
+            }
+            if(c >= 'A' && c <= 'F')
+            {
+                return c - 'A' + 10;
+            }
+            return -1;
+        }
     }
 
-    bool DataView::operator!=(const DataView& other) const noexcept
+    template <typename Derived>
+    std::span<const uint8_t> DataOps<Derived>::subspan(size_t offset, size_t size) const noexcept
     {
-        return !(*this == other);
+        auto const bytes = derived().span();
+        // an offset past the end gives an empty range, a size of -1 or too big goes to the end
+        offset = std::min(offset, bytes.size());
+        size = std::min(size, bytes.size() - offset);
+        return bytes.subspan(offset, size);
     }
 
-    std::string DataView::toString() const noexcept
+    template <typename Derived>
+    std::string DataOps<Derived>::toString() const noexcept
     {
         // raw bytes, not hex
         return std::string{stringView()};
     }
 
-    expected<size_t, std::string> DataView::write(std::istream& in) const noexcept
-    {
-        if(!_writable)
-        {
-            return unexpected<std::string>{"data view is read-only"};
-        }
-        if(empty())
-        {
-            return size_t{0};
-        }
-        in.read(static_cast<char*>(writePtr()), static_cast<std::streamsize>(_size));
-        return static_cast<size_t>(in.gcount());
-    }
-
-    struct ScopedFileCloser final
-    {
-        ScopedFileCloser(FILE* fh) noexcept
-            : _fh{fh}
-        {
-        }
-        ~ScopedFileCloser() noexcept
-        {
-            if(_fh != nullptr)
-            {
-                std::fclose(_fh);
-            }
-        }
-        FILE* _fh;
-    };
-
-    struct ScopedFile final
-    {
-        FILE* _fh;
-        ScopedFile(FILE* fh) noexcept
-            : _fh{fh}
-        {
-        }
-
-        ScopedFile(const ScopedFile&) = delete;
-        ScopedFile& operator=(const ScopedFile&) = delete;
-
-        ScopedFile(ScopedFile&& other) noexcept
-            : _fh{ std::exchange(other._fh, nullptr) }
-        {
-        }
-
-        void close() noexcept
-        {
-            if(_fh != nullptr)
-            {
-                std::fclose(_fh);
-                _fh = nullptr;
-            }
-        }
-
-        ScopedFile& operator=(ScopedFile&& other) noexcept
-        {
-            if(this != &other)
-            {
-                close();
-                _fh = std::exchange(other._fh, nullptr);
-            }
-            return *this;
-        }
-
-        ~ScopedFile() noexcept
-        {
-            close();
-        }
-
-        operator FILE*() const noexcept
-        {
-            return _fh;
-        }
-
-        [[nodiscard]] static std::expected<ScopedFile, std::string> open(const std::filesystem::path& path, const char* mode) noexcept
-        {
-            FILE* fh = nullptr;
-#ifdef _MSC_VER
-            auto err = fopen_s(&fh, path.string().c_str(), mode);
-#else
-            fh = std::fopen(path.string().c_str(), mode);
-            int err = 0;
-            if(fh == nullptr)
-            {
-                err = errno;
-            }
-#endif
-            if(err != 0)
-            {
-                return unexpected<std::string>{std::strerror(err)};
-            }
-            return ScopedFile{fh};
-        }
-    };
-
-    expected<void, std::string> DataView::write(const std::filesystem::path& path) const noexcept
+    template <typename Derived>
+    expected<void, std::string> DataOps<Derived>::write(const std::filesystem::path& path) const noexcept
     {
         auto result = ScopedFile::open(path, "wb");
         if(!result)
@@ -226,30 +205,28 @@ namespace darmok
             return unexpected<std::string>{result.error()};
         }
         auto fh = std::move(result.value());
-        std::fwrite(_ptr, sizeof(uint8_t), _size, fh);
+        std::fwrite(derived().span().data(), sizeof(uint8_t), derived().span().size(), fh);
         return {};
     }
 
-    std::string DataView::toHex(size_t offset, size_t size) const noexcept
+    template <typename Derived>
+    std::string DataOps<Derived>::toHex(size_t offset, size_t size) const noexcept
     {
-        void* ptr = nullptr;
-        offset = fixOffset(offset, ptr);
-        size = fixSize(size, offset);
+        auto const bytes = subspan(offset, size);
         std::stringstream ss;
         ss << std::hex << std::setfill('0');
-        for(size_t i = 0; i < size; i++)
+        for(auto const byte : bytes)
         {
-            ss << std::setw(2) << static_cast<int>((static_cast<uint8_t*>(ptr))[i]);
+            ss << std::setw(2) << static_cast<int>(byte);
         }
         return ss.str();
     }
 
-    std::string DataView::toHeader(std::string_view varName, size_t offset, size_t size) const noexcept
+    template <typename Derived>
+    std::string DataOps<Derived>::toHeader(std::string_view varName, size_t offset, size_t size) const noexcept
     {
-        void* ptr = nullptr;
-        offset = fixOffset(offset, ptr);
-        size = fixSize(size, offset);
-        auto const* uptr = static_cast<uint8_t*>(ptr);
+        auto const bytes = subspan(offset, size);
+        size = bytes.size();
 
         std::string fixVarName(varName);
         std::ranges::replace(fixVarName, '.', '_');
@@ -266,7 +243,7 @@ namespace darmok
             {
                 ss << "  ";
             }
-            ss << "0x" << std::setw(2) << static_cast<int>(uptr[i]);
+            ss << "0x" << std::setw(2) << static_cast<int>(bytes[i]);
             if(i < size - 1)
             {
                 ss << ", ";
@@ -284,230 +261,107 @@ namespace darmok
         return ss.str();
     }
 
-    std::string_view DataView::stringView(size_t offset, size_t size) const noexcept
+    template <typename Derived>
+    std::string_view DataOps<Derived>::stringView(size_t offset, size_t size) const noexcept
     {
-        void* ptr = nullptr;
-        offset = fixOffset(offset, ptr);
-        size = fixSize(size, offset);
-        return std::string_view(static_cast<char*>(ptr), size);
+        auto const bytes = subspan(offset, size);
+        return std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size());
     }
 
-    DataView DataView::view(size_t offset, size_t size) const noexcept
+    template <typename Derived>
+    DataView DataOps<Derived>::view(size_t offset, size_t size) const noexcept
     {
-        void* ptr = nullptr;
-        offset = fixOffset(offset, ptr);
-        size = fixSize(size, offset);
-        return DataView(ptr, size, _writable);
+        return DataView{subspan(offset, size)};
     }
 
-    const bgfx::Memory* DataView::makeRef(size_t offset, size_t size) const noexcept
+    template <typename Derived>
+    const bgfx::Memory* DataOps<Derived>::makeRef(size_t offset, size_t size) const noexcept
     {
-        void* ptr = nullptr;
-        offset = fixOffset(offset, ptr);
-        size = fixSize(size, offset);
-        if(size == 0)
+        auto const bytes = subspan(offset, size);
+        if(bytes.empty())
         {
             return nullptr;
         }
-        return bgfx::makeRef(ptr, static_cast<uint32_t>(size));
+        return bgfx::makeRef(bytes.data(), static_cast<uint32_t>(bytes.size()));
     }
 
-    const bgfx::Memory* DataView::copyMem(size_t offset, size_t size) const noexcept
+    template <typename Derived>
+    const bgfx::Memory* DataOps<Derived>::copyMem(size_t offset, size_t size) const noexcept
     {
-        void* ptr = nullptr;
-        offset = fixOffset(offset, ptr);
-        size = fixSize(size, offset);
-        if(size == 0)
+        auto const bytes = subspan(offset, size);
+        if(bytes.empty())
         {
             return nullptr;
         }
-        return bgfx::copy(ptr, static_cast<uint32_t>(size));
+        return bgfx::copy(bytes.data(), static_cast<uint32_t>(bytes.size()));
     }
 
-    size_t DataView::fixOffset(size_t offset, void*& ptr) const noexcept
+    void DataView::fill(const DataView& src) const noexcept
     {
-        // an offset past the end gives an empty view,
-        // (_size - 1 would underflow for empty data and return the last byte otherwise)
-        offset = std::min(offset, _size);
-        ptr = ((uint8_t*)_ptr) + offset;
-        return offset;
-    }
-
-    size_t DataView::fixSize(size_t size, size_t offset) const noexcept
-    {
-        if(std::cmp_equal(size, -1))
-        {
-            size = _size;
-        }
-        auto const max = _size - offset;
-        size = std::min(size, max);
-        return size;
-    }
-
-    void DataView::fill(const DataView& data) noexcept
-    {
-        if(data.empty())
+        if(src.empty())
         {
             return;
         }
-        auto* ptr = const_cast<uint8_t*>(static_cast<const uint8_t*>(_ptr));
-        const auto* endPtr = static_cast<const uint8_t*>(end());
-        for(; ptr < endPtr; ptr += data.size())
+        auto* dst = const_cast<uint8_t*>(_span.data());
+        for(size_t offset = 0; offset < _span.size(); offset += src.size())
         {
-            auto ptrSize = data.size();
-            if(ptr + ptrSize > endPtr)
-            {
-                ptrSize = endPtr - ptr;
-            }
-            std::memcpy(ptr, data.ptr(), ptrSize);
+            auto const count = std::min(src.size(), _span.size() - offset);
+            std::memcpy(dst + offset, src.ptr(), count);
         }
     }
 
-    void* Data::malloc(size_t size, const OptionalRef<bx::AllocatorI>& alloc) noexcept
+    template class DARMOK_EXPORT DataOps<DataView>;
+    template class DARMOK_EXPORT DataOps<Data>;
+
+    Data::Data(size_t size, const OptionalRef<bx::AllocatorI>& alloc)
+        : _bytes(size, makeAllocator(alloc))
     {
-        if(size == 0)
+    }
+
+    Data::Data(const OptionalRef<bx::AllocatorI>& alloc)
+        : _bytes(makeAllocator(alloc))
+    {
+    }
+
+    Data::Data(const void* ptr, size_t size, const OptionalRef<bx::AllocatorI>& alloc)
+        : _bytes(makeAllocator(alloc))
+    {
+        if(ptr != nullptr && size > 0)
         {
-            return nullptr;
-        }
-        return alloc == nullptr ? std::malloc(size) : bx::alloc(alloc.ptr(), size);
-    }
-
-    Data::Data(size_t size, const OptionalRef<bx::AllocatorI>& alloc) noexcept
-        : _ptr{malloc(size, alloc.ptr())}, _size{size}, _alloc{alloc}
-    {
-    }
-
-    Data::Data(const OptionalRef<bx::AllocatorI>& alloc) noexcept
-        : Data(0, alloc)
-    {
-    }
-
-    Data::Data(const void* ptr, size_t size, const OptionalRef<bx::AllocatorI>& alloc) noexcept
-        : Data(ptr == nullptr ? 0 : size, alloc)
-    {
-        if(_ptr != nullptr)
-        {
-            bx::memCopy(_ptr, ptr, size);
+            auto const* bytes = static_cast<const uint8_t*>(ptr);
+            _bytes.assign(bytes, bytes + size);
         }
     }
 
-    void* Data::ptr() const noexcept
+    void* Data::ptr() noexcept
     {
-        return _ptr;
+        return _bytes.data();
     }
 
-    void* Data::end() const noexcept
+    void* Data::end() noexcept
     {
-        return (static_cast<uint8_t*>(_ptr)) + _size;
+        return _bytes.data() + _bytes.size();
     }
 
-    size_t Data::size() const noexcept
+    std::span<uint8_t> Data::span() noexcept
     {
-        return _size;
+        return _bytes;
     }
 
-    bool Data::empty() const noexcept
+    std::span<const uint8_t> Data::span() const noexcept
     {
-        return _ptr == nullptr || _size == 0;
-    }
-
-    bool Data::operator==(const Data& other) const noexcept
-    {
-        if(_size != other._size)
-        {
-            return false;
-        }
-        return std::memcmp(_ptr, other._ptr, _size) == 0;
-    }
-
-    bool Data::operator!=(const Data& other) const noexcept
-    {
-        return !(*this == other);
-    }
-
-    std::string_view Data::stringView(size_t offset, size_t size) const noexcept
-    {
-        return DataView{static_cast<const void*>(_ptr), _size}.stringView(offset, size);
-    }
-
-    DataView Data::view(size_t offset, size_t size) const noexcept
-    {
-        return DataView{static_cast<const void*>(_ptr), _size}.view(offset, size);
-    }
-
-    DataView Data::view(size_t offset, size_t size) noexcept
-    {
-        return DataView{_ptr, _size}.view(offset, size);
-    }
-
-    const bgfx::Memory* Data::makeRef(size_t offset, size_t size) const noexcept
-    {
-        return view().makeRef(offset, size);
-    }
-
-    const bgfx::Memory* Data::copyMem(size_t offset, size_t size) const noexcept
-    {
-        return view().copyMem(offset, size);
-    }
-
-    Data::~Data() noexcept
-    {
-        clear();
-    }
-
-    void Data::release() noexcept
-    {
-        _size = 0;
-        _ptr = nullptr;
+        return _bytes;
     }
 
     void Data::clear() noexcept
     {
-        _size = 0;
-        if(_ptr == nullptr)
-        {
-            return;
-        }
-        if(_alloc == nullptr)
-        {
-            std::free(_ptr);
-        }
-        else
-        {
-            bx::free(_alloc.ptr(), _ptr);
-        }
-        _ptr = nullptr;
+        // releases the memory, keeping the allocator
+        _bytes = std::vector<uint8_t, Allocator>{_bytes.get_allocator()};
     }
 
-    void Data::resize(size_t size) noexcept
+    void Data::resize(size_t size)
     {
-        if(size == _size)
-        {
-            return;
-        }
-        if(size == 0)
-        {
-            clear();
-            return;
-        }
-        void* ptr = nullptr;
-        if(empty())
-        {
-            ptr = malloc(size, _alloc);
-        }
-        else if(_alloc == nullptr)
-        {
-            ptr = std::realloc(_ptr, size);
-        }
-        else
-        {
-            ptr = bx::realloc(_alloc.ptr(), _ptr, size);
-        }
-        if(ptr != nullptr)
-        {
-            _size = size;
-            _ptr = ptr;
-        }
+        _bytes.resize(size);
     }
 
     void Data::fill(const DataView& data) noexcept
@@ -515,31 +369,45 @@ namespace darmok
         view().fill(data);
     }
 
-    std::string Data::toString() const noexcept
+    size_t Data::read(std::istream& in, size_t offset, size_t size) noexcept
     {
-        return view().toString();
+        offset = std::min(offset, _bytes.size());
+        size = std::min(size, _bytes.size() - offset);
+        if(size == 0)
+        {
+            return 0;
+        }
+        in.read(reinterpret_cast<char*>(_bytes.data() + offset), static_cast<std::streamsize>(size));
+        return static_cast<size_t>(in.gcount());
     }
 
     Data Data::fromHex(std::string_view hex, const OptionalRef<bx::AllocatorI>& alloc)
     {
-        Data data{hex.size() / 2, alloc};
-        auto* ptr = static_cast<uint8_t*>(data.ptr());
-        size_t i = 0;
-        std::istringstream input{std::string{hex}};
-        while(!input.eof())
+        Data data{alloc};
+        data._bytes.reserve(hex.size() / 2);
+        int high = -1;
+        for(auto const c : hex)
         {
-            char high = 0;
-            char low = 0;
-            input >> high >> low;
-            if(input.fail())
+            if(std::isspace(static_cast<unsigned char>(c)) != 0)
             {
+                continue;
+            }
+            auto const value = hexValue(c);
+            if(value < 0)
+            {
+                // stop at the first invalid character
                 break;
             }
-            std::string const byteStr{high, low};
-            ptr[i] = static_cast<uint8_t>(std::stoi(byteStr, nullptr, 16));
-            ++i;
+            if(high < 0)
+            {
+                high = value;
+            }
+            else
+            {
+                data._bytes.push_back(static_cast<uint8_t>(high << 4 | value));
+                high = -1;
+            }
         }
-
         return data;
     }
 
@@ -551,30 +419,31 @@ namespace darmok
             return unexpected<std::string>{"failed to open file: " + result.error()};
         }
         auto fh = std::move(result).value();
-        if(std::fseek(fh, 0, SEEK_END) != 0)
+        auto sizeResult = getFileSize(fh, path);
+        if(!sizeResult)
         {
-            return unexpected<std::string>{"failed to seek to end of file: " + path.string()};
+            return unexpected<std::string>{std::move(sizeResult).error()};
         }
-        long const size = ftell(fh);
-        if(std::fseek(fh, 0, SEEK_SET) != 0)
+        auto const size = sizeResult.value();
+        Data data{alloc};
+        try
         {
-            return unexpected<std::string>{"failed to seek to beginning of file: " + path.string()};
+            data.resize(size);
         }
-        if(size < 0)
-        {
-            return unexpected<std::string>{"failed to get the size of " + path.string()};
-        }
-        Data data(size, alloc);
-        if(size > 0 && data.ptr() == nullptr)
+        catch(const std::bad_alloc&)
         {
             return unexpected<std::string>{"failed to allocate memory to read " + path.string()};
         }
-        auto const read = size > 0 ? std::fread(data.ptr(), size, 1, fh) : 1;
-        if(read != 1)   
+        if(size > 0 && std::fread(data.ptr(), 1, size, fh) != size)
         {
             return unexpected<std::string>{"failed to read " + path.string()};
         }
         return data;
+    }
+
+    Task<expected<Data, std::string>> Data::fromFileAsync(std::stop_token stop, const std::filesystem::path& path)
+    {
+        return fromFileAsync(std::move(stop), path, AsyncReadConfig{});
     }
 
     Task<expected<Data, std::string>> Data::fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config)
@@ -588,23 +457,12 @@ namespace darmok
         }
         auto fh = std::move(result).value();
 
-        if(std::fseek(fh, 0, SEEK_END) != 0)
+        auto sizeResult = getFileSize(fh, path);
+        if(!sizeResult)
         {
-            co_return unexpected<std::string>{"failed to seek " + path.string()};
+            co_return unexpected<std::string>{std::move(sizeResult).error()};
         }
-
-        auto const fileSize = std::ftell(fh);
-        if(fileSize < 0)
-        {
-            co_return unexpected<std::string>{"failed to get size of " + path.string()};
-        }
-
-        auto const size = static_cast<size_t>(fileSize);
-
-        if(std::fseek(fh, 0, SEEK_SET) != 0)
-        {
-            co_return unexpected<std::string>{"failed to seek " + path.string()};
-        }
+        auto const size = sizeResult.value();
 
         Data data{size, config.alloc};
         auto const block = config.blockSize == 0 ? size : config.blockSize;
@@ -613,7 +471,7 @@ namespace darmok
         while(offset < size)
         {
             auto const count = std::min(block, size - offset);
-            auto const read = std::fread(data.view(offset, count).writePtr(), 1, count, fh);
+            auto const read = std::fread(data.span().data() + offset, 1, count, fh);
 
             if(read != count)
             {
@@ -631,73 +489,42 @@ namespace darmok
         co_return std::move(data);
     }
 
-    Data::Data(const Data& other) noexcept
-        : Data(other._ptr, other._size, other._alloc)
-    {
-    }
-
-    Data& Data::operator=(const Data& other) noexcept
-    {
-        if(this != &other)
-        {
-            // build the copy with the allocator of the other data, the old buffer is freed with its own
-            *this = Data{other};
-        }
-        return *this;
-    }
-
-    Data::Data(const DataView& other, const OptionalRef<bx::AllocatorI>& alloc) noexcept
+    Data::Data(const DataView& other, const OptionalRef<bx::AllocatorI>& alloc)
         : Data(other.ptr(), other.size(), alloc)
     {
     }
 
-    Data& Data::operator=(const DataView& other) noexcept
+    Data& Data::operator=(const DataView& other)
     {
-        resize(other.size());
-        if(_size > 0)
+        auto const size = other.size();
+        // the view may point into this data, so copy with memmove
+        resize(size);
+        if(size > 0)
         {
-            bx::memCopy(_ptr, other.ptr(), _size);
+            std::memmove(_bytes.data(), other.ptr(), size);
         }
         return *this;
     }
 
-    Data::Data(Data&& other) noexcept
-        : _ptr{other._ptr}, _size{other._size}, _alloc{other._alloc}
-    {
-        other._ptr = nullptr;
-        other._size = 0;
-    }
-
-    Data& Data::operator=(Data&& other) noexcept
-    {
-        clear();
-        _ptr = other._ptr;
-        _size = other._size;
-        _alloc = other._alloc;
-        other._ptr = nullptr;
-        other._size = 0;
-        return *this;
-    }
-
-    Data::Data(std::string_view str, const OptionalRef<bx::AllocatorI>& alloc) noexcept
-        : Data(str.size() + 1, alloc)
+    Data::Data(std::string_view str, const OptionalRef<bx::AllocatorI>& alloc)
+        : Data(alloc)
     {
         *this = str;
     }
 
-    Data& Data::operator=(std::string_view str) noexcept
+    Data& Data::operator=(std::string_view str)
     {
         auto const strSize = str.size() + 1;
-        if(_size < strSize)
+        if(_bytes.size() < strSize)
         {
             resize(strSize);
         }
-        bx::memCopy(_ptr, str.data(), str.size());
-        static_cast<std::string_view::pointer>(_ptr)[str.size()] = 0;
+        std::memmove(_bytes.data(), str.data(), str.size());
+        _bytes[str.size()] = 0;
         return *this;
     }
 
-    Data& Data::operator=(const char* str) noexcept
+    Data& Data::operator=(const char* str)
     {
         return operator=(std::string_view(str));
     }
@@ -824,8 +651,8 @@ std::ostream& operator<<(std::ostream& out, const darmok::DataView& data)
     return out;
 }
 
-std::istream& operator>>(std::istream& in, darmok::Data const& data)
+std::istream& operator>>(std::istream& in, darmok::Data& data)
 {
-    in.read(static_cast<char*>(data.ptr()), data.size());
+    data.read(in);
     return in;
 }

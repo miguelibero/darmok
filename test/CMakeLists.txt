@@ -10,6 +10,7 @@ project(
 find_package(Catch2 3 REQUIRED)
 # These tests can use the Catch2-provided main
 add_executable(${TESTS_NAME}
+  src/alloc_test.cpp
   src/data_test.cpp
   src/multiarray_test.cpp
   src/optional_ref_test.cpp

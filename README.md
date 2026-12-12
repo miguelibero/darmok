@@ -123,10 +123,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
     * bloom
     * SSAO
     * clustered renderer
-* possible refactors
-    * maybe replace Data for std::vector<uint8_t> and DataView for std::span<uint8_t>
-    * OptionalRef should be std::optional<T&> (C++26)
-    * move lua bindings to separate library?
 
 #### In the future
 * more unit tests

@@ -20,26 +20,42 @@ TEST_CASE( "data can be serialized", "[data]" )
     REQUIRE(json["key"] == 42);
 }
 
-TEST_CASE("data view writable", "[data]")
+TEST_CASE("data view is read-only", "[data]")
 {
     Data data{ std::string_view{ "abcdef" } };
     const Data& constData = data;
-    REQUIRE(!DataView{ constData }.writable());
-    REQUIRE(!DataView{ std::string_view{ "x" } }.writable());
-    REQUIRE(constData.view(1, 2).writePtr() == nullptr);
+    REQUIRE(DataView{ constData }.size() == 7);
+    REQUIRE(constData.view(1, 2).stringView() == "bc");
+    // out of range offsets and sizes are clamped
+    REQUIRE(constData.view(100, 2).empty());
+    REQUIRE(constData.stringView(4, 100) == std::string_view{ "ef\0", 3 });
+}
 
-    auto sub = data.view(2, 2);
-    REQUIRE(sub.writable());
-    std::memcpy(sub.writePtr(), "XY", 2);
+TEST_CASE("data can be written", "[data]")
+{
+    Data data{ std::string_view{ "abcdef" } };
+    std::memcpy(data.span().data() + 2, "XY", 2);
     REQUIRE(data.stringView(0, 6) == "abXYef");
-    REQUIRE(sub.view(1, 1).writable());
 
     std::istringstream in{ "12345" };
-    auto read = data.view(1, 3).write(in);
-    REQUIRE(read.value() == 3);
+    REQUIRE(data.read(in, 1, 3) == 3);
     REQUIRE(data.stringView(0, 6) == "a123ef");
     // a short stream reports how much was read
     std::istringstream shortIn{ "Z" };
-    REQUIRE(data.view(0, 3).write(shortIn).value() == 1);
-    REQUIRE(!constData.view().write(in));
+    REQUIRE(data.read(shortIn, 0, 3) == 1);
+
+    data.fill(DataView{ std::string_view{ "ab" } });
+    REQUIRE(data.stringView(0, 6) == "ababab");
+}
+
+TEST_CASE("data copy keeps the contents", "[data]")
+{
+    Data data{ std::string_view{ "abc" } };
+    Data copy{ data };
+    REQUIRE(copy == data);
+    copy.span()[0] = 'x';
+    REQUIRE(copy != data);
+    Data moved{ std::move(copy) };
+    REQUIRE(moved.stringView(0, 3) == "xbc");
+    REQUIRE(Data::fromHex("0aff").view().toHex() == "0aff");
 }

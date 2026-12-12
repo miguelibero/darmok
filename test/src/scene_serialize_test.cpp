@@ -78,7 +78,7 @@ namespace
         {
 			throw std::runtime_error{ result.error() };
         }
-        return data.view(0, out.tellp());
+        return Data{ data.view(0, out.tellp()) };
     }
 
     void loadFromData(const Data& data, Scene::Definition& scene)
