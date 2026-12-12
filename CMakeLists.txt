@@ -739,6 +739,8 @@ if(NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
   # which makes lookups on maps filled by another source fail (e.g. the scene registry
   # components). Source level options come last in the command line so they win.
   # Only the Jolt sources need those flags.
+  # Those sources keep sse4.2, so they must not insert into or look up protobuf maps with
+  # integer keys (the registry/scene/camera component maps), string keys are not affected.
   set(DARMOK_JOLT_SOURCES
     ${SRC_DIR}/physics3d_jolt.cpp
     ${SRC_DIR}/physics3d_character_jolt.cpp
