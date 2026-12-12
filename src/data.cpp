@@ -441,11 +441,6 @@ namespace darmok
         return data;
     }
 
-    Task<expected<Data, std::string>> Data::fromFileAsync(std::stop_token stop, const std::filesystem::path& path)
-    {
-        return fromFileAsync(std::move(stop), path, AsyncReadConfig{});
-    }
-
     Task<expected<Data, std::string>> Data::fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config)
     {
         co_await scheduleOn(config.queue);
@@ -604,7 +599,7 @@ namespace darmok
             co_return unexpected<std::string>{std::move(pathResult).error()};
         }
         auto const& file = pathResult.value();
-        co_return co_await Data::fromFileAsync(stop, file, {_alloc, _blockSize, _queue});
+        co_return co_await Data::fromFileAsync(stop, file, { _blockSize, _alloc, _queue});
     }
 
     expected<std::filesystem::path, std::string> FileDataLoader::resolvePath(const std::filesystem::path& path) const noexcept

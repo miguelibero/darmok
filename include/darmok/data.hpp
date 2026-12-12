@@ -187,12 +187,12 @@ namespace darmok
 
         struct AsyncReadConfig final
         {
+            size_t blockSize = 1024 * 1024;
             OptionalRef<bx::AllocatorI> alloc;
-            size_t blockSize{1024 * 1024};
             OptionalRef<ICallQueue> queue;
         };
 
-        [[nodiscard]] static Task<expected<Data, std::string>> fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config = {});
+        [[nodiscard]] static Task<expected<Data, std::string>> fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config);
 
       private:
         std::vector<uint8_t, Allocator> _bytes;

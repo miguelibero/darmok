@@ -731,6 +731,25 @@ add_dependencies(${CORE_LIB_NAME} ${PROTO_LIB_NAME})
 list(APPEND EXPORT_TARGETS ${PROTO_LIB_NAME})
 set_target_properties(${PROTO_LIB_NAME} PROPERTIES FOLDER ${PROJECT_NAME})
 
+if(NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+  # protobuf selects its map hash at compile time depending on __SSE4_2__, so every source
+  # that inserts into or looks up protobuf maps must be built with the same setting as the
+  # protobuf library and each other. Some dependencies (e.g. Jolt) add -msse4.2 to everything
+  # compiled in the target that links them, and which targets get it differs per compiler,
+  # which makes lookups on maps filled by another source fail (e.g. the scene registry
+  # components). Source level options come last in the command line so they win.
+  # Only the Jolt sources need those flags.
+  set(DARMOK_JOLT_SOURCES
+    ${SRC_DIR}/physics3d_jolt.cpp
+    ${SRC_DIR}/physics3d_character_jolt.cpp
+    ${SRC_DIR}/physics3d_debug_jolt.cpp
+  )
+  get_target_property(DARMOK_PROTO_SOURCES ${PROTO_LIB_NAME} SOURCES)
+  set(DARMOK_NO_SSE42_SOURCES ${CORE_SOURCES} ${SOURCES} ${DARMOK_PROTO_SOURCES})
+  list(REMOVE_ITEM DARMOK_NO_SSE42_SOURCES ${DARMOK_JOLT_SOURCES})
+  set_source_files_properties(${DARMOK_NO_SSE42_SOURCES} PROPERTIES COMPILE_OPTIONS "-mno-sse4.2")
+endif()
+
 # glm
 find_package(glm CONFIG REQUIRED)
 set(GLM_DEFINES GLM_ENABLE_EXPERIMENTAL GLM_FORCE_LEFT_HANDED GLM_FORCE_DEPTH_ZERO_TO_ONE)
