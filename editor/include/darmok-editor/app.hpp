@@ -208,7 +208,7 @@ namespace darmok::editor
     private:
         App& _app;
         ProgramCompilerConfig _progCompConfig;
-        std::unordered_map<void*, std::optional<FileDialogResult>> _fileInputResults;
+        std::unordered_map<std::filesystem::path, std::optional<FileDialogResult>> _fileInputResults;
         OptionalRef<ImguiAppComponent> _imgui;
         EditorProject _proj;
         EditorSceneView _sceneView;

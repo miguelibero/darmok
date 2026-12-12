@@ -1459,6 +1459,15 @@ namespace darmok
                 return effect;
             }
         }
+        if(std::filesystem::is_directory(input.path))
+        {
+            return effect;
+        }
+
+        if(!std::filesystem::exists(input.path))
+        {
+            return unexpected{StringUtils::format("file does not exist: {}", input.path.string())};
+        }
 
         _config = _defaultConfig;
         SlangProgramCompilerConfig::ReadConfig const readConfig{

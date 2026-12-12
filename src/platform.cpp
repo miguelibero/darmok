@@ -196,7 +196,7 @@ namespace darmok
         return win.getImpl().setTitle(_title);
     }
 
-    FileDialogEvent::FileDialogEvent(FileDialogResult result, FileDialogCallback callback) noexcept
+    FileDialogEvent::FileDialogEvent(FileDialogResult result, Callback callback) noexcept
         : PlatformEvent(Type::FileDialog), _result{std::move(result)}, _callback{std::move(callback)}
     {
     }

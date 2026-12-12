@@ -8,6 +8,7 @@
 #include <darmok/asset_pack.hpp>
 #include <darmok/window.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/task.hpp>
 
 #include <filesystem>
 #include <unordered_map>
@@ -25,10 +26,17 @@ namespace darmok::editor
         expected<void, std::string> init(const ProgramCompilerConfig& progCompilerConfig) noexcept;
         expected<void, std::string> shutdown() noexcept;
 
-        expected<void, std::string> saveScene(bool forceNewPath = false) noexcept;
-        expected<void, std::string> openScene() noexcept;
+        FrameCoroutine& saveSceneSpawn(bool forceNewPath = false) noexcept;
+        FrameCoroutine& openSceneSpawn() noexcept;
+        FrameCoroutine& importSceneSpawn() noexcept;
+        FrameCoroutine& exportSceneSpawn() noexcept;
+
+        Task<expected<void, std::string>> saveSceneAsync(std::stop_token stop, bool forceNewPath = false) noexcept;
+        Task<expected<void, std::string>> openSceneAsync(std::stop_token stop) noexcept;
+        Task<expected<void, std::string>> importSceneAsync(std::stop_token stop) noexcept;
+        Task<expected<void, std::string>> exportSceneAsync(std::stop_token stop) noexcept;
+
         expected<void, std::string> reloadScene() noexcept;
-        expected<void, std::string> exportScene() noexcept;
         expected<void, std::string> updateScene() noexcept;
         void requestResetScene() noexcept;
 
@@ -232,6 +240,8 @@ namespace darmok::editor
         AssetPack& getAssets() noexcept;
         const AssetPack& getAssets() const noexcept;
 
+        Task<expected<Scene::Definition, std::string>> importSceneFile(std::stop_token stop, const std::filesystem::path& path) noexcept;
+
     private:
         App& _app;
         OptionalRef<Camera> _cam;
@@ -247,11 +257,11 @@ namespace darmok::editor
         std::filesystem::path _exportPath;
 
         static const FileDialogOptions _dialogOptions;
+        static const FileDialogOptions _importDialogOptions;
 
         expected<void, std::string> configureEditorScene(Scene& scene) noexcept;
 
         expected<void, std::string> doResetScene() noexcept;
-        expected<void, std::string> doExportScene(std::filesystem::path path) noexcept;
         expected<void, std::string> doSaveScene() noexcept;
         void clearPath() noexcept;
     };

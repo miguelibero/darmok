@@ -6,6 +6,7 @@
 #include <darmok/glm.hpp>
 #include <darmok/viewport.hpp>
 #include <darmok/window_fwd.hpp>
+#include <darmok/task.hpp>
 
 #include <bgfx/bgfx.h>
 #include <bx/bx.h>
@@ -121,7 +122,6 @@ namespace darmok
     };
 
     using FileDialogResult = std::vector<std::filesystem::path>;
-    using FileDialogCallback = std::function<expected<void, std::string>(const FileDialogResult&)>;
 
     class DARMOK_EXPORT Window final
     {
@@ -138,7 +138,7 @@ namespace darmok
         void requestDestruction() noexcept;
         void requestVideoModeInfo() noexcept;
         void requestTitle(const std::string& title) noexcept;
-        void openFileDialog(const FileDialogOptions& options, const FileDialogCallback& callback) noexcept;
+        Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept;
 
         [[nodiscard]] const std::string& getTitle() const noexcept;
         [[nodiscard]] float getAspect() const noexcept;

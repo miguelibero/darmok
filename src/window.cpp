@@ -243,9 +243,21 @@ namespace darmok
         _plat.requestWindowTitle(title);
     }
 
-    void WindowImpl::openFileDialog(const FileDialogOptions& options, const FileDialogCallback& callback) noexcept
+    Task<expected<FileDialogResult, std::string>> WindowImpl::openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept
     {
-        _plat.openFileDialog(options, callback);
+        using ExpectedResult = expected<FileDialogResult, std::string>;
+        TaskCompletionSource<ExpectedResult> tcs;
+
+        _plat.openFileDialog(options, [tcs](const FileDialogResult& result) mutable
+        {
+            return catchExceptions([&]
+            {
+                tcs.setResult(ExpectedResult{result});
+                return expected<void, std::string>{};
+            });
+        });
+
+        return tcs.getTask(stop);
     }
 
     void WindowImpl::requestVideoModeInfo() noexcept
@@ -385,9 +397,9 @@ namespace darmok
         _impl->requestTitle(std::move(title));
     }
 
-    void Window::openFileDialog(const FileDialogOptions& options, const FileDialogCallback& callback) noexcept
+    Task<expected<FileDialogResult, std::string>> Window::openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept
     {
-        _impl->openFileDialog(std::move(options), std::move(callback));
+        return _impl->openFileDialog(stop, std::move(options));
     }
 
     void Window::requestVideoModeInfo() noexcept

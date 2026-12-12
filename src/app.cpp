@@ -325,7 +325,7 @@ namespace darmok
         return _plat;
     }
 
-    std::stop_token AppImpl::getCoroutineStopToken() const noexcept
+    std::stop_token AppImpl::getStopToken() const noexcept
     {
         return _coroutineStop.get_token();
     }
@@ -1303,7 +1303,7 @@ namespace darmok
 
     FrameCoroutine& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token, FrameCoroutine&)> func) noexcept
     {
-        return addUpdater<FrameCoroutine>(std::move(func), getMainCallQueue(), _impl->getCoroutineStopToken());
+        return addUpdater<FrameCoroutine>(std::move(func), getMainCallQueue(), _impl->getStopToken());
     }
 
     FrameCoroutine& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept

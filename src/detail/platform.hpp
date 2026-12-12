@@ -34,6 +34,8 @@
 
 namespace darmok
 {
+    using FileDialogCallback = std::function<expected<void, std::string>(const FileDialogResult&)>;
+
 #pragma region PlatformEvents
 
     class BX_NO_VTABLE PlatformEvent
@@ -257,12 +259,13 @@ namespace darmok
     class FileDialogEvent final : public PlatformEvent
     {
       public:
-        FileDialogEvent(FileDialogResult result, FileDialogCallback callback) noexcept;
+        using Callback = FileDialogCallback;
+        FileDialogEvent(FileDialogResult result, Callback callback) noexcept;
         expected<void, std::string> process(Window& win) noexcept;
 
       private:
         FileDialogResult _result;
-        FileDialogCallback _callback;
+        Callback _callback;
     };
 
     class PlatformEventQueue final
@@ -296,9 +299,11 @@ namespace darmok
         virtual int32_t operator()() noexcept = 0;
     };
 
+
     class Platform final
     {
       public:
+
         static Platform& get() noexcept;
 
         Platform(const Platform& other) = delete;

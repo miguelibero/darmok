@@ -136,26 +136,97 @@ namespace darmok
         return static_cast<size_t>(in.gcount());
     }
 
+    struct ScopedFileCloser final
+    {
+        ScopedFileCloser(FILE* fh) noexcept
+            : _fh{fh}
+        {
+        }
+        ~ScopedFileCloser() noexcept
+        {
+            if(_fh != nullptr)
+            {
+                std::fclose(_fh);
+            }
+        }
+        FILE* _fh;
+    };
+
+    struct ScopedFile final
+    {
+        FILE* _fh;
+        ScopedFile(FILE* fh) noexcept
+            : _fh{fh}
+        {
+        }
+
+        ScopedFile(const ScopedFile&) = delete;
+        ScopedFile& operator=(const ScopedFile&) = delete;
+
+        ScopedFile(ScopedFile&& other) noexcept
+            : _fh{ std::exchange(other._fh, nullptr) }
+        {
+        }
+
+        void close() noexcept
+        {
+            if(_fh != nullptr)
+            {
+                std::fclose(_fh);
+                _fh = nullptr;
+            }
+        }
+
+        ScopedFile& operator=(ScopedFile&& other) noexcept
+        {
+            if(this != &other)
+            {
+                close();
+                _fh = std::exchange(other._fh, nullptr);
+            }
+            return *this;
+        }
+
+        ~ScopedFile() noexcept
+        {
+            close();
+        }
+
+        operator FILE*() const noexcept
+        {
+            return _fh;
+        }
+
+        [[nodiscard]] static std::expected<ScopedFile, std::string> open(const std::filesystem::path& path, const char* mode) noexcept
+        {
+            FILE* fh = nullptr;
+#ifdef _MSC_VER
+            auto err = fopen_s(&fh, path.string().c_str(), mode);
+#else
+            fh = std::fopen(path.string().c_str(), mode);
+            int err = 0;
+            if(fh == nullptr)
+            {
+                err = errno;
+            }
+#endif
+            if(err != 0)
+            {
+                return unexpected<std::string>{std::strerror(err)};
+            }
+            return ScopedFile{fh};
+        }
+    };
+
     expected<void, std::string> DataView::write(const std::filesystem::path& path) const noexcept
     {
-        FILE* fh = nullptr;
-#ifdef _MSC_VER
-        auto err = fopen_s(&fh, path.string().c_str(), "wb");
-#else
-        fh = fopen(path.string().c_str(), "wb");
-        int err = 0;
-        if(fh == nullptr)
+        auto result = ScopedFile::open(path, "wb");
+        if(!result)
         {
-            err = errno;
+            return unexpected<std::string>{result.error()};
         }
-#endif
-        if(err != 0)
-        {
-            std::string const error = strerror(err);
-            return unexpected<std::string>{"failed to open file: " + error};
-        }
-        fwrite(_ptr, sizeof(uint8_t), _size, fh);
-        fclose(fh);
+        auto fh = std::move(result.value());
+        std::fwrite(_ptr, sizeof(uint8_t), _size, fh);
         return {};
     }
 
@@ -184,6 +255,7 @@ namespace darmok
         std::ranges::replace(fixVarName, '.', '_');
         std::stringstream ss;
 
+        ss << "#include <cstdint>\n\n";
         ss << "static const uint8_t " << fixVarName << "[" << size << "] = " << '\n';
         ss << "{" << '\n';
         ss << std::hex << std::setfill('0');
@@ -473,42 +545,90 @@ namespace darmok
 
     expected<Data, std::string> Data::fromFile(const std::filesystem::path& path, const OptionalRef<bx::AllocatorI>& alloc)
     {
-        FILE* fh = nullptr;
-#ifdef _MSC_VER
-        auto err = fopen_s(&fh, path.string().c_str(), "rb");
-#else
-        fh = fopen(path.string().c_str(), "rb");
-        int err = 0;
-        if(fh == nullptr)
+        auto result = ScopedFile::open(path, "rb");
+        if(!result)
         {
-            err = errno;
+            return unexpected<std::string>{"failed to open file: " + result.error()};
         }
-#endif
-        if(err != 0)
+        auto fh = std::move(result).value();
+        if(std::fseek(fh, 0, SEEK_END) != 0)
         {
-            return unexpected{strerror(err)};
+            return unexpected<std::string>{"failed to seek to end of file: " + path.string()};
         }
-        fseek(fh, 0, SEEK_END);
         long const size = ftell(fh);
-        fseek(fh, 0, SEEK_SET);
+        if(std::fseek(fh, 0, SEEK_SET) != 0)
+        {
+            return unexpected<std::string>{"failed to seek to beginning of file: " + path.string()};
+        }
         if(size < 0)
         {
-            fclose(fh);
-            return unexpected{"failed to get the size of " + path.string()};
+            return unexpected<std::string>{"failed to get the size of " + path.string()};
         }
         Data data(size, alloc);
         if(size > 0 && data.ptr() == nullptr)
         {
-            fclose(fh);
-            return unexpected{"failed to allocate memory to read " + path.string()};
+            return unexpected<std::string>{"failed to allocate memory to read " + path.string()};
         }
-        auto const read = size > 0 ? fread(data.ptr(), size, 1, fh) : 1;
-        fclose(fh);
-        if(read != 1)
+        auto const read = size > 0 ? std::fread(data.ptr(), size, 1, fh) : 1;
+        if(read != 1)   
         {
-            return unexpected{"failed to read " + path.string()};
+            return unexpected<std::string>{"failed to read " + path.string()};
         }
         return data;
+    }
+
+    Task<expected<Data, std::string>> Data::fromFileAsync(std::stop_token stop, const std::filesystem::path& path, const AsyncReadConfig& config)
+    {
+        co_await scheduleOn(config.queue);
+
+        auto result = ScopedFile::open(path, "rb");
+        if(!result)
+        {
+            co_return unexpected<std::string>{"could not open " + path.string()};
+        }
+        auto fh = std::move(result).value();
+
+        if(std::fseek(fh, 0, SEEK_END) != 0)
+        {
+            co_return unexpected<std::string>{"failed to seek " + path.string()};
+        }
+
+        auto const fileSize = std::ftell(fh);
+        if(fileSize < 0)
+        {
+            co_return unexpected<std::string>{"failed to get size of " + path.string()};
+        }
+
+        auto const size = static_cast<size_t>(fileSize);
+
+        if(std::fseek(fh, 0, SEEK_SET) != 0)
+        {
+            co_return unexpected<std::string>{"failed to seek " + path.string()};
+        }
+
+        Data data{size, config.alloc};
+        auto const block = config.blockSize == 0 ? size : config.blockSize;
+
+        size_t offset = 0;
+        while(offset < size)
+        {
+            auto const count = std::min(block, size - offset);
+            auto const read = std::fread(data.view(offset, count).writePtr(), 1, count, fh);
+
+            if(read != count)
+            {
+                co_return unexpected<std::string>{"failed to read " + path.string()};
+            }
+
+            offset += read;
+
+            if(offset < size)
+            {
+                co_await scheduleOn(config.queue);
+            }
+        }
+
+        co_return std::move(data);
     }
 
     Data::Data(const Data& other) noexcept
@@ -649,45 +769,15 @@ namespace darmok
         _queue = queue;
     }
 
-    Task<expected<Data, std::string>> FileDataLoader::loadAsync(std::stop_token /*unused*/, std::filesystem::path path)
+    Task<expected<Data, std::string>> FileDataLoader::loadAsync(std::stop_token stop, std::filesystem::path path)
     {
-        co_await stopPoint();
-
         auto pathResult = resolvePath(path);
         if(!pathResult)
         {
             co_return unexpected<std::string>{std::move(pathResult).error()};
         }
         auto const& file = pathResult.value();
-        // The file is read block by block: between blocks the task goes back to the end
-        // of the call queue (and checks for a stop request)
-        co_await scheduleOn(_queue);
-
-        std::ifstream in{file, std::ios::binary | std::ios::ate};
-        if(!in)
-        {
-            co_return unexpected<std::string>{"could not open " + file.string()};
-        }
-        auto const size = static_cast<size_t>(in.tellg());
-        in.seekg(0);
-        Data data{size, _alloc};
-        auto const block = _blockSize == 0 ? size : _blockSize;
-        size_t offset = 0;
-        while(offset < size)
-        {
-            auto const count = std::min(block, size - offset);
-            auto read = data.view(offset, count).write(in);
-            if(!read || read.value() != count)
-            {
-                co_return unexpected<std::string>{"failed to read " + file.string()};
-            }
-            offset += count;
-            if(offset < size)
-            {
-                co_await scheduleOn(_queue);
-            }
-        }
-        co_return std::move(data);
+        co_return co_await Data::fromFileAsync(stop, file, {_alloc, _blockSize, _queue});
     }
 
     expected<std::filesystem::path, std::string> FileDataLoader::resolvePath(const std::filesystem::path& path) const noexcept
