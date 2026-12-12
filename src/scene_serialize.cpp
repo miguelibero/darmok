@@ -57,6 +57,7 @@
 
 namespace darmok
 {
+    namespace protobuf { bool tempDiagHasSse42() noexcept; }
     ConstSceneDefinitionWrapper::ConstSceneDefinitionWrapper(const Definition& def) noexcept
         : _def{def}
     {
@@ -852,6 +853,20 @@ namespace darmok
         reload();
 
         std::fprintf(stderr, "TEMP-DIAG load: loadFuncs=%zu defEntities=%u components types=%zu\n", _loadFuncs.size(), (unsigned)_sceneDef.registry().entities(), (size_t)_sceneDef.registry().components().size());
+        {
+#ifdef __SSE4_2__
+            constexpr bool libSse42 = true;
+#else
+            constexpr bool libSse42 = false;
+#endif
+            std::fprintf(stderr, "TEMP-DIAG sse42 core=%d lib=%d\n", protobuf::tempDiagHasSse42() ? 1 : 0, libSse42 ? 1 : 0);
+            for(auto const& [key, value] : _sceneDef.registry().components())
+            {
+                auto const& comps = _sceneDef.registry().components();
+                std::fprintf(stderr, "TEMP-DIAG find key=%u find=%d count=%d contains=%d\n", (unsigned)key,
+                    comps.find(key) != comps.end() ? 1 : 0, (int)comps.count(key), comps.contains(key) ? 1 : 0);
+            }
+        }
         {
             auto const& tdesc = *Transform::Definition::descriptor();
             std::string const tname{tdesc.full_name()};

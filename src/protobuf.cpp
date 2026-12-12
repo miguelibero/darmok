@@ -545,6 +545,15 @@ namespace darmok
 
         static constexpr std::string_view typeUrlPrefix = "type.googleapis.com/";
 
+        bool tempDiagHasSse42() noexcept
+        {
+#ifdef __SSE4_2__
+            return true;
+#else
+            return false;
+#endif
+        }
+
         IdType getTypeId(const Message& msg) noexcept
         {
             return static_cast<IdType>(std::hash<std::string>{}(getFullName(msg)));
