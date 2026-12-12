@@ -257,6 +257,54 @@ namespace darmok::editor
         return _renderer->renderMesh(entity, meshResult.value(), Colors::red(), Material::Definition::Line);
     }   
 
+    expected<void, std::string> BoundingBoxGizmo::init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept
+    {
+        _scene = scene;
+        _renderer = renderer;
+        return {};
+    }
+
+    expected<void, std::string> BoundingBoxGizmo::shutdown() noexcept
+    {
+        _scene.reset();
+        _renderer.reset();
+        return {};
+    }
+
+    expected<void, std::string> BoundingBoxGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
+    {
+        if (!_renderer)
+        {
+            return unexpected<std::string>{"renderer not initialized"};
+        }
+        if (!_scene)
+        {
+            return unexpected<std::string>{"scene not initialized"};
+        }
+        auto entity = _renderer->getSelectedEntity();
+        if (entity == entt::null)
+        {
+            return {};
+        }
+        auto bbox = _scene->getComponent<BoundingBox>(entity);
+        if (!bbox)
+        {
+            return {};
+        }
+        auto layout = _renderer->getVertexLayout();
+        if (layout.getStride() == 0)
+        {
+            return unexpected<std::string>{"empty vertex layout"};
+        }
+        MeshData meshData{ *bbox, Mesh::Definition::FillOutline };
+        auto meshResult = meshData.createMesh(layout, { .type = Mesh::Definition::Transient });
+        if (!meshResult)
+        {
+            return unexpected{ std::move(meshResult).error() };
+        }
+        return _renderer->renderMesh(entity, meshResult.value(), Colors::yellow(), Material::Definition::Line);
+    }
+
     SceneGizmosRenderer::SceneGizmosRenderer(EditorApp& app) noexcept
         : _app{ app }
     {
@@ -445,6 +493,7 @@ namespace darmok::editor
         DARMOK_TRY_VALUE(_gizmos, cam.addComponent<SceneGizmosRenderer>(_app));
         DARMOK_TRY_VALUE(_transformGizmo, _gizmos->add<TransformGizmo>());
         DARMOK_TRY(_gizmos->add<CameraGizmo>());
+        DARMOK_TRY(_gizmos->add<BoundingBoxGizmo>());
 
         _scene = scene;
         _cam = cam;

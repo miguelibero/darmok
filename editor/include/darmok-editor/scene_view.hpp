@@ -81,6 +81,17 @@ namespace darmok::editor
         OptionalRef<Scene> _scene;
     };
 
+    class BoundingBoxGizmo final : public ISceneGizmo
+    {
+    public:
+        expected<void, std::string> init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+        expected<void, std::string> render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept override;
+    private:
+        OptionalRef<SceneGizmosRenderer> _renderer;
+        OptionalRef<Scene> _scene;
+    };
+
     class SceneGizmosRenderer final : public ITypeCameraComponent<SceneGizmosRenderer>
     {
     public:
