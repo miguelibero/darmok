@@ -206,19 +206,7 @@ namespace darmok
         using Resource = Data;
         virtual ~IDataLoader() = default;
 
-        [[nodiscard]] expected<Data, std::string> load(const std::filesystem::path& path) noexcept
-        {
-            return catchExceptions([&] -> expected<Data, std::string>
-            {
-                auto outcome = blockOn(loadAsync(std::stop_token{}, path));
-                if(!outcome)
-                {
-                    return unexpected<std::string>{"stopped"};
-                }
-                return std::move(outcome).value();
-            });
-        }
-
+        [[nodiscard]] expected<Data, std::string> load(const std::filesystem::path& path) noexcept;
         [[nodiscard]] virtual Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) = 0;
     };
 

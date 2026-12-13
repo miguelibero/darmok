@@ -524,6 +524,19 @@ namespace darmok
         return operator=(std::string_view(str));
     }
 
+    [[nodiscard]] expected<Data, std::string> IDataLoader::load(const std::filesystem::path& path) noexcept
+    {
+        return catchExceptions([&] -> expected<Data, std::string>
+        {
+            auto outcome = blockOn(loadAsync(std::stop_token{}, path));
+            if(!outcome)
+            {
+                return unexpected<std::string>{"stopped"};
+            }
+            return std::move(outcome).value();
+        });
+    }
+
     FileDataLoader::FileDataLoader(const OptionalRef<bx::AllocatorI>& alloc)
         : _alloc{alloc}
     {

@@ -250,11 +250,8 @@ namespace darmok
 
         _plat.openFileDialog(options, [tcs](const FileDialogResult& result) mutable
         {
-            return catchExceptions([&]
-            {
-                tcs.setResult(ExpectedResult{result});
-                return expected<void, std::string>{};
-            });
+            tcs.setResult(ExpectedResult{result});
+            return expected<void, std::string>{};
         });
 
         return tcs.getTask(stop);
