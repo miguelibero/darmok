@@ -107,9 +107,9 @@ namespace darmok
     {
         lua.new_usertype<LuaMoveTowards>("MoveTowards",
                                          sol::factories(
-                                             [](Transform& trans, const VarLuaTable<glm::vec3>& pos, float speed) -> std::shared_ptr<ILuaYieldInstruction>
+                                             [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float speed) -> std::shared_ptr<ILuaYieldInstruction>
                                              {
-                                                 return std::make_shared<LuaMoveTowards>(trans, LuaGlm::tableGet(pos), speed);
+                                                 return std::make_shared<LuaMoveTowards>(trans, pos, speed);
                                              }),
                                          sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
@@ -135,9 +135,9 @@ namespace darmok
     {
         lua.new_usertype<LuaRotateTowards>("RotateTowards",
                                            sol::factories(
-                                               [](Transform& trans, const VarLuaTable<glm::quat>& rot, float speed) -> std::shared_ptr<ILuaYieldInstruction>
+                                               [](Transform& trans, const LuaTableArg<glm::quat>& rot, float speed) -> std::shared_ptr<ILuaYieldInstruction>
                                                {
-                                                   return std::make_shared<LuaRotateTowards>(trans, LuaGlm::tableGet(rot), speed);
+                                                   return std::make_shared<LuaRotateTowards>(trans, rot, speed);
                                                }),
                                            sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
@@ -170,13 +170,13 @@ namespace darmok
     {
         lua.new_usertype<LuaEasePosition>("EasePosition",
                                           sol::factories(
-                                              [](Transform& trans, const VarLuaTable<glm::vec3>& pos, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
+                                              [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
                                               {
-                                                  return std::make_shared<LuaEasePosition>(trans, LuaGlm::tableGet(pos), duration, easing);
+                                                  return std::make_shared<LuaEasePosition>(trans, pos, duration, easing);
                                               },
-                                              [](Transform& trans, const VarLuaTable<glm::vec3>& pos, float duration) -> std::shared_ptr<ILuaYieldInstruction>
+                                              [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration) -> std::shared_ptr<ILuaYieldInstruction>
                                               {
-                                                  return std::make_shared<LuaEasePosition>(trans, LuaGlm::tableGet(pos), duration);
+                                                  return std::make_shared<LuaEasePosition>(trans, pos, duration);
                                               }),
                                           sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
@@ -224,21 +224,21 @@ namespace darmok
     {
         lua.new_usertype<LuaEaseRotation>("EaseRotation",
                                           sol::factories(
-                                              [](Transform& trans, const VarLuaTable<glm::quat>& rot, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
+                                              [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
                                               {
-                                                  return std::make_shared<LuaEaseRotation>(trans, LuaGlm::tableGet(rot), duration, easing);
+                                                  return std::make_shared<LuaEaseRotation>(trans, rot, duration, easing);
                                               },
-                                              [](Transform& trans, const VarLuaTable<glm::quat>& rot, float duration) -> std::shared_ptr<ILuaYieldInstruction>
+                                              [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration) -> std::shared_ptr<ILuaYieldInstruction>
                                               {
-                                                  return std::make_shared<LuaEaseRotation>(trans, LuaGlm::tableGet(rot), duration);
+                                                  return std::make_shared<LuaEaseRotation>(trans, rot, duration);
                                               },
-                                              [](Transform& trans, float angle, const VarLuaTable<glm::vec3>& axis, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
+                                              [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
                                               {
-                                                  return std::make_shared<LuaEaseRotation>(trans, angle, LuaGlm::tableGet(axis), duration, easing);
+                                                  return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration, easing);
                                               },
-                                              [](Transform& trans, float angle, const VarLuaTable<glm::vec3>& axis, float duration) -> std::shared_ptr<ILuaYieldInstruction>
+                                              [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration) -> std::shared_ptr<ILuaYieldInstruction>
                                               {
-                                                  return std::make_shared<LuaEaseRotation>(trans, angle, LuaGlm::tableGet(axis), duration);
+                                                  return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration);
                                               }),
                                           sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
@@ -271,13 +271,13 @@ namespace darmok
     {
         lua.new_usertype<LuaEaseScale>("EaseScale",
                                        sol::factories(
-                                           [](Transform& trans, const VarLuaVecTable<glm::vec3>& scale, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
+                                           [](Transform& trans, const LuaTableBroadcastArg<glm::vec3>& scale, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
                                            {
-                                               return std::make_shared<LuaEaseScale>(trans, LuaGlm::tableGet(scale), duration, easing);
+                                               return std::make_shared<LuaEaseScale>(trans, scale, duration, easing);
                                            },
-                                           [](Transform& trans, const VarLuaVecTable<glm::vec3>& scale, float duration) -> std::shared_ptr<ILuaYieldInstruction>
+                                           [](Transform& trans, const LuaTableBroadcastArg<glm::vec3>& scale, float duration) -> std::shared_ptr<ILuaYieldInstruction>
                                            {
-                                               return std::make_shared<LuaEaseScale>(trans, LuaGlm::tableGet(scale), duration);
+                                               return std::make_shared<LuaEaseScale>(trans, scale, duration);
                                            }),
                                        sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }

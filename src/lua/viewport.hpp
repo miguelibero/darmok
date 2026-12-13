@@ -1,23 +1,25 @@
 #pragma once
 
+#include "lua/glm.hpp"
 #include "lua/lua.hpp"
+#include "lua/utils.hpp"
 
 #include <darmok/glm.hpp>
-
-#include <optional>
-#include <variant>
+#include <darmok/viewport.hpp>
 
 namespace darmok
 {
-    struct Viewport;
+    template <>
+    struct LuaTableInit<Viewport>
+    {
+        using alternatives = std::tuple<glm::uvec4, glm::uvec2>;
 
-    using VarViewport = std::variant<Viewport, glm::uvec4, glm::uvec2, sol::table>;
+        static void run(Viewport& val, const sol::table& table);
+    };
 
     class LuaViewport final
     {
       public:
-        static Viewport tableGet(const VarViewport& vp);
-        static std::optional<Viewport> tableGet(const std::optional<VarViewport>& vp);
         static void bind(sol::state_view& lua);
     };
 } // namespace darmok

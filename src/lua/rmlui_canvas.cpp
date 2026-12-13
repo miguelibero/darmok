@@ -143,11 +143,11 @@ namespace darmok
         return canvas.getSize();
     }
 
-    void LuaRmluiCanvas::setSize(RmluiCanvas& canvas, std::optional<VarLuaTable<glm::uvec2>> size)
+    void LuaRmluiCanvas::setSize(RmluiCanvas& canvas, std::optional<LuaTableArg<glm::uvec2>> size)
     {
         if(size)
         {
-            canvas.setSize(LuaGlm::tableGet(*size));
+            canvas.setSize(size);
         }
         else
         {
@@ -155,24 +155,24 @@ namespace darmok
         }
     }
 
-    void LuaRmluiCanvas::setOffset(RmluiCanvas& canvas, const VarLuaTable<glm::vec3>& offset)
+    void LuaRmluiCanvas::setOffset(RmluiCanvas& canvas, const LuaTableArg<glm::vec3>& offset)
     {
-        canvas.setOffset(LuaGlm::tableGet(offset));
+        canvas.setOffset(offset);
     }
 
-    void LuaRmluiCanvas::setMousePosition(RmluiCanvas& canvas, const VarLuaTable<glm::vec2>& position)
+    void LuaRmluiCanvas::setMousePosition(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& position)
     {
-        canvas.setMousePosition(LuaGlm::tableGet(position));
+        canvas.setMousePosition(position);
     }
 
-    void LuaRmluiCanvas::setViewportMousePosition(RmluiCanvas& canvas, const VarLuaTable<glm::vec2>& position)
+    void LuaRmluiCanvas::setViewportMousePosition(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& position)
     {
-        canvas.setViewportMousePosition(LuaGlm::tableGet(position));
+        canvas.setViewportMousePosition(position);
     }
 
-    RmluiCanvas& LuaRmluiCanvas::applyViewportMousePositionDelta(RmluiCanvas& canvas, const VarLuaTable<glm::vec2>& delta)
+    RmluiCanvas& LuaRmluiCanvas::applyViewportMousePositionDelta(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& delta)
     {
-        return canvas.applyViewportMousePositionDelta(LuaGlm::tableGet(delta));
+        return canvas.applyViewportMousePositionDelta(delta);
     }
 
     bool LuaRmluiCanvas::update(RmluiCanvas& canvas)
@@ -230,9 +230,9 @@ namespace darmok
         return canvas;
     }
 
-    RmluiCanvas& LuaRmluiCanvas::addEntityComponent2(LuaEntity& entity, const std::string& name, const VarLuaTable<glm::uvec2>& size, sol::this_state ts)
+    RmluiCanvas& LuaRmluiCanvas::addEntityComponent2(LuaEntity& entity, const std::string& name, const LuaTableArg<glm::uvec2>& size, sol::this_state ts)
     {
-        auto& canvas = entity.addComponent<RmluiCanvas>(name, LuaGlm::tableGet(size));
+        auto& canvas = entity.addComponent<RmluiCanvas>(name, size);
         configureCanvas(canvas, entity, ts);
         return canvas;
     }

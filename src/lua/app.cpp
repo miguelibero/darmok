@@ -436,8 +436,8 @@ namespace darmok
         _lua = std::make_unique<sol::state>(createLuaState(_app));
         auto& lua = *_lua;
 
-        lua.set_function("debug_screen_text", [this](const VarLuaTable<glm::uvec2>& pos, const std::string& msg)
-                         { luaDebugScreenText(LuaGlm::tableGet(pos), msg); });
+        lua.set_function("debug_screen_text", [this](const LuaTableArg<glm::uvec2>& pos, const std::string& msg)
+                         { luaDebugScreenText(pos, msg); });
 
         if(!mainDir.empty())
         {

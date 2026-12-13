@@ -46,19 +46,26 @@ namespace darmok
         return cam.setPerspective(fovy, near, far);
     }
 
-    Camera& LuaCamera::setOrtho1(Camera& cam, const VarLuaTable<glm::vec2>& center)
+    Camera& LuaCamera::setOrtho1(Camera& cam, const LuaTableArg<glm::vec2>& center)
     {
-        return cam.setOrtho(LuaGlm::tableGet(center));
+        return cam.setOrtho(center);
     }
 
-    Camera& LuaCamera::setOrtho2(Camera& cam, const VarLuaTable<glm::vec2>& center, float near, float far)
+    Camera& LuaCamera::setOrtho2(Camera& cam, const LuaTableArg<glm::vec2>& center, float near, float far)
     {
-        return cam.setOrtho(LuaGlm::tableGet(center), near, far);
+        return cam.setOrtho(center, near, far);
     }
 
-    void LuaCamera::setBaseViewport(Camera& cam, std::optional<VarViewport> viewport)
+    void LuaCamera::setBaseViewport(Camera& cam, std::optional<LuaTableArg<Viewport>> viewport)
     {
-        cam.setBaseViewport(LuaViewport::tableGet(viewport));
+        if(viewport)
+        {
+            cam.setBaseViewport(viewport);
+        }
+        else
+        {
+            cam.setBaseViewport(std::nullopt);
+        }
     }
 
     std::optional<Viewport> LuaCamera::getBaseViewport(const Camera& cam)
@@ -66,9 +73,9 @@ namespace darmok
         return cam.getBaseViewport();
     }
 
-    void LuaCamera::setViewport(Camera& cam, const VarLuaTable<glm::vec4>& viewport)
+    void LuaCamera::setViewport(Camera& cam, const LuaTableArg<glm::vec4>& viewport)
     {
-        cam.setViewport(LuaGlm::tableGet(viewport));
+        cam.setViewport(viewport);
     }
 
     glm::vec4 LuaCamera::getViewport(const Camera& cam)
@@ -86,49 +93,49 @@ namespace darmok
         return cam.screenPointToRay(glm::vec3(point, 0));
     }
 
-    Ray LuaCamera::screenPointToRay2(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    Ray LuaCamera::screenPointToRay2(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.screenPointToRay(LuaGlm::tableGet(point));
+        return cam.screenPointToRay(point);
     }
 
-    Ray LuaCamera::viewportPointToRay(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    Ray LuaCamera::viewportPointToRay(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.viewportPointToRay(LuaGlm::tableGet(point));
+        return cam.viewportPointToRay(point);
     }
 
-    glm::vec3 LuaCamera::worldToScreenPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    glm::vec3 LuaCamera::worldToScreenPoint(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.worldToScreenPoint(LuaGlm::tableGet(point));
+        return cam.worldToScreenPoint(point);
     }
 
-    glm::vec3 LuaCamera::worldToViewportPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    glm::vec3 LuaCamera::worldToViewportPoint(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.worldToViewportPoint(LuaGlm::tableGet(point));
+        return cam.worldToViewportPoint(point);
     }
 
-    glm::vec3 LuaCamera::screenToWorldPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    glm::vec3 LuaCamera::screenToWorldPoint(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.screenToWorldPoint(LuaGlm::tableGet(point));
+        return cam.screenToWorldPoint(point);
     }
 
-    glm::vec3 LuaCamera::viewportToWorldPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    glm::vec3 LuaCamera::viewportToWorldPoint(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.viewportToWorldPoint(LuaGlm::tableGet(point));
+        return cam.viewportToWorldPoint(point);
     }
 
-    glm::vec3 LuaCamera::viewportToScreenPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    glm::vec3 LuaCamera::viewportToScreenPoint(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.viewportToScreenPoint(LuaGlm::tableGet(point));
+        return cam.viewportToScreenPoint(point);
     }
 
-    glm::vec3 LuaCamera::screenToViewportPoint(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    glm::vec3 LuaCamera::screenToViewportPoint(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.screenToViewportPoint(LuaGlm::tableGet(point));
+        return cam.screenToViewportPoint(point);
     }
 
-    bool LuaCamera::isWorldPointVisible(const Camera& cam, const VarLuaTable<glm::vec3>& point)
+    bool LuaCamera::isWorldPointVisible(const Camera& cam, const LuaTableArg<glm::vec3>& point)
     {
-        return cam.isWorldPointVisible(LuaGlm::tableGet(point));
+        return cam.isWorldPointVisible(point);
     }
 
     Camera& LuaCamera::addEntityComponent(LuaEntity& entity)

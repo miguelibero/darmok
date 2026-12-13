@@ -19,12 +19,12 @@ namespace darmok
     {
         StreamUtils::tryLog([&]
                             { lua.new_usertype<Ray>("Ray", sol::factories([]
-                                                                          { return Ray{}; }, [](const VarLuaTable<glm::vec3>& origin, const VarLuaTable<glm::vec3>& dir)
-                                                                          { return Ray{LuaGlm::tableGet(origin), LuaGlm::tableGet(dir)}; }),
-                                                    "from_positions", [](const VarLuaTable<glm::vec3>& vsrc, const VarLuaTable<glm::vec3>& vdst)
+                                                                          { return Ray{}; }, [](const LuaTableArg<glm::vec3>& origin, const LuaTableArg<glm::vec3>& dir)
+                                                                          { return Ray{origin, dir}; }),
+                                                    "from_positions", [](const LuaTableArg<glm::vec3>& vsrc, const LuaTableArg<glm::vec3>& vdst)
                                                     {
-				auto const src = LuaGlm::tableGet(vsrc);
-				auto const dst = LuaGlm::tableGet(vdst);
+				auto const src = vsrc.value;
+				auto const dst = vdst.value;
 				return Ray{ src, dst - src }; }, "direction", &Ray::direction, "origin", &Ray::origin, sol::meta_function::multiplication, sol::overload(sol::resolve<glm::vec3(float) const>(&Ray::operator*), sol::resolve<Ray(const glm::mat4&) const>(&Ray::operator*)), "unproject", &Ray::unproject, "intersect", sol::overload(sol::resolve<std::optional<float>(const Plane&) const>(&Ray::intersect), sol::resolve<std::optional<float>(const Sphere&) const>(&Ray::intersect)), "intersect_normal", &Ray::intersectNormal, "reverse", &Ray::reverse, "to_line", &Ray::toLine, sol::meta_function::to_string, &Ray::toString); });
     }
 
@@ -37,9 +37,9 @@ namespace darmok
                                                          { return Line{}; },
                                                          [](const Line::Points& points)
                                                          { return Line{points}; },
-                                                         [](const VarLuaTable<glm::vec3>& p1, const VarLuaTable<glm::vec3>& p2)
+                                                         [](const LuaTableArg<glm::vec3>& p1, const LuaTableArg<glm::vec3>& p2)
                                                          {
-                                                             return Line{LuaGlm::tableGet(p1), LuaGlm::tableGet(p2)};
+                                                             return Line{p1, p2};
                                                          }),
                                                      "points", &Line::points,
                                                      "to_ray", &Line::toRay,
@@ -78,19 +78,19 @@ namespace darmok
                                           { return BoundingBox{frust}; },
                                           [](const BoundingBox::Definition& def)
                                           { return BoundingBox{def}; },
-                                          [](const VarLuaTable<glm::vec3>& min, const VarLuaTable<glm::vec3>& max)
+                                          [](const LuaTableArg<glm::vec3>& min, const LuaTableArg<glm::vec3>& max)
                                           {
-                                              return BoundingBox{LuaGlm::tableGet(min), LuaGlm::tableGet(max)};
+                                              return BoundingBox{min, max};
                                           }),
-                                      "expand", sol::overload([](BoundingBox& bb, const VarLuaTable<glm::vec3>& v)
-                                                              { return bb.expand(LuaGlm::tableGet(v)); }, [](BoundingBox& bb, float v)
+                                      "expand", sol::overload([](BoundingBox& bb, const LuaTableArg<glm::vec3>& v)
+                                                              { return bb.expand(v); }, [](BoundingBox& bb, float v)
                                                               { return bb.expand(glm::vec3(v)); }),
-                                      "contract", sol::overload([](BoundingBox& bb, const VarLuaTable<glm::vec3>& v)
-                                                                { return bb.contract(LuaGlm::tableGet(v)); }, [](BoundingBox& bb, float v)
+                                      "contract", sol::overload([](BoundingBox& bb, const LuaTableArg<glm::vec3>& v)
+                                                                { return bb.contract(v); }, [](BoundingBox& bb, float v)
                                                                 { return bb.contract(glm::vec3(v)); }),
                                       "snap", &BoundingBox::snap,
-                                      "expand_to_position", sol::overload([](BoundingBox& bb, const VarLuaTable<glm::vec3>& v)
-                                                                          { return bb.expandToPosition(LuaGlm::tableGet(v)); }),
+                                      "expand_to_position", sol::overload([](BoundingBox& bb, const LuaTableArg<glm::vec3>& v)
+                                                                          { return bb.expandToPosition(v); }),
                                       "min", &BoundingBox::min,
                                       "max", &BoundingBox::max,
                                       "size", sol::property(&BoundingBox::size),
@@ -106,9 +106,9 @@ namespace darmok
                                                         sol::factories(
                                                             []
                                                             { return Frustum(); },
-                                                            [](const VarLuaTable<glm::mat4>& proj)
+                                                            [](const LuaTableArg<glm::mat4>& proj)
                                                             {
-                                                                return Frustum(LuaGlm::tableGet(proj));
+                                                                return Frustum(proj);
                                                             }),
                                                         sol::meta_function::to_string, &Frustum::toString,
                                                         sol::meta_function::multiplication, &Frustum::operator*,
@@ -126,21 +126,21 @@ namespace darmok
                                                      sol::factories(
                                                          []
                                                          { return Grid(); },
-                                                         [](const VarLuaTable<glm::vec2>& sep)
+                                                         [](const LuaTableArg<glm::vec2>& sep)
                                                          {
-                                                             return Grid(LuaGlm::tableGet(sep));
+                                                             return Grid(sep);
                                                          },
-                                                         [](const VarLuaTable<glm::vec2>& sep, const VarLuaTable<glm::uvec2>& amount)
+                                                         [](const LuaTableArg<glm::vec2>& sep, const LuaTableArg<glm::uvec2>& amount)
                                                          {
-                                                             return Grid(LuaGlm::tableGet(sep), LuaGlm::tableGet(amount));
+                                                             return Grid(sep, amount);
                                                          },
-                                                         [](const VarLuaTable<glm::vec2>& sep, const VarLuaTable<glm::uvec2>& amount, const VarLuaTable<glm::vec3>& normal)
+                                                         [](const LuaTableArg<glm::vec2>& sep, const LuaTableArg<glm::uvec2>& amount, const LuaTableArg<glm::vec3>& normal)
                                                          {
-                                                             return Grid(LuaGlm::tableGet(sep), LuaGlm::tableGet(amount), LuaGlm::tableGet(normal));
+                                                             return Grid(sep, amount, normal);
                                                          },
-                                                         [](const VarLuaTable<glm::vec2>& sep, const VarLuaTable<glm::uvec2>& amount, const VarLuaTable<glm::vec3>& normal, const VarLuaTable<glm::vec3>& origin)
+                                                         [](const LuaTableArg<glm::vec2>& sep, const LuaTableArg<glm::uvec2>& amount, const LuaTableArg<glm::vec3>& normal, const LuaTableArg<glm::vec3>& origin)
                                                          {
-                                                             return Grid(LuaGlm::tableGet(sep), LuaGlm::tableGet(amount), LuaGlm::tableGet(normal), LuaGlm::tableGet(origin));
+                                                             return Grid(sep, amount, normal, origin);
                                                          }),
                                                      sol::meta_function::to_string, &Grid::toString,
                                                      "along", sol::property(&Grid::getAlong),

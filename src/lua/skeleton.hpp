@@ -50,7 +50,7 @@ namespace darmok
       private:
         using Definition = protobuf::SkeletalAnimator;
 
-        static void setBlendPosition(SkeletalAnimator& animator, const VarLuaVecTable<glm::vec2>& pos);
+        static void setBlendPosition(SkeletalAnimator& animator, const LuaTableBroadcastArg<glm::vec2>& pos);
 
         static SkeletalAnimator& addEntityComponent(LuaEntity& entity, const std::shared_ptr<Skeleton>& skel, const sol::table& anims, const Definition& def);
         static OptionalRef<SkeletalAnimator>::std_t getEntityComponent(LuaEntity& entity);

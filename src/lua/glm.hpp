@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lua/lua.hpp"
+#include "lua/utils.hpp"
 #include <darmok/stream.hpp>
 
 #include <darmok/color_fwd.hpp>
@@ -16,12 +17,6 @@
 
 namespace darmok
 {
-    template <typename T>
-    using VarLuaTable = std::variant<T, sol::table>;
-
-    template <typename T>
-    using VarLuaVecTable = std::variant<typename T::value_type, T, sol::table>;
-
     struct LuaGlm final
     {
         template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
@@ -111,38 +106,32 @@ namespace darmok
             tableInit(val, table);
             return val;
         }
+    };
 
-        template <typename T>
-        static T tableGet(const VarLuaTable<T>& v) noexcept
+    template <glm::length_t L, typename T, glm::qualifier Q>
+    struct LuaTableInit<glm::vec<L, T, Q>>
+    {
+        static void run(glm::vec<L, T, Q>& val, const sol::table& table)
         {
-            auto ptr = std::get_if<T>(&v);
-            if(ptr != nullptr)
-            {
-                return *ptr;
-            }
-            T val{};
-            tableInit(val, std::get<sol::table>(v));
-            return val;
+            LuaGlm::tableInit(val, table);
         }
+    };
 
-        template <typename T>
-        static T tableGet(const VarLuaVecTable<T>& v) noexcept
+    template <typename T, glm::qualifier Q>
+    struct LuaTableInit<glm::qua<T, Q>>
+    {
+        static void run(glm::qua<T, Q>& val, const sol::table& table)
         {
-            using vec = T;
-            using val = typename T::value_type;
-            auto ptr1 = std::get_if<val>(&v);
-            if(ptr1 != nullptr)
-            {
-                return vec(*ptr1);
-            }
-            auto ptr2 = std::get_if<vec>(&v);
-            if(ptr2 != nullptr)
-            {
-                return *ptr2;
-            }
-            vec vecVal;
-            tableInit(vecVal, std::get<sol::table>(v));
-            return vecVal;
+            LuaGlm::tableInit(val, table);
+        }
+    };
+
+    template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q>
+    struct LuaTableInit<glm::mat<L1, L2, T, Q>>
+    {
+        static void run(glm::mat<L1, L2, T, Q>& val, const sol::table& table)
+        {
+            LuaGlm::tableInit(val, table);
         }
     };
 } // namespace darmok

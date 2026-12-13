@@ -14,9 +14,9 @@
 
 namespace darmok
 {
-    void LuaPointLight::setColor(PointLight& light, const VarLuaTable<Color3>& color)
+    void LuaPointLight::setColor(PointLight& light, const LuaTableArg<Color3>& color)
     {
-        light.setColor(LuaGlm::tableGet(color));
+        light.setColor(color);
     }
 
     PointLight& LuaPointLight::addEntityComponent1(LuaEntity& entity)
@@ -67,9 +67,9 @@ namespace darmok
                                     "shadow_type", sol::property(&SpotLight::getShadowType, &SpotLight::setShadowType));
     }
 
-    void LuaSpotLight::setColor(SpotLight& light, const VarLuaTable<Color3>& color)
+    void LuaSpotLight::setColor(SpotLight& light, const LuaTableArg<Color3>& color)
     {
-        light.setColor(LuaGlm::tableGet(color));
+        light.setColor(color);
     }
 
     SpotLight& LuaSpotLight::addEntityComponent1(LuaEntity& entity)
@@ -92,9 +92,9 @@ namespace darmok
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaDirectionalLight::setColor(DirectionalLight& light, const VarLuaTable<Color3>& color)
+    void LuaDirectionalLight::setColor(DirectionalLight& light, const LuaTableArg<Color3>& color)
     {
-        light.setColor(LuaGlm::tableGet(color));
+        light.setColor(color);
     }
 
     DirectionalLight& LuaDirectionalLight::addEntityComponent1(LuaEntity& entity)
@@ -130,9 +130,9 @@ namespace darmok
                                            "shadow_type", sol::property(&DirectionalLight::getShadowType, &DirectionalLight::setShadowType));
     }
 
-    void LuaAmbientLight::setColor(AmbientLight& light, const VarLuaTable<Color3>& color)
+    void LuaAmbientLight::setColor(AmbientLight& light, const LuaTableArg<Color3>& color)
     {
-        light.setColor(LuaGlm::tableGet(color));
+        light.setColor(color);
     }
 
     AmbientLight& LuaAmbientLight::addEntityComponent1(LuaEntity& entity)

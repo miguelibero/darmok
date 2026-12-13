@@ -45,10 +45,10 @@ namespace darmok
                                         { return Rectangle{}; },
                                         [](const Rectangle::Definition& def)
                                         { return Rectangle{def}; },
-                                        [](const VarLuaVecTable<glm::vec2>& size)
-                                        { return Rectangle{LuaGlm::tableGet(size)}; },
-                                        [](const VarLuaVecTable<glm::vec2>& size, const VarLuaTable<glm::vec2>& origin)
-                                        { return Rectangle{LuaGlm::tableGet(size), LuaGlm::tableGet(origin)}; }),
+                                        [](const LuaTableBroadcastArg<glm::vec2>& size)
+                                        { return Rectangle{size}; },
+                                        [](const LuaTableBroadcastArg<glm::vec2>& size, const LuaTableArg<glm::vec2>& origin)
+                                        { return Rectangle{size, origin}; }),
                                     "size", &Rectangle::size,
                                     "origin", &Rectangle::origin,
                                     "to_lines", &Rectangle::toLines,
@@ -74,10 +74,10 @@ namespace darmok
                                    { return Cube{bbox}; },
                                    [](const Cube::Definition& def)
                                    { return Cube{def}; },
-                                   [](const VarLuaVecTable<glm::vec3>& size)
-                                   { return Cube{LuaGlm::tableGet(size)}; },
-                                   [](const VarLuaVecTable<glm::vec3>& size, const VarLuaTable<glm::vec3>& origin)
-                                   { return Cube{LuaGlm::tableGet(size), LuaGlm::tableGet(origin)}; }),
+                                   [](const LuaTableBroadcastArg<glm::vec3>& size)
+                                   { return Cube{size}; },
+                                   [](const LuaTableBroadcastArg<glm::vec3>& size, const LuaTableArg<glm::vec3>& origin)
+                                   { return Cube{size, origin}; }),
                                "size", &Cube::size,
                                "origin", &Cube::origin,
                                sol::meta_function::to_string, &Cube::toString); });
@@ -97,16 +97,16 @@ namespace darmok
                                  sol::factories(
                                      []
                                      { return Sphere(); },
-                                     [](const VarLuaTable<glm::vec3>& origin)
-                                     { return Sphere{LuaGlm::tableGet(origin)}; },
+                                     [](const LuaTableArg<glm::vec3>& origin)
+                                     { return Sphere{origin}; },
                                      [](const Sphere::Definition& def)
                                      { return Sphere{def}; },
                                      [](float radius)
                                      { return Sphere{radius}; },
-                                     [](float radius, const VarLuaTable<glm::vec3>& origin)
-                                     { return Sphere{radius, LuaGlm::tableGet(origin)}; },
-                                     [](const VarLuaTable<glm::vec3>& origin, float radius)
-                                     { return Sphere{LuaGlm::tableGet(origin), radius}; }),
+                                     [](float radius, const LuaTableArg<glm::vec3>& origin)
+                                     { return Sphere{radius, origin}; },
+                                     [](const LuaTableArg<glm::vec3>& origin, float radius)
+                                     { return Sphere{origin, radius}; }),
                                  "radius", &Sphere::radius,
                                  "origin", &Sphere::origin,
                                  sol::meta_function::to_string, &Sphere::toString); });
@@ -121,9 +121,9 @@ namespace darmok
                                                              { return Triangle{vertices}; },
                                                              [](const Triangle::Definition& def)
                                                              { return Triangle{def}; },
-                                                             [](const VarLuaTable<glm::vec3>& p1, const VarLuaTable<glm::vec3>& p2, const VarLuaTable<glm::vec3>& p3)
+                                                             [](const LuaTableArg<glm::vec3>& p1, const LuaTableArg<glm::vec3>& p2, const LuaTableArg<glm::vec3>& p3)
                                                              {
-                                                                 return Triangle{LuaGlm::tableGet(p1), LuaGlm::tableGet(p2), LuaGlm::tableGet(p3)};
+                                                                 return Triangle{p1, p2, p3};
                                                              }),
                                                          "vertices", &Triangle::vertices,
                                                          sol::meta_function::to_string, &Triangle::toString); });
@@ -169,10 +169,10 @@ namespace darmok
                                                           { return Plane{}; },
                                                           [](const Plane::Definition& def)
                                                           { return Plane{def}; },
-                                                          [](const VarLuaTable<glm::vec3>& normal)
-                                                          { return Plane{LuaGlm::tableGet(normal)}; },
-                                                          [](const VarLuaTable<glm::vec3>& normal, float distance)
-                                                          { return Plane{LuaGlm::tableGet(normal), distance}; }),
+                                                          [](const LuaTableArg<glm::vec3>& normal)
+                                                          { return Plane{normal}; },
+                                                          [](const LuaTableArg<glm::vec3>& normal, float distance)
+                                                          { return Plane{normal, distance}; }),
                                                       "normal", &Plane::normal,
                                                       "distance", &Plane::distance,
                                                       "signed_distance_to", &Plane::signedDistanceTo,

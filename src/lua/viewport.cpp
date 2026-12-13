@@ -10,46 +10,24 @@
 
 namespace darmok
 {
-    Viewport LuaViewport::tableGet(const VarViewport& vp)
+    void LuaTableInit<Viewport>::run(Viewport& val, const sol::table& table)
     {
-        const auto* v1 = std::get_if<Viewport>(&vp);
-        if(v1 != nullptr)
-        {
-            return *v1;
-        }
-        const auto* v2 = std::get_if<glm::uvec4>(&vp);
-        if(v2 != nullptr)
-        {
-            return *v2;
-        }
-        const auto* v3 = std::get_if<glm::uvec2>(&vp);
-        if(v3 != nullptr)
-        {
-            return *v3;
-        }
-        auto const v4 = std::get<sol::table>(vp);
-        if(v4.size() == 4)
+        if(table.size() == 4)
         {
             glm::uvec4 vec;
-            LuaGlm::tableInit(vec, v4);
-            return vec;
+            LuaGlm::tableInit(vec, table);
+            val = vec;
         }
-        if(v4.size() == 2)
+        else if(table.size() == 2)
         {
             glm::uvec2 vec;
-            LuaGlm::tableInit(vec, v4);
-            return vec;
+            LuaGlm::tableInit(vec, table);
+            val = vec;
         }
-        return Viewport();
-    }
-
-    std::optional<Viewport> LuaViewport::tableGet(const std::optional<VarViewport>& vp)
-    {
-        if(vp)
+        else
         {
-            return tableGet(*vp);
+            val = Viewport();
         }
-        return std::nullopt;
     }
 
     void LuaViewport::bind(sol::state_view& lua)
@@ -60,17 +38,17 @@ namespace darmok
                                        {
                                            return Viewport();
                                        },
-                                       [](const VarLuaTable<glm::uvec2>& size, const VarLuaTable<glm::uvec2>& origin)
+                                       [](const LuaTableArg<glm::uvec2>& size, const LuaTableArg<glm::uvec2>& origin)
                                        {
-                                           return Viewport(LuaGlm::tableGet(size), LuaGlm::tableGet(origin));
+                                           return Viewport(size, origin);
                                        },
-                                       [](const VarLuaTable<glm::uvec2>& size)
+                                       [](const LuaTableArg<glm::uvec2>& size)
                                        {
-                                           return Viewport(LuaGlm::tableGet(size));
+                                           return Viewport(size);
                                        },
-                                       [](const VarLuaTable<glm::uvec4>& values)
+                                       [](const LuaTableArg<glm::uvec4>& values)
                                        {
-                                           return Viewport(LuaGlm::tableGet(values));
+                                           return Viewport(values);
                                        },
                                        [](glm::uint x, glm::uint y, glm::uint w, glm::uint h)
                                        {
@@ -83,8 +61,8 @@ namespace darmok
                                    "screen_to_viewport_point", &Viewport::screenToViewportPoint,
                                    "project", &Viewport::project,
                                    "unproject", &Viewport::unproject,
-                                   "ortho", sol::overload([](const Viewport& vp, const VarLuaTable<glm::vec2>& center)
-                                                          { return vp.ortho(LuaGlm::tableGet(center)); }, [](const Viewport& vp, const VarLuaTable<glm::vec2>& center, float near, float far)
-                                                          { return vp.ortho(LuaGlm::tableGet(center), near, far); }));
+                                   "ortho", sol::overload([](const Viewport& vp, const LuaTableArg<glm::vec2>& center)
+                                                          { return vp.ortho(center); }, [](const Viewport& vp, const LuaTableArg<glm::vec2>& center, float near, float far)
+                                                          { return vp.ortho(center, near, far); }));
     }
 } // namespace darmok

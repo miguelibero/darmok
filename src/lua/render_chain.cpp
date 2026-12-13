@@ -15,9 +15,9 @@ namespace darmok
     {
         lua.new_usertype<FrameBuffer>("FrameBuffer",
                                       sol::factories(
-                                          [](const VarLuaVecTable<glm::uvec2>& size)
+                                          [](const LuaTableBroadcastArg<glm::uvec2>& size)
                                           {
-                                              auto fb = LuaUtils::unwrapExpected(FrameBuffer::load(LuaGlm::tableGet(size)));
+                                              auto fb = LuaUtils::unwrapExpected(FrameBuffer::load(size));
                                               return std::make_shared<FrameBuffer>(std::move(fb));
                                           }),
                                       "texture", sol::property(&FrameBuffer::getTexture),

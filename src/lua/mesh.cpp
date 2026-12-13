@@ -74,9 +74,9 @@ namespace darmok
                                    { return MeshData(Capsule()); }, "new_rectangle", sol::overload([]
                                                                                                    { return MeshData{Rectangle{}}; }, [](const glm::uvec2& size)
                                                                                                    { return MeshData{Rectangle{size}}; }, [](const glm::uvec2& size, MeshData::FillType type)
-                                                                                                   { return MeshData{Rectangle{size}, type}; }, [](const VarLuaTable<glm::vec2>& size)
-                                                                                                   { return MeshData{Rectangle{LuaGlm::tableGet(size)}}; }, [](const VarLuaTable<glm::vec2>& size, MeshData::FillType type)
-                                                                                                   { return MeshData{Rectangle{LuaGlm::tableGet(size)}, type}; }, [](MeshData::FillType type)
+                                                                                                   { return MeshData{Rectangle{size}, type}; }, [](const LuaTableArg<glm::vec2>& size)
+                                                                                                   { return MeshData{Rectangle{size}}; }, [](const LuaTableArg<glm::vec2>& size, MeshData::FillType type)
+                                                                                                   { return MeshData{Rectangle{size}, type}; }, [](MeshData::FillType type)
                                                                                                    { return MeshData{Rectangle{}, type}; }),
                                    "new_arrow", []
                                    { return MeshData{Line{}, Mesh::Definition::Arrow}; }, "default_vertex_layout", sol::property(&MeshData::getDefaultVertexLayout), "create_mesh", sol::overload([](const MeshData& data, const bgfx::VertexLayout& vertexLayout)

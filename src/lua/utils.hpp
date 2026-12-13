@@ -6,6 +6,7 @@
 #include <darmok/utils.hpp>
 
 #include <optional>
+#include <tuple>
 #include <string>
 #include <vector>
 
@@ -246,4 +247,99 @@ namespace darmok
         std::string _desc;
     };
 
+    template <typename T>
+    struct LuaTableInit;
+
+    template <typename T>
+    bool luaCheckTableAlternatives(lua_State* L, int index) noexcept
+    {
+        if constexpr(requires { typename LuaTableInit<T>::alternatives; })
+        {
+            return []<typename... A>(std::tuple<A...>*, lua_State* L, int index)
+            {
+                return (sol::stack::check<A>(L, index, sol::no_panic) || ...);
+            }(static_cast<typename LuaTableInit<T>::alternatives*>(nullptr), L, index);
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    template <typename T>
+    std::optional<T> luaGetTableAlternatives(lua_State* L, int index)
+    {
+        std::optional<T> result;
+        if constexpr(requires { typename LuaTableInit<T>::alternatives; })
+        {
+            []<typename... A>(std::tuple<A...>*, std::optional<T>& result, lua_State* L, int index)
+            {
+                auto tryGet = [&]<typename V>(std::type_identity<V>)
+                {
+                    if(!result && sol::stack::check<V>(L, index, sol::no_panic))
+                    {
+                        result = T(sol::stack::get<V>(L, index));
+                    }
+                };
+                (tryGet(std::type_identity<A>{}), ...);
+            }(static_cast<typename LuaTableInit<T>::alternatives*>(nullptr), result, L, index);
+        }
+        return result;
+    }
+
+    template <typename T, bool Broadcast = false>
+    struct LuaTableArg final
+    {
+        T value;
+
+        operator const T&() const noexcept
+        {
+            return value;
+        }
+    };
+
+    template <typename T>
+    using LuaTableBroadcastArg = LuaTableArg<T, true>;
+
+    template <typename T, bool Broadcast, typename Handler>
+    bool sol_lua_check(sol::types<LuaTableArg<T, Broadcast>>, lua_State* L, int index, Handler&& handler, sol::stack::record& tracking)
+    {
+        tracking.use(1);
+        if(sol::stack::check<T>(L, index, sol::no_panic) || luaCheckTableAlternatives<T>(L, index))
+        {
+            return true;
+        }
+        auto const type = sol::type_of(L, index);
+        if(type == sol::type::table || (Broadcast && type == sol::type::number))
+        {
+            return true;
+        }
+        handler(L, index, sol::type::table, type, "expected a userdata of the matching type or a table");
+        return false;
+    }
+
+    template <typename T, bool Broadcast>
+    LuaTableArg<T, Broadcast> sol_lua_get(sol::types<LuaTableArg<T, Broadcast>>, lua_State* L, int index, sol::stack::record& tracking)
+    {
+        tracking.use(1);
+        auto const type = sol::type_of(L, index);
+        if(type == sol::type::table)
+        {
+            LuaTableArg<T, Broadcast> arg{};
+            LuaTableInit<T>::run(arg.value, sol::stack::get<sol::table>(L, index));
+            return arg;
+        }
+        if constexpr(Broadcast)
+        {
+            if(type == sol::type::number)
+            {
+                return {T(sol::stack::get<typename T::value_type>(L, index))};
+            }
+        }
+        if(auto alt = luaGetTableAlternatives<T>(L, index))
+        {
+            return {std::move(*alt)};
+        }
+        return {sol::stack::get<T>(L, index)};
+    }
 } // namespace darmok

@@ -109,9 +109,9 @@ namespace darmok
         return animator.getCurrentTransition();
     }
 
-    void LuaSkeletalAnimator::setBlendPosition(SkeletalAnimator& animator, const VarLuaVecTable<glm::vec2>& pos)
+    void LuaSkeletalAnimator::setBlendPosition(SkeletalAnimator& animator, const LuaTableBroadcastArg<glm::vec2>& pos)
     {
-        animator.setBlendPosition(LuaGlm::tableGet(pos));
+        animator.setBlendPosition(pos);
     }
 
     void LuaSkeletalAnimator::bind(sol::state_view& lua)

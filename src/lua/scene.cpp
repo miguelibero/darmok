@@ -265,27 +265,27 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const VarLuaTable<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const LuaTableArg<glm::vec3>& position)
     {
         auto const entity = scene->createEntity();
         auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
-        auto& trans = scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
+        auto& trans = scene->addComponent<Transform>(entity, position);
         trans.setParent(parentTrans);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const VarLuaTable<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const LuaTableArg<glm::vec3>& position)
     {
         auto const entity = scene->createEntity();
-        auto& trans = scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
+        auto& trans = scene->addComponent<Transform>(entity, position);
         trans.setParent(parent);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const VarLuaTable<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const LuaTableArg<glm::vec3>& position)
     {
         auto const entity = scene->createEntity();
-        scene->addComponent<Transform>(entity, LuaGlm::tableGet(position));
+        scene->addComponent<Transform>(entity, position);
         return {entity, scene};
     }
 
@@ -319,11 +319,11 @@ namespace darmok
         return scene.getViewport();
     }
 
-    void LuaScene::setViewport(Scene& scene, std::optional<VarViewport> vp)
+    void LuaScene::setViewport(Scene& scene, std::optional<LuaTableArg<Viewport>> vp)
     {
         if(vp)
         {
-            scene.setViewport(LuaViewport::tableGet(vp));
+            scene.setViewport(vp->value);
         }
         else
         {

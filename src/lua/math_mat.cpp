@@ -33,9 +33,9 @@ namespace darmok
         usertype[sol::meta_function::index] = [](const mat& mat, int idx)
         { return mat[idx]; };
         usertype[sol::meta_function::new_index] =
-            [](mat& mat, int idx, const VarLuaTable<typename mat::col_type>& v)
+            [](mat& mat, int idx, const LuaTableArg<typename mat::col_type>& v)
         {
-            mat[idx] = LuaGlm::tableGet(v);
+            mat[idx] = v;
         }; });
     }
 

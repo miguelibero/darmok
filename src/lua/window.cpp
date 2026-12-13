@@ -63,14 +63,14 @@ namespace darmok
         return listener.getWindowListenerType() == _type && static_cast<const LuaWindowListener&>(listener).getReal() == _table;
     }
 
-    glm::vec2 LuaWindow::screenToWindowPoint(const Window& win, const VarLuaTable<glm::vec2>& point)
+    glm::vec2 LuaWindow::screenToWindowPoint(const Window& win, const LuaTableArg<glm::vec2>& point)
     {
-        return win.screenToWindowPoint(LuaGlm::tableGet(point));
+        return win.screenToWindowPoint(point);
     }
 
-    glm::vec2 LuaWindow::windowToScreenPoint(const Window& win, const VarLuaTable<glm::vec2>& point)
+    glm::vec2 LuaWindow::windowToScreenPoint(const Window& win, const LuaTableArg<glm::vec2>& point)
     {
-        return win.windowToScreenPoint(LuaGlm::tableGet(point));
+        return win.windowToScreenPoint(point);
     }
 
     void LuaWindow::addListener(Window& win, const sol::table& table)
@@ -101,12 +101,12 @@ namespace darmok
                                     sol::factories(
                                         []
                                         { return VideoMode(); },
-                                        [](const VarLuaTable<glm::uvec2>& size)
-                                        { return VideoMode{.size = LuaGlm::tableGet(size)}; },
+                                        [](const LuaTableArg<glm::uvec2>& size)
+                                        { return VideoMode{.size = size}; },
                                         [](WindowScreenMode mode)
                                         { return VideoMode{.screenMode = mode}; },
-                                        [](WindowScreenMode mode, const VarLuaTable<glm::uvec2>& size)
-                                        { return VideoMode{.screenMode = mode, .size = LuaGlm::tableGet(size)}; }),
+                                        [](WindowScreenMode mode, const LuaTableArg<glm::uvec2>& size)
+                                        { return VideoMode{.screenMode = mode, .size = size}; }),
                                     "size", &VideoMode::size,
                                     "depth", &VideoMode::depth,
                                     "refreshRate", &VideoMode::refreshRate,

@@ -13,9 +13,9 @@ namespace darmok
         LuaUtils::unwrapExpected(audio.play(sound));
     }
 
-    void LuaAudioSystem::play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const VarLuaTable<glm::vec3>& pos)
+    void LuaAudioSystem::play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const LuaTableArg<glm::vec3>& pos)
     {
-        LuaUtils::unwrapExpected(audio.play(sound, LuaGlm::tableGet(pos)));
+        LuaUtils::unwrapExpected(audio.play(sound, pos));
     }
 
     void LuaAudioSystem::play3(AudioSystem& audio, const std::shared_ptr<Music>& music)

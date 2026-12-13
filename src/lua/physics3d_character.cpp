@@ -55,19 +55,19 @@ namespace darmok::physics3d
         return _contactSolveDef.tryRun(_table, character, body, contact, characterVelocity);
     }
 
-    void LuaCharacterController::setLinearVelocity(CharacterController& ctrl, const VarLuaTable<glm::vec3>& velocity)
+    void LuaCharacterController::setLinearVelocity(CharacterController& ctrl, const LuaTableArg<glm::vec3>& velocity)
     {
-        ctrl.setLinearVelocity(LuaGlm::tableGet(velocity));
+        ctrl.setLinearVelocity(velocity);
     }
 
-    void LuaCharacterController::setPosition(CharacterController& ctrl, const VarLuaTable<glm::vec3>& pos)
+    void LuaCharacterController::setPosition(CharacterController& ctrl, const LuaTableArg<glm::vec3>& pos)
     {
-        ctrl.setPosition(LuaGlm::tableGet(pos));
+        ctrl.setPosition(pos);
     }
 
-    void LuaCharacterController::setRotation(CharacterController& ctrl, const VarLuaTable<glm::quat>& rot)
+    void LuaCharacterController::setRotation(CharacterController& ctrl, const LuaTableArg<glm::quat>& rot)
     {
-        ctrl.setRotation(LuaGlm::tableGet(rot));
+        ctrl.setRotation(rot);
     }
 
     CharacterController& LuaCharacterController::addEntityComponent1(LuaEntity& entity, const Definition& def)
