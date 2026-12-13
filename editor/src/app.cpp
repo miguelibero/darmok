@@ -257,6 +257,21 @@ namespace darmok::editor
                 {
                     DARMOK_TRY(_proj.addEntity(_inspectorView.getSelectedEntity()));
                 }
+                ImGui::Separator();
+                bool snap = _sceneView.getSnapToGrid();
+                if (ImGui::MenuItem("Snap to Grid", nullptr, &snap))
+                {
+                    _sceneView.setSnapToGrid(snap);
+                }
+                if (snap)
+                {
+                    float gridSize = _sceneView.getGridSize();
+                    ImGui::SetNextItemWidth(100.f);
+                    if (ImGui::DragFloat("Grid Size", &gridSize, 0.05f, 0.001f, 1000.f))
+                    {
+                        _sceneView.setGridSize(gridSize);
+                    }
+                }
                 DARMOK_TRY(onMainMenuRender(MainMenuSection::Edit));
                 ImGui::EndMenu();
             }

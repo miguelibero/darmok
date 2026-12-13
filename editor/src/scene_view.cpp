@@ -1,5 +1,7 @@
 #include <darmok-editor/scene_view.hpp>
 #include <darmok-editor/app.hpp>
+#include <darmok-editor/project.hpp>
+#include <darmok/protobuf/scene.pb.h>
 #include <darmok-editor/utils.hpp>
 #include <darmok/app.hpp>
 #include <darmok/imgui.hpp>
@@ -24,7 +26,7 @@ namespace darmok::editor
 {
     expected<void, std::string> TransformGizmo::init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept
     {
-        _lastMousePosition.reset();
+        _drag.reset();
         _cam = cam;
         _scene = scene;
         _renderer = renderer;
@@ -90,6 +92,30 @@ namespace darmok::editor
             return {};
         }
 
+        auto& input = _renderer->getEditorApp().getInput();
+        updateMode(input);
+
+        if (!isDragging(input))
+        {
+            _drag.reset();
+            return {};
+        }
+        if (!_drag)
+        {
+            startDrag(input, *trans);
+            return {};
+        }
+        auto movement = _drag->update(input.getMouse().getPosition(), _mode, trans->getRotation());
+        if (movement)
+        {
+            _drag->apply(*trans, _renderer->getEditorApp().getSceneView(), _mode, *movement);
+            updateDefinition(*trans);
+        }
+        return {};
+    }
+
+    void TransformGizmo::updateMode(Input& input) noexcept
+    {
         // Q selects the grab mode, W is translate, like most scene editors
         static const InputEvents grabEvents = {
             Keyboard::createInputEvent(Keyboard::Definition::KeyQ)
@@ -104,7 +130,6 @@ namespace darmok::editor
             Keyboard::createInputEvent(Keyboard::Definition::KeyR)
         };
 
-        auto& input = _renderer->getEditorApp().getInput();
         if (input.checkEvents(grabEvents))
         {
             _mode = Mode::Grab;
@@ -121,19 +146,163 @@ namespace darmok::editor
         {
             _mode = Mode::Scale;
         }
+    }
 
-        auto inProgress = input.getMouse().getButton(Mouse::Definition::ButtonLeft);
-        if (inProgress)
+    bool TransformGizmo::isDragging(Input& input) const noexcept
+    {
+        auto& sceneView = _renderer->getEditorApp().getSceneView();
+        return input.getMouse().getButton(Mouse::Definition::ButtonLeft)
+            && sceneView.getMouseMode() == SceneViewMouseMode::Drag
+            && _mode != Mode::Grab && _cam;
+    }
+
+    void TransformGizmo::startDrag(Input& input, const Transform& trans) noexcept
+    {
+        auto camTrans = _cam->getTransform();
+        if (!camTrans)
         {
-            auto pos = input.getMouse().getPosition();
-            if (_lastMousePosition)
-            {
-                auto diff = *_lastMousePosition - pos;
-            }
-            _lastMousePosition = pos;
+            return;
         }
+        auto distance = glm::distance(camTrans->getPosition(), trans.getPosition());
+        _drag.emplace(input.getMouse().getPosition(), camTrans->getRotation(), distance);
+    }
 
-        return {};
+    void TransformGizmo::updateDefinition(const Transform& trans) noexcept
+    {
+        auto& app = _renderer->getEditorApp();
+        auto entityId = app.getSelectedEntity();
+        auto& sceneDef = app.getProject().getSceneDefinition();
+        if (auto def = sceneDef.getComponent<Transform::Definition>(entityId))
+        {
+            *def->mutable_position() = convert<protobuf::Vec3>(trans.getPosition());
+            *def->mutable_rotation() = convert<protobuf::Quat>(trans.getRotation());
+            *def->mutable_scale() = convert<protobuf::Vec3>(trans.getScale());
+            sceneDef.setComponent(entityId, *def);
+        }
+    }
+
+    TransformGizmo::DragState::DragState(const glm::vec2& mousePos, const glm::quat& camRot, float distance) noexcept
+        : _lastMouse{ mousePos }
+        , _total{ 0.f }
+        , _camRot{ camRot }
+        , _distance{ distance }
+    {
+    }
+
+    void TransformGizmo::DragState::apply(Transform& trans, const EditorSceneView& sceneView, Mode mode, const Movement& move) noexcept
+    {
+        switch (mode)
+        {
+        case Mode::Translate:
+            applyTranslate(trans, sceneView, move);
+            break;
+        case Mode::Rotate:
+            applyRotate(trans, sceneView, move);
+            break;
+        case Mode::Scale:
+            applyScale(trans, sceneView, move);
+            break;
+        default:
+            break;
+        }
+    }
+
+    void TransformGizmo::DragState::applyTranslate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept
+    {
+        if (!position)
+        {
+            position = trans.getPosition();
+        }
+        auto scale = std::max(_distance, 0.1f) * 0.002f;
+        *position += move.axis * (move.amount * scale);
+        trans.setPosition(sceneView.snapPosition(*position));
+    }
+
+    void TransformGizmo::DragState::applyRotate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept
+    {
+        if (!rotation)
+        {
+            rotation = trans.getRotation();
+        }
+        static const float sensitivity = glm::radians(0.5f);
+        rotation = glm::normalize(glm::angleAxis(move.amount * sensitivity, move.axis) * *rotation);
+        trans.setRotation(sceneView.snapRotation(*rotation));
+    }
+
+    void TransformGizmo::DragState::applyScale(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept
+    {
+        if (!scale)
+        {
+            scale = trans.getScale();
+        }
+        auto factor = std::max(1.f + move.amount * 0.005f, 0.01f);
+        (*scale)[move.axisIndex] *= factor;
+        trans.setScale(sceneView.snapScale(*scale));
+    }
+
+    glm::mat3 TransformGizmo::DragState::getAxes(Mode mode, const glm::quat& entityRot) const noexcept
+    {
+        glm::mat3 axes = {
+            glm::vec3{ 1.f, 0.f, 0.f }, glm::vec3{ 0.f, 1.f, 0.f }, glm::vec3{ 0.f, 0.f, 1.f }
+        };
+        if (mode == Mode::Scale)
+        {
+            for (size_t i = 0; i < axes.length(); ++i)
+            {
+                axes[i] = entityRot * axes[i];
+            }
+        }
+        return axes;
+    }
+
+    glm::vec2 TransformGizmo::DragState::getScreenDirection(const glm::vec3& axis, Mode mode) const noexcept
+    {
+        auto dir = glm::vec2{
+            glm::dot(axis, _camRot * glm::vec3{ 1.f, 0.f, 0.f }),
+            glm::dot(axis, _camRot * glm::vec3{ 0.f, 1.f, 0.f })
+        };
+        return mode == Mode::Rotate ? glm::vec2{ -dir.y, dir.x } : dir;
+    }
+
+    size_t TransformGizmo::DragState::chooseAxis(const glm::mat3& axes, Mode mode) const noexcept
+    {
+        auto dragDir = _total / glm::length(_total);
+        size_t best = 0;
+        float bestScore = -1.f;
+        for (size_t i = 0; i < axes.length(); ++i)
+        {
+            auto score = std::abs(glm::dot(dragDir, getScreenDirection(axes[i], mode)));
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    std::optional<TransformGizmo::DragState::Movement> TransformGizmo::DragState::update(const glm::vec2& mousePos, Mode mode, const glm::quat& entityRot) noexcept
+    {
+        auto diff = mousePos - _lastMouse;
+        diff.y = -diff.y;
+        _lastMouse = mousePos;
+
+        auto axes = getAxes(mode, entityRot);
+        if (!_axisIndex)
+        {
+            _total += diff;
+            static const float lockThreshold = 3.f;
+            if (glm::length(_total) < lockThreshold)
+            {
+                return std::nullopt;
+            }
+            _axisIndex = chooseAxis(axes, mode);
+            diff = _total;
+        }
+        auto index = *_axisIndex;
+        auto dir = getScreenDirection(axes[index], mode);
+        auto amount = glm::dot(diff, dir) / std::max(glm::dot(dir, dir), 0.1f);
+        return Movement{ index, axes[index], amount };
     }
 
     expected<void, std::string> TransformGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
@@ -484,6 +653,8 @@ namespace darmok::editor
         : _app{ app }
         , _mouseMode{ MouseMode::None }
         , _focused{ false }
+        , _snapToGrid{ false }
+        , _gridSize{ 1.f }
         , _selectedEntity{ entt::null }
     {
     }
@@ -579,6 +750,58 @@ namespace darmok::editor
         return *this;
     }
 
+    bool EditorSceneView::getSnapToGrid() const noexcept
+    {
+        return _snapToGrid;
+    }
+
+    EditorSceneView& EditorSceneView::setSnapToGrid(bool enabled) noexcept
+    {
+        _snapToGrid = enabled;
+        return *this;
+    }
+
+    float EditorSceneView::getGridSize() const noexcept
+    {
+        return _gridSize;
+    }
+
+    EditorSceneView& EditorSceneView::setGridSize(float size) noexcept
+    {
+        _gridSize = std::max(size, 0.001f);
+        return *this;
+    }
+
+    glm::vec3 EditorSceneView::snapPosition(const glm::vec3& pos) const noexcept
+    {
+        if (!_snapToGrid)
+        {
+            return pos;
+        }
+        return glm::round(pos / _gridSize) * _gridSize;
+    }
+
+    glm::quat EditorSceneView::snapRotation(const glm::quat& rot) const noexcept
+    {
+        if (!_snapToGrid)
+        {
+            return rot;
+        }
+        static const float step = glm::radians(15.f);
+        auto euler = glm::eulerAngles(rot);
+        return glm::quat{ glm::round(euler / step) * step };
+    }
+
+    glm::vec3 EditorSceneView::snapScale(const glm::vec3& scale) const noexcept
+    {
+        if (!_snapToGrid)
+        {
+            return scale;
+        }
+        static const float step = 0.1f;
+        return glm::max(glm::round(scale / step) * step, glm::vec3{ step });
+    }
+
     const std::string& EditorSceneView::getWindowName() noexcept
     {
         return _windowName;
@@ -653,7 +876,7 @@ namespace darmok::editor
             rot = glm::quat(glm::vec3(0, look.x, 0)) * rot * glm::quat(glm::vec3(look.y, 0, 0));
             trans->setRotation(rot);
         }
-        if (_mouseMode == MouseMode::Drag)
+        if (_mouseMode == MouseMode::Drag && getTransformMode() == TransformMode::Grab)
         {
             glm::vec2 drag;
             input.getAxis(drag, lookAxis);

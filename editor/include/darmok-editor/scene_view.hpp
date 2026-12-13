@@ -5,6 +5,8 @@
 #include <darmok/scene.hpp>
 #include <darmok/material.hpp>
 
+#include <array>
+#include <optional>
 #include <memory>
 #include <string>
 
@@ -18,6 +20,7 @@ namespace darmok
 namespace darmok::editor
 {
     class EditorApp;
+    class EditorSceneView;
 
     enum class SceneViewMouseMode
     {
@@ -60,6 +63,41 @@ namespace darmok::editor
         void setMode(Mode mode) noexcept;
 
     private:
+        class DragState final
+        {
+        public:
+            struct Movement
+            {
+                size_t axisIndex;
+                glm::vec3 axis;
+                float amount;
+            };
+
+            DragState(const glm::vec2& mousePos, const glm::quat& camRot, float distance) noexcept;
+
+            std::optional<Movement> update(const glm::vec2& mousePos, Mode mode, const glm::quat& entityRot) noexcept;
+
+            void apply(Transform& trans, const EditorSceneView& sceneView, Mode mode, const Movement& move) noexcept;
+
+            std::optional<glm::vec3> position;
+            std::optional<glm::quat> rotation;
+            std::optional<glm::vec3> scale;
+
+        private:
+            glm::vec2 _lastMouse;
+            glm::vec2 _total;
+            glm::quat _camRot;
+            float _distance;
+            std::optional<size_t> _axisIndex;
+
+            glm::mat3 getAxes(Mode mode, const glm::quat& entityRot) const noexcept;
+            glm::vec2 getScreenDirection(const glm::vec3& axis, Mode mode) const noexcept;
+            size_t chooseAxis(const glm::mat3& axes, Mode mode) const noexcept;
+            void applyTranslate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
+            void applyRotate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
+            void applyScale(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
+        };
+
         Mode _mode;
         OptionalRef<SceneGizmosRenderer> _renderer;
         OptionalRef<Scene> _scene;
@@ -67,7 +105,12 @@ namespace darmok::editor
         std::unique_ptr<Mesh> _transMesh;
         std::unique_ptr<Mesh> _rotMesh;
         std::unique_ptr<Mesh> _scaleMesh;
-        std::optional<glm::vec2> _lastMousePosition;
+        std::optional<DragState> _drag;
+
+        void updateMode(Input& input) noexcept;
+        bool isDragging(Input& input) const noexcept;
+        void startDrag(Input& input, const Transform& trans) noexcept;
+        void updateDefinition(const Transform& trans) noexcept;
     };
 
     class CameraGizmo final : public ISceneGizmo
@@ -159,6 +202,14 @@ namespace darmok::editor
         TransformMode getTransformMode() const noexcept;
         EditorSceneView& setTransformMode(TransformMode mode) noexcept;
 
+        bool getSnapToGrid() const noexcept;
+        EditorSceneView& setSnapToGrid(bool enabled) noexcept;
+        float getGridSize() const noexcept;
+        EditorSceneView& setGridSize(float size) noexcept;
+        glm::vec3 snapPosition(const glm::vec3& pos) const noexcept;
+        glm::quat snapRotation(const glm::quat& rot) const noexcept;
+        glm::vec3 snapScale(const glm::vec3& scale) const noexcept;
+
         expected<void, std::string> addGizmo(std::unique_ptr<ISceneGizmo> gizmo) noexcept;
 
         template<typename T, typename... A>
@@ -181,6 +232,8 @@ namespace darmok::editor
         OptionalRef<Camera> _cam;
         MouseMode _mouseMode;
         bool _focused;
+        bool _snapToGrid;
+        float _gridSize;
         Entity _selectedEntity;
         OptionalRef<SceneGizmosRenderer> _gizmos;
         OptionalRef<TransformGizmo> _transformGizmo;
