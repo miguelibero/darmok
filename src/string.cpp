@@ -194,44 +194,29 @@ namespace darmok::StringUtils
 
     expected<std::u32string, std::string> toUtf32(std::string_view str) noexcept
     {
-        try
-        {
+        return catchExceptions([&] -> expected<std::u32string, std::string>
+                               {
             std::u32string result;
             utf8::utf8to32(str.begin(), str.end(), std::back_inserter(result));
-            return result;
-        }
-        catch(const std::exception& ex)
-        {
-            return unexpected<std::string>{ex.what()};
-        }
+            return result; });
     }
 
     expected<std::string, std::string> toUtf8(std::u32string_view str) noexcept
     {
-        try
-        {
+        return catchExceptions([&] -> expected<std::string, std::string>
+                               {
             std::string result;
             utf8::utf32to8(str.begin(), str.end(), std::back_inserter(result));
-            return result;
-        }
-        catch(const std::exception& ex)
-        {
-            return unexpected<std::string>{ex.what()};
-        }
+            return result; });
     }
 
     expected<std::string, std::string> toUtf8(char32_t chr) noexcept
     {
-        try
-        {
+        return catchExceptions([&] -> expected<std::string, std::string>
+                               {
             std::string str;
             utf8::utf32to8(&chr, &chr + 1, std::back_inserter(str));
-            return str;
-        }
-        catch(const std::exception& ex)
-        {
-            return unexpected<std::string>{ex.what()};
-        }
+            return str; });
     }
 
     expected<char32_t, std::string> toUtf32Char(std::string_view str) noexcept
@@ -240,15 +225,10 @@ namespace darmok::StringUtils
         {
             return 0;
         }
-        try
-        {
+        return catchExceptions([&] -> expected<char32_t, std::string>
+                               {
             auto itr = str.cbegin();
-            return utf8::next(itr, str.cend());
-        }
-        catch(const std::exception& ex)
-        {
-            return unexpected<std::string>{ex.what()};
-        }
+            return utf8::next(itr, str.cend()); });
     }
 
     void camelCaseToHumanReadable(std::string& str) noexcept
@@ -269,25 +249,13 @@ namespace darmok::StringUtils
 
     expected<nlohmann::json, std::string> parseJson(std::string_view input) noexcept
     {
-        try
-        {
-            return nlohmann::json::parse(input);
-        }
-        catch(const std::exception& ex)
-        {
-            return unexpected<std::string>{ex.what()};
-        }
+        return catchExceptions([&] -> expected<nlohmann::json, std::string>
+                               { return nlohmann::json::parse(input); });
     }
 
     expected<nlohmann::ordered_json, std::string> parseOrderedJson(std::string_view input) noexcept
     {
-        try
-        {
-            return nlohmann::ordered_json::parse(input);
-        }
-        catch(const std::exception& ex)
-        {
-            return unexpected<std::string>{ex.what()};
-        }
+        return catchExceptions([&] -> expected<nlohmann::ordered_json, std::string>
+                               { return nlohmann::ordered_json::parse(input); });
     }
 } // namespace darmok::StringUtils

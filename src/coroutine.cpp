@@ -75,8 +75,8 @@ namespace darmok
     expected<void, std::string> FrameCoroutine::update(float dt) noexcept
     {
         _dt = dt;
-        try
-        {
+        return catchExceptions([&] -> expected<void, std::string>
+                               {
             if(_stop.stopRequested())
             {
                 _started = true;
@@ -132,15 +132,6 @@ namespace darmok
             {
                 return _task.getHandle().promise().takeValue();
             }
-        }
-        catch(const std::exception& ex)
-        {
-            return unexpected{std::string{ex.what()}};
-        }
-        catch(...)
-        {
-            return unexpected{std::string{"unknown exception in coroutine"}};
-        }
-        return {};
+            return {}; });
     }
 } // namespace darmok

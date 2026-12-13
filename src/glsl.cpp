@@ -217,8 +217,8 @@ namespace darmok
                 }
             };
 
-            try
-            {
+            return catchExceptions([&] -> expected<std::string, std::string>
+                                   {
                 compiler.build_dummy_sampler_for_combined_images();
                 compiler.build_combined_image_samplers();
                 for(const auto& sampler : compiler.get_combined_image_samplers())
@@ -257,12 +257,7 @@ namespace darmok
                 source = std::move(result).value();
                 source = replaceStorageBufferTypes(source, options.version);
 
-                return source;
-            }
-            catch(const std::exception& e)
-            {
-                return unexpected<std::string>{e.what()};
-            }
+                return source; });
         }
     } // namespace GlslCompiler
 } // namespace darmok

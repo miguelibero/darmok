@@ -299,11 +299,9 @@ namespace darmok
         virtual int32_t operator()() noexcept = 0;
     };
 
-
     class Platform final
     {
       public:
-
         static Platform& get() noexcept;
 
         Platform(const Platform& other) = delete;

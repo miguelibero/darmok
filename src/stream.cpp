@@ -118,26 +118,14 @@ namespace darmok
 
         expected<nlohmann::json, std::string> parseJson(std::istream&& input) noexcept
         {
-            try
-            {
-                return nlohmann::json::parse(input);
-            }
-            catch(const std::exception& ex)
-            {
-                return unexpected{ex.what()};
-            }
+            return catchExceptions([&] -> expected<nlohmann::json, std::string>
+                                   { return nlohmann::json::parse(input); });
         }
 
         expected<nlohmann::ordered_json, std::string> parseOrderedJson(std::istream&& input) noexcept
         {
-            try
-            {
-                return nlohmann::ordered_json::parse(input);
-            }
-            catch(const std::exception& ex)
-            {
-                return unexpected{ex.what()};
-            }
+            return catchExceptions([&] -> expected<nlohmann::ordered_json, std::string>
+                                   { return nlohmann::ordered_json::parse(input); });
         }
 
         expected<nlohmann::json, std::string> parseJson(const std::filesystem::path& path) noexcept

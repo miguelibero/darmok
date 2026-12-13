@@ -88,7 +88,7 @@ namespace darmok
             ScopedFile& operator=(const ScopedFile&) = delete;
 
             ScopedFile(ScopedFile&& other) noexcept
-                : _fh{ std::exchange(other._fh, nullptr) }
+                : _fh{std::exchange(other._fh, nullptr)}
             {
             }
 
@@ -124,16 +124,16 @@ namespace darmok
             [[nodiscard]] static std::expected<ScopedFile, std::string> open(const std::filesystem::path& path, const char* mode) noexcept
             {
                 FILE* fh = nullptr;
-    #ifdef _MSC_VER
+#ifdef _MSC_VER
                 auto err = fopen_s(&fh, path.string().c_str(), mode);
-    #else
+#else
                 fh = std::fopen(path.string().c_str(), mode);
                 int err = 0;
                 if(fh == nullptr)
                 {
                     err = errno;
                 }
-    #endif
+#endif
                 if(err != 0)
                 {
                     return unexpected<std::string>{std::strerror(err)};
@@ -177,7 +177,7 @@ namespace darmok
             }
             return -1;
         }
-    }
+    } // namespace
 
     template <typename Derived>
     std::span<const uint8_t> DataOps<Derived>::subspan(size_t offset, size_t size) const noexcept
@@ -599,7 +599,7 @@ namespace darmok
             co_return unexpected<std::string>{std::move(pathResult).error()};
         }
         auto const& file = pathResult.value();
-        co_return co_await Data::fromFileAsync(stop, file, { _blockSize, _alloc, _queue});
+        co_return co_await Data::fromFileAsync(stop, file, {_blockSize, _alloc, _queue});
     }
 
     expected<std::filesystem::path, std::string> FileDataLoader::resolvePath(const std::filesystem::path& path) const noexcept

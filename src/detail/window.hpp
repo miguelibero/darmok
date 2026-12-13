@@ -2,8 +2,8 @@
 
 #include <darmok/collection.hpp>
 #include <darmok/optional_ref.hpp>
-#include <darmok/window.hpp>
 #include <darmok/task.hpp>
+#include <darmok/window.hpp>
 #include <unordered_set>
 
 namespace darmok

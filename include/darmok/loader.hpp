@@ -33,19 +33,14 @@ namespace darmok
 
         [[nodiscard]] Result load(Argument arg) noexcept
         {
-            try
-            {
+            return catchExceptions([&] -> Result
+                                   {
                 auto outcome = blockOn(loadAsync(std::stop_token{}, std::move(arg)));
                 if(!outcome)
                 {
                     return unexpected<Error>{"task stopped"};
                 }
-                return std::move(outcome).value();
-            }
-            catch(const std::exception& ex)
-            {
-                return unexpected<Error>{ex.what()};
-            }
+                return std::move(outcome).value(); });
         }
 
         [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token, Argument arg) noexcept = 0;
@@ -546,19 +541,14 @@ namespace darmok
                     return def;
                 }
             }
-            try
-            {
+            return catchExceptions([&] -> DefinitionResult
+                                   {
                 auto outcome = blockOn(fetchDefinition(std::stop_token{}, arg));
                 if(!outcome)
                 {
                     return unexpected<Error>{"task stopped"};
                 }
-                return std::move(outcome).value();
-            }
-            catch(const std::exception& ex)
-            {
-                return unexpected<Error>{ex.what()};
-            }
+                return std::move(outcome).value(); });
         }
 
         std::shared_ptr<Resource> getResource(const Definition& def) const noexcept override

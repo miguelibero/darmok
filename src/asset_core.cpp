@@ -706,18 +706,11 @@ namespace darmok
             auto const relPath = std::filesystem::relative(elm.first, _inputPath).string();
             cache[relPath] = elm.second.updateTime;
         }
-        try
-        {
-            std::filesystem::create_directories(_cachePath.parent_path());
-            std::ofstream os{_cachePath};
-            os << cache.dump(2);
-            os.close();
-            return {};
-        }
-        catch(const std::exception& ex)
-        {
-            return unexpected<std::string>{ex.what()};
-        } });
+        std::filesystem::create_directories(_cachePath.parent_path());
+        std::ofstream os{_cachePath};
+        os << cache.dump(2);
+        os.close();
+        return {}; });
     }
 
     void FileImporterImpl::setOutputPath(const std::filesystem::path& outputPath) noexcept
@@ -1305,14 +1298,14 @@ namespace darmok
             {
                 continue;
             }
-            try
-            {
+            auto result = catchExceptions([&] -> expected<void, std::string>
+                                          {
                 std::ifstream is{input.path, std::ios::binary};
                 StreamUtils::copy(is, *out, _bufferSize);
-            }
-            catch(const std::exception& ex)
+                return {}; });
+            if(!result)
             {
-                co_return unexpected{ex.what()};
+                co_return result;
             }
         }
         co_return expected<void, std::string>{};

@@ -171,17 +171,14 @@ namespace darmok
 
         expected<void, std::string> readJson(Message& msg, const FieldDescriptor& field, const nlohmann::json& json) noexcept
         {
-            return catchExceptions([&] -> expected<void, std::string>
-                                   {
             // the json conversions throw on mismatched types, that must not terminate the app
-            try
+            auto result = catchExceptions([&] -> expected<void, std::string>
+                                          { return readJsonField(msg, field, json); });
+            if(!result)
             {
-                return readJsonField(msg, field, json);
+                return prefixError("reading json field " + std::string{field.name()}, result.error());
             }
-            catch(const std::exception& ex)
-            {
-                return unexpected{"reading json field " + std::string{field.name()} + ": " + ex.what()};
-            } });
+            return {};
         }
 
         static expected<void, std::string> readJsonField(Message& msg, const FieldDescriptor& field, const nlohmann::json& json)

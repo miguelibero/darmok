@@ -128,7 +128,6 @@ namespace darmok
         std::span<const uint8_t> _span;
     };
 
-
     class DARMOK_EXPORT Data final : public DataOps<Data>
     {
       public:
@@ -169,8 +168,8 @@ namespace darmok
         Data& operator=(std::string_view str);
         Data& operator=(const char* str);
 
-        using DataOps::ptr;
         using DataOps::end;
+        using DataOps::ptr;
         [[nodiscard]] void* ptr() noexcept;
         [[nodiscard]] void* end() noexcept;
         [[nodiscard]] std::span<uint8_t> span() noexcept;
@@ -209,19 +208,14 @@ namespace darmok
 
         [[nodiscard]] expected<Data, std::string> load(const std::filesystem::path& path) noexcept
         {
-            try
-            {
+            return catchExceptions([&] -> expected<Data, std::string>
+                                   {
                 auto outcome = blockOn(loadAsync(std::stop_token{}, path));
                 if(!outcome)
                 {
                     return unexpected<std::string>{"stopped"};
                 }
-                return std::move(outcome).value();
-            }
-            catch(const std::exception& ex)
-            {
-                return unexpected<std::string>{ex.what()};
-            }
+                return std::move(outcome).value(); });
         }
 
         [[nodiscard]] virtual Task<expected<Data, std::string>> loadAsync(std::stop_token, std::filesystem::path path) = 0;
