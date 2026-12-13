@@ -18,7 +18,7 @@ namespace darmok
      * so a buffer is always released by the allocator that created it.
      */
     template <typename T>
-    class StdAllocator final
+    class StdAllocator
     {
       public:
         using value_type = T;

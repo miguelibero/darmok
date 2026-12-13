@@ -73,9 +73,9 @@ namespace darmok::editor
                 float amount;
             };
 
-            DragState(const glm::vec2& mousePos, const glm::quat& camRot, float distance) noexcept;
+            DragState(const glm::vec2& mousePos, const glm::quat& camRot, float distance, size_t axisIndex) noexcept;
 
-            std::optional<Movement> update(const glm::vec2& mousePos, Mode mode, const glm::quat& entityRot) noexcept;
+            Movement update(const glm::vec2& mousePos, Mode mode, const glm::quat& entityRot) noexcept;
 
             void apply(Transform& trans, const EditorSceneView& sceneView, Mode mode, const Movement& move) noexcept;
 
@@ -85,14 +85,12 @@ namespace darmok::editor
 
         private:
             glm::vec2 _lastMouse;
-            glm::vec2 _total;
             glm::quat _camRot;
             float _distance;
-            std::optional<size_t> _axisIndex;
+            size_t _axisIndex;
 
             glm::mat3 getAxes(Mode mode, const glm::quat& entityRot) const noexcept;
             glm::vec2 getScreenDirection(const glm::vec3& axis, Mode mode) const noexcept;
-            size_t chooseAxis(const glm::mat3& axes, Mode mode) const noexcept;
             void applyTranslate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
             void applyRotate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
             void applyScale(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
@@ -110,6 +108,8 @@ namespace darmok::editor
         void updateMode(Input& input) noexcept;
         bool isDragging(Input& input) const noexcept;
         void startDrag(Input& input, const Transform& trans) noexcept;
+        // the axis whose line through the object origin is nearest to the mouse on the screen
+        size_t chooseAxis(const Camera& cam, const Transform& camTrans, const Transform& trans) const noexcept;
         void updateDefinition(const Transform& trans) noexcept;
     };
 
@@ -207,6 +207,9 @@ namespace darmok::editor
         float getGridSize() const noexcept;
         EditorSceneView& setGridSize(float size) noexcept;
         glm::vec3 snapPosition(const glm::vec3& pos) const noexcept;
+        // size of the camera image in the scene view window and the mouse position relative to it
+        glm::vec2 getViewportSize() const noexcept;
+        glm::vec2 getViewportMousePosition() const noexcept;
         glm::quat snapRotation(const glm::quat& rot) const noexcept;
         glm::vec3 snapScale(const glm::vec3& scale) const noexcept;
 
@@ -234,6 +237,8 @@ namespace darmok::editor
         bool _focused;
         bool _snapToGrid;
         float _gridSize;
+        glm::vec2 _viewportMin{ 0.f };
+        glm::vec2 _viewportSize{ 0.f };
         Entity _selectedEntity;
         OptionalRef<SceneGizmosRenderer> _gizmos;
         OptionalRef<TransformGizmo> _transformGizmo;

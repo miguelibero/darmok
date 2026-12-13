@@ -106,11 +106,8 @@ namespace darmok::editor
             return {};
         }
         auto movement = _drag->update(input.getMouse().getPosition(), _mode, trans->getRotation());
-        if (movement)
-        {
-            _drag->apply(*trans, _renderer->getEditorApp().getSceneView(), _mode, *movement);
-            updateDefinition(*trans);
-        }
+        _drag->apply(*trans, _renderer->getEditorApp().getSceneView(), _mode, movement);
+        updateDefinition(*trans);
         return {};
     }
 
@@ -164,7 +161,44 @@ namespace darmok::editor
             return;
         }
         auto distance = glm::distance(camTrans->getPosition(), trans.getPosition());
-        _drag.emplace(input.getMouse().getPosition(), camTrans->getRotation(), distance);
+        auto axisIndex = chooseAxis(*_cam, *camTrans, trans);
+        _drag.emplace(input.getMouse().getPosition(), camTrans->getRotation(), distance, axisIndex);
+    }
+
+    size_t TransformGizmo::chooseAxis(const Camera& cam, const Transform& camTrans, const Transform& trans) const noexcept
+    {
+        auto& sceneView = _renderer->getEditorApp().getSceneView();
+        auto size = sceneView.getViewportSize();
+        auto mouse = sceneView.getViewportMousePosition();
+        auto project = [&cam, &size](const glm::vec3& p)
+        {
+            return glm::vec2{ cam.worldToViewportPoint(p) } * size;
+        };
+        auto distanceToSegment = [](const glm::vec2& p, const glm::vec2& a, const glm::vec2& b)
+        {
+            auto ab = b - a;
+            auto len2 = glm::dot(ab, ab);
+            auto t = len2 > 0.f ? glm::clamp(glm::dot(p - a, ab) / len2, 0.f, 1.f) : 0.f;
+            return glm::distance(p, a + ab * t);
+        };
+
+        auto origin = trans.getWorldPosition();
+        auto rot = _mode == Mode::Scale ? trans.getWorldRotation() : glm::quat{ 1.f, 0.f, 0.f, 0.f };
+        size_t best = 0;
+        float bestDistance = std::numeric_limits<float>::max();
+        for (size_t i = 0; i < 3; ++i)
+        {
+            glm::vec3 axis{ 0.f };
+            axis[i] = 1.f;
+            axis = rot * axis;
+            auto distance = distanceToSegment(mouse, project(origin - axis), project(origin + axis));
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = i;
+            }
+        }
+        return best;
     }
 
     void TransformGizmo::updateDefinition(const Transform& trans) noexcept
@@ -181,11 +215,11 @@ namespace darmok::editor
         }
     }
 
-    TransformGizmo::DragState::DragState(const glm::vec2& mousePos, const glm::quat& camRot, float distance) noexcept
+    TransformGizmo::DragState::DragState(const glm::vec2& mousePos, const glm::quat& camRot, float distance, size_t axisIndex) noexcept
         : _lastMouse{ mousePos }
-        , _total{ 0.f }
         , _camRot{ camRot }
         , _distance{ distance }
+        , _axisIndex{ axisIndex }
     {
     }
 
@@ -264,45 +298,16 @@ namespace darmok::editor
         return mode == Mode::Rotate ? glm::vec2{ -dir.y, dir.x } : dir;
     }
 
-    size_t TransformGizmo::DragState::chooseAxis(const glm::mat3& axes, Mode mode) const noexcept
-    {
-        auto dragDir = _total / glm::length(_total);
-        size_t best = 0;
-        float bestScore = -1.f;
-        for (size_t i = 0; i < axes.length(); ++i)
-        {
-            auto score = std::abs(glm::dot(dragDir, getScreenDirection(axes[i], mode)));
-            if (score > bestScore)
-            {
-                bestScore = score;
-                best = i;
-            }
-        }
-        return best;
-    }
-
-    std::optional<TransformGizmo::DragState::Movement> TransformGizmo::DragState::update(const glm::vec2& mousePos, Mode mode, const glm::quat& entityRot) noexcept
+    TransformGizmo::DragState::Movement TransformGizmo::DragState::update(const glm::vec2& mousePos, Mode mode, const glm::quat& entityRot) noexcept
     {
         auto diff = mousePos - _lastMouse;
         diff.y = -diff.y;
         _lastMouse = mousePos;
 
         auto axes = getAxes(mode, entityRot);
-        if (!_axisIndex)
-        {
-            _total += diff;
-            static const float lockThreshold = 3.f;
-            if (glm::length(_total) < lockThreshold)
-            {
-                return std::nullopt;
-            }
-            _axisIndex = chooseAxis(axes, mode);
-            diff = _total;
-        }
-        auto index = *_axisIndex;
-        auto dir = getScreenDirection(axes[index], mode);
+        auto dir = getScreenDirection(axes[_axisIndex], mode);
         auto amount = glm::dot(diff, dir) / std::max(glm::dot(dir, dir), 0.1f);
-        return Movement{ index, axes[index], amount };
+        return Movement{ _axisIndex, axes[_axisIndex], amount };
     }
 
     expected<void, std::string> TransformGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
@@ -781,6 +786,16 @@ namespace darmok::editor
         return glm::round(pos / _gridSize) * _gridSize;
     }
 
+    glm::vec2 EditorSceneView::getViewportSize() const noexcept
+    {
+        return _viewportSize;
+    }
+
+    glm::vec2 EditorSceneView::getViewportMousePosition() const noexcept
+    {
+        return _app.getInput().getMouse().getPosition() - _viewportMin;
+    }
+
     glm::quat EditorSceneView::snapRotation(const glm::quat& rot) const noexcept
     {
         if (!_snapToGrid)
@@ -920,6 +935,8 @@ namespace darmok::editor
             if (_cam && _cam->getRenderOutput())
             {
                 ImguiUtils::drawBuffer(*_cam->getRenderOutput());
+                _viewportMin = convert<glm::vec2>(ImGui::GetItemRectMin());
+                _viewportSize = convert<glm::vec2>(ImGui::GetItemRectSize());
             }
 
             _focused = ImGui::IsWindowFocused();
