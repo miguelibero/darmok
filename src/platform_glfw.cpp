@@ -110,8 +110,7 @@ namespace darmok
 
         switch(_mode.screenMode)
         {
-        case WindowScreenMode::Normal:
-        {
+        case WindowScreenMode::Normal: {
             auto const workArea = PlatformImpl::getMonitorWorkarea(monitor);
             auto const winSize = frame.topLeft + _mode.size + frame.botRight;
             if(workArea.size.x < winSize.x || workArea.size.y < winSize.y)
@@ -124,14 +123,12 @@ namespace darmok
             glfwSetWindowMonitor(win, nullptr, static_cast<int>(workArea.origin.x + frame.topLeft.x), static_cast<int>(workArea.origin.y + frame.topLeft.y), static_cast<int>(_mode.size.x), static_cast<int>(_mode.size.y), refreshRate);
             break;
         }
-        case WindowScreenMode::Fullscreen:
-        {
+        case WindowScreenMode::Fullscreen: {
             glfwSetWindowAttrib(win, GLFW_FLOATING, GLFW_FALSE);
             glfwSetWindowMonitor(win, monitor, 0, 0, static_cast<int>(_mode.size.x), static_cast<int>(_mode.size.y), refreshRate);
             break;
         }
-        case WindowScreenMode::WindowedFullscreen:
-        {
+        case WindowScreenMode::WindowedFullscreen: {
             // https://www.glfw.org/docs/latest/window_guide.html#window_windowed_full_screen
             if(std::cmp_not_equal(_mode.size.x, defMode->width) || std::cmp_not_equal(_mode.size.y, defMode->height))
             {
@@ -235,8 +232,7 @@ namespace darmok
 
         switch(_options.type)
         {
-        case FileDialogType::Open:
-        {
+        case FileDialogType::Open: {
             tfdResult = tinyfd_openFileDialog(
                 _options.title.c_str(), defaultPath.c_str(),
                 static_cast<int>(cfilters.size()),
@@ -245,8 +241,7 @@ namespace darmok
 
             break;
         }
-        case FileDialogType::Save:
-        {
+        case FileDialogType::Save: {
             tfdResult = tinyfd_saveFileDialog(
                 _options.title.c_str(), defaultPath.c_str(),
                 static_cast<int>(cfilters.size()),

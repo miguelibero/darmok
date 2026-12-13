@@ -35,25 +35,25 @@ namespace darmok
         lua.new_usertype<Viewport>("Viewport",
                                    sol::factories(
                                        []
-                                       {
-                                           return Viewport();
-                                       },
+        {
+            return Viewport();
+        },
                                        [](const LuaTableArg<glm::uvec2>& size, const LuaTableArg<glm::uvec2>& origin)
-                                       {
-                                           return Viewport(size, origin);
-                                       },
+        {
+            return Viewport(size, origin);
+        },
                                        [](const LuaTableArg<glm::uvec2>& size)
-                                       {
-                                           return Viewport(size);
-                                       },
+        {
+            return Viewport(size);
+        },
                                        [](const LuaTableArg<glm::uvec4>& values)
-                                       {
-                                           return Viewport(values);
-                                       },
+        {
+            return Viewport(values);
+        },
                                        [](glm::uint x, glm::uint y, glm::uint w, glm::uint h)
-                                       {
-                                           return Viewport(x, y, w, h);
-                                       }),
+        {
+            return Viewport(x, y, w, h);
+        }),
                                    "size", &Viewport::size,
                                    "origin", &Viewport::origin,
                                    "values", sol::property(&Viewport::getValues, &Viewport::setValues),
@@ -62,7 +62,11 @@ namespace darmok
                                    "project", &Viewport::project,
                                    "unproject", &Viewport::unproject,
                                    "ortho", sol::overload([](const Viewport& vp, const LuaTableArg<glm::vec2>& center)
-                                                          { return vp.ortho(center); }, [](const Viewport& vp, const LuaTableArg<glm::vec2>& center, float near, float far)
-                                                          { return vp.ortho(center, near, far); }));
+        {
+            return vp.ortho(center);
+        }, [](const Viewport& vp, const LuaTableArg<glm::vec2>& center, float near, float far)
+        {
+            return vp.ortho(center, near, far);
+        }));
     }
 } // namespace darmok

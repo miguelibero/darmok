@@ -119,13 +119,13 @@ namespace darmok
             std::ostringstream err;
             TinyProcessLib::Process process{cmd, path.string(),
                                             [&out](const char* bytes, size_t n)
-                                            {
-                                                out.write(bytes, n);
-                                            },
+            {
+                out.write(bytes, n);
+            },
                                             [&err](const char* bytes, size_t n)
-                                            {
-                                                err.write(bytes, n);
-                                            }};
+            {
+                err.write(bytes, n);
+            }};
             auto const code = process.get_exit_status();
             return Result{
                 .out = out.str(),

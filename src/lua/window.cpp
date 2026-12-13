@@ -100,13 +100,21 @@ namespace darmok
         lua.new_usertype<VideoMode>("VideoMode",
                                     sol::factories(
                                         []
-                                        { return VideoMode(); },
+        {
+            return VideoMode();
+        },
                                         [](const LuaTableArg<glm::uvec2>& size)
-                                        { return VideoMode{.size = size}; },
+        {
+            return VideoMode{.size = size};
+        },
                                         [](WindowScreenMode mode)
-                                        { return VideoMode{.screenMode = mode}; },
+        {
+            return VideoMode{.screenMode = mode};
+        },
                                         [](WindowScreenMode mode, const LuaTableArg<glm::uvec2>& size)
-                                        { return VideoMode{.screenMode = mode, .size = size}; }),
+        {
+            return VideoMode{.screenMode = mode, .size = size};
+        }),
                                     "size", &VideoMode::size,
                                     "depth", &VideoMode::depth,
                                     "refreshRate", &VideoMode::refreshRate,

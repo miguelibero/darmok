@@ -235,26 +235,27 @@ namespace darmok::physics3d
     void CharacterControllerImpl::OnAdjustBodyVelocity(const JPH::CharacterVirtual* /*character*/, const JPH::Body& body2, JPH::Vec3& linearVelocity, JPH::Vec3& angularVelocity) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        if(!_delegate || !_ctrl || !_system)
         {
-            return;
-        }
+            if(!_delegate || !_ctrl || !_system)
+            {
+                return;
+            }
 
-        auto const body = getSystemImpl().getPhysicsBody(body2);
-        if(!body)
-        {
-            return;
-        }
-        auto linv = convert<glm::vec3>(linearVelocity);
-        auto angv = convert<glm::vec3>(angularVelocity);
-        auto result = _delegate->onAdjustBodyVelocity(*_ctrl, *body, linv, angv);
-        if(!result)
-        {
-            _pendingErrors.push_back("onAdjustBodyVelocity: " + result.error());
-        }
-        linearVelocity = convert<JPH::Vec3>(linv);
-        angularVelocity = convert<JPH::Vec3>(angv); });
+            auto const body = getSystemImpl().getPhysicsBody(body2);
+            if(!body)
+            {
+                return;
+            }
+            auto linv = convert<glm::vec3>(linearVelocity);
+            auto angv = convert<glm::vec3>(angularVelocity);
+            auto result = _delegate->onAdjustBodyVelocity(*_ctrl, *body, linv, angv);
+            if(!result)
+            {
+                _pendingErrors.push_back("onAdjustBodyVelocity: " + result.error());
+            }
+            linearVelocity = convert<JPH::Vec3>(linv);
+            angularVelocity = convert<JPH::Vec3>(angv);
+        });
     }
 
     bool CharacterControllerImpl::OnContactValidate(const JPH::CharacterVirtual* /*inCharacter*/, const JPH::CharacterContact& inContact) noexcept
@@ -280,98 +281,101 @@ namespace darmok::physics3d
     void CharacterControllerImpl::OnContactAdded(const JPH::CharacterVirtual* /*inCharacter*/, const JPH::CharacterContact& inContact, JPH::CharacterContactSettings& ioSettings) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        if(!_delegate || !_ctrl || !_system)
         {
-            return;
-        }
-        auto const body = getSystemImpl().getPhysicsBody(inContact.mBodyB);
-        if(!body)
-        {
-            return;
-        }
+            if(!_delegate || !_ctrl || !_system)
+            {
+                return;
+            }
+            auto const body = getSystemImpl().getPhysicsBody(inContact.mBodyB);
+            if(!body)
+            {
+                return;
+            }
 
-        Contact const contact{.position = convert<glm::vec3>(inContact.mPosition), .normal = convert<glm::vec3>(inContact.mContactNormal)};
-        CharacterContactSettings darmokSettings{
-            .canPushCharacter = ioSettings.mCanPushCharacter,
-            .canReceiveImpulses = ioSettings.mCanReceiveImpulses,
-        };
-        auto result = _delegate->onContactAdded(*_ctrl, *body, contact, darmokSettings);
-        if(!result)
-        {
-            _pendingErrors.push_back("onContactAdded: " + result.error());
-        }
-        ioSettings.mCanPushCharacter = darmokSettings.canPushCharacter;
-        ioSettings.mCanReceiveImpulses = darmokSettings.canReceiveImpulses; });
+            Contact const contact{.position = convert<glm::vec3>(inContact.mPosition), .normal = convert<glm::vec3>(inContact.mContactNormal)};
+            CharacterContactSettings darmokSettings{
+                .canPushCharacter = ioSettings.mCanPushCharacter,
+                .canReceiveImpulses = ioSettings.mCanReceiveImpulses,
+            };
+            auto result = _delegate->onContactAdded(*_ctrl, *body, contact, darmokSettings);
+            if(!result)
+            {
+                _pendingErrors.push_back("onContactAdded: " + result.error());
+            }
+            ioSettings.mCanPushCharacter = darmokSettings.canPushCharacter;
+            ioSettings.mCanReceiveImpulses = darmokSettings.canReceiveImpulses;
+        });
     }
 
     void CharacterControllerImpl::OnContactSolve(const JPH::CharacterVirtual* /*character*/, const JPH::BodyID& bodyID2, const JPH::SubShapeID& /*subShapeID2*/, JPH::RVec3Arg contactPosition, JPH::Vec3Arg contactNormal, JPH::Vec3Arg contactVelocity, const JPH::PhysicsMaterial* /*contactMaterial*/, JPH::Vec3Arg characterVelocity, JPH::Vec3& newCharacterVelocity) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        if(!_delegate || !_ctrl || !_system)
         {
-            return;
-        }
-        auto const body = getSystemImpl().getPhysicsBody(bodyID2);
-        if(!body)
-        {
-            return;
-        }
-        Contact const contact{.position = convert<glm::vec3>(contactPosition), .normal = convert<glm::vec3>(contactNormal), .velocity = convert<glm::vec3>(contactVelocity)};
-        auto charVel = convert<glm::vec3>(characterVelocity);
-        auto result = _delegate->onContactSolve(*_ctrl, *body, contact, charVel);
-        if(!result)
-        {
-            _pendingErrors.push_back("onContactSolve: " + result.error());
-        }
-        newCharacterVelocity = convert<JPH::Vec3>(charVel); });
+            if(!_delegate || !_ctrl || !_system)
+            {
+                return;
+            }
+            auto const body = getSystemImpl().getPhysicsBody(bodyID2);
+            if(!body)
+            {
+                return;
+            }
+            Contact const contact{.position = convert<glm::vec3>(contactPosition), .normal = convert<glm::vec3>(contactNormal), .velocity = convert<glm::vec3>(contactVelocity)};
+            auto charVel = convert<glm::vec3>(characterVelocity);
+            auto result = _delegate->onContactSolve(*_ctrl, *body, contact, charVel);
+            if(!result)
+            {
+                _pendingErrors.push_back("onContactSolve: " + result.error());
+            }
+            newCharacterVelocity = convert<JPH::Vec3>(charVel);
+        });
     }
 
     expected<void, std::string> CharacterControllerImpl::tryCreateCharacter(Transform& trans) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(_jolt != nullptr)
         {
+            if(_jolt != nullptr)
+            {
+                return {};
+            }
+            if(!_system)
+            {
+                return unexpected<std::string>{"uninitialized"};
+            }
+            auto const joltSystem = getSystemImpl().getJolt();
+            if(!joltSystem)
+            {
+                return unexpected<std::string>{"missing jolt system"};
+            }
+            auto transResult = getSystemImpl().tryLoadTransform(trans);
+            if(!transResult)
+            {
+                return unexpected{std::move(transResult).error()};
+            }
+            auto const joltTrans = std::move(transResult).value();
+            auto convertResult = JoltUtils::convert(convert<PhysicsShape>(_def.shape()), joltTrans.scale);
+            if(!convertResult)
+            {
+                return unexpected{std::move(convertResult).error()};
+            }
+
+            const JPH::Ref<JPH::CharacterVirtualSettings> settings = new JPH::CharacterVirtualSettings();
+            settings->mMaxSlopeAngle = _def.max_slope_angle();
+            settings->mMaxStrength = _def.max_strength();
+            settings->mShape = convertResult.value();
+            settings->mBackFaceMode = static_cast<JPH::EBackFaceMode>(_def.back_face_mode());
+            settings->mCharacterPadding = _def.padding();
+            settings->mPenetrationRecoverySpeed = _def.penetration_recovery_speed();
+            settings->mPredictiveContactDistance = _def.predictive_contact_distance();
+            settings->mSupportingVolume = convert<JPH::Plane>(convert<Plane>(_def.supporting_plane()));
+            settings->mUp = convert<JPH::Vec3>(darmok::convert<glm::vec3>(_def.up()));
+
+            auto const userData = (uint64_t)_ctrl.ptr();
+            _jolt = new JPH::CharacterVirtual(settings, joltTrans.position, joltTrans.rotation, userData, joltSystem.ptr());
+            _jolt->SetListener(this);
             return {};
-        }
-        if(!_system)
-        {
-            return unexpected<std::string>{"uninitialized"};
-        }
-        auto const joltSystem = getSystemImpl().getJolt();
-        if(!joltSystem)
-        {
-            return unexpected<std::string>{"missing jolt system"};
-        }
-        auto transResult = getSystemImpl().tryLoadTransform(trans);
-        if(!transResult)
-        {
-            return unexpected{std::move(transResult).error()};
-        }
-        auto const joltTrans = std::move(transResult).value();
-        auto convertResult = JoltUtils::convert(convert<PhysicsShape>(_def.shape()), joltTrans.scale);
-        if(!convertResult)
-        {
-            return unexpected{std::move(convertResult).error()};
-        }
-
-        const JPH::Ref<JPH::CharacterVirtualSettings> settings = new JPH::CharacterVirtualSettings();
-        settings->mMaxSlopeAngle = _def.max_slope_angle();
-        settings->mMaxStrength = _def.max_strength();
-        settings->mShape = convertResult.value();
-        settings->mBackFaceMode = static_cast<JPH::EBackFaceMode>(_def.back_face_mode());
-        settings->mCharacterPadding = _def.padding();
-        settings->mPenetrationRecoverySpeed = _def.penetration_recovery_speed();
-        settings->mPredictiveContactDistance = _def.predictive_contact_distance();
-        settings->mSupportingVolume = convert<JPH::Plane>(convert<Plane>(_def.supporting_plane()));
-        settings->mUp = convert<JPH::Vec3>(darmok::convert<glm::vec3>(_def.up()));
-
-        auto const userData = (uint64_t)_ctrl.ptr();
-        _jolt = new JPH::CharacterVirtual(settings, joltTrans.position, joltTrans.rotation, userData, joltSystem.ptr());
-        _jolt->SetListener(this);
-        return {}; });
+        });
     }
 
     expected<void, std::string> CharacterControllerImpl::update(Entity entity, float deltaTime) noexcept

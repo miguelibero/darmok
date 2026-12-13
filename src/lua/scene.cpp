@@ -177,9 +177,10 @@ namespace darmok
             return false;
         }
         return scene->forEachChild(_entity, [callback, scene](auto entity, auto& trans) -> bool
-                                   {
-			auto const result = callback(LuaEntity(entity, scene), trans);
-			return LuaUtils::checkResult<bool>(result, "for each entity child"); });
+        {
+            auto const result = callback(LuaEntity(entity, scene), trans);
+            return LuaUtils::checkResult<bool>(result, "for each entity child");
+        });
     }
 
     bool LuaEntity::forEachParent(const sol::protected_function& callback)
@@ -190,9 +191,10 @@ namespace darmok
             return false;
         }
         return scene->forEachParent(_entity, [callback, scene](auto entity, auto& trans) -> bool
-                                    {
-			auto const result = callback(LuaEntity(entity, scene), trans);
-			return LuaUtils::checkResult<bool>(result, "for each entity parent"); });
+        {
+            auto const result = callback(LuaEntity(entity, scene), trans);
+            return LuaUtils::checkResult<bool>(result, "for each entity parent");
+        });
     }
 
     void LuaEntity::bind(sol::state_view& lua)
@@ -339,9 +341,10 @@ namespace darmok
     bool LuaScene::forEachEntity(const std::shared_ptr<Scene>& scene, const sol::protected_function& callback)
     {
         return scene->forEachEntity([callback, scene](auto entity) -> bool
-                                    {
-			auto const result = callback(LuaEntity(entity, scene));
-			return LuaUtils::checkResult<bool>(result, "for each entity"); });
+        {
+            auto const result = callback(LuaEntity(entity, scene));
+            return LuaUtils::checkResult<bool>(result, "for each entity");
+        });
     }
 
     void LuaScene::bind(sol::state_view& lua)

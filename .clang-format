@@ -3,7 +3,25 @@ IndentWidth: 4
 TabWidth: 4
 UseTab: Never
 
-BreakBeforeBraces: Allman
+BreakBeforeBraces: Custom
+
+BraceWrapping:
+  BeforeElse: true  
+  BeforeLambdaBody: true
+  BeforeCatch: true
+  BeforeWhile: true
+  AfterControlStatement: Always
+  AfterFunction: true
+  AfterClass: true
+  AfterStruct: true
+  AfterNamespace: true
+  AfterEnum: true
+  AfterUnion: true
+  AfterObjCDeclaration: true
+  AfterExternBlock: true  
+
+AllowShortLambdasOnASingleLine: None
+LambdaBodyIndentation: OuterScope
 
 AllowShortIfStatementsOnASingleLine: false
 AllowShortFunctionsOnASingleLine: None

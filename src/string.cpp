@@ -22,7 +22,9 @@ namespace darmok::StringUtils
         std::string s{sv};
         std::ranges::transform(s, s.begin(),
                                [](unsigned char c)
-                               { return static_cast<char>(std::tolower(c)); });
+        {
+            return static_cast<char>(std::tolower(c));
+        });
         return s;
     }
 
@@ -31,7 +33,9 @@ namespace darmok::StringUtils
         std::string s{sv};
         std::ranges::transform(s, s.begin(),
                                [](unsigned char c)
-                               { return static_cast<char>(std::toupper(c)); });
+        {
+            return static_cast<char>(std::toupper(c));
+        });
         return s;
     }
 
@@ -103,14 +107,18 @@ namespace darmok::StringUtils
     std::string_view trimLeft(std::string_view str) noexcept
     {
         const auto itr = std::ranges::find_if(str, [](unsigned char ch)
-                                              { return !std::isspace(ch); });
+        {
+            return !std::isspace(ch);
+        });
         return {itr, str.end()};
     }
 
     std::string_view trimRight(std::string_view str) noexcept
     {
         auto const itr = std::find_if(str.rbegin(), str.rend(), [](unsigned char ch)
-                                      { return !std::isspace(ch); });
+        {
+            return !std::isspace(ch);
+        });
         return {str.begin(), itr.base()};
     }
 
@@ -195,28 +203,31 @@ namespace darmok::StringUtils
     expected<std::u32string, std::string> toUtf32(std::string_view str) noexcept
     {
         return catchExceptions([&] -> expected<std::u32string, std::string>
-                               {
+        {
             std::u32string result;
             utf8::utf8to32(str.begin(), str.end(), std::back_inserter(result));
-            return result; });
+            return result;
+        });
     }
 
     expected<std::string, std::string> toUtf8(std::u32string_view str) noexcept
     {
         return catchExceptions([&] -> expected<std::string, std::string>
-                               {
+        {
             std::string result;
             utf8::utf32to8(str.begin(), str.end(), std::back_inserter(result));
-            return result; });
+            return result;
+        });
     }
 
     expected<std::string, std::string> toUtf8(char32_t chr) noexcept
     {
         return catchExceptions([&] -> expected<std::string, std::string>
-                               {
+        {
             std::string str;
             utf8::utf32to8(&chr, &chr + 1, std::back_inserter(str));
-            return str; });
+            return str;
+        });
     }
 
     expected<char32_t, std::string> toUtf32Char(std::string_view str) noexcept
@@ -226,9 +237,10 @@ namespace darmok::StringUtils
             return 0;
         }
         return catchExceptions([&] -> expected<char32_t, std::string>
-                               {
+        {
             auto itr = str.cbegin();
-            return utf8::next(itr, str.cend()); });
+            return utf8::next(itr, str.cend());
+        });
     }
 
     void camelCaseToHumanReadable(std::string& str) noexcept
@@ -250,12 +262,16 @@ namespace darmok::StringUtils
     expected<nlohmann::json, std::string> parseJson(std::string_view input) noexcept
     {
         return catchExceptions([&] -> expected<nlohmann::json, std::string>
-                               { return nlohmann::json::parse(input); });
+        {
+            return nlohmann::json::parse(input);
+        });
     }
 
     expected<nlohmann::ordered_json, std::string> parseOrderedJson(std::string_view input) noexcept
     {
         return catchExceptions([&] -> expected<nlohmann::ordered_json, std::string>
-                               { return nlohmann::ordered_json::parse(input); });
+        {
+            return nlohmann::ordered_json::parse(input);
+        });
     }
 } // namespace darmok::StringUtils

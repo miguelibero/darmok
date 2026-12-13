@@ -99,9 +99,13 @@ namespace darmok
         auto def = lua.new_usertype<Material::Definition>("MaterialDefinition",
                                                           sol::factories(
                                                               []
-                                                              { return Material::createDefinition(); }),
+        {
+            return Material::createDefinition();
+        }),
                                                           "get_scene_asset", [](LuaSceneDefinition& scene, std::string_view path)
-                                                          { return scene.getAsset<Material::Definition>(path); });
+        {
+            return scene.getAsset<Material::Definition>(path);
+        });
         LuaProtobufBinding{std::move(def)}
             .protobufProperty<protobuf::MaterialTexture>("textures")
             .protobufProperty<protobuf::UniformValue>("uniform_values")
@@ -112,7 +116,9 @@ namespace darmok
         lua.new_usertype<Material>("Material",
                                    sol::factories(
                                        []
-                                       { return std::make_shared<Material>(); },
+        {
+            return std::make_shared<Material>();
+        },
                                        &LuaMaterial::create1,
                                        &LuaMaterial::create2),
                                    "shading_model", &Material::shadingModel,

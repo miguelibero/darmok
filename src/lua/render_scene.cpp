@@ -55,9 +55,13 @@ namespace darmok
     {
         auto def = lua.new_usertype<Renderable::Definition>("RenderableDefinition",
                                                             sol::factories([]
-                                                                           { return Renderable::createDefinition(); }),
+        {
+            return Renderable::createDefinition();
+        }),
                                                             "get_entity_component", [](LuaEntityDefinition& entity)
-                                                            { return entity.getComponent<Renderable::Definition>(); });
+        {
+            return entity.getComponent<Renderable::Definition>();
+        });
         LuaProtobufBinding{std::move(def)};
 
         lua.new_usertype<Renderable>("Renderable", sol::no_constructor,

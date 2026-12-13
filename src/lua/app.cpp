@@ -67,42 +67,44 @@ namespace darmok
     static void luaPrint(sol::variadic_args args) noexcept
     {
         auto const strArgs = args | std::views::transform([](const auto& arg)
-                                                          { return arg.template as<std::string>(); }) |
-                             std::ranges::to<std::vector<std::string>>();
+        {
+            return arg.template as<std::string>();
+        }) | std::ranges::to<std::vector<std::string>>();
         StreamUtils::log(StringUtils::join(", ", strArgs) + "\n");
     }
 
     static void addLuaPackagePath(sol::state_view lua, const std::string& path, bool binary = false) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        static const char sep = ';';
-        std::string fpath{path};
-        std::ranges::replace(fpath, ',', sep);
-        const auto* key = binary ? "cpath" : "path";
-        std::string current = lua["package"][key];
-
-        for(auto const& sub : StringUtils::split(sep, fpath))
         {
-            std::filesystem::path spath(sub);
-            if(!StringUtils::contains(spath.filename().string(), '?') && spath.extension().empty())
+            static const char sep = ';';
+            std::string fpath{path};
+            std::ranges::replace(fpath, ',', sep);
+            const auto* key = binary ? "cpath" : "path";
+            std::string current = lua["package"][key];
+
+            for(auto const& sub : StringUtils::split(sep, fpath))
             {
-                if(binary)
+                std::filesystem::path spath(sub);
+                if(!StringUtils::contains(spath.filename().string(), '?') && spath.extension().empty())
                 {
+                    if(binary)
+                    {
 #if BX_PLATFORM_WINDOWS
-                    spath /= "?.dll";
+                        spath /= "?.dll";
 #else
-                    spath /= "?.so";
+                        spath /= "?.so";
 #endif
+                    }
+                    else
+                    {
+                        spath /= "?.lua";
+                    }
                 }
-                else
-                {
-                    spath /= "?.lua";
-                }
+                current += (!current.empty() ? ";" : "") + std::filesystem::absolute(spath).string();
             }
-            current += (!current.empty() ? ";" : "") + std::filesystem::absolute(spath).string();
-        }
-        lua["package"][key] = current; });
+            lua["package"][key] = current;
+        });
     }
 
     sol::state createLuaState(App& app)
@@ -331,7 +333,9 @@ namespace darmok
                               "toggle_reset_flag", &App::toggleResetFlag,
                               "set_reset_flag", sol::overload(&App::setResetFlag, &LuaApp::setResetFlag),
                               "renderer_type", sol::property([](App& app, bgfx::RendererType::Enum renderer)
-                                                             { LuaUtils::unwrapExpected(app.setRendererType(renderer)); }),
+        {
+            LuaUtils::unwrapExpected(app.setRendererType(renderer));
+        }),
                               "quit", &App::quit);
     }
 
@@ -391,71 +395,75 @@ namespace darmok
     expected<int32_t, std::string> LuaAppDelegateImpl::setup(const CmdArgs& args)
     {
         return catchExceptions([&] -> expected<int32_t, std::string>
-                               {
-        CLI::App cli{"darmok lua"};
-
-        CliConfig cfg;
-        cli.set_version_flag("-v,--version", "VERSION " DARMOK_VERSION);
-        cli.add_option("-m,--main-lua", cfg.mainPath, "Path to the main lua file (dir will be taken as package path).");
-        auto* importGroup = cli.add_option_group("Asset Importer");
-        BaseCommandLineFileImporter::setup(*importGroup, cfg.assetImport);
-
-        try
         {
-            cli.parse(args.size(), args.data());
-            cfg.assetImport.fix(cli);
-            if(!importAssets(cfg.assetImport))
+            CLI::App cli{"darmok lua"};
+
+            CliConfig cfg;
+            cli.set_version_flag("-v,--version", "VERSION " DARMOK_VERSION);
+            cli.add_option("-m,--main-lua", cfg.mainPath, "Path to the main lua file (dir will be taken as package path).");
+            auto* importGroup = cli.add_option_group("Asset Importer");
+            BaseCommandLineFileImporter::setup(*importGroup, cfg.assetImport);
+
+            try
             {
-                return -3;
+                cli.parse(args.size(), args.data());
+                cfg.assetImport.fix(cli);
+                if(!importAssets(cfg.assetImport))
+                {
+                    return -3;
+                }
+                auto mainPath = findMainLua(cfg.mainPath);
+                if(!mainPath)
+                {
+                    return -2;
+                }
+                _mainLuaPath = mainPath.value();
+                auto result = loadLua(_mainLuaPath);
+                if(!result)
+                {
+                    unloadLua();
+                }
+                return result;
             }
-            auto mainPath = findMainLua(cfg.mainPath);
-            if(!mainPath)
+            catch(const CLI::ParseError& ex)
             {
-                return -2;
+                return cli.exit(ex);
             }
-            _mainLuaPath = mainPath.value();
-            auto result = loadLua(_mainLuaPath);
-            if(!result)
-            {
-                unloadLua();
-            }
-            return result;
-        }
-        catch(const CLI::ParseError& ex)
-        {
-            return cli.exit(ex);
-        } });
+        });
     }
 
     expected<int32_t, std::string> LuaAppDelegateImpl::loadLua(const std::filesystem::path& mainPath)
     {
         return catchExceptions([&] -> expected<int32_t, std::string>
-                               {
-        auto const mainDir = mainPath.parent_path().string();
-
-        _lua = std::make_unique<sol::state>(createLuaState(_app));
-        auto& lua = *_lua;
-
-        lua.set_function("debug_screen_text", [this](const LuaTableArg<glm::uvec2>& pos, const std::string& msg)
-                         { luaDebugScreenText(pos, msg); });
-
-        if(!mainDir.empty())
         {
-            addLuaPackagePath(lua, mainDir);
-        }
+            auto const mainDir = mainPath.parent_path().string();
 
-        auto const result = lua.safe_script_file(mainPath.string(), sol::script_pass_on_error);
-        if(!result.valid())
-        {
-            sol::error const err = result;
-            return unexpected<std::string>{err.what()};
-        }
-        sol::object const obj = result;
-        if(obj.is<int32_t>())
-        {
-            return obj.as<int32_t>();
-        }
-        return 0; });
+            _lua = std::make_unique<sol::state>(createLuaState(_app));
+            auto& lua = *_lua;
+
+            lua.set_function("debug_screen_text", [this](const LuaTableArg<glm::uvec2>& pos, const std::string& msg)
+            {
+                luaDebugScreenText(pos, msg);
+            });
+
+            if(!mainDir.empty())
+            {
+                addLuaPackagePath(lua, mainDir);
+            }
+
+            auto const result = lua.safe_script_file(mainPath.string(), sol::script_pass_on_error);
+            if(!result.valid())
+            {
+                sol::error const err = result;
+                return unexpected<std::string>{err.what()};
+            }
+            sol::object const obj = result;
+            if(obj.is<int32_t>())
+            {
+                return obj.as<int32_t>();
+            }
+            return 0;
+        });
     }
 
     void LuaAppDelegateImpl::unloadLua()
@@ -504,26 +512,27 @@ namespace darmok
     expected<void, std::string> LuaAppDelegateImpl::init()
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(_lua == nullptr)
         {
-            auto result = loadLua(_mainLuaPath);
-            if(!result)
+            if(_lua == nullptr)
             {
-                return unexpected<std::string>{result.error()};
+                auto result = loadLua(_mainLuaPath);
+                if(!result)
+                {
+                    return unexpected<std::string>{result.error()};
+                }
             }
-        }
-        auto& lua = *_lua;
-        if(sol::protected_function const init = lua["init"])
-        {
-            auto result = LuaUtils::wrapResult<void>(init());
-            if(!result)
+            auto& lua = *_lua;
+            if(sol::protected_function const init = lua["init"])
             {
-                return result;
+                auto result = LuaUtils::wrapResult<void>(init());
+                if(!result)
+                {
+                    return result;
+                }
             }
-        }
-        LuaApp::addUpdater(_app, lua["update"]);
-        return {}; });
+            LuaApp::addUpdater(_app, lua["update"]);
+            return {};
+        });
     }
 
     bool LuaAppDelegateImpl::importAssets(const CommandLineFileImporterConfig& cfg)
@@ -565,17 +574,18 @@ namespace darmok
     expected<void, std::string> LuaAppDelegateImpl::earlyShutdown()
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_lua)
         {
-            return unexpected<std::string>{"lua not loaded"};
-        }
-        sol::protected_function const shutdown = (*_lua)["shutdown"];
-        if(!shutdown)
-        {
-            return {};
-        }
-        return LuaUtils::wrapResult<void>(shutdown()); });
+            if(!_lua)
+            {
+                return unexpected<std::string>{"lua not loaded"};
+            }
+            sol::protected_function const shutdown = (*_lua)["shutdown"];
+            if(!shutdown)
+            {
+                return {};
+            }
+            return LuaUtils::wrapResult<void>(shutdown());
+        });
     }
 
     expected<void, std::string> LuaAppDelegateImpl::shutdown()

@@ -183,14 +183,15 @@ namespace darmok
     expected<void, std::string> Text::setContent(const std::u32string& str) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto result = StringUtils::toUtf8(str);
-        if(!result)
         {
-            return unexpected{std::move(result).error()};
-        }
-        setContent(result.value());
-        return {}; });
+            auto result = StringUtils::toUtf8(str);
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            setContent(result.value());
+            return {};
+        });
     }
 
     bool Text::hasMesh() const noexcept
@@ -217,65 +218,66 @@ namespace darmok
     expected<void, std::string> Text::update(const bgfx::VertexLayout& layout) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_font)
         {
-            return {};
-        }
-        auto const fontRevision = _font->getRevision();
-        if(!_changed && fontRevision == _fontRevision)
-        {
-            return {};
-        }
+            if(!_font)
+            {
+                return {};
+            }
+            auto const fontRevision = _font->getRevision();
+            if(!_changed && fontRevision == _fontRevision)
+            {
+                return {};
+            }
 
-        auto dataResult = createMeshData(*_font, _def);
-        if(!dataResult)
-        {
-            return unexpected{std::move(dataResult).error()};
-        }
-        auto& data = dataResult.value();
-        if(data.empty())
-        {
-            _vertexNum = 0;
-            _indexNum = 0;
+            auto dataResult = createMeshData(*_font, _def);
+            if(!dataResult)
+            {
+                return unexpected{std::move(dataResult).error()};
+            }
+            auto& data = dataResult.value();
+            if(data.empty())
+            {
+                _vertexNum = 0;
+                _indexNum = 0;
+                _fontRevision = fontRevision;
+                _changed = false;
+                return {};
+            }
+
+            data *= getColor();
+
+            Data vertexData;
+            Data indexData;
+            data.exportData(layout, vertexData, indexData);
+            if(!_mesh)
+            {
+                Mesh::Config const config{.type = Mesh::Definition::Dynamic};
+                auto meshResult = Mesh::load(layout, vertexData, indexData, config);
+                if(!meshResult)
+                {
+                    return unexpected{std::move(meshResult).error()};
+                }
+                _mesh = std::move(meshResult).value();
+            }
+            else
+            {
+                auto result = _mesh->updateVertices(vertexData);
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+                result = _mesh->updateIndices(indexData);
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+            }
+            _vertexNum = static_cast<uint32_t>(data.vertices.size());
+            _indexNum = static_cast<uint32_t>(data.indices.size());
             _fontRevision = fontRevision;
             _changed = false;
             return {};
-        }
-
-        data *= getColor();
-
-        Data vertexData;
-        Data indexData;
-        data.exportData(layout, vertexData, indexData);
-        if(!_mesh)
-        {
-            Mesh::Config const config{.type = Mesh::Definition::Dynamic};
-            auto meshResult = Mesh::load(layout, vertexData, indexData, config);
-            if(!meshResult)
-            {
-                return unexpected{std::move(meshResult).error()};
-            }
-            _mesh = std::move(meshResult).value();
-        }
-        else
-        {
-            auto result = _mesh->updateVertices(vertexData);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            result = _mesh->updateIndices(indexData);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-        }
-        _vertexNum = static_cast<uint32_t>(data.vertices.size());
-        _indexNum = static_cast<uint32_t>(data.indices.size());
-        _fontRevision = fontRevision;
-        _changed = false;
-        return {}; });
+        });
     }
 
     glm::vec2 Text::getGlyphAdvanceFactor(const Definition& def) noexcept
@@ -291,16 +293,17 @@ namespace darmok
     expected<void, std::string> Text::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto fontResult = context.getAssets().getFontLoader().load(def.font_path());
-        if(!fontResult)
         {
-            return unexpected{"error loading font: " + fontResult.error()};
-        }
-        _def = def;
-        _font = fontResult.value();
-        _changed = true;
-        return {}; });
+            auto fontResult = context.getAssets().getFontLoader().load(def.font_path());
+            if(!fontResult)
+            {
+                return unexpected{"error loading font: " + fontResult.error()};
+            }
+            _def = def;
+            _font = fontResult.value();
+            _changed = true;
+            return {};
+        });
     }
 
     MeshData Text::createMeshData(const std::u32string& content, const IFont& font, const Definition& def) noexcept
@@ -435,13 +438,14 @@ namespace darmok
     expected<MeshData, std::string> Text::createMeshData(const IFont& font, const Definition& def) noexcept
     {
         return catchExceptions([&] -> expected<MeshData, std::string>
-                               {
-        auto contentResult = StringUtils::toUtf32(def.content());
-        if(!contentResult)
         {
-            return unexpected{std::move(contentResult).error()};
-        }
-        return createMeshData(contentResult.value(), font, def); });
+            auto contentResult = StringUtils::toUtf32(def.content());
+            if(!contentResult)
+            {
+                return unexpected{std::move(contentResult).error()};
+            }
+            return createMeshData(contentResult.value(), font, def);
+        });
     }
 
     TextRenderer::Definition TextRenderer::createDefinition() noexcept
@@ -458,29 +462,30 @@ namespace darmok
     expected<void, std::string> TextRenderer::init(Camera& cam, Scene& scene, App& /*app*/) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_prog)
         {
-            auto progResult = StandardProgramLoader::load(Program::Standard::Gui);
-            if(!progResult)
+            if(!_prog)
             {
-                return unexpected{std::move(progResult).error()};
+                auto progResult = StandardProgramLoader::load(Program::Standard::Gui);
+                if(!progResult)
+                {
+                    return unexpected{std::move(progResult).error()};
+                }
+                _prog = progResult.value();
             }
-            _prog = progResult.value();
-        }
-        auto sdfProgResult = StandardProgramLoader::load(Program::Standard::Sdf);
-        if(!sdfProgResult)
-        {
-            return unexpected{std::move(sdfProgResult).error()};
-        }
-        _sdfProg = sdfProgResult.value();
-        _scene = scene;
-        _cam = cam;
-        _colorUniform = {"u_color", bgfx::UniformType::Vec4};
-        _textureUniform = {"s_texColor", bgfx::UniformType::Sampler};
-        _sdfParamsUniform = {"u_sdfParams", bgfx::UniformType::Vec4};
-        _sdfBorderColorUniform = {"u_sdfBorderColor", bgfx::UniformType::Vec4};
-        return {}; });
+            auto sdfProgResult = StandardProgramLoader::load(Program::Standard::Sdf);
+            if(!sdfProgResult)
+            {
+                return unexpected{std::move(sdfProgResult).error()};
+            }
+            _sdfProg = sdfProgResult.value();
+            _scene = scene;
+            _cam = cam;
+            _colorUniform = {"u_color", bgfx::UniformType::Vec4};
+            _textureUniform = {"s_texColor", bgfx::UniformType::Sampler};
+            _sdfParamsUniform = {"u_sdfParams", bgfx::UniformType::Vec4};
+            _sdfBorderColorUniform = {"u_sdfBorderColor", bgfx::UniformType::Vec4};
+            return {};
+        });
     }
 
     expected<void, std::string> TextRenderer::load(const Definition& /*def*/) noexcept
@@ -504,46 +509,47 @@ namespace darmok
     expected<void, std::string> TextRenderer::update(float /*deltaTime*/) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_scene || !_cam)
         {
-            return unexpected<std::string>{"camera not loaded"};
-        }
-        auto const entities = _cam->getEntities<Text>();
-        std::unordered_map<std::shared_ptr<IFont>, std::unordered_set<char32_t>> fontChars;
-        for(auto const entity : entities)
-        {
-            auto& text = _scene->getComponent<Text>(entity).value();
-            if(auto const font = text.getFont())
+            if(!_scene || !_cam)
             {
-                auto contentResult = text.getContent();
-                if(!contentResult)
+                return unexpected<std::string>{"camera not loaded"};
+            }
+            auto const entities = _cam->getEntities<Text>();
+            std::unordered_map<std::shared_ptr<IFont>, std::unordered_set<char32_t>> fontChars;
+            for(auto const entity : entities)
+            {
+                auto& text = _scene->getComponent<Text>(entity).value();
+                if(auto const font = text.getFont())
                 {
-                    return unexpected{std::move(contentResult).error()};
+                    auto contentResult = text.getContent();
+                    if(!contentResult)
+                    {
+                        return unexpected{std::move(contentResult).error()};
+                    }
+                    auto& content = contentResult.value();
+                    fontChars[font].insert(content.begin(), content.end());
                 }
-                auto& content = contentResult.value();
-                fontChars[font].insert(content.begin(), content.end());
             }
-        }
-        std::vector<std::string> errors;
-        for(auto& [font, chars] : fontChars)
-        {
-            auto updateResult = font->update(chars);
-            if(!updateResult)
+            std::vector<std::string> errors;
+            for(auto& [font, chars] : fontChars)
             {
-                errors.push_back(std::move(updateResult).error());
+                auto updateResult = font->update(chars);
+                if(!updateResult)
+                {
+                    errors.push_back(std::move(updateResult).error());
+                }
             }
-        }
-        for(auto const entity : entities)
-        {
-            auto& text = _scene->getComponent<Text>(entity).value();
-            auto result = text.update(_prog->getVertexLayout());
-            if(!result)
+            for(auto const entity : entities)
             {
-                errors.push_back(std::move(result).error());
+                auto& text = _scene->getComponent<Text>(entity).value();
+                auto result = text.update(_prog->getVertexLayout());
+                if(!result)
+                {
+                    errors.push_back(std::move(result).error());
+                }
             }
-        }
-        return StringUtils::joinExpectedErrors(errors); });
+            return StringUtils::joinExpectedErrors(errors);
+        });
     }
 
     expected<void, std::string> TextRenderer::afterRender(const RenderContext& ctx) noexcept

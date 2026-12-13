@@ -133,18 +133,19 @@ namespace darmok
         expected<void, std::string> readJson(Message& msg, std::istream& input) noexcept
         {
             return catchExceptions([&] -> expected<void, std::string>
-                                   {
-            auto readResult = StreamUtils::readString(input);
-            if(!readResult)
             {
-                return unexpected{readResult.error()};
-            }
-            auto const status = google::protobuf::util::JsonStringToMessage(readResult.value(), &msg);
-            if(!status.ok())
-            {
-                return unexpected{"got protobuf error status " + status.ToString()};
-            }
-            return {}; });
+                auto readResult = StreamUtils::readString(input);
+                if(!readResult)
+                {
+                    return unexpected{readResult.error()};
+                }
+                auto const status = google::protobuf::util::JsonStringToMessage(readResult.value(), &msg);
+                if(!status.ok())
+                {
+                    return unexpected{"got protobuf error status " + status.ToString()};
+                }
+                return {};
+            });
         }
 
         expected<void, std::string> readJson(Message& msg, const nlohmann::json& json) noexcept
@@ -173,7 +174,9 @@ namespace darmok
         {
             // the json conversions throw on mismatched types, that must not terminate the app
             auto result = catchExceptions([&] -> expected<void, std::string>
-                                          { return readJsonField(msg, field, json); });
+            {
+                return readJsonField(msg, field, json);
+            });
             if(!result)
             {
                 return prefixError("reading json field " + std::string{field.name()}, result.error());
@@ -353,20 +356,21 @@ namespace darmok
         expected<void, std::string> writeJson(const Message& msg, std::ostream& output) noexcept
         {
             return catchExceptions([&] -> expected<void, std::string>
-                                   {
-            google::protobuf::util::JsonPrintOptions options;
-            options.add_whitespace = true;
-            options.preserve_proto_field_names = true;
-
-            std::string json;
-            auto const status = google::protobuf::util::MessageToJsonString(msg, &json, options);
-            if(!status.ok())
             {
-                return unexpected{"got protobuf error status " + status.ToString()};
-            }
+                google::protobuf::util::JsonPrintOptions options;
+                options.add_whitespace = true;
+                options.preserve_proto_field_names = true;
 
-            output << json;
-            return {}; });
+                std::string json;
+                auto const status = google::protobuf::util::MessageToJsonString(msg, &json, options);
+                if(!status.ok())
+                {
+                    return unexpected{"got protobuf error status " + status.ToString()};
+                }
+
+                output << json;
+                return {};
+            });
         }
 
         expected<void, std::string> writeJson(const Message& msg, nlohmann::json& json) noexcept
@@ -392,56 +396,144 @@ namespace darmok
         expected<void, std::string> writeJson(const Message& msg, const FieldDescriptor& field, nlohmann::json& json) noexcept
         {
             return catchExceptions([&] -> expected<void, std::string>
-                                   {
-            const auto& name = field.name();
-            const auto* desc = msg.GetDescriptor();
-            const auto* refl = msg.GetReflection();
-
-            // HasField is only valid for singular fields, repeated ones are empty arrays
-            if(!field.is_repeated() && !refl->HasField(msg, &field))
             {
-                json[name] = nullptr;
-                return {};
-            }
+                const auto& name = field.name();
+                const auto* desc = msg.GetDescriptor();
+                const auto* refl = msg.GetReflection();
 
-            if(field.is_repeated() && !field.is_map())
-            {
-                auto const size = refl->FieldSize(msg, &field);
-                auto jsonArray = nlohmann::json::array();
-                for(int i = 0; i < size; ++i)
+                // HasField is only valid for singular fields, repeated ones are empty arrays
+                if(!field.is_repeated() && !refl->HasField(msg, &field))
+                {
+                    json[name] = nullptr;
+                    return {};
+                }
+
+                if(field.is_repeated() && !field.is_map())
+                {
+                    auto const size = refl->FieldSize(msg, &field);
+                    auto jsonArray = nlohmann::json::array();
+                    for(int i = 0; i < size; ++i)
+                    {
+                        switch(field.cpp_type())
+                        {
+                        case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
+                            jsonArray.push_back(refl->GetRepeatedInt32(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_INT64:
+                            jsonArray.push_back(refl->GetRepeatedInt64(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_UINT32:
+                            jsonArray.push_back(refl->GetRepeatedUInt32(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_UINT64:
+                            jsonArray.push_back(refl->GetRepeatedUInt64(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_DOUBLE:
+                            jsonArray.push_back(refl->GetRepeatedDouble(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_FLOAT:
+                            jsonArray.push_back(refl->GetRepeatedFloat(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_BOOL:
+                            jsonArray.push_back(refl->GetRepeatedBool(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_ENUM:
+                            jsonArray.push_back(refl->GetRepeatedEnumValue(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
+                            jsonArray.push_back(refl->GetRepeatedString(msg, &field, i));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE:
+                            auto& jsonObj = jsonArray.emplace_back();
+                            auto result = writeJson(refl->GetRepeatedMessage(msg, &field, i), jsonObj);
+                            if(!result)
+                            {
+                                return unexpected{result.error()};
+                            }
+                            break;
+                        }
+                    }
+                    json[name] = jsonArray;
+                }
+                else if(field.is_map())
+                {
+                    auto const size = refl->FieldSize(msg, &field);
+                    auto jsonObj = nlohmann::json::object();
+                    for(int i = 0; i < size; ++i)
+                    {
+                        const auto& entry = refl->GetRepeatedMessage(msg, &field, i);
+                        const auto* entryRefl = entry.GetReflection();
+                        const auto* entryDesc = entry.GetDescriptor();
+                        const auto* keyField = entryDesc->map_key();
+                        const auto* valField = entryDesc->map_value();
+                        std::string jsonKey;
+                        switch(keyField->cpp_type())
+                        {
+                        case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
+                            jsonKey = entryRefl->GetString(entry, keyField);
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
+                            jsonKey = std::to_string(entryRefl->GetInt32(entry, keyField));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_INT64:
+                            jsonKey = std::to_string(entryRefl->GetInt64(entry, keyField));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_UINT32:
+                            jsonKey = std::to_string(entryRefl->GetUInt32(entry, keyField));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_UINT64:
+                            jsonKey = std::to_string(entryRefl->GetUInt64(entry, keyField));
+                            break;
+                        case google::protobuf::FieldDescriptor::CPPTYPE_BOOL:
+                            jsonKey = entryRefl->GetBool(entry, keyField) ? "true" : "false";
+                            break;
+                        default:
+                            return unexpected{"unsupported map key type in " + std::string{name}};
+                        }
+                        // the value is written as a field of the entry, then moved to its key
+                        nlohmann::json valJson;
+                        auto result = writeJson(entry, *valField, valJson);
+                        if(!result)
+                        {
+                            return unexpected{result.error()};
+                        }
+                        jsonObj[jsonKey] = valJson[std::string{valField->name()}];
+                    }
+                    json[name] = jsonObj;
+                }
+                else
                 {
                     switch(field.cpp_type())
                     {
                     case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
-                        jsonArray.push_back(refl->GetRepeatedInt32(msg, &field, i));
+                        json[name] = refl->GetInt32(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_INT64:
-                        jsonArray.push_back(refl->GetRepeatedInt64(msg, &field, i));
+                        json[name] = refl->GetInt64(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_UINT32:
-                        jsonArray.push_back(refl->GetRepeatedUInt32(msg, &field, i));
+                        json[name] = refl->GetUInt32(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_UINT64:
-                        jsonArray.push_back(refl->GetRepeatedUInt64(msg, &field, i));
+                        json[name] = refl->GetUInt64(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_DOUBLE:
-                        jsonArray.push_back(refl->GetRepeatedDouble(msg, &field, i));
+                        json[name] = refl->GetDouble(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_FLOAT:
-                        jsonArray.push_back(refl->GetRepeatedFloat(msg, &field, i));
+                        json[name] = refl->GetFloat(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_BOOL:
-                        jsonArray.push_back(refl->GetRepeatedBool(msg, &field, i));
+                        json[name] = refl->GetBool(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_ENUM:
-                        jsonArray.push_back(refl->GetRepeatedEnumValue(msg, &field, i));
+                        json[name] = refl->GetEnumValue(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
-                        jsonArray.push_back(refl->GetRepeatedString(msg, &field, i));
+                        json[name] = refl->GetString(msg, &field);
                         break;
                     case google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE:
-                        auto& jsonObj = jsonArray.emplace_back();
-                        auto result = writeJson(refl->GetRepeatedMessage(msg, &field, i), jsonObj);
+                        auto result = writeJson(refl->GetMessage(msg, &field), json[name]);
                         if(!result)
                         {
                             return unexpected{result.error()};
@@ -449,95 +541,8 @@ namespace darmok
                         break;
                     }
                 }
-                json[name] = jsonArray;
-            }
-            else if(field.is_map())
-            {
-                auto const size = refl->FieldSize(msg, &field);
-                auto jsonObj = nlohmann::json::object();
-                for(int i = 0; i < size; ++i)
-                {
-                    const auto& entry = refl->GetRepeatedMessage(msg, &field, i);
-                    const auto* entryRefl = entry.GetReflection();
-                    const auto* entryDesc = entry.GetDescriptor();
-                    const auto* keyField = entryDesc->map_key();
-                    const auto* valField = entryDesc->map_value();
-                    std::string jsonKey;
-                    switch(keyField->cpp_type())
-                    {
-                    case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
-                        jsonKey = entryRefl->GetString(entry, keyField);
-                        break;
-                    case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
-                        jsonKey = std::to_string(entryRefl->GetInt32(entry, keyField));
-                        break;
-                    case google::protobuf::FieldDescriptor::CPPTYPE_INT64:
-                        jsonKey = std::to_string(entryRefl->GetInt64(entry, keyField));
-                        break;
-                    case google::protobuf::FieldDescriptor::CPPTYPE_UINT32:
-                        jsonKey = std::to_string(entryRefl->GetUInt32(entry, keyField));
-                        break;
-                    case google::protobuf::FieldDescriptor::CPPTYPE_UINT64:
-                        jsonKey = std::to_string(entryRefl->GetUInt64(entry, keyField));
-                        break;
-                    case google::protobuf::FieldDescriptor::CPPTYPE_BOOL:
-                        jsonKey = entryRefl->GetBool(entry, keyField) ? "true" : "false";
-                        break;
-                    default:
-                        return unexpected{"unsupported map key type in " + std::string{name}};
-                    }
-                    // the value is written as a field of the entry, then moved to its key
-                    nlohmann::json valJson;
-                    auto result = writeJson(entry, *valField, valJson);
-                    if(!result)
-                    {
-                        return unexpected{result.error()};
-                    }
-                    jsonObj[jsonKey] = valJson[std::string{valField->name()}];
-                }
-                json[name] = jsonObj;
-            }
-            else
-            {
-                switch(field.cpp_type())
-                {
-                case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
-                    json[name] = refl->GetInt32(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_INT64:
-                    json[name] = refl->GetInt64(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_UINT32:
-                    json[name] = refl->GetUInt32(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_UINT64:
-                    json[name] = refl->GetUInt64(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_DOUBLE:
-                    json[name] = refl->GetDouble(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_FLOAT:
-                    json[name] = refl->GetFloat(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_BOOL:
-                    json[name] = refl->GetBool(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_ENUM:
-                    json[name] = refl->GetEnumValue(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
-                    json[name] = refl->GetString(msg, &field);
-                    break;
-                case google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE:
-                    auto result = writeJson(refl->GetMessage(msg, &field), json[name]);
-                    if(!result)
-                    {
-                        return unexpected{result.error()};
-                    }
-                    break;
-                }
-            }
-            return {}; });
+                return {};
+            });
         }
 
         static constexpr std::string_view typeUrlPrefix = "type.googleapis.com/";

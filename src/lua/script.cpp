@@ -48,22 +48,23 @@ end
     expected<void, std::string> LuaScript::init(sol::state_view& lua, const LuaEntity& entity) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        sol::environment env{lua, sol::create, lua.globals()};
-        env["entity"] = entity;
-        auto const luaResult = lua.safe_script(_content, env, sol::script_pass_on_error);
-        if(!luaResult.valid())
         {
-            sol::error const err = luaResult;
-            return unexpected<std::string>{err.what()};
-        }
-        _obj = luaResult;
-        if(_obj.get_type() == sol::type::lua_nil)
-        {
-            _obj = env.as<sol::table>();
-        }
-        _entity = std::make_unique<LuaEntity>(entity);
-        return doInit(); });
+            sol::environment env{lua, sol::create, lua.globals()};
+            env["entity"] = entity;
+            auto const luaResult = lua.safe_script(_content, env, sol::script_pass_on_error);
+            if(!luaResult.valid())
+            {
+                sol::error const err = luaResult;
+                return unexpected<std::string>{err.what()};
+            }
+            _obj = luaResult;
+            if(_obj.get_type() == sol::type::lua_nil)
+            {
+                _obj = env.as<sol::table>();
+            }
+            _entity = std::make_unique<LuaEntity>(entity);
+            return doInit();
+        });
     }
 
     expected<void, std::string> LuaScript::doInit() noexcept
@@ -111,38 +112,39 @@ end
     expected<void, std::string> LuaScriptRunner::init(Scene& scene, App& app) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_luaView)
         {
-            _lua = createLuaState(app);
-            _luaView = *_lua;
-        }
-        _scene = scene;
-        auto appSceneResult = app.getOrAddComponent<SceneAppComponent>();
-        if(!appSceneResult)
-        {
-            return unexpected{std::move(appSceneResult).error()};
-        }
-        auto const scenePtr = appSceneResult.value().get().getScene();
-        if(scenePtr && &*scenePtr == &scene)
-        {
-            _scenePtr = scenePtr;
-        }
-
-        scene.onConstructComponent<LuaScript>().connect<&LuaScriptRunner::onScriptConstructed>(*this);
-        scene.onDestroyComponent<LuaScript>().connect<&LuaScriptRunner::onScriptDestroyed>(*this);
-        _entities.clear();
-        for(auto const entity : _scene->getComponents<LuaScript>())
-        {
-            auto const comp = _scene->getComponent<LuaScript>(entity);
-            auto result = comp->init(*_luaView, LuaEntity{entity, _scenePtr});
-            if(!result)
+            if(!_luaView)
             {
-                return result;
+                _lua = createLuaState(app);
+                _luaView = *_lua;
             }
-            _entities.push_back(entity);
-        }
-        return {}; });
+            _scene = scene;
+            auto appSceneResult = app.getOrAddComponent<SceneAppComponent>();
+            if(!appSceneResult)
+            {
+                return unexpected{std::move(appSceneResult).error()};
+            }
+            auto const scenePtr = appSceneResult.value().get().getScene();
+            if(scenePtr && &*scenePtr == &scene)
+            {
+                _scenePtr = scenePtr;
+            }
+
+            scene.onConstructComponent<LuaScript>().connect<&LuaScriptRunner::onScriptConstructed>(*this);
+            scene.onDestroyComponent<LuaScript>().connect<&LuaScriptRunner::onScriptDestroyed>(*this);
+            _entities.clear();
+            for(auto const entity : _scene->getComponents<LuaScript>())
+            {
+                auto const comp = _scene->getComponent<LuaScript>(entity);
+                auto result = comp->init(*_luaView, LuaEntity{entity, _scenePtr});
+                if(!result)
+                {
+                    return result;
+                }
+                _entities.push_back(entity);
+            }
+            return {};
+        });
     }
 
     expected<void, std::string> LuaScriptRunner::load(const Definition& /*def*/) noexcept

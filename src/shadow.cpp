@@ -98,77 +98,79 @@ namespace darmok
     void ShadowRenderPass::configureView() noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        if(!_viewId)
         {
-            return;
-        }
-        auto const viewId = *_viewId;
-        std::string name = "Shadow light ";
-        if(_lightEntity == entt::null)
-        {
-            name += "(not used)";
-        }
-        else
-        {
-            name += std::to_string(_lightEntity);
-            if(_part > 0)
+            if(!_viewId)
             {
-                name += " part " + std::to_string(_part);
+                return;
             }
-        }
-        if(auto const cam = _renderer->getCamera())
-        {
-            name = cam->getViewName(name);
-        }
-        bgfx::setViewName(viewId, name.c_str());
+            auto const viewId = *_viewId;
+            std::string name = "Shadow light ";
+            if(_lightEntity == entt::null)
+            {
+                name += "(not used)";
+            }
+            else
+            {
+                name += std::to_string(_lightEntity);
+                if(_part > 0)
+                {
+                    name += " part " + std::to_string(_part);
+                }
+            }
+            if(auto const cam = _renderer->getCamera())
+            {
+                name = cam->getViewName(name);
+            }
+            bgfx::setViewName(viewId, name.c_str());
 
-        auto const size = _renderer->getDefinition().map_size();
-        bgfx::setViewRect(viewId, 0, 0, size, size);
-        bgfx::setViewFrameBuffer(viewId, _fb);
-        bgfx::setViewClear(viewId, BGFX_CLEAR_DEPTH); });
+            auto const size = _renderer->getDefinition().map_size();
+            bgfx::setViewRect(viewId, 0, 0, size, size);
+            bgfx::setViewFrameBuffer(viewId, _fb);
+            bgfx::setViewClear(viewId, BGFX_CLEAR_DEPTH);
+        });
     }
 
     void ShadowRenderPass::render(bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        if(!_viewId)
         {
-            return;
-        }
-        auto const viewId = *_viewId;
-        encoder.touch(viewId);
+            if(!_viewId)
+            {
+                return;
+            }
+            auto const viewId = *_viewId;
+            encoder.touch(viewId);
 
-        if(_lightEntity == entt::null || !_renderer || !_renderer->isEnabled())
-        {
-            return;
-        }
-        auto const scene = _renderer->getScene();
-        if(!scene)
-        {
-            return;
-        }
+            if(_lightEntity == entt::null || !_renderer || !_renderer->isEnabled())
+            {
+                return;
+            }
+            auto const scene = _renderer->getScene();
+            if(!scene)
+            {
+                return;
+            }
 
-        auto const lightTrans = scene->getComponent<const Transform>(_lightEntity);
-        auto view = _renderer->getLightViewMatrix(lightTrans);
-        glm::mat4 proj(1.F);
+            auto const lightTrans = scene->getComponent<const Transform>(_lightEntity);
+            auto view = _renderer->getLightViewMatrix(lightTrans);
+            glm::mat4 proj(1.F);
 
-        if(scene->hasComponent<DirectionalLight>(_lightEntity))
-        {
-            proj = _renderer->getDirLightProjMatrix(lightTrans, _part);
-        }
-        else if(auto const spotLight = scene->getComponent<SpotLight>(_lightEntity))
-        {
-            proj = _renderer->getSpotLightProjMatrix(*spotLight);
-        }
-        else if(auto const pointLight = scene->getComponent<PointLight>(_lightEntity))
-        {
-            proj = _renderer->getPointLightProjMatrix(pointLight.value(), _part);
-        }
-        bgfx::setViewTransform(viewId, glm::value_ptr(view), glm::value_ptr(proj));
+            if(scene->hasComponent<DirectionalLight>(_lightEntity))
+            {
+                proj = _renderer->getDirLightProjMatrix(lightTrans, _part);
+            }
+            else if(auto const spotLight = scene->getComponent<SpotLight>(_lightEntity))
+            {
+                proj = _renderer->getSpotLightProjMatrix(*spotLight);
+            }
+            else if(auto const pointLight = scene->getComponent<PointLight>(_lightEntity))
+            {
+                proj = _renderer->getPointLightProjMatrix(pointLight.value(), _part);
+            }
+            bgfx::setViewTransform(viewId, glm::value_ptr(view), glm::value_ptr(proj));
 
-        renderEntities(viewId, encoder, materials); });
+            renderEntities(viewId, encoder, materials);
+        });
     }
 
     void ShadowRenderPass::renderEntities(bgfx::ViewId viewId, bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept
@@ -251,94 +253,96 @@ namespace darmok
     expected<void, std::string> ShadowRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        _cam = cam;
-        _scene = scene;
-        _app = app;
-
-        const auto* caps = bgfx::getCaps();
-        const float sy = caps->originBottomLeft ? 0.5F : -0.5F;
-        const float sz = caps->homogeneousDepth ? 0.5F : 1.0F;
-        const float tz = caps->homogeneousDepth ? 0.5F : 0.0F;
-        _crop = {
-            0.5F,
-            0.0F,
-            0.0F,
-            0.0F,
-            0.0F,
-            sy,
-            0.0F,
-            0.0F,
-            0.0F,
-            0.0F,
-            sz,
-            0.0F,
-            0.5F,
-            0.5F,
-            tz,
-            1.0F,
-        };
-
-        auto progResult = Program::loadStaticMem(darmok_program_shadow);
-        if(!progResult)
         {
-            return unexpected{std::move(progResult).error()};
-        }
-        _program = std::make_unique<Program>(std::move(progResult).value());
+            _cam = cam;
+            _scene = scene;
+            _app = app;
 
-        auto defResult = doLoad();
-        if(!defResult)
-        {
-            return defResult;
-        }
+            const auto* caps = bgfx::getCaps();
+            const float sy = caps->originBottomLeft ? 0.5F : -0.5F;
+            const float sz = caps->homogeneousDepth ? 0.5F : 1.0F;
+            const float tz = caps->homogeneousDepth ? 0.5F : 0.0F;
+            _crop = {
+                0.5F,
+                0.0F,
+                0.0F,
+                0.0F,
+                0.0F,
+                sy,
+                0.0F,
+                0.0F,
+                0.0F,
+                0.0F,
+                sz,
+                0.0F,
+                0.5F,
+                0.5F,
+                tz,
+                1.0F,
+            };
 
-        _shadowMapUniform = {"s_shadowMap", bgfx::UniformType::Sampler};
-        _shadowData1Uniform = {"u_shadowData1", bgfx::UniformType::Vec4};
-        _shadowData2Uniform = {"u_shadowData2", bgfx::UniformType::Vec4};
-        _shadowTransBuffer = {1, _shadowTransLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
+            auto progResult = Program::loadStaticMem(darmok_program_shadow);
+            if(!progResult)
+            {
+                return unexpected{std::move(progResult).error()};
+            }
+            _program = std::make_unique<Program>(std::move(progResult).value());
 
-        return {}; });
+            auto defResult = doLoad();
+            if(!defResult)
+            {
+                return defResult;
+            }
+
+            _shadowMapUniform = {"s_shadowMap", bgfx::UniformType::Sampler};
+            _shadowData1Uniform = {"u_shadowData1", bgfx::UniformType::Vec4};
+            _shadowData2Uniform = {"u_shadowData2", bgfx::UniformType::Vec4};
+            _shadowTransBuffer = {1, _shadowTransLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
+
+            return {};
+        });
     }
 
     expected<void, std::string> ShadowRenderer::doLoad() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        glm::uvec2 const size{_def.map_size()};
-        if(!_tex || _tex->getSize() != size)
         {
-            Texture::Config texConfig;
-            *texConfig.mutable_size() = convert<protobuf::Uvec2>(size);
-            texConfig.set_layers(_def.max_pass_amount());
-            texConfig.set_format(Texture::Definition::D16);
-            texConfig.set_type(Texture::Definition::Texture2D);
-
-            auto texResult = Texture::load(texConfig,
-                                           BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL |
-                                               BGFX_SAMPLER_MAG_POINT |
-                                               // BGFX_SAMPLER_MAG_ANISOTROPIC |
-                                               BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP |
-                                               BGFX_SAMPLER_U_BORDER | BGFX_SAMPLER_V_BORDER | BGFX_SAMPLER_BORDER_COLOR(2));
-            if(!texResult)
+            glm::uvec2 const size{_def.map_size()};
+            if(!_tex || _tex->getSize() != size)
             {
-                return unexpected{std::move(texResult).error()};
+                Texture::Config texConfig;
+                *texConfig.mutable_size() = convert<protobuf::Uvec2>(size);
+                texConfig.set_layers(_def.max_pass_amount());
+                texConfig.set_format(Texture::Definition::D16);
+                texConfig.set_type(Texture::Definition::Texture2D);
+
+                auto texResult = Texture::load(texConfig,
+                                               BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL |
+                                                   BGFX_SAMPLER_MAG_POINT |
+                                                   // BGFX_SAMPLER_MAG_ANISOTROPIC |
+                                                   BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP |
+                                                   BGFX_SAMPLER_U_BORDER | BGFX_SAMPLER_V_BORDER | BGFX_SAMPLER_BORDER_COLOR(2));
+                if(!texResult)
+                {
+                    return unexpected{std::move(texResult).error()};
+                }
+                _tex = std::make_unique<Texture>(std::move(texResult).value());
             }
-            _tex = std::make_unique<Texture>(std::move(texResult).value());
-        }
 
-        for(auto& pass : _passes)
-        {
-            pass.shutdown();
-        }
-        _passes.clear();
-        _passes.reserve(_def.max_pass_amount());
-        for(uint16_t index = 0; index < _def.max_pass_amount(); ++index)
-        {
-            auto& pass = _passes.emplace_back();
-            pass.init(*this, index);
-        }
+            for(auto& pass : _passes)
+            {
+                pass.shutdown();
+            }
+            _passes.clear();
+            _passes.reserve(_def.max_pass_amount());
+            for(uint16_t index = 0; index < _def.max_pass_amount(); ++index)
+            {
+                auto& pass = _passes.emplace_back();
+                pass.init(*this, index);
+            }
 
-        return {}; });
+            return {};
+        });
     }
 
     expected<void, std::string> ShadowRenderer::shutdown() noexcept
@@ -514,80 +518,81 @@ namespace darmok
     void ShadowRenderer::updateBuffers() noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        auto const amount = static_cast<uint32_t>(getShadowMapAmount());
-        VertexDataWriter transWriter{_shadowTransLayout, amount};
-
-        uint32_t index = 0;
-
-        _dirShadowMapIndices.clear();
-        _pointShadowMapIndices.clear();
-        _spotShadowMapIndices.clear();
-
-        auto const addElement = [&transWriter, &index](Entity /*entity*/, const glm::mat4& mtx, ShadowLightType /*lightType*/, ShadowType /*shadowType*/)
         {
-            // not sure why but the shader reads the data by rows
-            // TODO: try to set trans buffer type to mat4
-            auto tmtx = glm::transpose(mtx);
-            transWriter.write(bgfx::Attrib::Color0, index, tmtx[0]);
-            transWriter.write(bgfx::Attrib::Color1, index, tmtx[1]);
-            transWriter.write(bgfx::Attrib::Color2, index, tmtx[2]);
-            transWriter.write(bgfx::Attrib::Color3, index, tmtx[3]);
+            auto const amount = static_cast<uint32_t>(getShadowMapAmount());
+            VertexDataWriter transWriter{_shadowTransLayout, amount};
 
-            ++index;
-        };
+            uint32_t index = 0;
 
-        for(auto const entity : _cam->getEntities<DirectionalLight>())
-        {
-            auto const light = _scene->getComponent<const DirectionalLight>(entity);
-            auto const shadowType = light->getShadowType();
-            if(shadowType == LightDefinition::NoShadow)
-            {
-                continue;
-            }
-            _dirShadowMapIndices[entity] = index;
-            auto const lightTrans = _scene->getComponent<const Transform>(entity);
-            for(auto casc = 0; casc < _def.cascade_amount(); ++casc)
-            {
-                auto const mtx = getDirLightMapMatrix(lightTrans, casc);
-                addElement(entity, mtx, ShadowLightType::Dir, shadowType);
-            }
-        }
-        for(auto const entity : _cam->getEntities<PointLight>())
-        {
-            auto const light = _scene->getComponent<const PointLight>(entity);
-            auto const shadowType = light->getShadowType();
-            if(shadowType == LightDefinition::NoShadow)
-            {
-                continue;
-            }
-            _pointShadowMapIndices[entity] = index;
-            auto const lightTrans = _scene->getComponent<const Transform>(entity);
-            for(auto face = 0; std::cmp_less(face, _pointLightFaceAmount); ++face)
-            {
-                auto const mtx = getPointLightMapMatrix(*light, lightTrans, face);
-                addElement(entity, mtx, ShadowLightType::Point, shadowType);
-            }
-        }
-        for(auto const entity : _cam->getEntities<SpotLight>())
-        {
-            auto const light = _scene->getComponent<const SpotLight>(entity);
-            auto const shadowType = light->getShadowType();
-            if(shadowType == LightDefinition::NoShadow)
-            {
-                continue;
-            }
-            _spotShadowMapIndices[entity] = index;
-            auto const lightTrans = _scene->getComponent<const Transform>(entity);
-            auto const mtx = getSpotLightMapMatrix(*light, lightTrans);
-            addElement(entity, mtx, ShadowLightType::Spot, shadowType);
-        }
+            _dirShadowMapIndices.clear();
+            _pointShadowMapIndices.clear();
+            _spotShadowMapIndices.clear();
 
-        auto const data = transWriter.finish();
-        if(!data.empty())
-        {
-            bgfx::update(_shadowTransBuffer, 0, data.copyMem());
-        } });
+            auto const addElement = [&transWriter, &index](Entity /*entity*/, const glm::mat4& mtx, ShadowLightType /*lightType*/, ShadowType /*shadowType*/)
+            {
+                // not sure why but the shader reads the data by rows
+                // TODO: try to set trans buffer type to mat4
+                auto tmtx = glm::transpose(mtx);
+                transWriter.write(bgfx::Attrib::Color0, index, tmtx[0]);
+                transWriter.write(bgfx::Attrib::Color1, index, tmtx[1]);
+                transWriter.write(bgfx::Attrib::Color2, index, tmtx[2]);
+                transWriter.write(bgfx::Attrib::Color3, index, tmtx[3]);
+
+                ++index;
+            };
+
+            for(auto const entity : _cam->getEntities<DirectionalLight>())
+            {
+                auto const light = _scene->getComponent<const DirectionalLight>(entity);
+                auto const shadowType = light->getShadowType();
+                if(shadowType == LightDefinition::NoShadow)
+                {
+                    continue;
+                }
+                _dirShadowMapIndices[entity] = index;
+                auto const lightTrans = _scene->getComponent<const Transform>(entity);
+                for(auto casc = 0; casc < _def.cascade_amount(); ++casc)
+                {
+                    auto const mtx = getDirLightMapMatrix(lightTrans, casc);
+                    addElement(entity, mtx, ShadowLightType::Dir, shadowType);
+                }
+            }
+            for(auto const entity : _cam->getEntities<PointLight>())
+            {
+                auto const light = _scene->getComponent<const PointLight>(entity);
+                auto const shadowType = light->getShadowType();
+                if(shadowType == LightDefinition::NoShadow)
+                {
+                    continue;
+                }
+                _pointShadowMapIndices[entity] = index;
+                auto const lightTrans = _scene->getComponent<const Transform>(entity);
+                for(auto face = 0; std::cmp_less(face, _pointLightFaceAmount); ++face)
+                {
+                    auto const mtx = getPointLightMapMatrix(*light, lightTrans, face);
+                    addElement(entity, mtx, ShadowLightType::Point, shadowType);
+                }
+            }
+            for(auto const entity : _cam->getEntities<SpotLight>())
+            {
+                auto const light = _scene->getComponent<const SpotLight>(entity);
+                auto const shadowType = light->getShadowType();
+                if(shadowType == LightDefinition::NoShadow)
+                {
+                    continue;
+                }
+                _spotShadowMapIndices[entity] = index;
+                auto const lightTrans = _scene->getComponent<const Transform>(entity);
+                auto const mtx = getSpotLightMapMatrix(*light, lightTrans);
+                addElement(entity, mtx, ShadowLightType::Spot, shadowType);
+            }
+
+            auto const data = transWriter.finish();
+            if(!data.empty())
+            {
+                bgfx::update(_shadowTransBuffer, 0, data.copyMem());
+            }
+        });
     }
 
     const ShadowRenderer::Definition& ShadowRenderer::getDefinition() const noexcept

@@ -78,15 +78,16 @@ namespace darmok
     void LuaRmluiCanvasDelegate::onRmluiCustomEvent(Rml::Event& ev, const std::string& value, Rml::Element& element) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        sol::environment env(_lua, sol::create, _env);
-        env["event"] = std::ref(ev);
-        env["element"] = std::ref(element);
-        env["document"] = element.GetOwnerDocument();
+        {
+            sol::environment env(_lua, sol::create, _env);
+            env["event"] = std::ref(ev);
+            env["element"] = std::ref(element);
+            env["document"] = element.GetOwnerDocument();
 
-        auto const result = _lua.safe_script(value, env, sol::script_pass_on_error);
-        auto const logDesc = "running rmlui event " + ev.GetType() + " on element " + element.GetAddress();
-        LuaUtils::checkResult(result, logDesc); });
+            auto const result = _lua.safe_script(value, env, sol::script_pass_on_error);
+            auto const logDesc = "running rmlui event " + ev.GetType() + " on element " + element.GetAddress();
+            LuaUtils::checkResult(result, logDesc);
+        });
     }
 
     bool LuaRmluiCanvasDelegate::loadRmluiScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine) noexcept
@@ -278,13 +279,14 @@ namespace darmok
                 auto const func = val.as<sol::protected_function>();
 
                 construct.BindEventCallback(strkey, [func, lua](Rml::DataModelHandle handle, Rml::Event& ev, const Rml::VariantList& variants)
-                                            {
+                {
                     std::vector<sol::object> args{
                         sol::make_object(lua, handle),
                         sol::make_object(lua, std::ref(ev)),
                     };
                     LuaRmluiUtils::getVariantList(lua, args, variants);
-                    func(sol::as_args(args)); });
+                    func(sol::as_args(args));
+                });
             }
             else
             {
@@ -344,17 +346,18 @@ namespace darmok
 
         lua.new_usertype<Rml::DataModelConstructor>("RmluiDataModelConstructor", sol::no_constructor,
                                                     "register_transform", [](Rml::DataModelConstructor& constuctor, const std::string& name, const sol::protected_function& func)
-                                                    {
-                constuctor.RegisterTransformFunc(name, [func](const Rml::VariantList& variants)
-                {
-                    std::vector<sol::object> args;
-                    LuaRmluiUtils::getVariantList(func.lua_state(), args, variants);
-                    sol::object const obj = func(sol::as_args(args));
-                    Rml::Variant r;
-                    LuaRmluiUtils::setVariant(r, obj);
-                    return r;
-                });
-                return constuctor; });
+        {
+            constuctor.RegisterTransformFunc(name, [func](const Rml::VariantList& variants)
+            {
+                std::vector<sol::object> args;
+                LuaRmluiUtils::getVariantList(func.lua_state(), args, variants);
+                sol::object const obj = func(sol::as_args(args));
+                Rml::Variant r;
+                LuaRmluiUtils::setVariant(r, obj);
+                return r;
+            });
+            return constuctor;
+        });
 
         lua.new_usertype<RmluiCanvas>("RmluiCanvas", sol::no_constructor,
                                       "type_id", sol::property(&entt::type_hash<RmluiCanvas>::value),

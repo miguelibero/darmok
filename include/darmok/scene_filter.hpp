@@ -174,7 +174,8 @@ namespace darmok
                 tryNextContainer();
                 ++_elmItr;
                 tryNextContainer();
-            } while(_elmItr != _adapter.endElmItr && !contains(*_elmItr));
+            }
+            while(_elmItr != _adapter.endElmItr && !contains(*_elmItr));
             return *this;
         }
 
@@ -191,7 +192,8 @@ namespace darmok
                 tryPrevContainer();
                 --_elmItr;
                 tryPrevContainer();
-            } while(_elmItr != _adapter.beginElmItr && !contains(*_elmItr));
+            }
+            while(_elmItr != _adapter.beginElmItr && !contains(*_elmItr));
             return *this;
         }
 
@@ -246,7 +248,8 @@ namespace darmok
             do
             {
                 ++_contItr;
-            } while(_contItr != _adapter.endContItr && _contItr->get().empty());
+            }
+            while(_contItr != _adapter.endContItr && _contItr->get().empty());
             if(_contItr != _adapter.endContItr)
             {
                 _elmItr = _adapter.containerBegin(_contItr);
@@ -275,7 +278,8 @@ namespace darmok
             do
             {
                 --_contItr;
-            } while(_contItr != _adapter.beginContItr && _contItr->get().empty());
+            }
+            while(_contItr != _adapter.beginContItr && _contItr->get().empty());
             _elmItr = _adapter.containerEnd(_contItr);
             if(!_contItr->get().empty())
             {

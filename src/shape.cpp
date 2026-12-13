@@ -1283,7 +1283,9 @@ namespace darmok
         std::string str = "Frustum(";
         auto planes = getPlanes();
         str += StringUtils::join(", ", planes.begin(), planes.end(), [](auto& plane)
-                                 { return plane.toString(); });
+        {
+            return plane.toString();
+        });
         return str + ")";
     }
 

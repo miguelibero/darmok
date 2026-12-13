@@ -55,9 +55,10 @@ namespace darmok
         auto scene = getScene();
         SceneDefinitionWrapper sceneWrapper{*scene};
         return sceneWrapper.forEachChild(_entity, [&callback, &scene](auto entity, auto& trans) -> bool
-                                         {
-			auto const result = callback(LuaEntityDefinition{ entity, scene }, trans);
-			return LuaUtils::checkResult<bool>(result, "for each entity child"); });
+        {
+            auto const result = callback(LuaEntityDefinition{entity, scene}, trans);
+            return LuaUtils::checkResult<bool>(result, "for each entity child");
+        });
     }
 
     bool LuaEntityDefinition::forEachParent(const sol::protected_function& callback)
@@ -65,9 +66,10 @@ namespace darmok
         auto scene = getScene();
         SceneDefinitionWrapper sceneWrapper{*scene};
         return sceneWrapper.forEachParent(_entity, [&callback, &scene](auto entity, auto& trans) -> bool
-                                          {
-			auto const result = callback(LuaEntityDefinition{ entity, scene }, trans);
-			return LuaUtils::checkResult<bool>(result, "for each entity parent"); });
+        {
+            auto const result = callback(LuaEntityDefinition{entity, scene}, trans);
+            return LuaUtils::checkResult<bool>(result, "for each entity parent");
+        });
     }
 
     std::vector<LuaEntityDefinition> LuaEntityDefinition::getChildren()
@@ -76,8 +78,9 @@ namespace darmok
         SceneDefinitionWrapper const sceneWrapper{*scene};
         auto result = sceneWrapper.getChildren(_entity);
         return result | std::views::transform([scene](const auto& entityId)
-                                              { return LuaEntityDefinition{entityId, scene}; }) |
-               std::ranges::to<std::vector<LuaEntityDefinition>>();
+        {
+            return LuaEntityDefinition{entityId, scene};
+        }) | std::ranges::to<std::vector<LuaEntityDefinition>>();
     }
 
     std::vector<google::protobuf::Any*> LuaEntityDefinition::getComponents()
@@ -86,8 +89,9 @@ namespace darmok
         SceneDefinitionWrapper sceneWrapper{*scene};
         auto result = sceneWrapper.getComponents(_entity);
         return result | std::views::transform([](const auto& comp)
-                                              { return &comp.get(); }) |
-               std::ranges::to<std::vector<google::protobuf::Any*>>();
+        {
+            return &comp.get();
+        }) | std::ranges::to<std::vector<google::protobuf::Any*>>();
     }
 
     google::protobuf::Any* LuaEntityDefinition::getAnyComponent(const sol::object& type)
@@ -134,16 +138,18 @@ namespace darmok
     {
         auto result = SceneDefinitionWrapper{*_scene}.getRootEntities();
         return result | std::views::transform([this](const auto& entityId)
-                                              { return LuaEntityDefinition{entityId, _scene}; }) |
-               std::ranges::to<std::vector<LuaEntityDefinition>>();
+        {
+            return LuaEntityDefinition{entityId, _scene};
+        }) | std::ranges::to<std::vector<LuaEntityDefinition>>();
     }
 
     std::vector<LuaEntityDefinition> LuaSceneDefinition::getEntities()
     {
         auto result = SceneDefinitionWrapper{*_scene}.getEntities();
         return result | std::views::transform([this](const auto& entityId)
-                                              { return LuaEntityDefinition{entityId, _scene}; }) |
-               std::ranges::to<std::vector<LuaEntityDefinition>>();
+        {
+            return LuaEntityDefinition{entityId, _scene};
+        }) | std::ranges::to<std::vector<LuaEntityDefinition>>();
     }
 
     std::unordered_map<EntityId, google::protobuf::Any*> LuaSceneDefinition::getAnyTypeComponents(const sol::object& type)
@@ -187,8 +193,9 @@ namespace darmok
         auto const typeId = LuaUtils::getTypeId(type).value();
         auto result = SceneDefinitionWrapper{*_scene}.getAssetPaths(typeId);
         return result | std::views::transform([](const auto& elm)
-                                              { return elm.string(); }) |
-               std::ranges::to<std::vector<std::string>>();
+        {
+            return elm.string();
+        }) | std::ranges::to<std::vector<std::string>>();
     }
 
     LuaSceneDefinition::AssetMap LuaSceneDefinition::getAnyTypeAssets(const sol::object& type)
@@ -264,18 +271,19 @@ namespace darmok
         auto const typeId = LuaUtils::getTypeId(type).value();
 
         _loader->addComponentListener([this, typeId, func](const SceneLoader::Any& compAny, Entity entity) -> expected<void, std::string>
-                                      {
-			if (typeId != protobuf::getTypeId(compAny))
-			{
-				return {};
-			}
-			auto entityDef = nullEntityId;
+        {
+            if(typeId != protobuf::getTypeId(compAny))
+            {
+                return {};
+            }
+            auto entityDef = nullEntityId;
             if(auto const sceneDef = _sceneDef.lock())
             {
-				entityDef = ConstSceneDefinitionWrapper{ *sceneDef }.getEntity(compAny);
-			}
+                entityDef = ConstSceneDefinitionWrapper{*sceneDef}.getEntity(compAny);
+            }
             auto const result = func(LuaEntityDefinition{entityDef, _sceneDef}, LuaEntity{entity, _scene});
-            return LuaUtils::wrapResult<void>(result); });
+            return LuaUtils::wrapResult<void>(result);
+        });
     }
 
     void LuaSceneLoader::clearComponentListeners()

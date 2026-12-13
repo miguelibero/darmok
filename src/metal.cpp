@@ -205,14 +205,15 @@ namespace darmok
         expected<std::string, std::string> postProcess(std::string msl, std::string_view entryName) noexcept
         {
             return catchExceptions([&] -> expected<std::string, std::string>
-                                   {
+            {
                 renameEntryPoint(msl, entryName);
                 inlineMatrixWrappers(msl);
                 inlineArrayWrappers(msl);
                 shiftBufferBindings(msl);
                 renameUniformBuffer(msl);
                 demangleAttributes(msl);
-                return msl; });
+                return msl;
+            });
         }
     } // namespace MetalCompiler
 } // namespace darmok

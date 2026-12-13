@@ -16,10 +16,10 @@ namespace darmok
         lua.new_usertype<FrameBuffer>("FrameBuffer",
                                       sol::factories(
                                           [](const LuaTableBroadcastArg<glm::uvec2>& size)
-                                          {
-                                              auto fb = LuaUtils::unwrapExpected(FrameBuffer::load(size));
-                                              return std::make_shared<FrameBuffer>(std::move(fb));
-                                          }),
+        {
+            auto fb = LuaUtils::unwrapExpected(FrameBuffer::load(size));
+            return std::make_shared<FrameBuffer>(std::move(fb));
+        }),
                                       "texture", sol::property(&FrameBuffer::getTexture),
                                       "size", sol::property(&FrameBuffer::getSize),
                                       "depth_texture", sol::property(&FrameBuffer::getDepthTexture));
@@ -36,9 +36,10 @@ namespace darmok
         LuaScreenSpaceRenderPass::bind(lua);
         lua.new_usertype<RenderChain>("RenderChain", sol::no_constructor,
                                       "output", sol::property(&RenderChain::getOutput, [](RenderChain& chain, const std::shared_ptr<FrameBuffer>& fb)
-                                                              { LuaUtils::unwrapExpected(chain.setOutput(fb)); }),
-                                      "input", sol::property(&LuaRenderChain::getInput),
-                                      "remove_step", &RenderChain::removeStep);
+        {
+            LuaUtils::unwrapExpected(chain.setOutput(fb));
+        }),
+                                      "input", sol::property(&LuaRenderChain::getInput), "remove_step", &RenderChain::removeStep);
     }
 
     std::reference_wrapper<ScreenSpaceRenderPass> LuaScreenSpaceRenderPass::addChainStep1(RenderChain& chain, const std::shared_ptr<Program>& prog)

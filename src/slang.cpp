@@ -49,7 +49,8 @@
         auto result = (failable);                         \
         if(SLANG_FAILED(result))                          \
             return darmok::unexpected{std::string{desc}}; \
-    } while(false)
+    }                                                     \
+    while(false)
 
 namespace darmok
 {
@@ -185,100 +186,102 @@ namespace darmok
         static expected<protobuf::VertexLayout, std::string> createVertexLayout(slang::EntryPointReflection& entryPoint) noexcept
         {
             return catchExceptions([&] -> expected<protobuf::VertexLayout, std::string>
-                                   {
-            if(entryPoint.getStage() != SLANG_STAGE_VERTEX)
             {
-                return unexpected<std::string>{"entry point is not a vertex state"};
-            }
-            auto typeLayoutResult = getStructParamLayout(entryPoint);
-            if(!typeLayoutResult)
-            {
-                return unexpected<std::string>{std::move(typeLayoutResult).error()};
-            }
-            auto* typeLayout = typeLayoutResult.value();
-            protobuf::VertexLayout vertexLayout;
-
-            SlangInt const fieldCount = typeLayout->getFieldCount();
-            for(SlangInt f = 0; f < fieldCount; ++f)
-            {
-                auto* field = typeLayout->getFieldByIndex(f);
-                auto* fieldType = field->getTypeLayout()->getType();
-                const auto* name = field->getName();
-                const auto* semanticName = field->getSemanticName();
-                if(name == nullptr || semanticName == nullptr)
+                if(entryPoint.getStage() != SLANG_STAGE_VERTEX)
                 {
-                    continue;
+                    return unexpected<std::string>{"entry point is not a vertex state"};
                 }
-                auto bgfxAttribResult = getBgfxAttrib(semanticName, field->getSemanticIndex());
-                if(!bgfxAttribResult)
+                auto typeLayoutResult = getStructParamLayout(entryPoint);
+                if(!typeLayoutResult)
                 {
-                    return unexpected<std::string>{StringUtils::format("unsupported attrib {} in vertex field {}: {}", semanticName, name, bgfxAttribResult.error())};
+                    return unexpected<std::string>{std::move(typeLayoutResult).error()};
                 }
-                auto& bgfxAttrib = bgfxAttribResult.value();
-                if(!bgfxAttrib)
-                {
-                    continue;
-                }
-                auto bgfxAttribType = getBgfxAttribType(fieldType->getScalarType());
-                if(!bgfxAttribType)
-                {
-                    return unexpected<std::string>{StringUtils::format("unsupported attrib type {} in vertex field {}", fieldType->getScalarType(), name)};
-                }
+                auto* typeLayout = typeLayoutResult.value();
+                protobuf::VertexLayout vertexLayout;
 
-                auto& vertexAttrib = *vertexLayout.add_attributes();
-                vertexAttrib.set_bgfx(*bgfxAttrib);
-                vertexAttrib.set_bgfx_type(*bgfxAttribType);
-                vertexAttrib.set_num(fieldType->getElementCount());
-
-                auto* var = field->getVariable();
-                unsigned const attrCount = var->getUserAttributeCount();
-
-                for(unsigned i = 0; i < attrCount; i++)
+                SlangInt const fieldCount = typeLayout->getFieldCount();
+                for(SlangInt f = 0; f < fieldCount; ++f)
                 {
-                    auto* attr = var->getUserAttributeByIndex(i);
-                    if(attr->getName() == vertexNormalizeAttrName)
+                    auto* field = typeLayout->getFieldByIndex(f);
+                    auto* fieldType = field->getTypeLayout()->getType();
+                    const auto* name = field->getName();
+                    const auto* semanticName = field->getSemanticName();
+                    if(name == nullptr || semanticName == nullptr)
                     {
-                        vertexAttrib.set_bgfx_type(protobuf::Bgfx::Uint8);
-                        vertexAttrib.set_normalize(true);
+                        continue;
                     }
-                    else if(attr->getName() == vertexAsIntAttrName)
+                    auto bgfxAttribResult = getBgfxAttrib(semanticName, field->getSemanticIndex());
+                    if(!bgfxAttribResult)
                     {
-                        vertexAttrib.set_as_int(true);
+                        return unexpected<std::string>{StringUtils::format("unsupported attrib {} in vertex field {}: {}", semanticName, name, bgfxAttribResult.error())};
+                    }
+                    auto& bgfxAttrib = bgfxAttribResult.value();
+                    if(!bgfxAttrib)
+                    {
+                        continue;
+                    }
+                    auto bgfxAttribType = getBgfxAttribType(fieldType->getScalarType());
+                    if(!bgfxAttribType)
+                    {
+                        return unexpected<std::string>{StringUtils::format("unsupported attrib type {} in vertex field {}", fieldType->getScalarType(), name)};
+                    }
+
+                    auto& vertexAttrib = *vertexLayout.add_attributes();
+                    vertexAttrib.set_bgfx(*bgfxAttrib);
+                    vertexAttrib.set_bgfx_type(*bgfxAttribType);
+                    vertexAttrib.set_num(fieldType->getElementCount());
+
+                    auto* var = field->getVariable();
+                    unsigned const attrCount = var->getUserAttributeCount();
+
+                    for(unsigned i = 0; i < attrCount; i++)
+                    {
+                        auto* attr = var->getUserAttributeByIndex(i);
+                        if(attr->getName() == vertexNormalizeAttrName)
+                        {
+                            vertexAttrib.set_bgfx_type(protobuf::Bgfx::Uint8);
+                            vertexAttrib.set_normalize(true);
+                        }
+                        else if(attr->getName() == vertexAsIntAttrName)
+                        {
+                            vertexAttrib.set_as_int(true);
+                        }
                     }
                 }
-            }
 
-            return vertexLayout; });
+                return vertexLayout;
+            });
         }
 
         static expected<protobuf::FragmentLayout, std::string> createFragmentLayout(slang::EntryPointReflection& entryPoint) noexcept
         {
             return catchExceptions([&] -> expected<protobuf::FragmentLayout, std::string>
-                                   {
-            if(entryPoint.getStage() != SLANG_STAGE_FRAGMENT)
             {
-                return unexpected<std::string>{"entry point is not a fragment state"};
-            }
-            auto typeLayoutResult = getStructParamLayout(entryPoint);
-            if(!typeLayoutResult)
-            {
-                return unexpected<std::string>{std::move(typeLayoutResult).error()};
-            }
-            auto* typeLayout = typeLayoutResult.value();
+                if(entryPoint.getStage() != SLANG_STAGE_FRAGMENT)
+                {
+                    return unexpected<std::string>{"entry point is not a fragment state"};
+                }
+                auto typeLayoutResult = getStructParamLayout(entryPoint);
+                if(!typeLayoutResult)
+                {
+                    return unexpected<std::string>{std::move(typeLayoutResult).error()};
+                }
+                auto* typeLayout = typeLayoutResult.value();
 
-            protobuf::FragmentLayout fragmentLayout;
+                protobuf::FragmentLayout fragmentLayout;
 
-            SlangInt const fieldCount = typeLayout->getFieldCount();
-            for(SlangInt f = 0; f < fieldCount; ++f)
-            {
-                auto& fragAttrib = *fragmentLayout.add_attributes();
-                auto* field = typeLayout->getFieldByIndex(f);
-                auto* fieldType = field->getTypeLayout()->getType();
-                fragAttrib.set_num(fieldType->getElementCount());
-                fragAttrib.set_name(field->getName());
-            }
+                SlangInt const fieldCount = typeLayout->getFieldCount();
+                for(SlangInt f = 0; f < fieldCount; ++f)
+                {
+                    auto& fragAttrib = *fragmentLayout.add_attributes();
+                    auto* field = typeLayout->getFieldByIndex(f);
+                    auto* fieldType = field->getTypeLayout()->getType();
+                    fragAttrib.set_num(fieldType->getElementCount());
+                    fragAttrib.set_name(field->getName());
+                }
 
-            return fragmentLayout; });
+                return fragmentLayout;
+            });
         }
 
         using TargetProfileMap = std::unordered_map<SlangCompileTarget, std::string>;
@@ -383,8 +386,7 @@ namespace darmok
             auto const kind = type.getKind();
             switch(kind)
             {
-            case slang::TypeReflection::Kind::Resource:
-            {
+            case slang::TypeReflection::Kind::Resource: {
                 if(isCompute || type.getResourceShape() == SlangResourceShape::SLANG_STRUCTURED_BUFFER)
                 {
                     if(type.getResourceAccess() == SlangResourceAccess::SLANG_RESOURCE_ACCESS_READ)
@@ -395,13 +397,11 @@ namespace darmok
                 }
                 return bgfx::UniformType::Sampler;
             }
-            case slang::TypeReflection::Kind::SamplerState:
-            {
+            case slang::TypeReflection::Kind::SamplerState: {
                 // skip sampler states
                 return bgfx::UniformType::Count;
             }
-            case slang::TypeReflection::Kind::Vector:
-            {
+            case slang::TypeReflection::Kind::Vector: {
                 auto const count = type.getElementCount();
                 if(count == 4)
                 {
@@ -409,8 +409,7 @@ namespace darmok
                 }
                 return unexpected{StringUtils::format("unsupported uniform vector count {}", count)};
             }
-            case slang::TypeReflection::Kind::Matrix:
-            {
+            case slang::TypeReflection::Kind::Matrix: {
                 auto const count = type.getRowCount();
                 switch(count)
                 {
@@ -619,49 +618,48 @@ namespace darmok
         static expected<std::vector<LayoutParam>, std::string> getLayoutParams(slang::VariableLayoutReflection& layout, const std::string& prefix = "") noexcept
         {
             return catchExceptions([&] -> expected<std::vector<LayoutParam>, std::string>
-                                   {
-            std::vector<LayoutParam> params;
-            auto* typeLayout = layout.getTypeLayout();
+            {
+                std::vector<LayoutParam> params;
+                auto* typeLayout = layout.getTypeLayout();
 
-            switch(typeLayout->getKind())
-            {
-            case slang::TypeReflection::Kind::Struct:
-            {
-                for(int i = 0; i < typeLayout->getFieldCount(); i++)
+                switch(typeLayout->getKind())
                 {
-                    auto* field = typeLayout->getFieldByIndex(i);
-                    auto const subprefix = layout.getName() != nullptr ? prefix + layout.getName() + "." : "";
-                    auto subparams = getLayoutParams(*field, subprefix);
-                    if(!subparams)
+                case slang::TypeReflection::Kind::Struct: {
+                    for(int i = 0; i < typeLayout->getFieldCount(); i++)
                     {
-                        return unexpected{StringUtils::format("failed in field {}: {}", subprefix, subparams.error())};
+                        auto* field = typeLayout->getFieldByIndex(i);
+                        auto const subprefix = layout.getName() != nullptr ? prefix + layout.getName() + "." : "";
+                        auto subparams = getLayoutParams(*field, subprefix);
+                        if(!subparams)
+                        {
+                            return unexpected{StringUtils::format("failed in field {}: {}", subprefix, subparams.error())};
+                        }
+                        params.insert(params.end(), subparams->begin(), subparams->end());
                     }
-                    params.insert(params.end(), subparams->begin(), subparams->end());
+                    break;
                 }
-                break;
-            }
-            case slang::TypeReflection::Kind::Vector:
-            case slang::TypeReflection::Kind::Scalar:
-            {
-                if(layout.getSemanticName() == nullptr)
-                {
-                    return unexpected{StringUtils::format("no semantic name specified for var: {}", layout.getName())};
+                case slang::TypeReflection::Kind::Vector:
+                case slang::TypeReflection::Kind::Scalar: {
+                    if(layout.getSemanticName() == nullptr)
+                    {
+                        return unexpected{StringUtils::format("no semantic name specified for var: {}", layout.getName())};
+                    }
+                    auto attribResult = getBgfxAttrib(layout.getSemanticName(), layout.getSemanticIndex());
+                    if(!attribResult)
+                    {
+                        return unexpected{StringUtils::format("unsupported semantic name: {}", layout.getSemanticName())};
+                    }
+                    if(auto& attrib = attribResult.value())
+                    {
+                        params.emplace_back(layout.getName(), prefix + layout.getName(), static_cast<bgfx::Attrib::Enum>(*attrib));
+                    }
+                    break;
                 }
-                auto attribResult = getBgfxAttrib(layout.getSemanticName(), layout.getSemanticIndex());
-                if(!attribResult)
-                {
-                    return unexpected{StringUtils::format("unsupported semantic name: {}", layout.getSemanticName())};
+                default:
+                    return unexpected{StringUtils::format("Unsupported type of param: {}", layout.getName())};
                 }
-                if(auto& attrib = attribResult.value())
-                {
-                    params.emplace_back(layout.getName(), prefix + layout.getName(), static_cast<bgfx::Attrib::Enum>(*attrib));
-                }
-                break;
-            }
-            default:
-                return unexpected{StringUtils::format("Unsupported type of param: {}", layout.getName())};
-            }
-            return params; });
+                return params;
+            });
         }
 
         static expected<std::vector<Uniform>, std::string> getUniforms(slang::VariableLayoutReflection& param, SlangStage stage)
@@ -777,7 +775,9 @@ namespace darmok
             uint32_t hash = 0;
             std::vector<std::string> names(params.size());
             std::ranges::transform(params, names.begin(), [](const auto& p)
-                                   { return p.name; });
+            {
+                return p.name;
+            });
             std::ranges::sort(names);
             std::hash<std::string> const hasher;
             for(const auto& name : names)
@@ -790,182 +790,184 @@ namespace darmok
         static expected<protobuf::Shader, std::string> createShader(slang::IComponentType& linkedProgram, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
         {
             return catchExceptions([&] -> expected<protobuf::Shader, std::string>
-                                   {
-            protobuf::Shader shader;
-
-            for(const auto& define : defines)
             {
-                *shader.add_defines() = define;
-            }
+                protobuf::Shader shader;
 
-            SlangInt const entryPointIdx = 0;
-            SlangInt const targetIdx = 0;
-
-            Slang::ComPtr<slang::IBlob> data;
-            Slang::ComPtr<slang::IBlob> diagnostics;
-            if(SLANG_FAILED(linkedProgram.getEntryPointCode(entryPointIdx, targetIdx, data.writeRef(), diagnostics.writeRef())))
-            {
-                return unexpected{getDiagnosticsString(diagnostics)};
-            }
-            std::string shaderData{static_cast<const char*>(data->getBufferPointer()), data->getBufferSize()};
-
-            auto* programLayout = linkedProgram.getLayout(targetIdx, diagnostics.writeRef());
-            if(programLayout == nullptr)
-            {
-                return unexpected{getDiagnosticsString(diagnostics)};
-            }
-            auto* entryPoint = programLayout->getEntryPointByIndex(entryPointIdx);
-            auto const stage = entryPoint->getStage();
-
-            std::vector<LayoutParam> inputParams;
-            {
-                for(int i = 0; i < entryPoint->getParameterCount(); i++)
+                for(const auto& define : defines)
                 {
-                    auto* varLayout = entryPoint->getParameterByIndex(i);
+                    *shader.add_defines() = define;
+                }
+
+                SlangInt const entryPointIdx = 0;
+                SlangInt const targetIdx = 0;
+
+                Slang::ComPtr<slang::IBlob> data;
+                Slang::ComPtr<slang::IBlob> diagnostics;
+                if(SLANG_FAILED(linkedProgram.getEntryPointCode(entryPointIdx, targetIdx, data.writeRef(), diagnostics.writeRef())))
+                {
+                    return unexpected{getDiagnosticsString(diagnostics)};
+                }
+                std::string shaderData{static_cast<const char*>(data->getBufferPointer()), data->getBufferSize()};
+
+                auto* programLayout = linkedProgram.getLayout(targetIdx, diagnostics.writeRef());
+                if(programLayout == nullptr)
+                {
+                    return unexpected{getDiagnosticsString(diagnostics)};
+                }
+                auto* entryPoint = programLayout->getEntryPointByIndex(entryPointIdx);
+                auto const stage = entryPoint->getStage();
+
+                std::vector<LayoutParam> inputParams;
+                {
+                    for(int i = 0; i < entryPoint->getParameterCount(); i++)
+                    {
+                        auto* varLayout = entryPoint->getParameterByIndex(i);
+                        auto result = getLayoutParams(*varLayout);
+                        if(!result)
+                        {
+                            return unexpected<std::string>{StringUtils::format("could not get input param {} layout: {}", i, result.error())};
+                        }
+                        inputParams.insert(inputParams.begin(), result->begin(), result->end());
+                    }
+                }
+
+                std::vector<LayoutParam> outputParams;
+                {
+                    auto* varLayout = entryPoint->getResultVarLayout();
+                    if(varLayout == nullptr)
+                    {
+                        return unexpected<std::string>{"could not get result layout"};
+                    }
                     auto result = getLayoutParams(*varLayout);
                     if(!result)
                     {
-                        return unexpected<std::string>{StringUtils::format("could not get input param {} layout: {}", i, result.error())};
+                        return unexpected<std::string>{StringUtils::format("could not get result layout: {}", result.error())};
                     }
-                    inputParams.insert(inputParams.begin(), result->begin(), result->end());
+                    outputParams = std::move(result).value();
                 }
-            }
 
-            std::vector<LayoutParam> outputParams;
-            {
-                auto* varLayout = entryPoint->getResultVarLayout();
-                if(varLayout == nullptr)
+                Slang::ComPtr<slang::IMetadata> metadata;
+                if(SLANG_FAILED(linkedProgram.getEntryPointMetadata(entryPointIdx, targetIdx, metadata.writeRef(), diagnostics.writeRef())))
                 {
-                    return unexpected<std::string>{"could not get result layout"};
+                    return unexpected{getDiagnosticsString(diagnostics)};
                 }
-                auto result = getLayoutParams(*varLayout);
-                if(!result)
+
+                auto uniformsResult = getUniforms(*programLayout, stage);
+                if(!uniformsResult)
                 {
-                    return unexpected<std::string>{StringUtils::format("could not get result layout: {}", result.error())};
+                    return unexpected{StringUtils::format("getting uniforms: {}", uniformsResult.error())};
                 }
-                outputParams = std::move(result).value();
-            }
+                auto const uniformData = std::move(uniformsResult).value();
 
-            Slang::ComPtr<slang::IMetadata> metadata;
-            if(SLANG_FAILED(linkedProgram.getEntryPointMetadata(entryPointIdx, targetIdx, metadata.writeRef(), diagnostics.writeRef())))
-            {
-                return unexpected{getDiagnosticsString(diagnostics)};
-            }
-
-            auto uniformsResult = getUniforms(*programLayout, stage);
-            if(!uniformsResult)
-            {
-                return unexpected{StringUtils::format("getting uniforms: {}", uniformsResult.error())};
-            }
-            auto const uniformData = std::move(uniformsResult).value();
-
-            if(GlslCompiler::supports(renderer))
-            {
-                auto const profile = ShaderParser::getRendererProfile(renderer);
-                auto bgfxResult = GlslCompiler::compileToBgfx(shaderData, convertShaderType(stage), profile);
-                if(!bgfxResult)
+                if(GlslCompiler::supports(renderer))
                 {
-                    return unexpected{StringUtils::format("failed to compile bgfx glsl profile {}: {}", profile, bgfxResult.error())};
+                    auto const profile = ShaderParser::getRendererProfile(renderer);
+                    auto bgfxResult = GlslCompiler::compileToBgfx(shaderData, convertShaderType(stage), profile);
+                    if(!bgfxResult)
+                    {
+                        return unexpected{StringUtils::format("failed to compile bgfx glsl profile {}: {}", profile, bgfxResult.error())};
+                    }
+                    shaderData = std::move(bgfxResult).value();
                 }
-                shaderData = std::move(bgfxResult).value();
-            }
-            else if(MetalCompiler::supports(renderer))
-            {
-                std::string const entryName = entryPoint->getName();
-                auto metalResult = MetalCompiler::postProcess(std::move(shaderData), entryName);
-                if(!metalResult)
+                else if(MetalCompiler::supports(renderer))
                 {
-                    return unexpected{StringUtils::format("Metal MSL post-process failed: {}", metalResult.error())};
+                    std::string const entryName = entryPoint->getName();
+                    auto metalResult = MetalCompiler::postProcess(std::move(shaderData), entryName);
+                    if(!metalResult)
+                    {
+                        return unexpected{StringUtils::format("Metal MSL post-process failed: {}", metalResult.error())};
+                    }
+                    shaderData = std::move(metalResult).value();
                 }
-                shaderData = std::move(metalResult).value();
-            }
 
-            Data bgfxShaderData;
-            DataOutputStream out{bgfxShaderData};
+                Data bgfxShaderData;
+                DataOutputStream out{bgfxShaderData};
 
-            out.writebin(SlangBgfxShaderUtils::getMagic(stage));
+                out.writebin(SlangBgfxShaderUtils::getMagic(stage));
 
-            if(stage == SLANG_STAGE_FRAGMENT)
-            {
-                out.writebin(hashLayoutParams(inputParams));
-                out.writebin<uint32_t>(0);
-            }
-            else
-            {
-                out.writebin<uint32_t>(0);
-                out.writebin(hashLayoutParams(outputParams));
-            }
+                if(stage == SLANG_STAGE_FRAGMENT)
+                {
+                    out.writebin(hashLayoutParams(inputParams));
+                    out.writebin<uint32_t>(0);
+                }
+                else
+                {
+                    out.writebin<uint32_t>(0);
+                    out.writebin(hashLayoutParams(outputParams));
+                }
 
-            out.writebin(static_cast<uint16_t>(uniformData.uniforms.size()));
+                out.writebin(static_cast<uint16_t>(uniformData.uniforms.size()));
 
-            const uint8_t fragmentBit = stage == SLANG_STAGE_FRAGMENT ? uniformFragmentBit : 0;
+                const uint8_t fragmentBit = stage == SLANG_STAGE_FRAGMENT ? uniformFragmentBit : 0;
 
-            for(const auto& uniform : uniformData.uniforms)
-            {
-                out.writebin<uint8_t>(uniform.name.size());
-                out.writebin(&uniform.name.front(), sizeof(std::string::value_type) * uniform.name.size());
-                out.writebin(static_cast<uint8_t>(uniform.type | fragmentBit));
-                out.writebin(uniform.num);
-                out.writebin(uniform.regIndex);
-                out.writebin(uniform.regCount);
-                out.writebin(static_cast<uint8_t>(uniform.texComponent));
-                out.writebin(static_cast<uint8_t>(uniform.texDimension));
-                out.writebin(static_cast<uint16_t>(uniform.texFormat));
-            }
+                for(const auto& uniform : uniformData.uniforms)
+                {
+                    out.writebin<uint8_t>(uniform.name.size());
+                    out.writebin(&uniform.name.front(), sizeof(std::string::value_type) * uniform.name.size());
+                    out.writebin(static_cast<uint8_t>(uniform.type | fragmentBit));
+                    out.writebin(uniform.num);
+                    out.writebin(uniform.regIndex);
+                    out.writebin(uniform.regCount);
+                    out.writebin(static_cast<uint8_t>(uniform.texComponent));
+                    out.writebin(static_cast<uint8_t>(uniform.texDimension));
+                    out.writebin(static_cast<uint16_t>(uniform.texFormat));
+                }
 
-            out.writebin<uint32_t>(shaderData.size());
-            out.writebin(&shaderData.front(), shaderData.size());
-            out.writebin<uint8_t>(0);
+                out.writebin<uint32_t>(shaderData.size());
+                out.writebin(&shaderData.front(), shaderData.size());
+                out.writebin<uint8_t>(0);
 
-            out.writebin<uint8_t>(inputParams.size());
-            for(const auto& param : inputParams)
-            {
-                out.writebin(layoutParamToId(param, renderer));
-            }
-            out.writebin(uniformData.bufferSize);
+                out.writebin<uint8_t>(inputParams.size());
+                for(const auto& param : inputParams)
+                {
+                    out.writebin(layoutParamToId(param, renderer));
+                }
+                out.writebin(uniformData.bufferSize);
 
-            auto dataStr = bgfxShaderData.view(0, out.tellp()).toString();
-            shader.set_data(std::move(dataStr));
+                auto dataStr = bgfxShaderData.view(0, out.tellp()).toString();
+                shader.set_data(std::move(dataStr));
 
-            return shader; });
+                return shader;
+            });
         }
 
         static expected<bool, std::string> updateShader(protobuf::RendererProgram& rendererProg, slang::IComponentType& linkedProgram, SlangStage stage, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
         {
             return catchExceptions([&] -> expected<bool, std::string>
-                                   {
-            auto result = createShader(linkedProgram, renderer, defines);
-            if(!result)
             {
-                return unexpected{StringUtils::format("failed to create shader: {}", result.error())};
-            }
-            auto shader = std::move(result).value();
-            google::protobuf::RepeatedPtrField<protobuf::Shader>* shaders = nullptr;
-            if(stage == SLANG_STAGE_VERTEX)
-            {
-                shaders = rendererProg.mutable_vertex_shaders();
-            }
-            else if(stage == SLANG_STAGE_FRAGMENT)
-            {
-                shaders = rendererProg.mutable_fragment_shaders();
-            }
-            else
-            {
-                return unexpected{StringUtils::format("invalid shader stage: {}", stage)};
-            }
-
-            /* possible optimization
-            for (auto& oldShader : *shaders)
-            {
-                if (oldShader.data() == shader.data())
+                auto result = createShader(linkedProgram, renderer, defines);
+                if(!result)
                 {
-                    return false;
+                    return unexpected{StringUtils::format("failed to create shader: {}", result.error())};
                 }
-            }
-            */
+                auto shader = std::move(result).value();
+                google::protobuf::RepeatedPtrField<protobuf::Shader>* shaders = nullptr;
+                if(stage == SLANG_STAGE_VERTEX)
+                {
+                    shaders = rendererProg.mutable_vertex_shaders();
+                }
+                else if(stage == SLANG_STAGE_FRAGMENT)
+                {
+                    shaders = rendererProg.mutable_fragment_shaders();
+                }
+                else
+                {
+                    return unexpected{StringUtils::format("invalid shader stage: {}", stage)};
+                }
 
-            shaders->Add(std::move(shader));
-            return true; });
+                /* possible optimization
+                for (auto& oldShader : *shaders)
+                {
+                    if (oldShader.data() == shader.data())
+                    {
+                        return false;
+                    }
+                }
+                */
+
+                shaders->Add(std::move(shader));
+                return true;
+            });
         }
 
         static std::vector<slang::CompilerOptionEntry> getSessionCompilerOptions(
@@ -1110,31 +1112,32 @@ namespace darmok
     void SlangProgramCompilerConfig::read(const nlohmann::json& json, const ReadConfig& config) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        auto const fixPath = [&config](const std::filesystem::path& path)
         {
-            if(path.string().starts_with("/"))
+            auto const fixPath = [&config](const std::filesystem::path& path)
             {
-                return config.rootPath / path.relative_path();
-            }
-            return config.basePath / path;
-        };
-        auto const itr = json.find("includeDirs");
-        if(itr != json.end())
-        {
-            for(std::filesystem::path const path : *itr)
+                if(path.string().starts_with("/"))
+                {
+                    return config.rootPath / path.relative_path();
+                }
+                return config.basePath / path;
+            };
+            auto const itr = json.find("includeDirs");
+            if(itr != json.end())
             {
-                includePaths.insert(fixPath(path));
+                for(std::filesystem::path const path : *itr)
+                {
+                    includePaths.insert(fixPath(path));
+                }
             }
-        }
-        if(!config.rootPath.empty())
-        {
-            includePaths.insert(config.rootPath);
-        }
-        if(!config.basePath.empty())
-        {
-            includePaths.insert(config.basePath);
-        } });
+            if(!config.rootPath.empty())
+            {
+                includePaths.insert(config.rootPath);
+            }
+            if(!config.basePath.empty())
+            {
+                includePaths.insert(config.basePath);
+            }
+        });
     }
 
     SlangProgramCompilerImpl::SlangProgramCompilerImpl(Slang::ComPtr<slang::IGlobalSession> globalSession, const Config& config) noexcept
@@ -1142,10 +1145,14 @@ namespace darmok
     {
         std::ranges::transform(config.includePaths,
                                _searchPathStrings.begin(), [](const std::filesystem::path& p)
-                               { return p.string(); });
+        {
+            return p.string();
+        });
         std::ranges::transform(_searchPathStrings,
                                _searchPathChars.begin(), [](const std::string& str)
-                               { return str.c_str(); });
+        {
+            return str.c_str();
+        });
 
         _sessionDesc.defaultMatrixLayoutMode = SLANG_MATRIX_LAYOUT_COLUMN_MAJOR;
         _sessionDesc.searchPaths = _searchPathChars.empty() ? nullptr : _searchPathChars.data();
@@ -1170,7 +1177,9 @@ namespace darmok
 
         std::unordered_set<std::string> fdefines;
         std::ranges::transform(defines, std::inserter(fdefines, fdefines.end()), [](const std::string& define)
-                               { return "DARMOK_VARIANT_" + define; });
+        {
+            return "DARMOK_VARIANT_" + define;
+        });
         for(const auto& define : fdefines)
         {
             macros.emplace_back(define.c_str(), "1");
@@ -1301,66 +1310,67 @@ namespace darmok
     expected<void, std::string> SlangProgramCompilerImpl::compileProgram(const Source& src, protobuf::Program& progDef, bgfx::RendererType::Enum renderer, const std::unordered_set<std::string>& defines) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        using namespace SlangBgfxShaderUtils;
-
-        if(_config.log)
         {
-            addLog(StringUtils::format("compiling for {} with defines {}...", renderer, StringUtils::join(", ", defines)));
-        }
+            using namespace SlangBgfxShaderUtils;
 
-        auto const itr = _rendererTargets.find(renderer);
-        if(itr == _rendererTargets.end())
-        {
-            return unexpected{StringUtils::format("unsupported renderer: {}", renderer)};
-        }
-        auto const target = itr->second;
-
-        std::vector<SlangStage> const stages{SLANG_STAGE_VERTEX, SLANG_STAGE_FRAGMENT};
-        auto& rendererProg = ProgramDefinitionWrapper{progDef}.getRendererProgram(renderer);
-        Slang::ComPtr<slang::IBlob> diagnostics;
-
-        for(auto const stage : stages)
-        {
-            auto sessionResult = createSession(renderer, stage, defines);
-            if(!sessionResult)
+            if(_config.log)
             {
-                return unexpected{StringUtils::format("failed to create session for stage {}: {}", stage, sessionResult.error())};
-            }
-            auto session = sessionResult.value();
-            auto linkResult = linkProgram(src, renderer, stage, *session);
-            if(!linkResult)
-            {
-                return unexpected{StringUtils::format("failed to link program for stage {}: {}", stage, linkResult.error())};
-            }
-            auto linkedProgram = std::move(linkResult).value();
-            auto* layout = linkedProgram->getLayout(0, diagnostics.writeRef());
-            if(layout == nullptr)
-            {
-                return unexpected{
-                    StringUtils::format("failed to get linked program layout: {}",
-                                getDiagnosticsString(diagnostics))};
-            }
-            if(layout->getEntryPointCount() != 1)
-            {
-                return unexpected{
-                    StringUtils::format("expected one entry point, got {}",
-                                layout->getEntryPointCount())};
+                addLog(StringUtils::format("compiling for {} with defines {}...", renderer, StringUtils::join(", ", defines)));
             }
 
-            auto* entryPoint = layout->getEntryPointByIndex(0);
-            auto varyingResult = updateVarying(*progDef.mutable_varying(), *entryPoint, stage);
-            if(!varyingResult)
+            auto const itr = _rendererTargets.find(renderer);
+            if(itr == _rendererTargets.end())
             {
-                return unexpected{StringUtils::format("failed to update varying: {}", varyingResult.error())};
+                return unexpected{StringUtils::format("unsupported renderer: {}", renderer)};
             }
-            auto shaderResult = updateShader(rendererProg, *linkedProgram, stage, renderer, defines);
-            if(!shaderResult)
+            auto const target = itr->second;
+
+            std::vector<SlangStage> const stages{SLANG_STAGE_VERTEX, SLANG_STAGE_FRAGMENT};
+            auto& rendererProg = ProgramDefinitionWrapper{progDef}.getRendererProgram(renderer);
+            Slang::ComPtr<slang::IBlob> diagnostics;
+
+            for(auto const stage : stages)
             {
-                return unexpected{StringUtils::format("failed to update {} shader: {}", stage, shaderResult.error())};
+                auto sessionResult = createSession(renderer, stage, defines);
+                if(!sessionResult)
+                {
+                    return unexpected{StringUtils::format("failed to create session for stage {}: {}", stage, sessionResult.error())};
+                }
+                auto session = sessionResult.value();
+                auto linkResult = linkProgram(src, renderer, stage, *session);
+                if(!linkResult)
+                {
+                    return unexpected{StringUtils::format("failed to link program for stage {}: {}", stage, linkResult.error())};
+                }
+                auto linkedProgram = std::move(linkResult).value();
+                auto* layout = linkedProgram->getLayout(0, diagnostics.writeRef());
+                if(layout == nullptr)
+                {
+                    return unexpected{
+                        StringUtils::format("failed to get linked program layout: {}",
+                                            getDiagnosticsString(diagnostics))};
+                }
+                if(layout->getEntryPointCount() != 1)
+                {
+                    return unexpected{
+                        StringUtils::format("expected one entry point, got {}",
+                                            layout->getEntryPointCount())};
+                }
+
+                auto* entryPoint = layout->getEntryPointByIndex(0);
+                auto varyingResult = updateVarying(*progDef.mutable_varying(), *entryPoint, stage);
+                if(!varyingResult)
+                {
+                    return unexpected{StringUtils::format("failed to update varying: {}", varyingResult.error())};
+                }
+                auto shaderResult = updateShader(rendererProg, *linkedProgram, stage, renderer, defines);
+                if(!shaderResult)
+                {
+                    return unexpected{StringUtils::format("failed to update {} shader: {}", stage, shaderResult.error())};
+                }
             }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     expected<protobuf::Program, std::string> SlangProgramCompilerImpl::operator()(const Source& src) noexcept
@@ -1443,59 +1453,60 @@ namespace darmok
     expected<SlangProgramFileImporterImpl::Effect, std::string> SlangProgramFileImporterImpl::prepare(const Input& input) noexcept
     {
         return catchExceptions([&] -> expected<SlangProgramFileImporterImpl::Effect, std::string>
-                               {
-        Effect effect;
-        if(input.config.is_null())
         {
-            auto const filename = input.path.filename().string();
-            auto const pos = filename.find('.');
-            if(pos == std::string::npos)
+            Effect effect;
+            if(input.config.is_null())
+            {
+                auto const filename = input.path.filename().string();
+                auto const pos = filename.find('.');
+                if(pos == std::string::npos)
+                {
+                    return effect;
+                }
+                auto const ext = filename.substr(pos);
+                if(ext != ".slang")
+                {
+                    return effect;
+                }
+            }
+            if(std::filesystem::is_directory(input.path))
             {
                 return effect;
             }
-            auto const ext = filename.substr(pos);
-            if(ext != ".slang")
+
+            if(!std::filesystem::exists(input.path))
             {
-                return effect;
+                return unexpected{StringUtils::format("file does not exist: {}", input.path.string())};
             }
-        }
-        if(std::filesystem::is_directory(input.path))
-        {
+
+            _config = _defaultConfig;
+            SlangProgramCompilerConfig::ReadConfig const readConfig{
+                .rootPath = input.basePath,
+                .basePath = input.basePath / input.getRelativePath().parent_path(),
+            };
+
+            _config->read(input.dirConfig, readConfig);
+            _config->read(input.config, readConfig);
+
+            _src.emplace();
+            _src->set_name(input.getRelativePath().stem().string());
+            auto readResult = StreamUtils::readString(input.path);
+            if(!readResult)
+            {
+                return unexpected{std::move(readResult).error()};
+            }
+            _src->set_data(std::move(readResult).value());
+
+            effect.outputs.emplace_back(input.getOutputPath(protobuf::getExtension()), true);
+
+            ShaderParser const parser{_config ? _config->includePaths : ShaderParser::IncludePaths{}};
+            {
+                std::istringstream in{_src->data()};
+                parser.getDependencies(in, effect.dependencies);
+            }
+
             return effect;
-        }
-
-        if(!std::filesystem::exists(input.path))
-        {
-            return unexpected{StringUtils::format("file does not exist: {}", input.path.string())};
-        }
-
-        _config = _defaultConfig;
-        SlangProgramCompilerConfig::ReadConfig const readConfig{
-            .rootPath = input.basePath,
-            .basePath = input.basePath / input.getRelativePath().parent_path(),
-        };
-
-        _config->read(input.dirConfig, readConfig);
-        _config->read(input.config, readConfig);
-
-        _src.emplace();
-        _src->set_name(input.getRelativePath().stem().string());
-        auto readResult = StreamUtils::readString(input.path);
-        if(!readResult)
-        {
-            return unexpected{std::move(readResult).error()};
-        }
-        _src->set_data(std::move(readResult).value());
-
-        effect.outputs.emplace_back(input.getOutputPath(protobuf::getExtension()), true);
-
-        ShaderParser const parser{_config ? _config->includePaths : ShaderParser::IncludePaths{}};
-        {
-            std::istringstream in{_src->data()};
-            parser.getDependencies(in, effect.dependencies);
-        }
-
-        return effect; });
+        });
     }
 
     expected<void, std::string> SlangProgramFileImporterImpl::operator()(const Input& input, ImportConfig& config) noexcept

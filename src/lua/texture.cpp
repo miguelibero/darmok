@@ -34,7 +34,9 @@ namespace darmok
             samplerFlagTable[name] = flag;
         }
         samplerFlagTable["BORDER_COLOR"] = [](uint32_t v)
-        { return BGFX_SAMPLER_BORDER_COLOR(v); };
+        {
+            return BGFX_SAMPLER_BORDER_COLOR(v);
+        };
 
         LuaUtils::newEnum<Texture::Type>(lua, "TextureType");
         LuaUtils::newEnum<Texture::Format>(lua, "TextureFormat");
@@ -48,49 +50,49 @@ namespace darmok
         lua.new_usertype<Texture>("Texture",
                                   sol::factories(
                                       [](const Image& img)
-                                      {
-                                          auto tex = LuaUtils::unwrapExpected(Texture::load(img));
-                                          return std::make_shared<Texture>(std::move(tex));
-                                      },
+        {
+            auto tex = LuaUtils::unwrapExpected(Texture::load(img));
+            return std::make_shared<Texture>(std::move(tex));
+        },
                                       [](const Image& img, uint64_t flags)
-                                      {
-                                          auto tex = LuaUtils::unwrapExpected(Texture::load(img, flags));
-                                          return std::make_shared<Texture>(std::move(tex));
-                                      },
+        {
+            auto tex = LuaUtils::unwrapExpected(Texture::load(img, flags));
+            return std::make_shared<Texture>(std::move(tex));
+        },
                                       [](const Texture::Config& config)
-                                      {
-                                          auto tex = LuaUtils::unwrapExpected(Texture::load(config));
-                                          return std::make_shared<Texture>(std::move(tex));
-                                      },
+        {
+            auto tex = LuaUtils::unwrapExpected(Texture::load(config));
+            return std::make_shared<Texture>(std::move(tex));
+        },
                                       [](const Texture::Config& config, uint64_t flags)
-                                      {
-                                          auto tex = LuaUtils::unwrapExpected(Texture::load(config, flags));
-                                          return std::make_shared<Texture>(std::move(tex));
-                                      },
+        {
+            auto tex = LuaUtils::unwrapExpected(Texture::load(config, flags));
+            return std::make_shared<Texture>(std::move(tex));
+        },
                                       [](const LuaTableArg<glm::uvec2>& size)
-                                      {
-                                          auto tex = LuaUtils::unwrapExpected(Texture::load(createSizeConfig(size)));
-                                          return std::make_shared<Texture>(std::move(tex));
-                                      },
+        {
+            auto tex = LuaUtils::unwrapExpected(Texture::load(createSizeConfig(size)));
+            return std::make_shared<Texture>(std::move(tex));
+        },
                                       [](const LuaTableArg<glm::uvec2>& size, uint64_t flags)
-                                      {
-                                          auto tex = LuaUtils::unwrapExpected(Texture::load(createSizeConfig(size), flags));
-                                          return std::make_shared<Texture>(std::move(tex));
-                                      },
+        {
+            auto tex = LuaUtils::unwrapExpected(Texture::load(createSizeConfig(size), flags));
+            return std::make_shared<Texture>(std::move(tex));
+        },
                                       [](const LuaTableArg<glm::uvec2>& size, Texture::Format format)
-                                      {
-                                          auto config = createSizeConfig(size);
-                                          config.set_format(format);
-                                          auto tex = LuaUtils::unwrapExpected(Texture::load(config));
-                                          return std::make_shared<Texture>(std::move(tex));
-                                      },
+        {
+            auto config = createSizeConfig(size);
+            config.set_format(format);
+            auto tex = LuaUtils::unwrapExpected(Texture::load(config));
+            return std::make_shared<Texture>(std::move(tex));
+        },
                                       [](const LuaTableArg<glm::uvec2>& size, Texture::Format format, uint64_t flags)
-                                      {
-                                          auto config = createSizeConfig(size);
-                                          config.set_format(format);
-                                          auto tex = LuaUtils::unwrapExpected(Texture::load(config, flags));
-                                          return std::make_shared<Texture>(std::move(tex));
-                                      }),
+        {
+            auto config = createSizeConfig(size);
+            config.set_format(format);
+            auto tex = LuaUtils::unwrapExpected(Texture::load(config, flags));
+            return std::make_shared<Texture>(std::move(tex));
+        }),
                                   "type", sol::property(&Texture::getType),
                                   "size", sol::property(&Texture::getSize),
                                   "format", sol::property(&Texture::getFormat),
@@ -113,13 +115,25 @@ namespace darmok
         lua.new_usertype<TextureAtlas>("TextureAtlas", sol::no_constructor,
                                        "texture", &TextureAtlas::texture,
                                        "create_sprite", sol::overload([](const TextureAtlas& atlas, const std::string& name, const bgfx::VertexLayout& layout)
-                                                                      { return atlas.createSprite(name, layout); }, [](const TextureAtlas& atlas, const std::string& name, const bgfx::VertexLayout& layout, const TextureAtlas::MeshConfig& config)
-                                                                      { return atlas.createSprite(name, layout, config); }),
+        {
+            return atlas.createSprite(name, layout);
+        }, [](const TextureAtlas& atlas, const std::string& name, const bgfx::VertexLayout& layout, const TextureAtlas::MeshConfig& config)
+        {
+            return atlas.createSprite(name, layout, config);
+        }),
                                        "create_animation", sol::overload([](const TextureAtlas& atlas, const bgfx::VertexLayout& layout)
-                                                                         { return atlas.createAnimation(layout); }, [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout, const std::string& namePrefix)
-                                                                         { return atlas.createAnimation(layout, namePrefix); }, [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout, const std::string& namePrefix, float frameDuration)
-                                                                         { return atlas.createAnimation(layout, namePrefix, frameDuration); }, [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout, const std::string& namePrefix, float frameDuration, const TextureAtlas::MeshConfig& config)
-                                                                         { return atlas.createAnimation(layout, namePrefix, frameDuration, config); }));
+        {
+            return atlas.createAnimation(layout);
+        }, [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout, const std::string& namePrefix)
+        {
+            return atlas.createAnimation(layout, namePrefix);
+        }, [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout, const std::string& namePrefix, float frameDuration)
+        {
+            return atlas.createAnimation(layout, namePrefix, frameDuration);
+        }, [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout, const std::string& namePrefix, float frameDuration, const TextureAtlas::MeshConfig& config)
+        {
+            return atlas.createAnimation(layout, namePrefix, frameDuration, config);
+        }));
 
         lua.new_usertype<TextureAtlasMeshConfig>("TextureAtlasMeshConfig",
                                                  sol::default_constructor,

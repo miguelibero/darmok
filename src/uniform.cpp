@@ -139,7 +139,9 @@ namespace darmok
     const void* UniformValue::ptr() const
     {
         return std::visit([](const auto& value)
-                          { return glm::value_ptr(value); }, _value);
+        {
+            return glm::value_ptr(value);
+        }, _value);
     }
 
     BasicUniforms::BasicUniforms() noexcept

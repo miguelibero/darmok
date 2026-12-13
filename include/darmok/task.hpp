@@ -782,7 +782,9 @@ namespace darmok
             void linkSource(std::stop_source& source)
             {
                 _sourceLink.emplace(_promise->getStopToken(), [&source]
-                                    { source.request_stop(); });
+                {
+                    source.request_stop();
+                });
             }
 
           protected:
@@ -895,7 +897,9 @@ namespace darmok
                 for(auto& task : _tasks)
                 {
                     runWhenChild(*this, std::move(task), [this, i = index++](auto&& value)
-                                 { this->complete(i, std::move(value)); });
+                    {
+                        this->complete(i, std::move(value));
+                    });
                 }
             }
 
@@ -965,7 +969,9 @@ namespace darmok
             void startAll(std::index_sequence<Is...> /*unused*/)
             {
                 (runWhenChild(*this, std::move(std::get<Is>(_tasks)), [this](auto&& value)
-                              { this->template complete<Is>(std::move(value)); }),
+                {
+                    this->template complete<Is>(std::move(value));
+                }),
                  ...);
             }
 
@@ -1002,7 +1008,9 @@ namespace darmok
                 for(auto& task : _tasks)
                 {
                     runWhenChild(*this, std::move(task), [this, i = index++](auto&& value)
-                                 { this->complete(i, std::move(value)); });
+                    {
+                        this->complete(i, std::move(value));
+                    });
                 }
             }
 
@@ -1144,7 +1152,9 @@ namespace darmok
             void startAll(std::index_sequence<Is...> /*unused*/)
             {
                 (runWhenChild(*this, std::move(std::get<Is>(_tasks)), [this](auto&& value)
-                              { this->template complete<Is>(std::move(value)); }),
+                {
+                    this->template complete<Is>(std::move(value));
+                }),
                  ...);
             }
 
@@ -1246,7 +1256,9 @@ namespace darmok
         {
             auto const target = TaskDetail::ResumeTarget::of(handle);
             _queue->enqueueCall([target]
-                                { target.resume(false); });
+            {
+                target.resume(false);
+            });
         }
 
         void await_resume() const noexcept
@@ -1283,13 +1295,14 @@ namespace darmok
         {
             auto const target = TaskDetail::ResumeTarget::of(handle);
             _queue->enqueueCall([this, target]
-                                {
-                if (!target.isAlive())
+            {
+                if(!target.isAlive())
                 {
                     return;
                 }
                 run();
-                target.resume(); });
+                target.resume();
+            });
         }
 
         Result await_resume()
@@ -1362,7 +1375,9 @@ namespace darmok
         ManualCallQueue home;
         task.setHomeQueue(home);
         return syncWait(std::move(task), [&home]
-                        { home.drain(); });
+        {
+            home.drain();
+        });
     }
 
     // C# TaskCompletionSource. Copies share one source; a moved-from source is empty.
@@ -1479,12 +1494,13 @@ namespace darmok
                 std::exception_ptr exception;
                 std::optional<std::conditional_t<std::is_void_v<T>, std::monostate, T>> value;
                 _state->withLock([&]()
-                                 {
+                {
                     exception = _state->exception();
                     if constexpr(!std::is_void_v<T>)
                     {
                         value = _state->value;
-                    } });
+                    }
+                });
                 if(exception)
                 {
                     std::rethrow_exception(exception);

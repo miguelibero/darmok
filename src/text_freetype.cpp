@@ -98,36 +98,37 @@ namespace darmok
         static void updateDefinition(Definition& def, const nlohmann::json& json) noexcept
         {
             StreamUtils::tryLog([&]
-                                {
-            glm::uvec2 size{0, 48};
-            auto itr = json.find("fontSize");
-            if(itr != json.end())
             {
-                const auto& sizeConfig = *itr;
-                if(sizeConfig.is_array())
+                glm::uvec2 size{0, 48};
+                auto itr = json.find("fontSize");
+                if(itr != json.end())
                 {
-                    std::vector<glm::uint> s = sizeConfig;
-                    if(s.size() == 1)
+                    const auto& sizeConfig = *itr;
+                    if(sizeConfig.is_array())
                     {
-                        size.x = size.y = s[0];
+                        std::vector<glm::uint> s = sizeConfig;
+                        if(s.size() == 1)
+                        {
+                            size.x = size.y = s[0];
+                        }
+                        else if(s.size() >= 2)
+                        {
+                            size.x = s[0];
+                            size.y = s[1];
+                        }
                     }
-                    else if(s.size() >= 2)
+                    else
                     {
-                        size.x = s[0];
-                        size.y = s[1];
+                        size.x = size.y = sizeConfig;
                     }
                 }
-                else
+                *def.mutable_font_size() = convert<protobuf::Uvec2>(size);
+                itr = json.find("distanceField");
+                if(itr != json.end())
                 {
-                    size.x = size.y = sizeConfig;
+                    def.set_distance_field(itr->get<bool>());
                 }
-            }
-            *def.mutable_font_size() = convert<protobuf::Uvec2>(size);
-            itr = json.find("distanceField");
-            if(itr != json.end())
-            {
-                def.set_distance_field(itr->get<bool>());
-            } });
+            });
         }
 
     }; // namespace FreetypeUtils
@@ -190,7 +191,9 @@ namespace darmok
         }
         auto configResult = co_await _dataLoader.loadAsync(stop, std::filesystem::path{path}.replace_extension(".json"));
         co_return co_await runOnQueue(_queue, [&]
-                                      { return create(dataResult.value(), getConfig(configResult)); });
+        {
+            return create(dataResult.value(), getConfig(configResult));
+        });
     }
 
     FreetypeFontDefinitionLoader::Result FreetypeFontDefinitionLoader::create(const Data& data, OptionalRef<const Data> config) noexcept
@@ -244,7 +247,9 @@ namespace darmok
         // fonts share ownership of the library so that it is only released
         // after the last face has been destroyed
         _libraryOwner = std::shared_ptr<FT_LibraryRec_>(_library, [](FT_Library lib)
-                                                        { FT_Done_FreeType(lib); });
+        {
+            FT_Done_FreeType(lib);
+        });
         return {};
     }
 
@@ -356,64 +361,65 @@ namespace darmok
     expected<void, std::string> FreetypeFont::update(const std::unordered_set<char32_t>& chars) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        // glyphs are never removed so that the atlas is only rebuilt when new characters appear
-        bool hasNew = false;
-        for(auto const chr : chars)
         {
-            if(!_renderedChars.contains(chr))
+            // glyphs are never removed so that the atlas is only rebuilt when new characters appear
+            bool hasNew = false;
+            for(auto const chr : chars)
             {
-                hasNew = true;
-                break;
+                if(!_renderedChars.contains(chr))
+                {
+                    hasNew = true;
+                    break;
+                }
             }
-        }
-        if(!hasNew)
-        {
+            if(!hasNew)
+            {
+                return {};
+            }
+            auto allChars = _renderedChars;
+            allChars.insert(chars.begin(), chars.end());
+            FreetypeFontAtlasGenerator generator{_face, _library.get(), _alloc};
+            generator.setImageFormat(bimg::TextureFormat::RGBA8);
+            if(_def && _def->distance_field())
+            {
+                generator.setRenderMode(FT_RENDER_MODE_SDF);
+            }
+            auto result = generator(std::ranges::to<std::u32string>(allChars));
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+
+            if(!_texture || _texture->getSize() != result->image.getSize())
+            {
+                auto texResult = Texture::load(result->image.getTextureConfig());
+                if(!texResult)
+                {
+                    return unexpected{std::move(texResult).error()};
+                }
+                _texture = std::make_shared<Texture>(std::move(texResult).value());
+            }
+            auto updateResult = _texture->update(result->image.getData());
+            if(!updateResult)
+            {
+                return unexpected{std::move(updateResult).error()};
+            }
+
+            std::map<char32_t, Glyph> glyphs;
+            for(const auto& glyph : result->atlas.elements())
+            {
+                auto chrResult = StringUtils::toUtf32Char(glyph.name());
+                if(!chrResult)
+                {
+                    return unexpected{std::move(chrResult).error()};
+                }
+                glyphs.emplace(chrResult.value(), glyph);
+            }
+            _glyphs = std::move(glyphs);
+            _renderedChars = std::move(allChars);
+            ++_revision;
             return {};
-        }
-        auto allChars = _renderedChars;
-        allChars.insert(chars.begin(), chars.end());
-        FreetypeFontAtlasGenerator generator{_face, _library.get(), _alloc};
-        generator.setImageFormat(bimg::TextureFormat::RGBA8);
-        if(_def && _def->distance_field())
-        {
-            generator.setRenderMode(FT_RENDER_MODE_SDF);
-        }
-        auto result = generator(std::ranges::to<std::u32string>(allChars));
-        if(!result)
-        {
-            return unexpected{std::move(result).error()};
-        }
-
-        if(!_texture || _texture->getSize() != result->image.getSize())
-        {
-            auto texResult = Texture::load(result->image.getTextureConfig());
-            if(!texResult)
-            {
-                return unexpected{std::move(texResult).error()};
-            }
-            _texture = std::make_shared<Texture>(std::move(texResult).value());
-        }
-        auto updateResult = _texture->update(result->image.getData());
-        if(!updateResult)
-        {
-            return unexpected{std::move(updateResult).error()};
-        }
-
-        std::map<char32_t, Glyph> glyphs;
-        for(const auto& glyph : result->atlas.elements())
-        {
-            auto chrResult = StringUtils::toUtf32Char(glyph.name());
-            if(!chrResult)
-            {
-                return unexpected{std::move(chrResult).error()};
-            }
-            glyphs.emplace(chrResult.value(), glyph);
-        }
-        _glyphs = std::move(glyphs);
-        _renderedChars = std::move(allChars);
-        ++_revision;
-        return {}; });
+        });
     }
 
     FreetypeFontAtlasGenerator::FreetypeFontAtlasGenerator(FT_Face face, FT_Library library, bx::AllocatorI& alloc) noexcept
@@ -648,91 +654,92 @@ namespace darmok
     expected<FreetypeFontFileImporterImpl::Effect, std::string> FreetypeFontFileImporterImpl::prepare(const Input& input) noexcept
     {
         return catchExceptions([&] -> expected<FreetypeFontFileImporterImpl::Effect, std::string>
-                               {
-        Effect effect;
+        {
+            Effect effect;
 
-        if(input.config.is_null())
-        {
-            return effect;
-        }
-
-        auto fileResult = Data::fromFile(input.path);
-        if(!fileResult)
-        {
-            return unexpected{std::move(fileResult).error()};
-        }
-        if(_library == nullptr)
-        {
-            auto initResult = init();
-            if(!initResult)
+            if(input.config.is_null())
             {
-                return unexpected{std::move(initResult).error()};
+                return effect;
             }
-        }
 
-        if(_face != nullptr)
-        {
-            FT_Done_Face(_face);
-            _face = nullptr;
-        }
-        // the definition owns the font data used by the face, keep it alive with the face
-        _def.emplace();
-        _def->set_data(fileResult.value().toString());
-        FreetypeUtils::updateDefinition(*_def, input.config);
-        auto faceResult = FreetypeUtils::createFace(_library, *_def);
-        if(!faceResult)
-        {
-            return unexpected{std::move(faceResult).error()};
-        }
-        _face = faceResult.value();
-        FreetypeFontAtlasGenerator generator{_face, _library, _alloc};
-        generator.setImageFormat(bimg::TextureFormat::RGBA8);
+            auto fileResult = Data::fromFile(input.path);
+            if(!fileResult)
+            {
+                return unexpected{std::move(fileResult).error()};
+            }
+            if(_library == nullptr)
+            {
+                auto initResult = init();
+                if(!initResult)
+                {
+                    return unexpected{std::move(initResult).error()};
+                }
+            }
 
-        std::string chars;
-        auto itr = input.config.find("characters");
-        if(itr != input.config.end())
-        {
-            chars = *itr;
-        }
+            if(_face != nullptr)
+            {
+                FT_Done_Face(_face);
+                _face = nullptr;
+            }
+            // the definition owns the font data used by the face, keep it alive with the face
+            _def.emplace();
+            _def->set_data(fileResult.value().toString());
+            FreetypeUtils::updateDefinition(*_def, input.config);
+            auto faceResult = FreetypeUtils::createFace(_library, *_def);
+            if(!faceResult)
+            {
+                return unexpected{std::move(faceResult).error()};
+            }
+            _face = faceResult.value();
+            FreetypeFontAtlasGenerator generator{_face, _library, _alloc};
+            generator.setImageFormat(bimg::TextureFormat::RGBA8);
 
-        auto result = generator(chars);
-        if(!result)
-        {
-            return unexpected{std::move(result).error()};
-        }
+            std::string chars;
+            auto itr = input.config.find("characters");
+            if(itr != input.config.end())
+            {
+                chars = *itr;
+            }
 
-        _atlas = std::move(result->atlas);
-        _image = std::move(result->image);
+            auto result = generator(chars);
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
 
-        auto const basePath = input.getRelativePath().parent_path();
-        auto const stem = input.path.stem().string();
+            _atlas = std::move(result->atlas);
+            _image = std::move(result->image);
 
-        _imagePath = basePath;
-        _atlasPath = basePath;
+            auto const basePath = input.getRelativePath().parent_path();
+            auto const stem = input.path.stem().string();
 
-        itr = input.config.find("imagePath");
-        if(itr != input.config.end())
-        {
-            _imagePath /= *itr;
-        }
-        else
-        {
-            _imagePath /= std::filesystem::path{stem + ".png"};
-        }
-        itr = input.config.find("atlasPath");
-        if(itr != input.config.end())
-        {
-            _atlasPath /= *itr;
-        }
-        else
-        {
-            _atlasPath /= std::filesystem::path{stem + ".xml"};
-        }
+            _imagePath = basePath;
+            _atlasPath = basePath;
 
-        effect.outputs.emplace_back(_imagePath, true);
-        effect.outputs.emplace_back(_atlasPath, false);
+            itr = input.config.find("imagePath");
+            if(itr != input.config.end())
+            {
+                _imagePath /= *itr;
+            }
+            else
+            {
+                _imagePath /= std::filesystem::path{stem + ".png"};
+            }
+            itr = input.config.find("atlasPath");
+            if(itr != input.config.end())
+            {
+                _atlasPath /= *itr;
+            }
+            else
+            {
+                _atlasPath /= std::filesystem::path{stem + ".xml"};
+            }
 
-        return effect; });
+            effect.outputs.emplace_back(_imagePath, true);
+            effect.outputs.emplace_back(_atlasPath, false);
+
+            return effect;
+        });
     }
 
     expected<void, std::string> FreetypeFontFileImporterImpl::operator()(const Input& /*input*/, Config& config) noexcept

@@ -144,15 +144,16 @@ namespace darmok
         [[nodiscard]] expected<T, std::string> tryGet(const sol::table& table, Args&&... args) const noexcept
         {
             return catchExceptions([&] -> expected<T, std::string>
-                                   {
-            auto const elm = table[_key];
-            if(elm.get_type() != sol::type::function)
             {
-                return LuaUtils::wrapObject<T>(elm, _desc);
-            }
-            sol::protected_function const func = elm;
-            auto const result = func(table, std::forward<Args>(args)...);
-            return LuaUtils::wrapResult<T>(std::move(result), _desc); });
+                auto const elm = table[_key];
+                if(elm.get_type() != sol::type::function)
+                {
+                    return LuaUtils::wrapObject<T>(elm, _desc);
+                }
+                sol::protected_function const func = elm;
+                auto const result = func(table, std::forward<Args>(args)...);
+                return LuaUtils::wrapResult<T>(std::move(result), _desc);
+            });
         }
 
         template <typename T, typename... Args>
@@ -219,26 +220,27 @@ namespace darmok
         [[nodiscard]] expected<T, std::string> tryGet(Args&&... args) const noexcept
         {
             return catchExceptions([&] -> expected<T, std::string>
-                                   {
-            auto const type = _obj.get_type();
-            if(type == sol::type::function)
             {
-                auto const func = _obj.as<sol::protected_function>();
-                auto const result = func(std::forward<Args>(args)...);
-                return LuaUtils::wrapResult<T>(std::move(result), _desc);
-            }
-            if(type == sol::type::table)
-            {
-                auto table = _obj.as<sol::table>();
-                if(sol::protected_function const func = table[_tableKey])
+                auto const type = _obj.get_type();
+                if(type == sol::type::function)
                 {
-                    auto const result = func(table, std::forward<Args>(args)...);
+                    auto const func = _obj.as<sol::protected_function>();
+                    auto const result = func(std::forward<Args>(args)...);
                     return LuaUtils::wrapResult<T>(std::move(result), _desc);
                 }
-                return unexpected<std::string>{"function not found in table"};
-            }
+                if(type == sol::type::table)
+                {
+                    auto table = _obj.as<sol::table>();
+                    if(sol::protected_function const func = table[_tableKey])
+                    {
+                        auto const result = func(table, std::forward<Args>(args)...);
+                        return LuaUtils::wrapResult<T>(std::move(result), _desc);
+                    }
+                    return unexpected<std::string>{"function not found in table"};
+                }
 
-            return LuaUtils::wrapObject<T>(_obj, _desc); });
+                return LuaUtils::wrapObject<T>(_obj, _desc);
+            });
         }
 
       private:

@@ -304,14 +304,18 @@ namespace darmok
         {
             const auto n = std::erase_if(_elms,
                                          [&callback](auto& elm)
-                                         { return callback(elm.ref.get()); });
+            {
+                return callback(elm.ref.get());
+            });
             return n;
         }
 
         bool erase(const T& listener) noexcept
         {
             return eraseIf([&listener](auto& elm)
-                           { return &elm == &listener; }) > 0;
+            {
+                return &elm == &listener;
+            }) > 0;
         }
 
         [[nodiscard]] OwnRefCollection<T> copy() const noexcept

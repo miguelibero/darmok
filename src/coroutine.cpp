@@ -17,7 +17,9 @@ namespace darmok
         if(parentStop.stop_possible())
         {
             _parentStop.emplace(std::move(parentStop), [this]
-                                { _stop.requestStop(); });
+            {
+                _stop.requestStop();
+            });
         }
     }
 
@@ -76,7 +78,7 @@ namespace darmok
     {
         _dt = dt;
         return catchExceptions([&] -> expected<void, std::string>
-                               {
+        {
             if(_stop.stopRequested())
             {
                 _started = true;
@@ -102,17 +104,18 @@ namespace darmok
             // the waiters scheduled while resuming wait for the next frame
             std::vector<std::coroutine_handle<>> ready;
             std::erase_if(_waiters, [&ready, dt](Waiter& waiter)
-                          {
-				if (waiter.remaining > 0.F)
-				{
-					waiter.remaining -= dt;
-				}
-				if (waiter.remaining > 0.F)
-				{
-					return false;
-				}
-				ready.push_back(waiter.handle);
-				return true; });
+            {
+                if(waiter.remaining > 0.F)
+                {
+                    waiter.remaining -= dt;
+                }
+                if(waiter.remaining > 0.F)
+                {
+                    return false;
+                }
+                ready.push_back(waiter.handle);
+                return true;
+            });
             for(auto const handle : ready)
             {
                 handle.resume();
@@ -132,6 +135,7 @@ namespace darmok
             {
                 return _task.getHandle().promise().takeValue();
             }
-            return {}; });
+            return {};
+        });
     }
 } // namespace darmok

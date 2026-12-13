@@ -60,8 +60,7 @@ namespace darmok
         case sol::type::string:
             variant = obj.as<std::string>();
             return true;
-        case sol::type::userdata:
-        {
+        case sol::type::userdata: {
             if(obj.is<glm::vec2>())
             {
                 variant = convert<Rml::Vector2f>(obj.as<glm::vec2>());

@@ -238,9 +238,9 @@ namespace darmok
         const auto& comps = typeComps->components();
         auto const itr = std::ranges::find_if(comps,
                                               [&anyComp](const auto& pair)
-                                              {
-                                                  return &pair.second == &anyComp;
-                                              });
+        {
+            return &pair.second == &anyComp;
+        });
         if(itr != comps.end())
         {
             return itr->first;
@@ -361,9 +361,9 @@ namespace darmok
         const auto& assets = assetPack.assets();
         auto const itr = std::ranges::find_if(assets,
                                               [&anyAsset](const auto& pair)
-                                              {
-                                                  return &pair.second == &anyAsset;
-                                              });
+        {
+            return &pair.second == &anyAsset;
+        });
         if(itr != assets.end())
         {
             return itr->first;
@@ -647,9 +647,9 @@ namespace darmok
         auto& comps = *typeComps->mutable_components();
         auto const itr = std::ranges::find_if(comps,
                                               [&anyComp](const auto& pair)
-                                              {
-                                                  return &pair.second == &anyComp;
-                                              });
+        {
+            return &pair.second == &anyComp;
+        });
         if(itr == comps.end())
         {
             return false;
@@ -722,9 +722,9 @@ namespace darmok
         auto& assets = *_def->mutable_assets()->mutable_assets();
         auto const itr = std::ranges::find_if(assets,
                                               [&anyAsset](const auto& pair)
-                                              {
-                                                  return &pair.second == &anyAsset;
-                                              });
+        {
+            return &pair.second == &anyAsset;
+        });
         if(itr == assets.end())
         {
             return false;
@@ -1113,13 +1113,14 @@ namespace darmok
     SceneLoader::EntityResult SceneLoader::load(const Definition& sceneDef, Scene& scene) noexcept
     {
         return catchExceptions([&] -> EntityResult
-                               {
+        {
             auto outcome = blockOn(loadAsync(std::stop_token{}, sceneDef, scene));
             if(!outcome)
             {
                 return unexpected<std::string>{"task stopped"};
             }
-            return std::move(outcome).value(); });
+            return std::move(outcome).value();
+        });
     }
 
     SceneArchive& SceneLoader::getArchive() noexcept

@@ -266,17 +266,23 @@ namespace darmok
         if(_op == Operation::And)
         {
             return std::ranges::all_of(_elements, [entity](auto& elm)
-                                       { return valid(entity, elm); });
+            {
+                return valid(entity, elm);
+            });
         }
         if(_op == Operation::Or)
         {
             return std::ranges::any_of(_elements, [entity](auto& elm)
-                                       { return valid(entity, elm); });
+            {
+                return valid(entity, elm);
+            });
         }
         if(_op == Operation::Not)
         {
             return std::ranges::any_of(_elements, [entity](auto& elm)
-                                       { return !valid(entity, elm); });
+            {
+                return !valid(entity, elm);
+            });
         }
         return false;
     }
@@ -304,7 +310,9 @@ namespace darmok
         // an or with an element that is not a single type can match entities that none
         // of the type storages contain, so all entities have to be checked
         auto const visitAll = !isAnd && std::ranges::any_of(ffilter.elements, [](const auto& elm)
-                                                            { return !EntityFilter::getTypeId(elm).has_value(); });
+        {
+            return !EntityFilter::getTypeId(elm).has_value();
+        });
         auto baseFound = false;
         for(auto const& elm : ffilter.elements)
         {
@@ -340,7 +348,9 @@ namespace darmok
     bool EntityView::empty() const noexcept
     {
         return std::ranges::all_of(_elements, [](const auto& elm)
-                                   { return elm.get().empty(); });
+        {
+            return elm.get().empty();
+        });
     }
 
     EntityView::Iterator EntityView::begin() const

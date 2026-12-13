@@ -378,29 +378,30 @@ namespace darmok
     expected<AssimpOzzAnimationConverter::Animation, std::string> AssimpOzzAnimationConverter::createAnimation(const std::string& name) noexcept
     {
         return catchExceptions([&] -> expected<AssimpOzzAnimationConverter::Animation, std::string>
-                               {
-        RawAnimation rawAnim;
-        if(!update(name, rawAnim))
         {
-            return unexpected<std::string>{"failed to update the raw animation"};
-        }
-        if(!rawAnim.Validate())
-        {
-            return unexpected<std::string>{"created an invalid raw skeleton"};
-        }
+            RawAnimation rawAnim;
+            if(!update(name, rawAnim))
+            {
+                return unexpected<std::string>{"failed to update the raw animation"};
+            }
+            if(!rawAnim.Validate())
+            {
+                return unexpected<std::string>{"created an invalid raw skeleton"};
+            }
 
-        if(auto optimizedAnim = optimize(rawAnim))
-        {
-            rawAnim = optimizedAnim.value();
-        }
+            if(auto optimizedAnim = optimize(rawAnim))
+            {
+                rawAnim = optimizedAnim.value();
+            }
 
-        ozz::animation::offline::AnimationBuilder const builder;
-        auto animation = builder(rawAnim);
-        if(!animation)
-        {
-            return unexpected<std::string>{"failed to build the animation"};
-        }
-        return std::move(*animation); });
+            ozz::animation::offline::AnimationBuilder const builder;
+            auto animation = builder(rawAnim);
+            if(!animation)
+            {
+                return unexpected<std::string>{"failed to build the animation"};
+            }
+            return std::move(*animation);
+        });
     }
 
     expected<AssimpOzzAnimationConverter::Animation, std::string> AssimpOzzAnimationConverter::createAnimation() noexcept
@@ -669,17 +670,18 @@ namespace darmok
     expected<AssimpSkeletonFileImporterImpl::OzzSkeleton, std::string> AssimpSkeletonFileImporterImpl::read(const std::filesystem::path& path, const nlohmann::json& config) const noexcept
     {
         return catchExceptions([&] -> expected<AssimpSkeletonFileImporterImpl::OzzSkeleton, std::string>
-                               {
-        auto assimpConfig = createAssimpSkeletonLoadConfig();
-        assimpConfig.populateArmature = true;
-        auto sceneResult = _assimpLoader.loadFromFile(path, assimpConfig);
-        if(!sceneResult)
         {
-            return unexpected<std::string>{"could not load assimp scene"};
-        }
-        AssimpOzzSkeletonConverter converter(*sceneResult.value());
-        converter.setConfig(config);
-        return converter.createSkeleton(); });
+            auto assimpConfig = createAssimpSkeletonLoadConfig();
+            assimpConfig.populateArmature = true;
+            auto sceneResult = _assimpLoader.loadFromFile(path, assimpConfig);
+            if(!sceneResult)
+            {
+                return unexpected<std::string>{"could not load assimp scene"};
+            }
+            AssimpOzzSkeletonConverter converter(*sceneResult.value());
+            converter.setConfig(config);
+            return converter.createSkeleton();
+        });
     }
 
     expected<AssimpSkeletonFileImporterImpl::Effect, std::string> AssimpSkeletonFileImporterImpl::prepare(const Input& input) noexcept
@@ -819,110 +821,111 @@ namespace darmok
     expected<AssimpSkeletalAnimationFileImporterImpl::Effect, std::string> AssimpSkeletalAnimationFileImporterImpl::prepare(const Input& input) noexcept
     {
         return catchExceptions([&] -> expected<AssimpSkeletalAnimationFileImporterImpl::Effect, std::string>
-                               {
-        Effect effect;
-        // the importer is reused for every file, nothing from the previous one must stay
-        _currentAnimationNames.clear();
-        _currentOptimization.reset();
-        _currentSkeleton.reset();
-        _currentScene.reset();
-        _currentMinKeyframeDuration.reset();
-        if(input.config.is_null())
         {
-            return effect;
-        }
-        if(!_assimpLoader.supports(input.path.string()))
-        {
-            return effect;
-        }
-        _currentInput = input;
-        auto const assimpConfig = createAssimpSkeletonLoadConfig();
-        auto assimpResult = _assimpLoader.loadFromFile(input.path, assimpConfig);
-        if(!assimpResult)
-        {
-            return unexpected{assimpResult.error()};
-        }
-        _currentScene = assimpResult.value();
-
-        std::filesystem::path skelPath = input.path;
-        if(input.config.contains(_skeletonJsonKey))
-        {
-            skelPath = input.path.parent_path() / input.config[_skeletonJsonKey];
-        }
-        else if(input.dirConfig.contains(_skeletonJsonKey))
-        {
-            skelPath = input.path.parent_path() / input.dirConfig[_skeletonJsonKey];
-        }
-        auto skelResult = loadSkeleton(skelPath, input.config);
-        if(!skelResult)
-        {
-            return unexpected{skelResult.error()};
-        }
-        _currentSkeleton = std::move(skelResult).value();
-
-        nlohmann::json optJson;
-        if(input.dirConfig.contains(_optimizationJsonKey))
-        {
-            optJson = input.dirConfig[_optimizationJsonKey];
-        }
-        if(input.config.contains(_optimizationJsonKey))
-        {
-            optJson.update(input.config[_optimizationJsonKey]);
-        }
-        if(!optJson.empty())
-        {
-            _currentOptimization = loadOptimizationSettings(optJson);
-        }
-        if(input.config.contains(_minKeyframeDurationJsonKey))
-        {
-            _currentMinKeyframeDuration = input.config[_minKeyframeDurationJsonKey];
-        }
-        else if(input.dirConfig.contains(_minKeyframeDurationJsonKey))
-        {
-            _currentMinKeyframeDuration = input.dirConfig[_minKeyframeDurationJsonKey];
-        }
-
-        std::string outputPath;
-        if(input.config.contains(_outputPathJsonKey))
-        {
-            outputPath = input.config[_outputPathJsonKey];
-        }
-
-        AssimpOzzAnimationConverter converter(*_currentScene);
-        auto const allAnimationNames = converter.getAnimationNames();
-        if(input.config.contains(_animationsJsonKey))
-        {
-            for(const auto& [animName, animConfig] : input.config[_animationsJsonKey].items())
+            Effect effect;
+            // the importer is reused for every file, nothing from the previous one must stay
+            _currentAnimationNames.clear();
+            _currentOptimization.reset();
+            _currentSkeleton.reset();
+            _currentScene.reset();
+            _currentMinKeyframeDuration.reset();
+            if(input.config.is_null())
             {
-                if(StringUtils::containsGlobPattern(animName))
+                return effect;
+            }
+            if(!_assimpLoader.supports(input.path.string()))
+            {
+                return effect;
+            }
+            _currentInput = input;
+            auto const assimpConfig = createAssimpSkeletonLoadConfig();
+            auto assimpResult = _assimpLoader.loadFromFile(input.path, assimpConfig);
+            if(!assimpResult)
+            {
+                return unexpected{assimpResult.error()};
+            }
+            _currentScene = assimpResult.value();
+
+            std::filesystem::path skelPath = input.path;
+            if(input.config.contains(_skeletonJsonKey))
+            {
+                skelPath = input.path.parent_path() / input.config[_skeletonJsonKey];
+            }
+            else if(input.dirConfig.contains(_skeletonJsonKey))
+            {
+                skelPath = input.path.parent_path() / input.dirConfig[_skeletonJsonKey];
+            }
+            auto skelResult = loadSkeleton(skelPath, input.config);
+            if(!skelResult)
+            {
+                return unexpected{skelResult.error()};
+            }
+            _currentSkeleton = std::move(skelResult).value();
+
+            nlohmann::json optJson;
+            if(input.dirConfig.contains(_optimizationJsonKey))
+            {
+                optJson = input.dirConfig[_optimizationJsonKey];
+            }
+            if(input.config.contains(_optimizationJsonKey))
+            {
+                optJson.update(input.config[_optimizationJsonKey]);
+            }
+            if(!optJson.empty())
+            {
+                _currentOptimization = loadOptimizationSettings(optJson);
+            }
+            if(input.config.contains(_minKeyframeDurationJsonKey))
+            {
+                _currentMinKeyframeDuration = input.config[_minKeyframeDurationJsonKey];
+            }
+            else if(input.dirConfig.contains(_minKeyframeDurationJsonKey))
+            {
+                _currentMinKeyframeDuration = input.dirConfig[_minKeyframeDurationJsonKey];
+            }
+
+            std::string outputPath;
+            if(input.config.contains(_outputPathJsonKey))
+            {
+                outputPath = input.config[_outputPathJsonKey];
+            }
+
+            AssimpOzzAnimationConverter converter(*_currentScene);
+            auto const allAnimationNames = converter.getAnimationNames();
+            if(input.config.contains(_animationsJsonKey))
+            {
+                for(const auto& [animName, animConfig] : input.config[_animationsJsonKey].items())
                 {
-                    auto const regex = std::regex{StringUtils::globToRegex(animName)};
-                    for(auto const& animName : allAnimationNames)
+                    if(StringUtils::containsGlobPattern(animName))
                     {
-                        if(std::regex_match(animName, regex))
+                        auto const regex = std::regex{StringUtils::globToRegex(animName)};
+                        for(auto const& animName : allAnimationNames)
                         {
-                            _currentAnimationNames.emplace_back(animName);
-                            effect.outputs.emplace_back(getOutputPath(input, animName, animConfig, outputPath), true);
+                            if(std::regex_match(animName, regex))
+                            {
+                                _currentAnimationNames.emplace_back(animName);
+                                effect.outputs.emplace_back(getOutputPath(input, animName, animConfig, outputPath), true);
+                            }
                         }
                     }
-                }
-                else
-                {
-                    _currentAnimationNames.emplace_back(animName);
-                    effect.outputs.emplace_back(getOutputPath(input, animName, animConfig, outputPath), true);
+                    else
+                    {
+                        _currentAnimationNames.emplace_back(animName);
+                        effect.outputs.emplace_back(getOutputPath(input, animName, animConfig, outputPath), true);
+                    }
                 }
             }
-        }
-        else
-        {
-            _currentAnimationNames = allAnimationNames;
-            for(auto const& animName : _currentAnimationNames)
+            else
             {
-                effect.outputs.emplace_back(getOutputPath(input, animName, outputPath), true);
+                _currentAnimationNames = allAnimationNames;
+                for(auto const& animName : _currentAnimationNames)
+                {
+                    effect.outputs.emplace_back(getOutputPath(input, animName, outputPath), true);
+                }
             }
-        }
 
-        return effect; });
+            return effect;
+        });
     }
 
     expected<void, std::string> AssimpSkeletalAnimationFileImporterImpl::operator()(const Input& input, Config& config) noexcept
@@ -993,21 +996,22 @@ namespace darmok
     expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string> AssimpSkeletalAnimationFileImporterImpl::readAnimation(const std::filesystem::path& /*path*/, const std::string& animationName) noexcept
     {
         return catchExceptions([&] -> expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string>
-                               {
-        AssimpOzzAnimationConverter converter(*_currentScene, _log);
-        if(_currentSkeleton)
         {
-            converter.setSkeleton(_currentSkeleton.value());
-        }
-        if(_currentOptimization)
-        {
-            converter.setOptimization(_currentOptimization.value());
-        }
-        if(_currentMinKeyframeDuration)
-        {
-            converter.setMinKeyframeDuration(_currentMinKeyframeDuration.value());
-        }
-        return converter.createAnimation(animationName); });
+            AssimpOzzAnimationConverter converter(*_currentScene, _log);
+            if(_currentSkeleton)
+            {
+                converter.setSkeleton(_currentSkeleton.value());
+            }
+            if(_currentOptimization)
+            {
+                converter.setOptimization(_currentOptimization.value());
+            }
+            if(_currentMinKeyframeDuration)
+            {
+                converter.setMinKeyframeDuration(_currentMinKeyframeDuration.value());
+            }
+            return converter.createAnimation(animationName);
+        });
     }
 
     const std::string& AssimpSkeletalAnimationFileImporterImpl::getName() const noexcept
@@ -1167,7 +1171,9 @@ namespace darmok
             {
                 auto const itr = std::ranges::find_if(_boneNames,
                                                       [&boneName](auto& elm)
-                                                      { return elm.first == boneName; });
+                {
+                    return elm.first == boneName;
+                });
                 if(itr == _boneNames.end())
                 {
                     continue;

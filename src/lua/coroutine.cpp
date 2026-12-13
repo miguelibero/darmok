@@ -82,7 +82,9 @@ namespace darmok
         lua.new_usertype<LuaWaitForSeconds>("WaitForSeconds",
                                             sol::factories(
                                                 [](float secs)
-                                                { return std::make_shared<LuaWaitForSeconds>(secs); }),
+        {
+            return std::make_shared<LuaWaitForSeconds>(secs);
+        }),
                                             sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
 
@@ -108,9 +110,9 @@ namespace darmok
         lua.new_usertype<LuaMoveTowards>("MoveTowards",
                                          sol::factories(
                                              [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float speed) -> std::shared_ptr<ILuaYieldInstruction>
-                                             {
-                                                 return std::make_shared<LuaMoveTowards>(trans, pos, speed);
-                                             }),
+        {
+            return std::make_shared<LuaMoveTowards>(trans, pos, speed);
+        }),
                                          sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
 
@@ -136,9 +138,9 @@ namespace darmok
         lua.new_usertype<LuaRotateTowards>("RotateTowards",
                                            sol::factories(
                                                [](Transform& trans, const LuaTableArg<glm::quat>& rot, float speed) -> std::shared_ptr<ILuaYieldInstruction>
-                                               {
-                                                   return std::make_shared<LuaRotateTowards>(trans, rot, speed);
-                                               }),
+        {
+            return std::make_shared<LuaRotateTowards>(trans, rot, speed);
+        }),
                                            sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
 
@@ -171,13 +173,13 @@ namespace darmok
         lua.new_usertype<LuaEasePosition>("EasePosition",
                                           sol::factories(
                                               [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
-                                              {
-                                                  return std::make_shared<LuaEasePosition>(trans, pos, duration, easing);
-                                              },
+        {
+            return std::make_shared<LuaEasePosition>(trans, pos, duration, easing);
+        },
                                               [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration) -> std::shared_ptr<ILuaYieldInstruction>
-                                              {
-                                                  return std::make_shared<LuaEasePosition>(trans, pos, duration);
-                                              }),
+        {
+            return std::make_shared<LuaEasePosition>(trans, pos, duration);
+        }),
                                           sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
 
@@ -225,21 +227,21 @@ namespace darmok
         lua.new_usertype<LuaEaseRotation>("EaseRotation",
                                           sol::factories(
                                               [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
-                                              {
-                                                  return std::make_shared<LuaEaseRotation>(trans, rot, duration, easing);
-                                              },
+        {
+            return std::make_shared<LuaEaseRotation>(trans, rot, duration, easing);
+        },
                                               [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration) -> std::shared_ptr<ILuaYieldInstruction>
-                                              {
-                                                  return std::make_shared<LuaEaseRotation>(trans, rot, duration);
-                                              },
+        {
+            return std::make_shared<LuaEaseRotation>(trans, rot, duration);
+        },
                                               [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
-                                              {
-                                                  return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration, easing);
-                                              },
+        {
+            return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration, easing);
+        },
                                               [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration) -> std::shared_ptr<ILuaYieldInstruction>
-                                              {
-                                                  return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration);
-                                              }),
+        {
+            return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration);
+        }),
                                           sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
 
@@ -272,13 +274,13 @@ namespace darmok
         lua.new_usertype<LuaEaseScale>("EaseScale",
                                        sol::factories(
                                            [](Transform& trans, const LuaTableBroadcastArg<glm::vec3>& scale, float duration, EasingType easing) -> std::shared_ptr<ILuaYieldInstruction>
-                                           {
-                                               return std::make_shared<LuaEaseScale>(trans, scale, duration, easing);
-                                           },
+        {
+            return std::make_shared<LuaEaseScale>(trans, scale, duration, easing);
+        },
                                            [](Transform& trans, const LuaTableBroadcastArg<glm::vec3>& scale, float duration) -> std::shared_ptr<ILuaYieldInstruction>
-                                           {
-                                               return std::make_shared<LuaEaseScale>(trans, scale, duration);
-                                           }),
+        {
+            return std::make_shared<LuaEaseScale>(trans, scale, duration);
+        }),
                                        sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
 
@@ -333,9 +335,9 @@ namespace darmok
         lua.new_usertype<LuaPlayAnimation>("PlayAnimation",
                                            sol::factories(
                                                [](SkeletalAnimator& anim, const std::string& name) -> std::shared_ptr<ILuaYieldInstruction>
-                                               {
-                                                   return std::make_shared<LuaPlayAnimation>(anim, name);
-                                               }),
+        {
+            return std::make_shared<LuaPlayAnimation>(anim, name);
+        }),
                                            sol::base_classes, sol::bases<ILuaYieldInstruction>());
     }
 
@@ -416,7 +418,8 @@ namespace darmok
                 {
                     auto const dt = co_await updater.nextFrame();
                     instr->update(dt);
-                } while(!instr->finished());
+                }
+                while(!instr->finished());
                 resumeValues = instr->resumeValues(sol::state_view{coroutine.lua_state()});
             }
         }
@@ -433,7 +436,9 @@ namespace darmok
             return LuaCoroutine{state};
         }
         auto& updater = _app->startCoroutine([state](std::stop_token stop, FrameCoroutine& updater)
-                                             { return run(std::move(stop), updater, state); });
+        {
+            return run(std::move(stop), updater, state);
+        });
         state->updater = &updater;
         _running.push_back(state);
         return LuaCoroutine{state};
@@ -459,13 +464,14 @@ namespace darmok
     expected<void, std::string> LuaCoroutineRunner::update(float /*deltaTime*/) noexcept
     {
         std::erase_if(_running, [this](auto& state)
-                      {
-			if (!state->finished)
-			{
-				return false;
-			}
-			removeUpdater(*state);
-			return true; });
+        {
+            if(!state->finished)
+            {
+                return false;
+            }
+            removeUpdater(*state);
+            return true;
+        });
         return {};
     }
 

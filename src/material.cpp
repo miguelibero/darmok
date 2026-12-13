@@ -58,9 +58,9 @@ namespace darmok
         const auto& textures = _def.textures();
         auto const itr = std::ranges::find_if(textures,
                                               [uniformKey](const Material::TextureDefinition& tex)
-                                              {
-                                                  return tex.has_uniform() && tex.uniform().SerializeAsString() == uniformKey.SerializeAsString();
-                                              });
+        {
+            return tex.has_uniform() && tex.uniform().SerializeAsString() == uniformKey.SerializeAsString();
+        });
         if(itr != textures.end())
         {
             return itr->texture_path();
@@ -97,9 +97,9 @@ namespace darmok
         auto& textures = *_def.mutable_textures();
         auto itr = std::ranges::find_if(textures,
                                         [textureType](const Material::TextureDefinition& tex)
-                                        {
-                                            return tex.has_type() && tex.type() == textureType;
-                                        });
+        {
+            return tex.has_type() && tex.type() == textureType;
+        });
         if(itr == textures.end())
         {
             auto* texDef = textures.Add();
@@ -114,9 +114,9 @@ namespace darmok
         auto& textures = *_def.mutable_textures();
         auto itr = std::ranges::find_if(textures,
                                         [uniformKey](const Material::TextureDefinition& tex)
-                                        {
-                                            return tex.has_uniform() && tex.uniform().SerializeAsString() == uniformKey.SerializeAsString();
-                                        });
+        {
+            return tex.has_uniform() && tex.uniform().SerializeAsString() == uniformKey.SerializeAsString();
+        });
         if(itr == textures.end())
         {
             auto* texDef = textures.Add();
@@ -139,54 +139,55 @@ namespace darmok
     expected<void, std::string> Material::load(const Definition& def, ITextureLoader& texLoader) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        shadingModel = def.shading_model();
-        textures.clear();
-        textures.reserve(def.textures_size());
-        uniformTextures.clear();
-        uniformTextures.reserve(def.textures_size());
-        for(const auto& defTex : def.textures())
         {
-            auto loadResult = texLoader.load(defTex.texture_path());
-            if(!loadResult)
+            shadingModel = def.shading_model();
+            textures.clear();
+            textures.reserve(def.textures_size());
+            uniformTextures.clear();
+            uniformTextures.reserve(def.textures_size());
+            for(const auto& defTex : def.textures())
             {
-                return unexpected{"failed to load texture: " + loadResult.error()};
+                auto loadResult = texLoader.load(defTex.texture_path());
+                if(!loadResult)
+                {
+                    return unexpected{"failed to load texture: " + loadResult.error()};
+                }
+                auto const tex = loadResult.value();
+                if(defTex.has_type())
+                {
+                    textures[defTex.type()] = tex;
+                }
+                else if(defTex.has_uniform())
+                {
+                    uniformTextures[defTex.uniform()] = tex;
+                }
             }
-            auto const tex = loadResult.value();
-            if(defTex.has_type())
+
+            baseColor = convert<Color>(def.base_color());
+            emissiveColor = convert<Color3>(def.emissive_color());
+            metallicFactor = def.metallic_factor();
+            roughnessFactor = def.roughness_factor();
+            normalScale = def.normal_scale();
+            occlusionStrength = def.occlusion_strength();
+            multipleScattering = def.multiple_scattering();
+            whiteFurnanceFactor = def.white_furnance_factor();
+            specularColor = convert<Color3>(def.specular_color());
+            shininess = def.shininess();
+            alphaCutoff = def.alpha_cutoff();
+            depthTest = def.depth_test();
+            opacityType = def.opacity_type();
+            twoSided = def.twosided();
+            primitiveType = def.primitive_type();
+
+            uniformValues.clear();
+            uniformValues.reserve(def.uniform_values_size());
+            for(const auto& [key, defVal] : def.uniform_values())
             {
-                textures[defTex.type()] = tex;
+                uniformValues.emplace(key, defVal);
             }
-            else if(defTex.has_uniform())
-            {
-                uniformTextures[defTex.uniform()] = tex;
-            }
-        }
 
-        baseColor = convert<Color>(def.base_color());
-        emissiveColor = convert<Color3>(def.emissive_color());
-        metallicFactor = def.metallic_factor();
-        roughnessFactor = def.roughness_factor();
-        normalScale = def.normal_scale();
-        occlusionStrength = def.occlusion_strength();
-        multipleScattering = def.multiple_scattering();
-        whiteFurnanceFactor = def.white_furnance_factor();
-        specularColor = convert<Color3>(def.specular_color());
-        shininess = def.shininess();
-        alphaCutoff = def.alpha_cutoff();
-        depthTest = def.depth_test();
-        opacityType = def.opacity_type();
-        twoSided = def.twosided();
-        primitiveType = def.primitive_type();
-
-        uniformValues.clear();
-        uniformValues.reserve(def.uniform_values_size());
-        for(const auto& [key, defVal] : def.uniform_values())
-        {
-            uniformValues.emplace(key, defVal);
-        }
-
-        return {}; });
+            return {};
+        });
     }
 
     Material::Definition Material::createDefinition() noexcept
@@ -471,14 +472,15 @@ namespace darmok
     expected<void, std::string> MaterialAppComponent::init(App& app) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto texResult = Texture::load(Image{Colors::cyan(), app.getAssets().getAllocator()});
-        if(!texResult)
         {
-            return unexpected{std::move(texResult).error()};
-        }
-        _renderConfig->defaultTexture = std::make_shared<Texture>(std::move(texResult).value());
-        return {}; });
+            auto texResult = Texture::load(Image{Colors::cyan(), app.getAssets().getAllocator()});
+            if(!texResult)
+            {
+                return unexpected{std::move(texResult).error()};
+            }
+            _renderConfig->defaultTexture = std::make_shared<Texture>(std::move(texResult).value());
+            return {};
+        });
     }
 
     expected<void, std::string> MaterialAppComponent::update(float deltaTime) noexcept

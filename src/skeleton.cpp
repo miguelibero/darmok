@@ -179,30 +179,31 @@ namespace darmok
     expected<void, std::string> SkeletalAnimationSceneComponent::update(float deltaTime) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_scene)
         {
-            return unexpected<std::string>{"scene not loaded"};
-        }
-        auto const entities = _scene->getUpdateEntities<SkeletalAnimator>();
-        std::vector<OptionalRef<RenderableSkeleton>> skeletons;
-        for(auto const entity : entities)
-        {
-            auto& anim = _scene->getComponent<SkeletalAnimator>(entity).value();
-            auto updateResult = anim.update(deltaTime);
-            if(!updateResult)
+            if(!_scene)
             {
-                return updateResult;
+                return unexpected<std::string>{"scene not loaded"};
             }
-            skeletons.clear();
-            auto const matrixes = anim.getJointModelMatrixes();
-            _scene->getComponentsInChildren<RenderableSkeleton>(entity, skeletons);
-            for(auto const& skel : skeletons)
+            auto const entities = _scene->getUpdateEntities<SkeletalAnimator>();
+            std::vector<OptionalRef<RenderableSkeleton>> skeletons;
+            for(auto const entity : entities)
             {
-                skel->update(_scene.value(), matrixes);
+                auto& anim = _scene->getComponent<SkeletalAnimator>(entity).value();
+                auto updateResult = anim.update(deltaTime);
+                if(!updateResult)
+                {
+                    return updateResult;
+                }
+                skeletons.clear();
+                auto const matrixes = anim.getJointModelMatrixes();
+                _scene->getComponentsInChildren<RenderableSkeleton>(entity, skeletons);
+                for(auto const& skel : skeletons)
+                {
+                    skel->update(_scene.value(), matrixes);
+                }
             }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     SkeletalAnimationSceneComponent::Definition SkeletalAnimationSceneComponent::createDefinition() noexcept
@@ -301,24 +302,25 @@ namespace darmok
     expected<void, std::string> SkeletalAnimatorTweenDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto itr = json.find("duration");
-        if(itr != json.end())
         {
-            _def->set_duration(itr->get<float>());
-        }
-        itr = json.find("easing");
-        if(itr != json.end())
-        {
-            auto const val = itr->get<std::string>();
-            auto easing = StringUtils::readEnum<protobuf::Easing::Type>(val);
-            if(!easing)
+            auto itr = json.find("duration");
+            if(itr != json.end())
             {
-                return unexpected{"invalid easing type"};
+                _def->set_duration(itr->get<float>());
             }
-            _def->set_easing(*easing);
-        }
-        return {}; });
+            itr = json.find("easing");
+            if(itr != json.end())
+            {
+                auto const val = itr->get<std::string>();
+                auto easing = StringUtils::readEnum<protobuf::Easing::Type>(val);
+                if(!easing)
+                {
+                    return unexpected{"invalid easing type"};
+                }
+                _def->set_easing(*easing);
+            }
+            return {};
+        });
     }
 
     ConstSkeletalAnimatorStateDefinitionWrapper::ConstSkeletalAnimatorStateDefinitionWrapper(const Definition& def) noexcept
@@ -401,82 +403,83 @@ namespace darmok
     expected<void, std::string> SkeletalAnimatorStateDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto itr = json.find("elements");
-        if(itr != json.end())
         {
-            for(const auto& elm : *itr)
+            auto itr = json.find("elements");
+            if(itr != json.end())
+            {
+                for(const auto& elm : *itr)
+                {
+                    auto& anim = *_def->add_animations();
+                    auto result = SkeletalAnimatorAnimationDefinitionWrapper{anim}.read(elm);
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+            }
+            itr = json.find("animation");
+            if(itr != json.end())
             {
                 auto& anim = *_def->add_animations();
-                auto result = SkeletalAnimatorAnimationDefinitionWrapper{anim}.read(elm);
+                expected<void, std::string> result;
+                if(itr->is_string())
+                {
+                    result = SkeletalAnimatorAnimationDefinitionWrapper{anim}.read(json);
+                }
+                else
+                {
+                    result = SkeletalAnimatorAnimationDefinitionWrapper{anim}.read(*itr);
+                }
                 if(!result)
                 {
                     return result;
                 }
             }
-        }
-        itr = json.find("animation");
-        if(itr != json.end())
-        {
-            auto& anim = *_def->add_animations();
-            expected<void, std::string> result;
-            if(itr->is_string())
+            itr = json.find("name");
+            if(itr != json.end())
             {
-                result = SkeletalAnimatorAnimationDefinitionWrapper{anim}.read(json);
+                _def->set_name(itr->get<std::string>());
+            }
+            itr = json.find("threshold");
+            if(itr != json.end())
+            {
+                _def->set_threshold(itr->get<float>());
+            }
+            itr = json.find("blend");
+            if(itr != json.end())
+            {
+                auto blend = getBlendType(itr->get<std::string>());
+                if(!blend)
+                {
+                    return unexpected{"invalid blend type"};
+                }
+                _def->set_blend(*blend);
+            }
+            itr = json.find("tween");
+            if(itr != json.end())
+            {
+                auto result = SkeletalAnimatorTweenDefinitionWrapper{*_def->mutable_tween()}.read(*itr);
+                if(!result)
+                {
+                    return result;
+                }
+            }
+            itr = json.find("nextState");
+            if(itr != json.end())
+            {
+                _def->set_next_state(itr->get<std::string>());
+            }
+            itr = json.find("speed");
+            if(itr != json.end())
+            {
+                _def->set_speed(itr->get<float>());
             }
             else
             {
-                result = SkeletalAnimatorAnimationDefinitionWrapper{anim}.read(*itr);
+                _def->set_speed(1.F);
             }
-            if(!result)
-            {
-                return result;
-            }
-        }
-        itr = json.find("name");
-        if(itr != json.end())
-        {
-            _def->set_name(itr->get<std::string>());
-        }
-        itr = json.find("threshold");
-        if(itr != json.end())
-        {
-            _def->set_threshold(itr->get<float>());
-        }
-        itr = json.find("blend");
-        if(itr != json.end())
-        {
-            auto blend = getBlendType(itr->get<std::string>());
-            if(!blend)
-            {
-                return unexpected{"invalid blend type"};
-            }
-            _def->set_blend(*blend);
-        }
-        itr = json.find("tween");
-        if(itr != json.end())
-        {
-            auto result = SkeletalAnimatorTweenDefinitionWrapper{*_def->mutable_tween()}.read(*itr);
-            if(!result)
-            {
-                return result;
-            }
-        }
-        itr = json.find("nextState");
-        if(itr != json.end())
-        {
-            _def->set_next_state(itr->get<std::string>());
-        }
-        itr = json.find("speed");
-        if(itr != json.end())
-        {
-            _def->set_speed(itr->get<float>());
-        }
-        else
-        {
-            _def->set_speed(1.F);
-        }
-        return {}; });
+            return {};
+        });
     }
 
     ConstSkeletalAnimatorAnimationDefinitionWrapper::ConstSkeletalAnimatorAnimationDefinitionWrapper(const Definition& def) noexcept
@@ -492,34 +495,35 @@ namespace darmok
     expected<void, std::string> SkeletalAnimatorAnimationDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(json.is_string())
         {
-            _def->set_name(json.get<std::string>());
-            _def->set_loop(true);
+            if(json.is_string())
+            {
+                _def->set_name(json.get<std::string>());
+                _def->set_loop(true);
+                return {};
+            }
+            auto itr = json.find("value");
+            if(itr != json.end())
+            {
+                auto const vec = itr->get<glm::vec2>();
+                *_def->mutable_blend_position() = convert<protobuf::Vec2>(vec);
+            }
+            itr = json.find("animation");
+            if(itr != json.end())
+            {
+                _def->set_name(itr->get<std::string>());
+            }
+            itr = json.find("loop");
+            if(itr != json.end())
+            {
+                _def->set_loop(itr->get<bool>());
+            }
+            else
+            {
+                _def->set_loop(true);
+            }
             return {};
-        }
-        auto itr = json.find("value");
-        if(itr != json.end())
-        {
-            auto const vec = itr->get<glm::vec2>();
-            *_def->mutable_blend_position() = convert<protobuf::Vec2>(vec);
-        }
-        itr = json.find("animation");
-        if(itr != json.end())
-        {
-            _def->set_name(itr->get<std::string>());
-        }
-        itr = json.find("loop");
-        if(itr != json.end())
-        {
-            _def->set_loop(itr->get<bool>());
-        }
-        else
-        {
-            _def->set_loop(true);
-        }
-        return {}; });
+        });
     }
 
     ConstSkeletalAnimatorTransitionDefinitionWrapper::ConstSkeletalAnimatorTransitionDefinitionWrapper(const Definition& def) noexcept
@@ -535,18 +539,19 @@ namespace darmok
     expected<void, std::string> SkeletalAnimatorTransitionDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto result = SkeletalAnimatorTweenDefinitionWrapper{*_def->mutable_tween()}.read(json);
-        if(!result)
         {
-            return result;
-        }
-        auto const itr = json.find("offset");
-        if(itr != json.end())
-        {
-            _def->set_offset(itr->get<float>());
-        }
-        return {}; });
+            auto result = SkeletalAnimatorTweenDefinitionWrapper{*_def->mutable_tween()}.read(json);
+            if(!result)
+            {
+                return result;
+            }
+            auto const itr = json.find("offset");
+            if(itr != json.end())
+            {
+                _def->set_offset(itr->get<float>());
+            }
+            return {};
+        });
     }
 
     ConstSkeletalAnimatorDefinitionWrapper::ConstSkeletalAnimatorDefinitionWrapper(const Definition& def) noexcept
@@ -587,7 +592,9 @@ namespace darmok
     {
         auto const itr = std::ranges::find_if(_def->states(),
                                               [name](auto& stateDef)
-                                              { return stateDef.name() == name; });
+        {
+            return stateDef.name() == name;
+        });
         if(itr == _def->states().end())
         {
             return nullptr;
@@ -599,25 +606,33 @@ namespace darmok
     {
         const auto& ts = _def->transitions();
         auto itr = std::ranges::find_if(ts, [&](auto& trans)
-                                        { return trans.src_state() == src && trans.dst_state() == dst; });
+        {
+            return trans.src_state() == src && trans.dst_state() == dst;
+        });
         if(itr != ts.end())
         {
             return *itr;
         }
         itr = std::ranges::find_if(ts, [&](auto& trans)
-                                   { return trans.src_state() == src && trans.dst_state().empty(); });
+        {
+            return trans.src_state() == src && trans.dst_state().empty();
+        });
         if(itr != ts.end())
         {
             return *itr;
         }
         itr = std::ranges::find_if(ts, [&](auto& trans)
-                                   { return trans.src_state().empty() && trans.dst_state() == dst; });
+        {
+            return trans.src_state().empty() && trans.dst_state() == dst;
+        });
         if(itr != ts.end())
         {
             return *itr;
         }
         itr = std::ranges::find_if(ts, [&](auto& trans)
-                                   { return trans.src_state().empty() && trans.dst_state().empty(); });
+        {
+            return trans.src_state().empty() && trans.dst_state().empty();
+        });
         if(itr != ts.end())
         {
             return *itr;
@@ -644,43 +659,44 @@ namespace darmok
     expected<void, std::string> SkeletalAnimatorDefinitionWrapper::read(const nlohmann::json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto itr = json.find("animationNamePattern");
-        if(itr != json.end())
         {
-            _def->set_animation_pattern(itr->get<std::string>());
-        }
-        itr = json.find("states");
-        if(itr != json.end())
-        {
-            for(const auto& [jsonKey, jsonVal] : itr->items())
+            auto itr = json.find("animationNamePattern");
+            if(itr != json.end())
             {
-                auto& state = *_def->add_states();
-                state.set_name(jsonKey);
-                auto result = SkeletalAnimatorStateDefinitionWrapper{state}.read(jsonVal);
-                if(!result)
+                _def->set_animation_pattern(itr->get<std::string>());
+            }
+            itr = json.find("states");
+            if(itr != json.end())
+            {
+                for(const auto& [jsonKey, jsonVal] : itr->items())
                 {
-                    return result;
+                    auto& state = *_def->add_states();
+                    state.set_name(jsonKey);
+                    auto result = SkeletalAnimatorStateDefinitionWrapper{state}.read(jsonVal);
+                    if(!result)
+                    {
+                        return result;
+                    }
                 }
             }
-        }
-        itr = json.find("transitions");
-        if(itr != json.end())
-        {
-            for(const auto& [jsonKey, jsonVal] : itr->items())
+            itr = json.find("transitions");
+            if(itr != json.end())
             {
-                auto [src, dst] = parseTransitionKey(jsonKey);
-                auto& trans = *_def->add_transitions();
-                trans.set_src_state(std::string{src});
-                trans.set_dst_state(std::string{dst});
-                auto result = SkeletalAnimatorTransitionDefinitionWrapper{trans}.read(jsonVal);
-                if(!result)
+                for(const auto& [jsonKey, jsonVal] : itr->items())
                 {
-                    return result;
+                    auto [src, dst] = parseTransitionKey(jsonKey);
+                    auto& trans = *_def->add_transitions();
+                    trans.set_src_state(std::string{src});
+                    trans.set_dst_state(std::string{dst});
+                    auto result = SkeletalAnimatorTransitionDefinitionWrapper{trans}.read(jsonVal);
+                    if(!result)
+                    {
+                        return result;
+                    }
                 }
             }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     SkeletalAnimatorDefinitionFileImporter::SkeletalAnimatorDefinitionFileImporter() noexcept

@@ -283,36 +283,37 @@ namespace darmok
     expected<void, std::string> VertexAttributeWrapper::read(const std::string& key, const nlohmann::json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto const bgfx = AttribUtils::getBgfx(key);
-        if(bgfx == bgfx::Attrib::Count)
         {
-            return unexpected<std::string>("invalid key: " + key);
-        }
-        _def.set_bgfx(protobuf::Bgfx::Attrib(bgfx));
-        if(json.contains("type"))
-        {
-            auto const typeStr = json["type"].get<std::string_view>();
-            auto const bgfxType = AttribUtils::getBgfxType(typeStr);
-            if(bgfxType == bgfx::AttribType::Count)
+            auto const bgfx = AttribUtils::getBgfx(key);
+            if(bgfx == bgfx::Attrib::Count)
             {
-                return unexpected<std::string>("invalid type: " + key);
+                return unexpected<std::string>("invalid key: " + key);
             }
-            _def.set_bgfx_type(protobuf::Bgfx::AttribType(bgfxType));
-        }
-        if(json.contains("num"))
-        {
-            _def.set_num(json["num"]);
-        }
-        if(json.contains("normalize"))
-        {
-            _def.set_normalize(json["normalize"]);
-        }
-        if(json.contains("int"))
-        {
-            _def.set_as_int(json["int"]);
-        }
-        return {}; });
+            _def.set_bgfx(protobuf::Bgfx::Attrib(bgfx));
+            if(json.contains("type"))
+            {
+                auto const typeStr = json["type"].get<std::string_view>();
+                auto const bgfxType = AttribUtils::getBgfxType(typeStr);
+                if(bgfxType == bgfx::AttribType::Count)
+                {
+                    return unexpected<std::string>("invalid type: " + key);
+                }
+                _def.set_bgfx_type(protobuf::Bgfx::AttribType(bgfxType));
+            }
+            if(json.contains("num"))
+            {
+                _def.set_num(json["num"]);
+            }
+            if(json.contains("normalize"))
+            {
+                _def.set_normalize(json["normalize"]);
+            }
+            if(json.contains("int"))
+            {
+                _def.set_as_int(json["int"]);
+            }
+            return {};
+        });
     }
 
     FragmentAttributeWrapper::FragmentAttributeWrapper(Definition& def)
@@ -405,59 +406,60 @@ namespace darmok
     expected<void, std::string> FragmentAttributeWrapper::read(const std::string& key, const nlohmann::json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto result = read(key);
-        if(!result)
         {
-            return result;
-        }
-        auto const type = json.type();
+            auto result = read(key);
+            if(!result)
+            {
+                return result;
+            }
+            auto const type = json.type();
 
-        auto const setDefaultArray = [this](const nlohmann::json& json)
-        {
-            auto* def = _def.mutable_default_value();
-            auto const size = static_cast<uint32_t>(json.size());
-            if(0 < size)
+            auto const setDefaultArray = [this](const nlohmann::json& json)
             {
-                def->set_x(json[0]);
-            }
-            if(1 < size)
-            {
-                def->set_y(json[1]);
-            }
-            if(2 < size)
-            {
-                def->set_z(json[2]);
-            }
-            if(3 < size)
-            {
-                def->set_w(json[3]);
-            }
-            _def.set_num(size);
-            return size;
-        };
+                auto* def = _def.mutable_default_value();
+                auto const size = static_cast<uint32_t>(json.size());
+                if(0 < size)
+                {
+                    def->set_x(json[0]);
+                }
+                if(1 < size)
+                {
+                    def->set_y(json[1]);
+                }
+                if(2 < size)
+                {
+                    def->set_z(json[2]);
+                }
+                if(3 < size)
+                {
+                    def->set_w(json[3]);
+                }
+                _def.set_num(size);
+                return size;
+            };
 
-        if(type == nlohmann::json::value_t::array)
-        {
-            auto const defaultValue = json.get<std::vector<float>>();
-            setDefaultArray(defaultValue);
+            if(type == nlohmann::json::value_t::array)
+            {
+                auto const defaultValue = json.get<std::vector<float>>();
+                setDefaultArray(defaultValue);
+                return {};
+            }
+            if(type != nlohmann::json::value_t::object)
+            {
+                _def.set_num(json);
+                return {};
+            }
+            if(json.contains("default"))
+            {
+                auto const defaultValue = json["default"].get<std::vector<float>>();
+                setDefaultArray(defaultValue);
+            }
+            if(json.contains("num"))
+            {
+                _def.set_num(json["num"]);
+            }
             return {};
-        }
-        if(type != nlohmann::json::value_t::object)
-        {
-            _def.set_num(json);
-            return {};
-        }
-        if(json.contains("default"))
-        {
-            auto const defaultValue = json["default"].get<std::vector<float>>();
-            setDefaultArray(defaultValue);
-        }
-        if(json.contains("num"))
-        {
-            _def.set_num(json["num"]);
-        }
-        return {}; });
+        });
     }
 
     ConstVertexLayoutWrapper::ConstVertexLayoutWrapper(const Definition& def)
@@ -526,49 +528,50 @@ namespace darmok
     expected<void, std::string> VertexLayoutWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto const type = json.type();
-        if(type == nlohmann::json::value_t::object)
         {
-            for(const auto& elm : json.items())
+            auto const type = json.type();
+            if(type == nlohmann::json::value_t::object)
+            {
+                for(const auto& elm : json.items())
+                {
+                    auto& attrib = *_def.add_attributes();
+                    VertexAttributeWrapper wrapper{attrib};
+                    auto result = wrapper.read(elm.key(), elm.value());
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+                return {};
+            }
+            if(type != nlohmann::json::value_t::array)
+            {
+                return {};
+            }
+            for(const auto& elm : json)
             {
                 auto& attrib = *_def.add_attributes();
                 VertexAttributeWrapper wrapper{attrib};
-                auto result = wrapper.read(elm.key(), elm.value());
-                if(!result)
-                {
-                    return result;
-                }
-            }
-            return {};
-        }
-        if(type != nlohmann::json::value_t::array)
-        {
-            return {};
-        }
-        for(const auto& elm : json)
-        {
-            auto& attrib = *_def.add_attributes();
-            VertexAttributeWrapper wrapper{attrib};
 
-            if(elm.is_object())
-            {
-                auto result = wrapper.read(elm["name"], elm);
-                if(!result)
+                if(elm.is_object())
                 {
-                    return result;
+                    auto result = wrapper.read(elm["name"], elm);
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+                else
+                {
+                    auto result = wrapper.read(elm);
+                    if(!result)
+                    {
+                        return result;
+                    }
                 }
             }
-            else
-            {
-                auto result = wrapper.read(elm);
-                if(!result)
-                {
-                    return result;
-                }
-            }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     ConstFragmentLayoutWrapper::ConstFragmentLayoutWrapper(const Definition& def)
@@ -587,7 +590,9 @@ namespace darmok
             }
             const auto& attributes = _def.attributes();
             auto const itr2 = std::ranges::find_if(attributes, [i](auto& elm)
-                                                   { return elm.bgfx() == static_cast<uint32_t>(i); });
+            {
+                return elm.bgfx() == static_cast<uint32_t>(i);
+            });
             if(itr2 == attributes.end())
             {
                 return i;
@@ -604,57 +609,58 @@ namespace darmok
     expected<void, std::string> FragmentLayoutWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto const type = json.type();
-        if(type == nlohmann::json::value_t::object)
         {
-            for(const auto& elm : json.items())
+            auto const type = json.type();
+            if(type == nlohmann::json::value_t::object)
+            {
+                for(const auto& elm : json.items())
+                {
+                    auto& attrib = *_def.add_attributes();
+                    FragmentAttributeWrapper wrapper{attrib};
+                    auto result = wrapper.read(elm.key(), elm.value());
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+                return {};
+            }
+            if(type != nlohmann::json::value_t::array)
+            {
+                return unexpected<std::string>{"invalid json type"};
+            }
+            for(const auto& elm : json)
             {
                 auto& attrib = *_def.add_attributes();
+                auto const type = elm.type();
                 FragmentAttributeWrapper wrapper{attrib};
-                auto result = wrapper.read(elm.key(), elm.value());
-                if(!result)
+                if(type == nlohmann::json::value_t::object)
                 {
-                    return result;
+                    auto result = wrapper.read(elm["name"], elm);
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+                else if(type == nlohmann::json::value_t::array)
+                {
+                    auto result = wrapper.read(elm[0], elm[1]);
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+                else
+                {
+                    auto result = wrapper.read(elm);
+                    if(!result)
+                    {
+                        return result;
+                    }
                 }
             }
             return {};
-        }
-        if(type != nlohmann::json::value_t::array)
-        {
-            return unexpected<std::string>{"invalid json type"};
-        }
-        for(const auto& elm : json)
-        {
-            auto& attrib = *_def.add_attributes();
-            auto const type = elm.type();
-            FragmentAttributeWrapper wrapper{attrib};
-            if(type == nlohmann::json::value_t::object)
-            {
-                auto result = wrapper.read(elm["name"], elm);
-                if(!result)
-                {
-                    return result;
-                }
-            }
-            else if(type == nlohmann::json::value_t::array)
-            {
-                auto result = wrapper.read(elm[0], elm[1]);
-                if(!result)
-                {
-                    return result;
-                }
-            }
-            else
-            {
-                auto result = wrapper.read(elm);
-                if(!result)
-                {
-                    return result;
-                }
-            }
-        }
-        return {}; });
+        });
     }
 
     ConstVaryingDefinitionWrapper::ConstVaryingDefinitionWrapper(const Definition& def)
@@ -773,32 +779,33 @@ namespace darmok
     expected<void, std::string> VaryingDefinitionWrapper::read(const nlohmann::ordered_json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        constexpr std::string_view vertexJsonKey = "vertex";
-        constexpr std::string_view fragmentJsonKey = "fragment";
-
-        for(const auto& elm : json.items())
         {
-            if(elm.key().starts_with(vertexJsonKey))
+            constexpr std::string_view vertexJsonKey = "vertex";
+            constexpr std::string_view fragmentJsonKey = "fragment";
+
+            for(const auto& elm : json.items())
             {
-                VertexLayoutWrapper wrapper{*_def.mutable_vertex()};
-                auto result = wrapper.read(elm.value());
-                if(!result)
+                if(elm.key().starts_with(vertexJsonKey))
                 {
-                    return result;
+                    VertexLayoutWrapper wrapper{*_def.mutable_vertex()};
+                    auto result = wrapper.read(elm.value());
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+                else if(elm.key().starts_with(fragmentJsonKey))
+                {
+                    FragmentLayoutWrapper wrapper{*_def.mutable_fragment()};
+                    auto result = wrapper.read(elm.value());
+                    if(!result)
+                    {
+                        return result;
+                    }
                 }
             }
-            else if(elm.key().starts_with(fragmentJsonKey))
-            {
-                FragmentLayoutWrapper wrapper{*_def.mutable_fragment()};
-                auto result = wrapper.read(elm.value());
-                if(!result)
-                {
-                    return result;
-                }
-            }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     expected<void, std::string> VaryingDefinitionWrapper::read(const std::filesystem::path& path) noexcept

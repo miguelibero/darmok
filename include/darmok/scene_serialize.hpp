@@ -445,7 +445,9 @@ namespace darmok
             // we need to delay the load() calls to guarantee that
             // all the components are present before
             addPostLoad([this, data = std::move(data)]
-                        { return doLoad<T>(std::move(data)); });
+            {
+                return doLoad<T>(std::move(data));
+            });
         }
 
         template <typename T, typename Def = T::Definition>
@@ -500,23 +502,24 @@ namespace darmok
         expected<std::reference_wrapper<T>, std::string> loadCameraComponent(Entity entity, Def def) noexcept
         {
             return catchExceptions([&] -> expected<std::reference_wrapper<T>, std::string>
-                                   {
-            auto const cam = getScene().getComponent<Camera>(entity);
-            if(!cam)
             {
-                return unexpected<std::string>{"missing camera for entity " + std::to_string(entity)};
-            }
-            auto compResult = cam->getOrAddComponent<T>();
-            if(!compResult)
-            {
+                auto const cam = getScene().getComponent<Camera>(entity);
+                if(!cam)
+                {
+                    return unexpected<std::string>{"missing camera for entity " + std::to_string(entity)};
+                }
+                auto compResult = cam->getOrAddComponent<T>();
+                if(!compResult)
+                {
+                    return compResult;
+                }
+                auto loadResult = loadComponent<T, Def>(compResult.value().get(), def, getComponentLoadContext());
+                if(!loadResult)
+                {
+                    return unexpected{std::move(loadResult).error()};
+                }
                 return compResult;
-            }
-            auto loadResult = loadComponent<T, Def>(compResult.value().get(), def, getComponentLoadContext());
-            if(!loadResult)
-            {
-                return unexpected{std::move(loadResult).error()};
-            }
-            return compResult; });
+            });
         }
 
       private:
@@ -634,12 +637,13 @@ namespace darmok
         SceneLoader& addComponentListener(std::function<void(const typename T::Definition&, Entity)>&& func) noexcept
         {
             return addComponentListener([func = std::move(func)](const Any& compAny, Entity entity)
-                                        {
-				typename T::Definition compDef;
-                if (compAny.UnpackTo(&compDef))
+            {
+                typename T::Definition compDef;
+                if(compAny.UnpackTo(&compDef))
                 {
                     func(static_cast<const T::Definition&>(compDef), entity);
-                } });
+                }
+            });
         }
 
         SceneLoader& addComponentListener(ComponentListener func) noexcept;

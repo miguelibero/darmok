@@ -67,59 +67,60 @@ namespace darmok
     expected<Image, std::string> Image::load(const std::array<DataView, 6>& facesData, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
     {
         return catchExceptions([&] -> expected<Image, std::string>
-                               {
-        std::vector<Image> faces;
-        auto fformat = bimg::TextureFormat::Unknown;
-        glm::uvec2 size;
-        std::optional<bool> hasMips;
-        for(const auto& faceData : facesData)
         {
-            auto result = load(faceData, alloc, format);
-            if(!result)
+            std::vector<Image> faces;
+            auto fformat = bimg::TextureFormat::Unknown;
+            glm::uvec2 size;
+            std::optional<bool> hasMips;
+            for(const auto& faceData : facesData)
             {
-                return unexpected{std::move(result).error()};
-            }
-            auto face = std::move(result).value();
-            if(!faces.empty())
-            {
-                if(face.getFormat() != fformat)
+                auto result = load(faceData, alloc, format);
+                if(!result)
                 {
-                    return unexpected<std::string>{"all faces should have the same format"};
+                    return unexpected{std::move(result).error()};
                 }
-                if(face.getSize() != size)
+                auto face = std::move(result).value();
+                if(!faces.empty())
                 {
-                    return unexpected<std::string>{"all faces should have the same size"};
+                    if(face.getFormat() != fformat)
+                    {
+                        return unexpected<std::string>{"all faces should have the same format"};
+                    }
+                    if(face.getSize() != size)
+                    {
+                        return unexpected<std::string>{"all faces should have the same size"};
+                    }
+                }
+                else
+                {
+                    fformat = face.getFormat();
+                    size = face.getSize();
+                }
+                faces.push_back(std::move(face));
+                bool faceHasMips = faces.back().getMipCount() > 1;
+                if(!hasMips.has_value())
+                {
+                    hasMips = faceHasMips;
+                }
+                else if(hasMips.value() != faceHasMips)
+                {
+                    return unexpected<std::string>{"all faces should have the same mip count"};
                 }
             }
-            else
-            {
-                fformat = face.getFormat();
-                size = face.getSize();
-            }
-            faces.push_back(std::move(face));
-            bool faceHasMips = faces.back().getMipCount() > 1;
-            if(!hasMips.has_value())
-            {
-                hasMips = faceHasMips;
-            }
-            else if(hasMips.value() != faceHasMips)
-            {
-                return unexpected<std::string>{"all faces should have the same mip count"};
-            }
-        }
 
-        auto* container = bimg::imageAlloc(&alloc, fformat, size.x, size.y, 1, 1, true, *hasMips);
-        auto* ptr = static_cast<uint8_t*>(container->m_data);
-        const auto faceSize = faces[0].getData().size();
-        for(size_t i = 0; i < faces.size(); ++i)
-        {
-            std::memcpy(
-                ptr + (faceSize * i),
-                faces[i].getData().ptr(),
-                faceSize);
-        }
+            auto* container = bimg::imageAlloc(&alloc, fformat, size.x, size.y, 1, 1, true, *hasMips);
+            auto* ptr = static_cast<uint8_t*>(container->m_data);
+            const auto faceSize = faces[0].getData().size();
+            for(size_t i = 0; i < faces.size(); ++i)
+            {
+                std::memcpy(
+                    ptr + (faceSize * i),
+                    faces[i].getData().ptr(),
+                    faceSize);
+            }
 
-        return Image{container}; });
+            return Image{container};
+        });
     }
 
     Image::Image(const Color& color, bx::AllocatorI& alloc, const glm::uvec2& size) noexcept
@@ -503,71 +504,73 @@ namespace darmok
     expected<PixelArray2d, std::string> Image::getPixels(uint8_t face, uint8_t lod) const noexcept
     {
         return catchExceptions([&] -> expected<PixelArray2d, std::string>
-                               {
-        auto convertResult = convertFormat(bimg::TextureFormat::RGBA32F);
-        if(!convertResult)
         {
-            return unexpected{StringUtils::format("Failed to convert image: {}", convertResult.error())};
-        }
-        auto mipResult = convertResult->getMip(face, lod);
-        if(!mipResult)
-        {
-            return unexpected{StringUtils::format("Failed to get image mip: {}", mipResult.error())};
-        }
-        auto arrayResult = loadMipData(mipResult.value());
-        if(!arrayResult)
-        {
-            return unexpected{StringUtils::format("Failed to convert image mip to array: {}", arrayResult.error())};
-        }
-        return arrayResult; });
+            auto convertResult = convertFormat(bimg::TextureFormat::RGBA32F);
+            if(!convertResult)
+            {
+                return unexpected{StringUtils::format("Failed to convert image: {}", convertResult.error())};
+            }
+            auto mipResult = convertResult->getMip(face, lod);
+            if(!mipResult)
+            {
+                return unexpected{StringUtils::format("Failed to get image mip: {}", mipResult.error())};
+            }
+            auto arrayResult = loadMipData(mipResult.value());
+            if(!arrayResult)
+            {
+                return unexpected{StringUtils::format("Failed to convert image mip to array: {}", arrayResult.error())};
+            }
+            return arrayResult;
+        });
     }
 
     expected<PixelArray3d, std::string> Image::getCubemapPixels(uint8_t lod) const noexcept
     {
         return catchExceptions([&] -> expected<PixelArray3d, std::string>
-                               {
-        if(_container == nullptr)
         {
-            return unexpected{"image is empty"};
-        }
-
-        if(!_container->m_cubeMap)
-        {
-            return unexpected{"image is not a cubemap"};
-        }
-
-        auto face = getPixels(0, lod);
-        if(!face)
-        {
-            return unexpected{
-                StringUtils::format("failed to get cubemap face: {}", face.error())};
-        }
-
-        const auto& facePixels = face.value();
-
-        PixelArray3d pixels{
-            6,
-            facePixels.extent(1),
-            facePixels.extent(0)};
-
-        pixels[0] = std::move(face).value();
-
-        for(glm::uint faceIndex = 1; faceIndex < 6; ++faceIndex)
-        {
-            auto result = getPixels(faceIndex, lod);
-            if(!result)
+            if(_container == nullptr)
             {
-                return unexpected{
-                    StringUtils::format(
-                        "failed to get cubemap face {}: {}",
-                        faceIndex,
-                        result.error())};
+                return unexpected{"image is empty"};
             }
 
-            pixels[faceIndex] = std::move(result).value();
-        }
+            if(!_container->m_cubeMap)
+            {
+                return unexpected{"image is not a cubemap"};
+            }
 
-        return pixels; });
+            auto face = getPixels(0, lod);
+            if(!face)
+            {
+                return unexpected{
+                    StringUtils::format("failed to get cubemap face: {}", face.error())};
+            }
+
+            const auto& facePixels = face.value();
+
+            PixelArray3d pixels{
+                6,
+                facePixels.extent(1),
+                facePixels.extent(0)};
+
+            pixels[0] = std::move(face).value();
+
+            for(glm::uint faceIndex = 1; faceIndex < 6; ++faceIndex)
+            {
+                auto result = getPixels(faceIndex, lod);
+                if(!result)
+                {
+                    return unexpected{
+                        StringUtils::format(
+                            "failed to get cubemap face {}: {}",
+                            faceIndex,
+                            result.error())};
+                }
+
+                pixels[faceIndex] = std::move(result).value();
+            }
+
+            return pixels;
+        });
     }
 
     glm::vec4 Image::sampleBilinear(const PixelArray2d& pixels, glm::vec2 uv) noexcept
@@ -689,85 +692,86 @@ namespace darmok
     expected<Image, std::string> Image::generateMips() const noexcept
     {
         return catchExceptions([&] -> expected<Image, std::string>
-                               {
-        if(_container == nullptr)
         {
-            return unexpected{"image is empty"};
-        }
-
-        if(_container->m_numMips != 1)
-        {
-            return unexpected{"image already has mipmaps"};
-        }
-
-        auto convertResult = convertFormat(bimg::TextureFormat::RGBA32F);
-        if(!convertResult)
-        {
-            return unexpected{"failed to convert to RGBA32F: " + convertResult.error()};
-        }
-
-        auto const srcImage = std::move(convertResult).value();
-        auto const* srcContainer = srcImage._container;
-        const auto numMips = getMaxMipCount();
-
-        auto* container = bimg::imageAlloc(
-            srcContainer->m_allocator,
-            srcContainer->m_format,
-            srcContainer->m_width,
-            srcContainer->m_height,
-            srcContainer->m_depth,
-            srcContainer->m_numLayers,
-            srcContainer->m_cubeMap,
-            true);
-
-        if(container == nullptr)
-        {
-            return unexpected{"failed to allocate mipmaps"};
-        }
-
-        Image image{container};
-
-        const auto sideCount = srcContainer->m_cubeMap
-                                   ? srcContainer->m_numLayers * 6
-                                   : srcContainer->m_numLayers;
-
-        // Copy the original image into mip 0.
-        for(uint16_t side = 0; std::cmp_less(side, sideCount); ++side)
-        {
-            auto src = srcImage.getMip(side, 0);
-            auto dst = image.getMip(side, 0);
-
-            if(!src || !dst)
+            if(_container == nullptr)
             {
-                return unexpected{
-                    StringUtils::format("failed to access mip 0, side {}", side)};
+                return unexpected{"image is empty"};
             }
 
-            copyMip(*src, *dst);
-        }
+            if(_container->m_numMips != 1)
+            {
+                return unexpected{"image already has mipmaps"};
+            }
 
-        // Generate the remaining mip levels from the previous level.
-        for(uint8_t level = 1; level < numMips; ++level)
-        {
+            auto convertResult = convertFormat(bimg::TextureFormat::RGBA32F);
+            if(!convertResult)
+            {
+                return unexpected{"failed to convert to RGBA32F: " + convertResult.error()};
+            }
+
+            auto const srcImage = std::move(convertResult).value();
+            auto const* srcContainer = srcImage._container;
+            const auto numMips = getMaxMipCount();
+
+            auto* container = bimg::imageAlloc(
+                srcContainer->m_allocator,
+                srcContainer->m_format,
+                srcContainer->m_width,
+                srcContainer->m_height,
+                srcContainer->m_depth,
+                srcContainer->m_numLayers,
+                srcContainer->m_cubeMap,
+                true);
+
+            if(container == nullptr)
+            {
+                return unexpected{"failed to allocate mipmaps"};
+            }
+
+            Image image{container};
+
+            const auto sideCount = srcContainer->m_cubeMap
+                                       ? srcContainer->m_numLayers * 6
+                                       : srcContainer->m_numLayers;
+
+            // Copy the original image into mip 0.
             for(uint16_t side = 0; std::cmp_less(side, sideCount); ++side)
             {
-                auto src = image.getMip(side, level - 1);
-                auto dst = image.getMip(side, level);
+                auto src = srcImage.getMip(side, 0);
+                auto dst = image.getMip(side, 0);
 
                 if(!src || !dst)
                 {
                     return unexpected{
-                        StringUtils::format(
-                            "failed to access mip {}, side {}",
-                            level,
-                            side)};
+                        StringUtils::format("failed to access mip 0, side {}", side)};
                 }
 
-                downsampleMip(*src, *dst);
+                copyMip(*src, *dst);
             }
-        }
 
-        return image; });
+            // Generate the remaining mip levels from the previous level.
+            for(uint8_t level = 1; level < numMips; ++level)
+            {
+                for(uint16_t side = 0; std::cmp_less(side, sideCount); ++side)
+                {
+                    auto src = image.getMip(side, level - 1);
+                    auto dst = image.getMip(side, level);
+
+                    if(!src || !dst)
+                    {
+                        return unexpected{
+                            StringUtils::format(
+                                "failed to access mip {}, side {}",
+                                level,
+                                side)};
+                    }
+
+                    downsampleMip(*src, *dst);
+                }
+            }
+
+            return image;
+        });
     }
 
     uint8_t Image::getMipCountForSize(glm::uint size)
@@ -879,7 +883,9 @@ namespace darmok
     bool ImageLoader::removeConverter(IImageConverter& converter) noexcept
     {
         auto const itr = std::ranges::find_if(_converters, [&converter](auto c)
-                                              { return c.ptr() == &converter; });
+        {
+            return c.ptr() == &converter;
+        });
         if(itr != _converters.end())
         {
             _converters.erase(itr);
@@ -923,57 +929,58 @@ namespace darmok
     expected<void, std::string> BaseImageFileImporter::prepare(const Input& input) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        _cubemapFaces.reset();
-        // the importer is reused for every file, the options of the previous one must not stay
-        _convertCubemap = false;
-        _generateMips = true;
-
-        auto itr = input.config.find("cubemap");
-        if(itr != input.config.end())
         {
-            auto& faces = _cubemapFaces.emplace();
-            size_t i = 0;
-            for(const auto& elm : *itr)
+            _cubemapFaces.reset();
+            // the importer is reused for every file, the options of the previous one must not stay
+            _convertCubemap = false;
+            _generateMips = true;
+
+            auto itr = input.config.find("cubemap");
+            if(itr != input.config.end())
             {
-                if(i >= faces.size())
+                auto& faces = _cubemapFaces.emplace();
+                size_t i = 0;
+                for(const auto& elm : *itr)
                 {
-                    return unexpected<std::string>{"a cubemap needs exactly " + std::to_string(faces.size()) + " faces"};
+                    if(i >= faces.size())
+                    {
+                        return unexpected<std::string>{"a cubemap needs exactly " + std::to_string(faces.size()) + " faces"};
+                    }
+                    auto const path = input.basePath / elm.get<std::filesystem::path>();
+                    faces[i] = path;
+                    ++i;
                 }
-                auto const path = input.basePath / elm.get<std::filesystem::path>();
-                faces[i] = path;
-                ++i;
             }
-        }
-        itr = input.config.find("convertCubemap");
-        if(itr != input.config.end())
-        {
-            _convertCubemap = itr->get<bool>();
-        }
-        itr = input.config.find("generateMips");
-        if(itr != input.config.end())
-        {
-            _generateMips = itr->get<bool>();
-        }
+            itr = input.config.find("convertCubemap");
+            if(itr != input.config.end())
+            {
+                _convertCubemap = itr->get<bool>();
+            }
+            itr = input.config.find("generateMips");
+            if(itr != input.config.end())
+            {
+                _generateMips = itr->get<bool>();
+            }
 
-        static constexpr std::string_view formatKey = "outputFormat";
-        std::string formatStr;
-        itr = input.config.find(formatKey);
-        if(itr != input.config.end())
-        {
-            formatStr = *itr;
-        }
-        else
-        {
-            itr = input.dirConfig.find(formatKey);
-            if(itr != input.dirConfig.end())
+            static constexpr std::string_view formatKey = "outputFormat";
+            std::string formatStr;
+            itr = input.config.find(formatKey);
+            if(itr != input.config.end())
             {
                 formatStr = *itr;
             }
-        }
-        _format = Image::readFormat(formatStr);
+            else
+            {
+                itr = input.dirConfig.find(formatKey);
+                if(itr != input.dirConfig.end())
+                {
+                    formatStr = *itr;
+                }
+            }
+            _format = Image::readFormat(formatStr);
 
-        return {}; });
+            return {};
+        });
     }
 
     FileImportDependencies BaseImageFileImporter::getDependencies() const noexcept

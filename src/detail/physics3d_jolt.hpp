@@ -197,7 +197,9 @@ namespace darmok::physics3d
         {
             auto ptr = &elm;
             auto itr = std::ranges::find_if(vector, [ptr](auto& ref)
-                                            { return ref.ptr() == ptr; });
+            {
+                return ref.ptr() == ptr;
+            });
             if(itr == vector.end())
             {
                 return false;

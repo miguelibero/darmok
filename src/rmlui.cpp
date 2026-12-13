@@ -191,32 +191,33 @@ namespace darmok
     expected<void, std::string> RmluiRenderInterface::renderSprite(const Rml::Sprite& sprite, const glm::vec2& position) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto const texture = getSpriteTexture(sprite);
-        if(!texture)
         {
-            return unexpected<std::string>{"missing sprite texture"};
-        }
-        auto const rect = convert<Rectangle>(sprite.rectangle);
-        auto const atlasElm = TextureAtlasUtils::createElement(TextureAtlasBounds{.size = rect.size, .offset = rect.origin});
+            auto const texture = getSpriteTexture(sprite);
+            if(!texture)
+            {
+                return unexpected<std::string>{"missing sprite texture"};
+            }
+            auto const rect = convert<Rectangle>(sprite.rectangle);
+            auto const atlasElm = TextureAtlasUtils::createElement(TextureAtlasBounds{.size = rect.size, .offset = rect.origin});
 
-        TextureAtlasMeshConfig config;
-        config.type = Mesh::Definition::Transient;
-        auto meshResult = TextureAtlasUtils::createSprite(atlasElm, _program->getVertexLayout(), texture->getSize(), config);
-        if(!meshResult)
-        {
-            return unexpected{std::move(meshResult).error()};
-        }
+            TextureAtlasMeshConfig config;
+            config.type = Mesh::Definition::Transient;
+            auto meshResult = TextureAtlasUtils::createSprite(atlasElm, _program->getVertexLayout(), texture->getSize(), config);
+            if(!meshResult)
+            {
+                return unexpected{std::move(meshResult).error()};
+            }
 
-        auto& encoder = _encoder.value();
-        auto renderResult = meshResult.value()->render(encoder);
-        if(!renderResult)
-        {
-            return unexpected{std::move(renderResult).error()};
-        }
-        submit(position, texture);
+            auto& encoder = _encoder.value();
+            auto renderResult = meshResult.value()->render(encoder);
+            if(!renderResult)
+            {
+                return unexpected{std::move(renderResult).error()};
+            }
+            submit(position, texture);
 
-        return {}; });
+            return {};
+        });
     }
 
     void RmluiRenderInterface::submit(const glm::vec2& position, const OptionalRef<Texture>& texture) noexcept
@@ -324,7 +325,9 @@ namespace darmok
             auto* ptr = itr->second.get();
             auto const itr2 = std::ranges::find_if(_textureSources,
                                                    [ptr](auto& elm)
-                                                   { return &elm.second.get() == ptr; });
+            {
+                return &elm.second.get() == ptr;
+            });
             if(itr2 != _textureSources.end())
             {
                 _textureSources.erase(itr2);
@@ -465,88 +468,89 @@ namespace darmok
     void RmluiRenderInterface::CompositeLayers(Rml::LayerHandle source, Rml::LayerHandle destination, Rml::BlendMode blendMode, Rml::Span<const Rml::CompiledFilterHandle> filters) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        if(!_encoder)
         {
-            return;
-        }
-        if(_layers.size() <= source)
-        {
-            onError("CompositeLayers", "invalid source layer");
-            return;
-        }
-        if(_layers.size() <= destination)
-        {
-            onError("CompositeLayers", "invalid destination layer");
-            return;
-        }
-        auto const& src = _layers[source];
-        auto const& dst = _layers.at(destination);
-
-        const auto sourceTexture = src.framebuffer.getTexture();
-
-        if(!sourceTexture)
-        {
-            onError("CompositeLayers", "source layer does not have a texture");
-            return;
-        }
-
-        auto meshData = MeshData{Rectangle{_canvas.getCurrentSize()}};
-        meshData.type = Mesh::Definition::Transient;
-        auto meshResult = meshData.createMesh(_program->getVertexLayout());
-        if(!meshResult)
-        {
-            onError("CompositeLayers", meshResult.error());
-            return;
-        }
-
-        auto& encoder = *_encoder;
-
-        encoder.setTexture(0, _textureUniform, sourceTexture->getHandle());
-
-        uint64_t state =
-            BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_MSAA;
-
-        switch(blendMode)
-        {
-        case Rml::BlendMode::Blend:
-            state |= BGFX_STATE_BLEND_ALPHA;
-            break;
-
-        case Rml::BlendMode::Replace:
-            break;
-        }
-
-        encoder.setState(state);
-
-        auto renderResult = (*meshResult).render(encoder);
-        if(!renderResult)
-        {
-            onError("CompositeLayers", renderResult.error());
-            return;
-        }
-
-        // Check for mask-image filter
-        ProgramDefines defines;
-        for(const auto filterHandle : filters)
-        {
-            auto const it = _filters.find(filterHandle);
-            if(it == _filters.end())
+            if(!_encoder)
             {
-                continue;
+                return;
             }
-            if(it->second.type == FilterData::Type::MaskImage)
+            if(_layers.size() <= source)
             {
-                auto const maskTexture = it->second.framebuffer.getTexture();
-                if(maskTexture)
+                onError("CompositeLayers", "invalid source layer");
+                return;
+            }
+            if(_layers.size() <= destination)
+            {
+                onError("CompositeLayers", "invalid destination layer");
+                return;
+            }
+            auto const& src = _layers[source];
+            auto const& dst = _layers.at(destination);
+
+            const auto sourceTexture = src.framebuffer.getTexture();
+
+            if(!sourceTexture)
+            {
+                onError("CompositeLayers", "source layer does not have a texture");
+                return;
+            }
+
+            auto meshData = MeshData{Rectangle{_canvas.getCurrentSize()}};
+            meshData.type = Mesh::Definition::Transient;
+            auto meshResult = meshData.createMesh(_program->getVertexLayout());
+            if(!meshResult)
+            {
+                onError("CompositeLayers", meshResult.error());
+                return;
+            }
+
+            auto& encoder = *_encoder;
+
+            encoder.setTexture(0, _textureUniform, sourceTexture->getHandle());
+
+            uint64_t state =
+                BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_MSAA;
+
+            switch(blendMode)
+            {
+            case Rml::BlendMode::Blend:
+                state |= BGFX_STATE_BLEND_ALPHA;
+                break;
+
+            case Rml::BlendMode::Replace:
+                break;
+            }
+
+            encoder.setState(state);
+
+            auto renderResult = (*meshResult).render(encoder);
+            if(!renderResult)
+            {
+                onError("CompositeLayers", renderResult.error());
+                return;
+            }
+
+            // Check for mask-image filter
+            ProgramDefines defines;
+            for(const auto filterHandle : filters)
+            {
+                auto const it = _filters.find(filterHandle);
+                if(it == _filters.end())
                 {
-                    encoder.setTexture(1, _maskUniform, maskTexture->getHandle());
-                    defines.insert("MASK");
+                    continue;
+                }
+                if(it->second.type == FilterData::Type::MaskImage)
+                {
+                    auto const maskTexture = it->second.framebuffer.getTexture();
+                    if(maskTexture)
+                    {
+                        encoder.setTexture(1, _maskUniform, maskTexture->getHandle());
+                        defines.insert("MASK");
+                    }
                 }
             }
-        }
 
-        encoder.submit(dst.viewId, _program->getHandle(defines)); });
+            encoder.submit(dst.viewId, _program->getHandle(defines));
+        });
     }
 
     void RmluiRenderInterface::PopLayer() noexcept
@@ -866,73 +870,75 @@ namespace darmok
     expected<void, std::string> RmluiRenderInterface::renderCanvas(bgfx::Encoder& encoder) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        _encoder = encoder;
-        _trans = glm::mat4(1.F);
-
-        if(!_canvas.getContext().Render())
         {
+            _encoder = encoder;
+            _trans = glm::mat4(1.F);
+
+            if(!_canvas.getContext().Render())
+            {
+                _encoder.reset();
+                return {};
+            }
+
+            expected<void, std::string> result;
+            if(auto const cursorSprite = _canvas.getMouseCursorSprite())
+            {
+                result = renderSprite(cursorSprite.value(), _canvas.getMousePosition());
+            }
+
             _encoder.reset();
-            return {};
-        }
-
-        expected<void, std::string> result;
-        if(auto const cursorSprite = _canvas.getMouseCursorSprite())
-        {
-            result = renderSprite(cursorSprite.value(), _canvas.getMousePosition());
-        }
-
-        _encoder.reset();
-        return result; });
+            return result;
+        });
     }
 
     expected<void, std::string> RmluiRenderInterface::renderFrame(const CameraRenderContext& ctx, OptionalRef<Camera> cam) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto const tex = _canvas.getFrameTexture();
-        if(!tex)
         {
-            return unexpected<std::string>{"missing frame texture"};
-        }
-        auto model = _canvas.getRenderMatrix();
-        ctx.encoder.setTransform(glm::value_ptr(model));
+            auto const tex = _canvas.getFrameTexture();
+            if(!tex)
+            {
+                return unexpected<std::string>{"missing frame texture"};
+            }
+            auto model = _canvas.getRenderMatrix();
+            ctx.encoder.setTransform(glm::value_ptr(model));
 
-        ctx.encoder.setTexture(0, _textureUniform, tex->getHandle());
+            ctx.encoder.setTexture(0, _textureUniform, tex->getHandle());
 
-        glm::vec3 data{0};
-        if(auto depth = _canvas.getForcedDepth())
-        {
-            data.x = (1 << 0);
-            data.y = depth.value();
-        }
-        // tell the shader that this is the final frame
-        data.x += (1 << 1);
-        ctx.encoder.setUniform(_dataUniform, glm::value_ptr(data));
+            glm::vec3 data{0};
+            if(auto depth = _canvas.getForcedDepth())
+            {
+                data.x = (1 << 0);
+                data.y = depth.value();
+            }
+            // tell the shader that this is the final frame
+            data.x += (1 << 1);
+            ctx.encoder.setUniform(_dataUniform, glm::value_ptr(data));
 
-        auto meshData = MeshData{Rectangle{_canvas.getCurrentSize()}};
-        meshData.type = Mesh::Definition::Transient;
-        auto meshResult = meshData.createMesh(_program->getVertexLayout());
-        if(!meshResult)
-        {
-            return unexpected{std::move(meshResult).error()};
-        }
-        static const uint64_t state = 0 | BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z | BGFX_STATE_MSAA | BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_BLEND_ALPHA;
+            auto meshData = MeshData{Rectangle{_canvas.getCurrentSize()}};
+            meshData.type = Mesh::Definition::Transient;
+            auto meshResult = meshData.createMesh(_program->getVertexLayout());
+            if(!meshResult)
+            {
+                return unexpected{std::move(meshResult).error()};
+            }
+            static const uint64_t state = 0 | BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z | BGFX_STATE_MSAA | BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_BLEND_ALPHA;
 
-        auto renderResult = meshResult.value().render(ctx.encoder);
-        if(!renderResult)
-        {
-            return unexpected{std::move(renderResult).error()};
-        }
+            auto renderResult = meshResult.value().render(ctx.encoder);
+            if(!renderResult)
+            {
+                return unexpected{std::move(renderResult).error()};
+            }
 
-        ctx.encoder.setState(state);
-        if(cam)
-        {
-            cam->beforeRenderSubmit(ctx);
-        }
-        ctx.encoder.submit(ctx.viewId, _program->getHandle());
+            ctx.encoder.setState(state);
+            if(cam)
+            {
+                cam->beforeRenderSubmit(ctx);
+            }
+            ctx.encoder.submit(ctx.viewId, _program->getHandle());
 
-        return {}; });
+            return {};
+        });
     }
 
     OptionalRef<RmluiRenderInterface::Layer> RmluiRenderInterface::getCurrentLayer() noexcept
@@ -1120,45 +1126,46 @@ namespace darmok
     expected<void, std::string> RmluiCanvasImpl::init(App& app, RmluiSceneComponentImpl& comp) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(_context)
         {
-            auto result = shutdown();
-            if(!result)
+            if(_context)
             {
-                return unexpected{std::move(result).error()};
+                auto result = shutdown();
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
             }
-        }
 
-        _comp = comp;
-        updateDefaultCamera();
+            _comp = comp;
+            updateDefaultCamera();
 
-        auto const size = getCurrentSize();
-        _render = std::make_unique<RmluiRenderInterface>(app, *this);
-        std::string const baseName = _name;
-        std::string name = baseName;
-        int i = 0;
-        while(Rml::GetContext(name) != nullptr)
-        {
-            name = baseName + " " + std::to_string(++i);
-        }
-
-        _context = Rml::CreateContext(name, convert<Rml::Vector2i>(glm::ivec2(size)), _render.get());
-        if(!_context)
-        {
-            return unexpected<std::string>{"Failed to create rmlui context"};
-        }
-        if(size.x > 0 && size.y > 0)
-        {
-            auto fbResult = FrameBuffer::load(size, false);
-            if(!fbResult)
+            auto const size = getCurrentSize();
+            _render = std::make_unique<RmluiRenderInterface>(app, *this);
+            std::string const baseName = _name;
+            std::string name = baseName;
+            int i = 0;
+            while(Rml::GetContext(name) != nullptr)
             {
-                return unexpected{std::move(fbResult).error()};
+                name = baseName + " " + std::to_string(++i);
             }
-            _frameBuffer = std::move(fbResult).value();
-        }
-        _context->EnableMouseCursor(true);
-        return {}; });
+
+            _context = Rml::CreateContext(name, convert<Rml::Vector2i>(glm::ivec2(size)), _render.get());
+            if(!_context)
+            {
+                return unexpected<std::string>{"Failed to create rmlui context"};
+            }
+            if(size.x > 0 && size.y > 0)
+            {
+                auto fbResult = FrameBuffer::load(size, false);
+                if(!fbResult)
+                {
+                    return unexpected{std::move(fbResult).error()};
+                }
+                _frameBuffer = std::move(fbResult).value();
+            }
+            _context->EnableMouseCursor(true);
+            return {};
+        });
     }
 
     expected<void, std::string> RmluiCanvasImpl::shutdown() noexcept
@@ -2072,7 +2079,9 @@ namespace darmok
     void RmluiPlugin::OnDocumentUnload(Rml::ElementDocument* doc) noexcept
     {
         std::erase_if(_eventForwarders, [doc](auto& fwd)
-                      { return fwd->getElement().GetOwnerDocument() == doc; });
+        {
+            return fwd->getElement().GetOwnerDocument() == doc;
+        });
     }
 
     void RmluiPlugin::onCustomEvent(Rml::Event& event, const std::string& value, Rml::Element& element)
@@ -2092,7 +2101,9 @@ namespace darmok
     {
         const auto* ptr = &comp;
         return std::erase_if(_components, [ptr](auto& ref)
-                             { return &ref.get() == ptr; }) > 0;
+        {
+            return &ref.get() == ptr;
+        }) > 0;
     }
 
     bool RmluiPlugin::loadScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine)
@@ -2162,15 +2173,16 @@ namespace darmok
     void RmluiEventForwarder::remove() noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        for(const auto& [name, attr] : _element.GetAttributes())
         {
-            const auto val = attr.Get<Rml::String>();
-            if(name.starts_with(_eventAttrPrefix) && val == _value)
+            for(const auto& [name, attr] : _element.GetAttributes())
             {
-                _element.RemoveEventListener(name.substr(_eventAttrPrefix.size()), this);
+                const auto val = attr.Get<Rml::String>();
+                if(name.starts_with(_eventAttrPrefix) && val == _value)
+                {
+                    _element.RemoveEventListener(name.substr(_eventAttrPrefix.size()), this);
+                }
             }
-        } });
+        });
     }
 
     const std::string& RmluiEventForwarder::getValue() const noexcept
@@ -2234,20 +2246,21 @@ namespace darmok
     expected<void, std::string> RmluiSceneComponentImpl::update(float deltaTime) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        getRmluiSystem().update(deltaTime);
-        if(!_scene)
         {
-            return unexpected<std::string>{"scene not initialized"};
-        }
-        auto const entities = _scene->getUpdateEntities<RmluiCanvas>();
-        for(auto const entity : entities)
-        {
-            auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
-            canvas.getImpl().update(deltaTime);
-        }
+            getRmluiSystem().update(deltaTime);
+            if(!_scene)
+            {
+                return unexpected<std::string>{"scene not initialized"};
+            }
+            auto const entities = _scene->getUpdateEntities<RmluiCanvas>();
+            for(auto const entity : entities)
+            {
+                auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
+                canvas.getImpl().update(deltaTime);
+            }
 
-        return {}; });
+            return {};
+        });
     }
 
     expected<bgfx::ViewId, std::string> RmluiSceneComponentImpl::renderReset(bgfx::ViewId viewId) noexcept
@@ -2495,22 +2508,23 @@ namespace darmok
     expected<void, std::string> RmluiSceneComponentImpl::onKeyboardChar(char32_t chr) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_scene)
         {
+            if(!_scene)
+            {
+                return {};
+            }
+            auto result = StringUtils::toUtf8(chr);
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            auto const str = std::move(result).value();
+            for(auto [entity, canvas] : _scene->getComponents<RmluiCanvas>().each())
+            {
+                canvas.getImpl().processTextInput(str);
+            }
             return {};
-        }
-        auto result = StringUtils::toUtf8(chr);
-        if(!result)
-        {
-            return unexpected{std::move(result).error()};
-        }
-        auto const str = std::move(result).value();
-        for(auto [entity, canvas] : _scene->getComponents<RmluiCanvas>().each())
-        {
-            canvas.getImpl().processTextInput(str);
-        }
-        return {}; });
+        });
     }
 
     expected<void, std::string> RmluiSceneComponentImpl::onMouseActive(bool active) noexcept
@@ -2666,49 +2680,52 @@ namespace darmok
     expected<void, std::string> RmluiRendererImpl::render() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto* encoder = bgfx::begin();
-        std::vector<std::string> errors;
-        for(auto const entity : _cam->getEntities<RmluiCanvas>())
         {
-            auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
-            auto result = canvas.getImpl().render(*encoder);
-            if(!result)
+            auto* encoder = bgfx::begin();
+            std::vector<std::string> errors;
+            for(auto const entity : _cam->getEntities<RmluiCanvas>())
             {
-                errors.push_back(std::move(result).error());
+                auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
+                auto result = canvas.getImpl().render(*encoder);
+                if(!result)
+                {
+                    errors.push_back(std::move(result).error());
+                }
             }
-        }
-        bgfx::end(encoder);
-        return StringUtils::joinExpectedErrors(errors); });
+            bgfx::end(encoder);
+            return StringUtils::joinExpectedErrors(errors);
+        });
     }
 
     expected<bgfx::ViewId, std::string> RmluiRendererImpl::renderReset(bgfx::ViewId viewId) noexcept
     {
         return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
-                               {
-        for(auto const entity : _cam->getEntities<RmluiCanvas>())
         {
-            auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
-            viewId = canvas.getImpl().renderReset(viewId);
-        }
-        return viewId; });
+            for(auto const entity : _cam->getEntities<RmluiCanvas>())
+            {
+                auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
+                viewId = canvas.getImpl().renderReset(viewId);
+            }
+            return viewId;
+        });
     }
 
     expected<void, std::string> RmluiRendererImpl::afterRender(const CameraRenderContext& ctx) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        std::vector<std::string> errors;
-        for(auto const entity : _cam->getEntities<RmluiCanvas>())
         {
-            auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
-            auto result = canvas.getImpl().afterRender(ctx);
-            if(!result)
+            std::vector<std::string> errors;
+            for(auto const entity : _cam->getEntities<RmluiCanvas>())
             {
-                errors.push_back(std::move(result).error());
+                auto& canvas = _scene->getComponent<RmluiCanvas>(entity).value();
+                auto result = canvas.getImpl().afterRender(ctx);
+                if(!result)
+                {
+                    errors.push_back(std::move(result).error());
+                }
             }
-        }
-        return StringUtils::joinExpectedErrors(errors); });
+            return StringUtils::joinExpectedErrors(errors);
+        });
     }
 
     RmluiRenderer::RmluiRenderer() noexcept

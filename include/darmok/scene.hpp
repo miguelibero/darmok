@@ -238,7 +238,9 @@ namespace darmok
         {
             auto view = getComponents<T>();
             return std::ranges::any_of(view, [&component, &view](const auto& entity)
-                                       { return &view.template get<T>(entity) == &component; });
+            {
+                return &view.template get<T>(entity) == &component;
+            });
         }
 
         template <typename T>
@@ -384,9 +386,10 @@ namespace darmok
         {
             OptionalRef<T> comp;
             forEachParent(entity, [&comp, this](auto entity, auto& /*trans*/)
-                          {
+            {
                 comp = getComponent<T>(entity);
-                return !comp.empty(); });
+                return !comp.empty();
+            });
             return comp;
         }
 
@@ -395,9 +398,10 @@ namespace darmok
         {
             OptionalRef<T> comp;
             forEachChild(entity, [&comp, this](auto entity, auto& /*trans*/)
-                         {
+            {
                 comp = getComponent<T>(entity);
-                return !comp.empty(); });
+                return !comp.empty();
+            });
             return comp;
         }
 
@@ -405,13 +409,16 @@ namespace darmok
         void getComponentsInChildren(Entity entity, C& container) noexcept
         {
             StreamUtils::tryLog([&]
-                                { forEachChild(entity, [&container, this](auto entity, auto& /*trans*/)
-                                               {
-                if (auto const comp = getComponent<T>(entity))
+            {
+                forEachChild(entity, [&container, this](auto entity, auto& /*trans*/)
                 {
-                    container.emplace_back(*comp);
-                }
-                return false; }); });
+                    if(auto const comp = getComponent<T>(entity))
+                    {
+                        container.emplace_back(*comp);
+                    }
+                    return false;
+                });
+            });
         }
 
         template <typename T>

@@ -92,7 +92,9 @@ namespace darmok
         std::vector<V> pairsToSortedVector(std::vector<std::pair<K, V>>& pairs)
         {
             std::ranges::sort(pairs, [](const auto& a, const auto& b)
-                              { return a.first < b.first; });
+            {
+                return a.first < b.first;
+            });
             std::vector<V> values;
             values.reserve(pairs.size());
             for(const auto& [key, value] : pairs)

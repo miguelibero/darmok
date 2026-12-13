@@ -73,45 +73,47 @@ namespace darmok
     expected<void, std::string> ImguiRenderPass::init() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto fontsResult = updateFonts();
-        if(!fontsResult)
         {
-            return unexpected{std::move(fontsResult).error()};
-        }
-        auto progResult = Program::loadStaticMem(darmok_program_imgui);
-        if(!progResult)
-        {
-            return unexpected{std::move(progResult).error()};
-        }
-        _program = std::make_unique<Program>(std::move(progResult).value());
-        return {}; });
+            auto fontsResult = updateFonts();
+            if(!fontsResult)
+            {
+                return unexpected{std::move(fontsResult).error()};
+            }
+            auto progResult = Program::loadStaticMem(darmok_program_imgui);
+            if(!progResult)
+            {
+                return unexpected{std::move(progResult).error()};
+            }
+            _program = std::make_unique<Program>(std::move(progResult).value());
+            return {};
+        });
     }
 
     expected<void, std::string> ImguiRenderPass::updateFonts() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        uint8_t* data = nullptr;
-        int width = 0;
-        int height = 0;
-        int bytesPerPixel = 0;
-        ImGuiIO const& iio = ImGui::GetIO();
-        iio.Fonts->GetTexDataAsRGBA32(&data, &width, &height, &bytesPerPixel);
-
-        Texture::Config config;
-        config.set_format(Texture::Definition::BGRA8);
-        config.set_type(Texture::Definition::Texture2D);
-        *config.mutable_size() = convert<protobuf::Uvec2>(glm::uvec2{width, height});
-        DataView const dataView{data, static_cast<size_t>(width * height * bytesPerPixel)};
-
-        auto texResult = Texture::load(dataView, config);
-        if(!texResult)
         {
-            return unexpected{std::move(texResult).error()};
-        }
-        _fontsTexture = std::make_unique<Texture>(std::move(texResult).value());
-        return {}; });
+            uint8_t* data = nullptr;
+            int width = 0;
+            int height = 0;
+            int bytesPerPixel = 0;
+            ImGuiIO const& iio = ImGui::GetIO();
+            iio.Fonts->GetTexDataAsRGBA32(&data, &width, &height, &bytesPerPixel);
+
+            Texture::Config config;
+            config.set_format(Texture::Definition::BGRA8);
+            config.set_type(Texture::Definition::Texture2D);
+            *config.mutable_size() = convert<protobuf::Uvec2>(glm::uvec2{width, height});
+            DataView const dataView{data, static_cast<size_t>(width * height * bytesPerPixel)};
+
+            auto texResult = Texture::load(dataView, config);
+            if(!texResult)
+            {
+                return unexpected{std::move(texResult).error()};
+            }
+            _fontsTexture = std::make_unique<Texture>(std::move(texResult).value());
+            return {};
+        });
     }
 
     bgfx::ViewId ImguiRenderPass::renderReset(bgfx::ViewId viewId) noexcept
@@ -177,115 +179,116 @@ namespace darmok
     expected<void, std::string> ImguiRenderPass::render(bgfx::Encoder& encoder, ImDrawData* drawData) const noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_viewId)
         {
-            return unexpected<std::string>{"missing view id"};
-        }
-        auto const clipPos = ImguiUtils::convert(drawData->DisplayPos); // (0,0) unless using multi-viewports
-        auto const size = ImguiUtils::convert(drawData->DisplaySize);
-        auto const clipScale = ImguiUtils::convert(drawData->FramebufferScale); // (1,1) unless using retina display which are often (2,2)
-        auto const clipSize = size / clipScale;
-
-        // Avoid rendering when minimized, scale coordinates for retina displays (screen coordinates != framebuffer coordinates)
-        if(clipSize.x <= 0 || clipSize.y <= 0)
-        {
-            return {};
-        }
-
-        auto const viewId = _viewId.value();
-        {
-            auto ortho = Math::ortho(clipPos.x, clipPos.x + clipSize.x, clipPos.y + clipSize.y, clipPos.y);
-            bgfx::setViewTransform(viewId, nullptr, glm::value_ptr(ortho));
-            bgfx::setViewRect(viewId, 0, 0,
-                              ImguiUtils::convertUint16(clipSize.x),
-                              ImguiUtils::convertUint16(clipSize.y));
-        }
-
-        const auto& layout = _program->getVertexLayout();
-        std::vector<std::string> errors;
-
-        // Render command lists
-        for(int32_t ii = 0, num = drawData->CmdListsCount; ii < num; ++ii)
-        {
-            const ImDrawList* drawList = drawData->CmdLists[ii];
-
-            auto const numVertices = static_cast<uint32_t>(drawList->VtxBuffer.size());
-            auto const numIndices = static_cast<uint32_t>(drawList->IdxBuffer.size());
-
-            const DataView vertData{&drawList->VtxBuffer.front(), numVertices * sizeof(ImDrawVert)};
-            const DataView idxData{&drawList->IdxBuffer.front(), numIndices * sizeof(ImDrawIdx)};
-            MeshConfig const config{.type = Mesh::Definition::Transient};
-            auto meshResult = Mesh::load(layout, vertData, idxData, config);
-            if(!meshResult)
+            if(!_viewId)
             {
-                errors.push_back(std::move(meshResult).error());
-                break;
+                return unexpected<std::string>{"missing view id"};
             }
-            auto const mesh = std::move(meshResult).value();
+            auto const clipPos = ImguiUtils::convert(drawData->DisplayPos); // (0,0) unless using multi-viewports
+            auto const size = ImguiUtils::convert(drawData->DisplaySize);
+            auto const clipScale = ImguiUtils::convert(drawData->FramebufferScale); // (1,1) unless using retina display which are often (2,2)
+            auto const clipSize = size / clipScale;
 
-            for(const ImDrawCmd *cmd = drawList->CmdBuffer.begin(), *cmdEnd = drawList->CmdBuffer.end(); cmd != cmdEnd; ++cmd)
+            // Avoid rendering when minimized, scale coordinates for retina displays (screen coordinates != framebuffer coordinates)
+            if(clipSize.x <= 0 || clipSize.y <= 0)
             {
-                if(cmd->UserCallback != nullptr)
+                return {};
+            }
+
+            auto const viewId = _viewId.value();
+            {
+                auto ortho = Math::ortho(clipPos.x, clipPos.x + clipSize.x, clipPos.y + clipSize.y, clipPos.y);
+                bgfx::setViewTransform(viewId, nullptr, glm::value_ptr(ortho));
+                bgfx::setViewRect(viewId, 0, 0,
+                                  ImguiUtils::convertUint16(clipSize.x),
+                                  ImguiUtils::convertUint16(clipSize.y));
+            }
+
+            const auto& layout = _program->getVertexLayout();
+            std::vector<std::string> errors;
+
+            // Render command lists
+            for(int32_t ii = 0, num = drawData->CmdListsCount; ii < num; ++ii)
+            {
+                const ImDrawList* drawList = drawData->CmdLists[ii];
+
+                auto const numVertices = static_cast<uint32_t>(drawList->VtxBuffer.size());
+                auto const numIndices = static_cast<uint32_t>(drawList->IdxBuffer.size());
+
+                const DataView vertData{&drawList->VtxBuffer.front(), numVertices * sizeof(ImDrawVert)};
+                const DataView idxData{&drawList->IdxBuffer.front(), numIndices * sizeof(ImDrawIdx)};
+                MeshConfig const config{.type = Mesh::Definition::Transient};
+                auto meshResult = Mesh::load(layout, vertData, idxData, config);
+                if(!meshResult)
                 {
-                    cmd->UserCallback(drawList, cmd);
+                    errors.push_back(std::move(meshResult).error());
+                    break;
                 }
-                else if(0 != cmd->ElemCount)
+                auto const mesh = std::move(meshResult).value();
+
+                for(const ImDrawCmd *cmd = drawList->CmdBuffer.begin(), *cmdEnd = drawList->CmdBuffer.end(); cmd != cmdEnd; ++cmd)
                 {
-                    uint64_t state = 0 | BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_MSAA;
-
-                    auto tex = _fontsTexture->getHandle();
-                    auto program = _program->getHandle();
-
-                    if(cmd->TexRef.GetTexID() != 0)
+                    if(cmd->UserCallback != nullptr)
                     {
-                        const ImguiTextureData texData{cmd->TexRef.GetTexID()};
-                        state |= 0 != static_cast<int>(texData.alphaBlend)
-                                     ? BGFX_STATE_BLEND_ALPHA
-                                     : BGFX_STATE_NONE;
-                        tex = texData.handle;
-                        auto const mipEnabled = 0 != texData.mip;
-                        if(mipEnabled)
+                        cmd->UserCallback(drawList, cmd);
+                    }
+                    else if(0 != cmd->ElemCount)
+                    {
+                        uint64_t state = 0 | BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_MSAA;
+
+                        auto tex = _fontsTexture->getHandle();
+                        auto program = _program->getHandle();
+
+                        if(cmd->TexRef.GetTexID() != 0)
                         {
-                            program = _program->getHandle({"LOD_ENABLED"});
-                            const float lodEnabled[4] = {static_cast<float>(texData.mip), mipEnabled ? 1.0F : 0.0F, 0.0F, 0.0F};
-                            encoder.setUniform(_lodEnabledUniform, lodEnabled);
+                            const ImguiTextureData texData{cmd->TexRef.GetTexID()};
+                            state |= 0 != static_cast<int>(texData.alphaBlend)
+                                         ? BGFX_STATE_BLEND_ALPHA
+                                         : BGFX_STATE_NONE;
+                            tex = texData.handle;
+                            auto const mipEnabled = 0 != texData.mip;
+                            if(mipEnabled)
+                            {
+                                program = _program->getHandle({"LOD_ENABLED"});
+                                const float lodEnabled[4] = {static_cast<float>(texData.mip), mipEnabled ? 1.0F : 0.0F, 0.0F, 0.0F};
+                                encoder.setUniform(_lodEnabledUniform, lodEnabled);
+                            }
+                        }
+                        else
+                        {
+                            state |= BGFX_STATE_BLEND_ALPHA;
+                        }
+
+                        auto const clipRect = ImguiUtils::convert(cmd->ClipRect);
+                        if(clipRect.x < clipSize.x && clipRect.y < clipSize.y && clipRect.z >= 0.0F && clipRect.w >= 0.0F)
+                        {
+                            encoder.setScissor(
+                                ImguiUtils::convertUint16(clipRect.x),
+                                ImguiUtils::convertUint16(clipRect.y),
+                                ImguiUtils::convertUint16(clipRect.z - clipRect.x),
+                                ImguiUtils::convertUint16(clipRect.w - clipRect.y));
+
+                            encoder.setState(state);
+                            encoder.setTexture(0, _textureUniform, tex);
+                            const MeshRenderConfig renderConfig{
+                                .startVertex = cmd->VtxOffset,
+                                .startIndex = cmd->IdxOffset,
+                                .numIndices = cmd->ElemCount,
+                            };
+
+                            auto renderResult = mesh.render(encoder, renderConfig);
+                            if(!renderResult)
+                            {
+                                errors.push_back(std::move(renderResult).error());
+                            }
+                            encoder.submit(viewId, program);
                         }
                     }
-                    else
-                    {
-                        state |= BGFX_STATE_BLEND_ALPHA;
-                    }
-
-                    auto const clipRect = ImguiUtils::convert(cmd->ClipRect);
-                    if(clipRect.x < clipSize.x && clipRect.y < clipSize.y && clipRect.z >= 0.0F && clipRect.w >= 0.0F)
-                    {
-                        encoder.setScissor(
-                            ImguiUtils::convertUint16(clipRect.x),
-                            ImguiUtils::convertUint16(clipRect.y),
-                            ImguiUtils::convertUint16(clipRect.z - clipRect.x),
-                            ImguiUtils::convertUint16(clipRect.w - clipRect.y));
-
-                        encoder.setState(state);
-                        encoder.setTexture(0, _textureUniform, tex);
-                        const MeshRenderConfig renderConfig{
-                            .startVertex = cmd->VtxOffset,
-                            .startIndex = cmd->IdxOffset,
-                            .numIndices = cmd->ElemCount,
-                        };
-
-                        auto renderResult = mesh.render(encoder, renderConfig);
-                        if(!renderResult)
-                        {
-                            errors.push_back(std::move(renderResult).error());
-                        }
-                        encoder.submit(viewId, program);
-                    }
                 }
             }
-        }
 
-        return StringUtils::joinExpectedErrors(errors); });
+            return StringUtils::joinExpectedErrors(errors);
+        });
     }
 
     const ImguiAppComponentImpl::KeyboardMap& ImguiAppComponentImpl::getKeyboardMap() noexcept

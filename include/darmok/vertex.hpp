@@ -177,14 +177,18 @@ namespace darmok
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const RefCollection<glm::vec<L, T, Q>>& input) noexcept
         {
             return write(attr, input.begin(), input.end(), [](auto& itr)
-                         { return getVecInput(*itr); });
+            {
+                return getVecInput(*itr);
+            });
         }
 
         template <int L, typename T, glm::qualifier Q = glm::defaultp>
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const ConstRefCollection<glm::vec<L, T, Q>>& input) noexcept
         {
             return write(attr, input.begin(), input.end(), [](auto& itr)
-                         { return getVecInput(*itr); });
+            {
+                return getVecInput(*itr);
+            });
         }
 
         template <int L, typename T, glm::qualifier Q = glm::defaultp>
@@ -205,7 +209,9 @@ namespace darmok
         VertexDataWriter& write(bgfx::Attrib::Enum attr, const std::vector<glm::vec<L, T, Q>>& input) noexcept
         {
             return write(attr, input.begin(), input.end(), [](auto& itr)
-                         { return getVecInput(*itr); });
+            {
+                return getVecInput(*itr);
+            });
         }
 
         [[nodiscard]] bool wasWritten(bgfx::Attrib::Enum attr, uint32_t index) const noexcept;

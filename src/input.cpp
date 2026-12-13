@@ -82,24 +82,25 @@ namespace darmok
     expected<void, std::string> KeyboardImpl::pushChar(char32_t data) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        _chars.at(_charsWrite) = data;
-        _charsWrite = (_charsWrite + 1) % _chars.size();
-        if(_charsWrite == _charsRead)
         {
-            // full buffer, drop the oldest character instead of making the buffer look empty
-            _charsRead = (_charsRead + 1) % _chars.size();
-        }
-        std::vector<std::string> errors;
-        for(auto& listener : _listeners)
-        {
-            auto result = listener.onKeyboardChar(data);
-            if(!result)
+            _chars.at(_charsWrite) = data;
+            _charsWrite = (_charsWrite + 1) % _chars.size();
+            if(_charsWrite == _charsRead)
             {
-                errors.push_back(std::move(result).error());
+                // full buffer, drop the oldest character instead of making the buffer look empty
+                _charsRead = (_charsRead + 1) % _chars.size();
             }
-        }
-        return StringUtils::joinExpectedErrors(errors); });
+            std::vector<std::string> errors;
+            for(auto& listener : _listeners)
+            {
+                auto result = listener.onKeyboardChar(data);
+                if(!result)
+                {
+                    errors.push_back(std::move(result).error());
+                }
+            }
+            return StringUtils::joinExpectedErrors(errors);
+        });
     }
 
     bool KeyboardImpl::getKey(KeyboardKey key) const noexcept
@@ -257,28 +258,29 @@ namespace darmok
     expected<KeyboardInputEvent, std::string> KeyboardImpl::readEvent(std::string_view name) noexcept
     {
         return catchExceptions([&] -> expected<KeyboardInputEvent, std::string>
-                               {
-        auto parts = StringUtils::split('+', name);
-        if(parts.empty())
         {
-            return unexpected<std::string>{"missing keyboard key name"};
-        }
-        auto key = Keyboard::readKey(parts[0]);
-        if(!key)
-        {
-            return unexpected<std::string>{"Invalid keyboard key name: " + parts[0]};
-        }
-        KeyboardInputEvent ev;
-        ev.set_key(key.value());
-        for(size_t i = 1; i < parts.size(); i++)
-        {
-            auto mod = Keyboard::readModifier(parts[i]);
-            if(mod)
+            auto parts = StringUtils::split('+', name);
+            if(parts.empty())
             {
-                ev.mutable_modifiers()->Add(mod.value());
+                return unexpected<std::string>{"missing keyboard key name"};
             }
-        }
-        return ev; });
+            auto key = Keyboard::readKey(parts[0]);
+            if(!key)
+            {
+                return unexpected<std::string>{"Invalid keyboard key name: " + parts[0]};
+            }
+            KeyboardInputEvent ev;
+            ev.set_key(key.value());
+            for(size_t i = 1; i < parts.size(); i++)
+            {
+                auto mod = Keyboard::readModifier(parts[i]);
+                if(mod)
+                {
+                    ev.mutable_modifiers()->Add(mod.value());
+                }
+            }
+            return ev;
+        });
     }
 
     KeyboardModifiers KeyboardImpl::convertModifiers(const google::protobuf::RepeatedField<int>& field) noexcept
@@ -602,41 +604,43 @@ namespace darmok
     expected<MouseInputEvent, std::string> MouseImpl::readEvent(std::string_view name) noexcept
     {
         return catchExceptions([&] -> expected<MouseInputEvent, std::string>
-                               {
-        auto button = readButton(name);
-        if(!button)
         {
-            return unexpected<std::string>{"could not read button"};
-        }
-        MouseInputEvent ev;
-        ev.set_button(button.value());
-        return ev; });
+            auto button = readButton(name);
+            if(!button)
+            {
+                return unexpected<std::string>{"could not read button"};
+            }
+            MouseInputEvent ev;
+            ev.set_button(button.value());
+            return ev;
+        });
     }
 
     expected<MouseInputDir, std::string> MouseImpl::readDir(std::string_view name) noexcept
     {
         return catchExceptions([&] -> expected<MouseInputDir, std::string>
-                               {
-        auto parts = StringUtils::split(':', name);
-        auto const size = parts.size();
-        if(size < 2)
         {
-            return unexpected<std::string>{"could not find separator"};
-        }
-        auto analog = readAnalog(parts[0]);
-        if(!analog)
-        {
-            return unexpected<std::string>{"could not read first part"};
-        }
-        auto type = InputImpl::readDirType(parts[1]);
-        if(!type)
-        {
-            return unexpected<std::string>{"could not read second part"};
-        }
-        MouseInputDir dir;
-        dir.set_analog(analog.value());
-        dir.set_type(type.value());
-        return dir; });
+            auto parts = StringUtils::split(':', name);
+            auto const size = parts.size();
+            if(size < 2)
+            {
+                return unexpected<std::string>{"could not find separator"};
+            }
+            auto analog = readAnalog(parts[0]);
+            if(!analog)
+            {
+                return unexpected<std::string>{"could not read first part"};
+            }
+            auto type = InputImpl::readDirType(parts[1]);
+            if(!type)
+            {
+                return unexpected<std::string>{"could not read second part"};
+            }
+            MouseInputDir dir;
+            dir.set_analog(analog.value());
+            dir.set_type(type.value());
+            return dir;
+        });
     }
 
     std::optional<MouseButton> Mouse::readButton(std::string_view name) noexcept
@@ -948,83 +952,86 @@ namespace darmok
     expected<GamepadInputEvent, std::string> GamepadImpl::readEvent(std::string_view name) noexcept
     {
         return catchExceptions([&] -> expected<GamepadInputEvent, std::string>
-                               {
-        auto parts = StringUtils::split(':', name);
-        auto const size = parts.size();
-        if(size != 2)
         {
-            return unexpected<std::string>{"missing parts"};
-        }
-        auto button = readButton(parts[0]);
-        if(!button)
-        {
-            return unexpected<std::string>{"could not read button"};
-        }
-        auto const num = readNum(parts[1]).value_or(-1);
-        GamepadInputEvent ev;
-        ev.set_button(button.value());
-        ev.set_gamepad(num);
-        return ev; });
+            auto parts = StringUtils::split(':', name);
+            auto const size = parts.size();
+            if(size != 2)
+            {
+                return unexpected<std::string>{"missing parts"};
+            }
+            auto button = readButton(parts[0]);
+            if(!button)
+            {
+                return unexpected<std::string>{"could not read button"};
+            }
+            auto const num = readNum(parts[1]).value_or(-1);
+            GamepadInputEvent ev;
+            ev.set_button(button.value());
+            ev.set_gamepad(num);
+            return ev;
+        });
     }
 
     expected<GamepadStickInputEvent, std::string> GamepadImpl::readStickEvent(std::string_view name) noexcept
     {
         return catchExceptions([&] -> expected<GamepadStickInputEvent, std::string>
-                               {
-        auto parts = StringUtils::split(':', name);
-        auto const size = parts.size();
-        if(size != 3)
         {
-            return unexpected<std::string>{"missing parts"};
-        }
-        auto stick = readStick(parts[0]);
-        if(!stick)
-        {
-            return unexpected<std::string>{"could not read stick"};
-        }
-        auto dir = InputImpl::readDirType(parts[1]);
-        if(!dir)
-        {
-            return unexpected<std::string>{"could not read dir"};
-        }
-        auto const num = readNum(parts[2]).value_or(-1);
-        GamepadStickInputEvent ev;
-        ev.set_stick(stick.value());
-        ev.set_dir(dir.value());
-        ev.set_gamepad(num);
-        return ev; });
+            auto parts = StringUtils::split(':', name);
+            auto const size = parts.size();
+            if(size != 3)
+            {
+                return unexpected<std::string>{"missing parts"};
+            }
+            auto stick = readStick(parts[0]);
+            if(!stick)
+            {
+                return unexpected<std::string>{"could not read stick"};
+            }
+            auto dir = InputImpl::readDirType(parts[1]);
+            if(!dir)
+            {
+                return unexpected<std::string>{"could not read dir"};
+            }
+            auto const num = readNum(parts[2]).value_or(-1);
+            GamepadStickInputEvent ev;
+            ev.set_stick(stick.value());
+            ev.set_dir(dir.value());
+            ev.set_gamepad(num);
+            return ev;
+        });
     }
 
     expected<GamepadInputDir, std::string> GamepadImpl::readDir(std::string_view name) noexcept
     {
         return catchExceptions([&] -> expected<GamepadInputDir, std::string>
-                               {
-        auto parts = StringUtils::split(':', name);
-        auto const size = parts.size();
-        if(size < 2)
         {
-            return unexpected<std::string>{"missing parts"};
-        }
-        auto stick = readStick(parts[0]);
-        if(!stick)
-        {
-            return unexpected<std::string>{"could not read stick"};
-        }
-        auto type = InputImpl::readDirType(parts[1]);
-        if(!type)
-        {
-            return unexpected<std::string>{"could not read dir type"};
-        }
-        uint32_t gamepad = Gamepad::Any;
-        if(size > 2)
-        {
-            gamepad = readNum(parts[2]).value_or(Gamepad::Any);
-        }
-        GamepadInputDir dir;
-        dir.set_stick(stick.value());
-        dir.set_type(type.value());
-        dir.set_gamepad(gamepad);
-        return dir; });
+            auto parts = StringUtils::split(':', name);
+            auto const size = parts.size();
+            if(size < 2)
+            {
+                return unexpected<std::string>{"missing parts"};
+            }
+            auto stick = readStick(parts[0]);
+            if(!stick)
+            {
+                return unexpected<std::string>{"could not read stick"};
+            }
+            auto type = InputImpl::readDirType(parts[1]);
+            if(!type)
+            {
+                return unexpected<std::string>{"could not read dir type"};
+            }
+            uint32_t gamepad = Gamepad::Any;
+            if(size > 2)
+            {
+                gamepad = readNum(parts[2]).value_or(Gamepad::Any);
+            }
+            GamepadInputDir dir;
+            dir.set_stick(stick.value());
+            dir.set_type(type.value());
+            dir.set_gamepad(gamepad);
+            return dir;
+        });
     }
 
     Gamepad::Gamepad(uint32_t num) noexcept
@@ -1179,7 +1186,9 @@ namespace darmok
     {
         const auto* ptr = &listener;
         const auto n = std::erase_if(_listeners, [&tag, ptr](auto& data)
-                                     { return data.tag == tag && &data.listener.get() == ptr; });
+        {
+            return data.tag == tag && &data.listener.get() == ptr;
+        });
 
         return n > 0;
     }
@@ -1188,7 +1197,9 @@ namespace darmok
     {
         const auto* ptr = &listener;
         const auto n = std::erase_if(_listeners, [ptr](auto& data)
-                                     { return &data.listener.get() == ptr; });
+        {
+            return &data.listener.get() == ptr;
+        });
 
         return n > 0;
     }
@@ -1196,13 +1207,17 @@ namespace darmok
     size_t InputImpl::removeListeners(const IInputEventListenerFilter& filter) noexcept
     {
         return std::erase_if(_listeners, [&filter](auto& data)
-                             { return filter(data.tag, data.listener.get()); });
+        {
+            return filter(data.tag, data.listener.get());
+        });
     }
 
     bool InputImpl::checkEvents(const InputEvents& evs) const noexcept
     {
         return std::ranges::any_of(evs, [this](const auto& event)
-                                   { return checkEvent(event); });
+        {
+            return checkEvent(event);
+        });
     }
 
     bool InputImpl::checkEvent(const InputEvent& ev) const noexcept
@@ -1465,88 +1480,90 @@ namespace darmok
     expected<InputEvent, std::string> InputImpl::readEvent(std::string_view name) noexcept
     {
         return catchExceptions([&] -> expected<InputEvent, std::string>
-                               {
-        if(name.starts_with(_keyboardPrefix))
         {
-            auto result = KeyboardImpl::readEvent(name.substr(_keyboardPrefix.size()));
-            if(!result)
+            if(name.starts_with(_keyboardPrefix))
             {
-                return unexpected{std::move(result).error()};
+                auto result = KeyboardImpl::readEvent(name.substr(_keyboardPrefix.size()));
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+                InputEvent ev;
+                *ev.mutable_keyboard() = std::move(result).value();
+                return ev;
             }
-            InputEvent ev;
-            *ev.mutable_keyboard() = std::move(result).value();
-            return ev;
-        }
-        if(name.starts_with(_mousePrefix))
-        {
-            auto result = MouseImpl::readEvent(name.substr(_mousePrefix.size()));
-            if(!result)
+            if(name.starts_with(_mousePrefix))
             {
-                return unexpected{std::move(result).error()};
+                auto result = MouseImpl::readEvent(name.substr(_mousePrefix.size()));
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+                InputEvent ev;
+                *ev.mutable_mouse() = std::move(result).value();
+                return ev;
             }
-            InputEvent ev;
-            *ev.mutable_mouse() = std::move(result).value();
-            return ev;
-        }
-        if(name.starts_with(_gamepadPrefix))
-        {
-            auto result = GamepadImpl::readEvent(name.substr(_gamepadPrefix.size()));
-            if(!result)
+            if(name.starts_with(_gamepadPrefix))
             {
-                return unexpected{std::move(result).error()};
+                auto result = GamepadImpl::readEvent(name.substr(_gamepadPrefix.size()));
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+                InputEvent ev;
+                *ev.mutable_gamepad() = std::move(result).value();
+                return ev;
             }
-            InputEvent ev;
-            *ev.mutable_gamepad() = std::move(result).value();
-            return ev;
-        }
-        if(name.starts_with(_gamepadStickPrefix))
-        {
-            auto result = GamepadImpl::readStickEvent(name.substr(_gamepadStickPrefix.size()));
-            if(!result)
+            if(name.starts_with(_gamepadStickPrefix))
             {
-                return unexpected{std::move(result).error()};
+                auto result = GamepadImpl::readStickEvent(name.substr(_gamepadStickPrefix.size()));
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+                InputEvent ev;
+                *ev.mutable_gamepad_stick() = std::move(result).value();
+                return ev;
             }
-            InputEvent ev;
-            *ev.mutable_gamepad_stick() = std::move(result).value();
-            return ev;
-        }
-        return unexpected<std::string>{"unexpected event type"}; });
+            return unexpected<std::string>{"unexpected event type"};
+        });
     }
 
     expected<InputDir, std::string> InputImpl::readDir(std::string_view name) noexcept
     {
         return catchExceptions([&] -> expected<InputDir, std::string>
-                               {
-        if(name.starts_with(_gamepadPrefix))
         {
-            auto gpDir = GamepadImpl::readDir(name.substr(_gamepadPrefix.size()));
-            if(!gpDir)
+            if(name.starts_with(_gamepadPrefix))
             {
-                return unexpected{std::move(gpDir).error()};
+                auto gpDir = GamepadImpl::readDir(name.substr(_gamepadPrefix.size()));
+                if(!gpDir)
+                {
+                    return unexpected{std::move(gpDir).error()};
+                }
+                InputDir dir;
+                *dir.mutable_gamepad() = std::move(gpDir).value();
+                return dir;
+            }
+            if(name.starts_with(_mousePrefix))
+            {
+                auto mouseDir = MouseImpl::readDir(name.substr(_mousePrefix.size()));
+                if(!mouseDir)
+                {
+                    return unexpected{std::move(mouseDir).error()};
+                }
+                InputDir dir;
+                *dir.mutable_mouse() = std::move(mouseDir).value();
+                return dir;
+            }
+            auto ev = readEvent(name);
+            if(!ev)
+            {
+                return unexpected{std::move(ev).error()};
             }
             InputDir dir;
-            *dir.mutable_gamepad() = std::move(gpDir).value();
+            *dir.mutable_event() = std::move(ev).value();
             return dir;
-        }
-        if(name.starts_with(_mousePrefix))
-        {
-            auto mouseDir = MouseImpl::readDir(name.substr(_mousePrefix.size()));
-            if(!mouseDir)
-            {
-                return unexpected{std::move(mouseDir).error()};
-            }
-            InputDir dir;
-            *dir.mutable_mouse() = std::move(mouseDir).value();
-            return dir;
-        }
-        auto ev = readEvent(name);
-        if(!ev)
-        {
-            return unexpected{std::move(ev).error()};
-        }
-        InputDir dir;
-        *dir.mutable_event() = std::move(ev).value();
-        return dir; });
+        });
     }
 
     Keyboard& InputImpl::getKeyboard() noexcept

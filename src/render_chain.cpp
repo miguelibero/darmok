@@ -51,31 +51,32 @@ namespace darmok
     expected<FrameBuffer, std::string> FrameBuffer::load(const glm::uvec2& size, bool depth) noexcept
     {
         return catchExceptions([&] -> expected<FrameBuffer, std::string>
-                               {
-        if(size.x == 0 || size.y == 0)
         {
-            return FrameBuffer{};
-        }
-        auto texResult = Texture::load(createColorConfig(size), BGFX_TEXTURE_RT);
-        if(!texResult)
-        {
-            return unexpected{std::move(texResult).error()};
-        }
-        auto const colorTex = std::make_shared<Texture>(std::move(texResult).value());
-        std::vector<bgfx::TextureHandle> handles{colorTex->getHandle()};
-        std::shared_ptr<Texture> depthTex = nullptr;
-        if(depth)
-        {
-            auto depthTexResult = Texture::load(createDepthConfig(size), BGFX_TEXTURE_RT);
-            if(!depthTexResult)
+            if(size.x == 0 || size.y == 0)
             {
-                return unexpected{std::move(depthTexResult).error()};
+                return FrameBuffer{};
             }
-            depthTex = std::make_shared<Texture>(std::move(depthTexResult).value());
-            handles.push_back(depthTex->getHandle());
-        }
-        auto const handle = bgfx::createFrameBuffer(handles.size(), &handles.front());
-        return FrameBuffer{handle, colorTex, depthTex}; });
+            auto texResult = Texture::load(createColorConfig(size), BGFX_TEXTURE_RT);
+            if(!texResult)
+            {
+                return unexpected{std::move(texResult).error()};
+            }
+            auto const colorTex = std::make_shared<Texture>(std::move(texResult).value());
+            std::vector<bgfx::TextureHandle> handles{colorTex->getHandle()};
+            std::shared_ptr<Texture> depthTex = nullptr;
+            if(depth)
+            {
+                auto depthTexResult = Texture::load(createDepthConfig(size), BGFX_TEXTURE_RT);
+                if(!depthTexResult)
+                {
+                    return unexpected{std::move(depthTexResult).error()};
+                }
+                depthTex = std::make_shared<Texture>(std::move(depthTexResult).value());
+                handles.push_back(depthTex->getHandle());
+            }
+            auto const handle = bgfx::createFrameBuffer(handles.size(), &handles.front());
+            return FrameBuffer{handle, colorTex, depthTex};
+        });
     }
 
     void FrameBuffer::reset() noexcept
@@ -158,27 +159,28 @@ namespace darmok
     expected<void, std::string> RenderChain::init() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        _running = true;
-        std::vector<std::string> errors;
-        for(size_t i = 0; i < _steps.size(); ++i)
         {
-            auto& step = _steps[i];
-            auto result = step->init(*this);
-            if(!result)
+            _running = true;
+            std::vector<std::string> errors;
+            for(size_t i = 0; i < _steps.size(); ++i)
             {
-                errors.push_back(std::move(result).error());
-            }
-            else
-            {
-                result = step->updateRenderChain(getReadBuffer(i).value(), getWriteBuffer(i));
+                auto& step = _steps[i];
+                auto result = step->init(*this);
                 if(!result)
                 {
                     errors.push_back(std::move(result).error());
                 }
+                else
+                {
+                    result = step->updateRenderChain(getReadBuffer(i).value(), getWriteBuffer(i));
+                    if(!result)
+                    {
+                        errors.push_back(std::move(result).error());
+                    }
+                }
             }
-        }
-        return StringUtils::joinExpectedErrors(errors); });
+            return StringUtils::joinExpectedErrors(errors);
+        });
     }
 
     expected<void, std::string> RenderChain::shutdown() noexcept
@@ -244,22 +246,23 @@ namespace darmok
     expected<bool, std::string> RenderChain::setOutputSize(const glm::uvec2& size) noexcept
     {
         return catchExceptions([&] -> expected<bool, std::string>
-                               {
-        if(_output && size == _output->getSize())
         {
-            return false;
-        }
-        auto fbResult = FrameBuffer::load(size);
-        if(!fbResult)
-        {
-            return unexpected{std::move(fbResult).error()};
-        }
-        auto setResult = setOutput(std::make_shared<FrameBuffer>(std::move(fbResult).value()));
-        if(!setResult)
-        {
-            return unexpected{std::move(setResult).error()};
-        }
-        return true; });
+            if(_output && size == _output->getSize())
+            {
+                return false;
+            }
+            auto fbResult = FrameBuffer::load(size);
+            if(!fbResult)
+            {
+                return unexpected{std::move(fbResult).error()};
+            }
+            auto setResult = setOutput(std::make_shared<FrameBuffer>(std::move(fbResult).value()));
+            if(!setResult)
+            {
+                return unexpected{std::move(setResult).error()};
+            }
+            return true;
+        });
     }
 
     std::shared_ptr<FrameBuffer> RenderChain::getOutput() const noexcept
@@ -320,27 +323,28 @@ namespace darmok
     expected<bgfx::ViewId, std::string> RenderChain::renderReset(bgfx::ViewId viewId) noexcept
     {
         return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
-                               {
-        if(_running)
         {
-            for(size_t i = 0; i < _steps.size(); ++i)
+            if(_running)
             {
-                auto& step = _steps[i];
-                auto updateResult = step->updateRenderChain(getReadBuffer(i).value(), getWriteBuffer(i));
-                if(!updateResult)
+                for(size_t i = 0; i < _steps.size(); ++i)
                 {
-                    return unexpected{std::move(updateResult).error()};
+                    auto& step = _steps[i];
+                    auto updateResult = step->updateRenderChain(getReadBuffer(i).value(), getWriteBuffer(i));
+                    if(!updateResult)
+                    {
+                        return unexpected{std::move(updateResult).error()};
+                    }
+                    auto result = step->renderReset(viewId);
+                    if(!result)
+                    {
+                        return result;
+                    }
+                    viewId = result.value();
                 }
-                auto result = step->renderReset(viewId);
-                if(!result)
-                {
-                    return result;
-                }
-                viewId = result.value();
             }
-        }
 
-        return viewId; });
+            return viewId;
+        });
     }
 
     bool RenderChain::updateViewport() noexcept
@@ -439,76 +443,79 @@ namespace darmok
     expected<std::reference_wrapper<FrameBuffer>, std::string> RenderChain::addBuffer() noexcept
     {
         return catchExceptions([&] -> expected<std::reference_wrapper<FrameBuffer>, std::string>
-                               {
-        auto const delegate = getDelegate();
-        if(!delegate)
         {
-            return unexpected{"No render chain delegate available"};
-        }
-        auto const vp = delegate->getRenderChainViewport();
-        auto const size = vp.origin + vp.size;
-        auto fbResult = FrameBuffer::load(size, true);
-        if(!fbResult)
-        {
-            return unexpected{std::move(fbResult).error()};
-        }
-        return *_buffers.emplace_back(std::make_unique<FrameBuffer>(std::move(fbResult).value())); });
+            auto const delegate = getDelegate();
+            if(!delegate)
+            {
+                return unexpected{"No render chain delegate available"};
+            }
+            auto const vp = delegate->getRenderChainViewport();
+            auto const size = vp.origin + vp.size;
+            auto fbResult = FrameBuffer::load(size, true);
+            if(!fbResult)
+            {
+                return unexpected{std::move(fbResult).error()};
+            }
+            return *_buffers.emplace_back(std::make_unique<FrameBuffer>(std::move(fbResult).value()));
+        });
     }
 
     expected<void, std::string> RenderChain::addStep(std::unique_ptr<IRenderChainStep>&& step) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto readBufferResult = addBuffer();
-        if(!readBufferResult)
         {
-            return unexpected{std::move(readBufferResult).error()};
-        }
-        auto& readBuffer = readBufferResult.value().get();
-        auto& ref = *step;
-        auto const i = _steps.size();
-        _steps.push_back(std::move(step));
-        if(!_running)
-        {
-            return {};
-        }
+            auto readBufferResult = addBuffer();
+            if(!readBufferResult)
+            {
+                return unexpected{std::move(readBufferResult).error()};
+            }
+            auto& readBuffer = readBufferResult.value().get();
+            auto& ref = *step;
+            auto const i = _steps.size();
+            _steps.push_back(std::move(step));
+            if(!_running)
+            {
+                return {};
+            }
 
-        auto result = ref.init(*this);
-        if(!result)
-        {
-            return result;
-        }
-        result = ref.updateRenderChain(readBuffer, getWriteBuffer(i));
-        if(!result)
-        {
-            return result;
-        }
-
-        if(i > 0)
-        {
-            result = updateStep(i - 1);
+            auto result = ref.init(*this);
             if(!result)
             {
                 return result;
             }
-        }
-        if(auto const delegate = getDelegate())
-        {
-            delegate->onRenderChainChanged();
-        }
-        return {}; });
+            result = ref.updateRenderChain(readBuffer, getWriteBuffer(i));
+            if(!result)
+            {
+                return result;
+            }
+
+            if(i > 0)
+            {
+                result = updateStep(i - 1);
+                if(!result)
+                {
+                    return result;
+                }
+            }
+            if(auto const delegate = getDelegate())
+            {
+                delegate->onRenderChainChanged();
+            }
+            return {};
+        });
     }
 
     expected<void, std::string> RenderChain::updateStep(size_t i) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(i < 0 || i >= _steps.size())
         {
-            return {};
-        }
-        auto& step = _steps[i];
-        return step->updateRenderChain(getReadBuffer(i).value(), getWriteBuffer(i)); });
+            if(i < 0 || i >= _steps.size())
+            {
+                return {};
+            }
+            auto& step = _steps[i];
+            return step->updateRenderChain(getReadBuffer(i).value(), getWriteBuffer(i));
+        });
     }
 
     expected<bool, std::string> RenderChain::removeStep(const IRenderChainStep& step) noexcept
@@ -516,7 +523,9 @@ namespace darmok
         const auto* ptr = &step;
         auto const itr = std::ranges::find_if(_steps,
                                               [ptr](auto& elm)
-                                              { return elm.get() == ptr; });
+        {
+            return elm.get() == ptr;
+        });
         if(itr == _steps.end())
         {
             return false;
@@ -576,26 +585,27 @@ namespace darmok
     expected<void, std::string> RenderChain::render() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto* encoder = bgfx::begin();
-
-        if(_viewId)
         {
-            encoder->touch(_viewId.value());
-        }
+            auto* encoder = bgfx::begin();
 
-        std::vector<std::string> errors;
-        for(auto& step : _steps)
-        {
-            auto result = step->render(*encoder);
-            if(!result)
+            if(_viewId)
             {
-                errors.push_back(std::move(result).error());
+                encoder->touch(_viewId.value());
             }
-        }
 
-        bgfx::end(encoder);
-        return StringUtils::joinExpectedErrors(errors); });
+            std::vector<std::string> errors;
+            for(auto& step : _steps)
+            {
+                auto result = step->render(*encoder);
+                if(!result)
+                {
+                    errors.push_back(std::move(result).error());
+                }
+            }
+
+            bgfx::end(encoder);
+            return StringUtils::joinExpectedErrors(errors);
+        });
     }
 
     ScreenSpaceRenderPass::ScreenSpaceRenderPass(const std::shared_ptr<Program>& prog, std::string name, int priority) noexcept
@@ -612,18 +622,19 @@ namespace darmok
     expected<void, std::string> ScreenSpaceRenderPass::init(RenderChain& chain) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        _chain = chain;
-        _texUniform = {"s_texColor", bgfx::UniformType::Sampler};
-
-        static const Rectangle screen{glm::uvec2{2}};
-        auto meshResult = MeshData{screen}.createMesh(_program->getVertexLayout());
-        if(!meshResult)
         {
-            return unexpected{std::move(meshResult).error()};
-        }
-        _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
-        return {}; });
+            _chain = chain;
+            _texUniform = {"s_texColor", bgfx::UniformType::Sampler};
+
+            static const Rectangle screen{glm::uvec2{2}};
+            auto meshResult = MeshData{screen}.createMesh(_program->getVertexLayout());
+            if(!meshResult)
+            {
+                return unexpected{std::move(meshResult).error()};
+            }
+            _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
+            return {};
+        });
     }
 
     expected<void, std::string> ScreenSpaceRenderPass::shutdown() noexcept
@@ -637,14 +648,15 @@ namespace darmok
     expected<void, std::string> ScreenSpaceRenderPass::updateRenderChain(FrameBuffer& read, OptionalRef<FrameBuffer> write) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        _readTex = read;
-        _writeTex = write;
-        if(write && _viewId)
         {
-            write->configureView(_viewId.value());
-        }
-        return {}; });
+            _readTex = read;
+            _writeTex = write;
+            if(write && _viewId)
+            {
+                write->configureView(_viewId.value());
+            }
+            return {};
+        });
     }
 
     expected<bgfx::ViewId, std::string> ScreenSpaceRenderPass::renderReset(bgfx::ViewId viewId) noexcept
@@ -685,33 +697,34 @@ namespace darmok
     expected<void, std::string> ScreenSpaceRenderPass::render(bgfx::Encoder& encoder) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_viewId)
         {
-            return unexpected<std::string>{"empty viewId"};
-        }
-        auto const viewId = _viewId.value();
-        if(!_mesh || !_program || !_readTex)
-        {
-            encoder.touch(viewId);
+            if(!_viewId)
+            {
+                return unexpected<std::string>{"empty viewId"};
+            }
+            auto const viewId = _viewId.value();
+            if(!_mesh || !_program || !_readTex)
+            {
+                encoder.touch(viewId);
+                return {};
+            }
+
+            auto result = _mesh->render(encoder);
+            if(!result)
+            {
+                return result;
+            }
+
+            encoder.setTexture(0, _texUniform, _readTex->getTexture()->getHandle());
+            _basicUniforms.configure(encoder);
+            _uniformHandles.configure(encoder, _uniformValues);
+            _uniformHandles.configure(encoder, _uniformTextures);
+
+            uint64_t const state = BGFX_STATE_DEFAULT;
+            encoder.setState(state);
+            encoder.submit(viewId, _program->getHandle());
+
             return {};
-        }
-
-        auto result = _mesh->render(encoder);
-        if(!result)
-        {
-            return result;
-        }
-
-        encoder.setTexture(0, _texUniform, _readTex->getTexture()->getHandle());
-        _basicUniforms.configure(encoder);
-        _uniformHandles.configure(encoder, _uniformValues);
-        _uniformHandles.configure(encoder, _uniformTextures);
-
-        uint64_t const state = BGFX_STATE_DEFAULT;
-        encoder.setState(state);
-        encoder.submit(viewId, _program->getHandle());
-
-        return {}; });
+        });
     }
 } // namespace darmok

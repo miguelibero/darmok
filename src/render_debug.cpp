@@ -23,25 +23,26 @@ namespace darmok
     expected<void, std::string> DebugRenderer::init(App& app) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto result = StandardProgramLoader::load(Program::Standard::ForwardBasic);
-        if(!result)
         {
-            return unexpected{std::move(result).error()};
-        }
-        _prog = result.value();
-        _textureUniform = {"s_texBaseColor", bgfx::UniformType::Sampler};
-        _hasTexturesUniform = {"u_hasTextures", bgfx::UniformType::Vec4};
-        _colorUniform = {"u_baseColorFactor", bgfx::UniformType::Vec4};
+            auto result = StandardProgramLoader::load(Program::Standard::ForwardBasic);
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            _prog = result.value();
+            _textureUniform = {"s_texBaseColor", bgfx::UniformType::Sampler};
+            _hasTexturesUniform = {"u_hasTextures", bgfx::UniformType::Vec4};
+            _colorUniform = {"u_baseColorFactor", bgfx::UniformType::Vec4};
 
-        Image const img{Colors::white(), app.getAssets().getAllocator()};
-        auto texResult = Texture::load(img);
-        if(!texResult)
-        {
-            return unexpected{std::move(texResult).error()};
-        }
-        _tex = std::make_unique<Texture>(std::move(texResult).value());
-        return {}; });
+            Image const img{Colors::white(), app.getAssets().getAllocator()};
+            auto texResult = Texture::load(img);
+            if(!texResult)
+            {
+                return unexpected{std::move(texResult).error()};
+            }
+            _tex = std::make_unique<Texture>(std::move(texResult).value());
+            return {};
+        });
     }
 
     expected<void, std::string> DebugRenderer::shutdown() noexcept
@@ -86,14 +87,15 @@ namespace darmok
     expected<void, std::string> DebugRenderer::renderMesh(MeshData& meshData, bgfx::ViewId viewId, bgfx::Encoder& encoder, uint8_t debugColor, bool lines) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto const color = Colors::debug(debugColor);
-        auto meshResult = meshData.createMesh(_prog->getVertexLayout());
-        if(!meshResult)
         {
-            return unexpected{std::move(meshResult).error()};
-        }
-        meshData.clear();
-        return renderMesh(meshResult.value(), viewId, encoder, color, lines); });
+            auto const color = Colors::debug(debugColor);
+            auto meshResult = meshData.createMesh(_prog->getVertexLayout());
+            if(!meshResult)
+            {
+                return unexpected{std::move(meshResult).error()};
+            }
+            meshData.clear();
+            return renderMesh(meshResult.value(), viewId, encoder, color, lines);
+        });
     }
 } // namespace darmok

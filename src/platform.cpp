@@ -204,12 +204,13 @@ namespace darmok
     expected<void, std::string> FileDialogEvent::process(Window& /*win*/) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(_callback)
         {
-            return _callback(_result);
-        }
-        return {}; });
+            if(_callback)
+            {
+                return _callback(_result);
+            }
+            return {};
+        });
     }
 
     expected<void, std::string> PlatformEvent::process(PlatformEvent& ev, Input& input, Window& window) noexcept

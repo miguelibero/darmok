@@ -177,13 +177,14 @@ namespace darmok
             if(goHome && _home && std::this_thread::get_id() != _homeThread)
             {
                 _home->enqueueCall([this, handle, alive = getAlive()]
-                                   {
+                {
                     // the task can be destroyed while waiting for its home queue
-                    if (!alive->load())
+                    if(!alive->load())
                     {
                         return;
                     }
-                    continueWith(handle, false).resume(); });
+                    continueWith(handle, false).resume();
+                });
                 return std::noop_coroutine();
             }
             return handle;

@@ -100,7 +100,9 @@ namespace darmok
         {
             auto* ptr = &*_canvas;
             auto itr = std::ranges::find_if(_canvases, [ptr](auto& canvas)
-                                            { return &canvas.get() == ptr; });
+            {
+                return &canvas.get() == ptr;
+            });
             if(itr != _canvases.end())
             {
                 ++itr;

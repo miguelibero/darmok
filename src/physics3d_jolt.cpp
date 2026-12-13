@@ -241,61 +241,63 @@ namespace darmok::physics3d
     static expected<JPH::ShapeRefC, std::string> joltGetOffsetShape(JPH::ShapeSettings const& settings, const glm::vec3& offset) noexcept
     {
         return catchExceptions([&] -> expected<JPH::ShapeRefC, std::string>
-                               {
-        auto shapeResult = joltGetShape(settings);
-        if(!shapeResult)
         {
-            return unexpected{std::move(shapeResult).error()};
-        }
-        if(offset == glm::vec3{0})
-        {
-            return shapeResult.value();
-        }
-        JPH::RotatedTranslatedShapeSettings const offsetSettings{darmok::convert<JPH::Vec3>(offset), JPH::Quat::sIdentity(), shapeResult.value()};
-        return joltGetShape(offsetSettings); });
+            auto shapeResult = joltGetShape(settings);
+            if(!shapeResult)
+            {
+                return unexpected{std::move(shapeResult).error()};
+            }
+            if(offset == glm::vec3{0})
+            {
+                return shapeResult.value();
+            }
+            JPH::RotatedTranslatedShapeSettings const offsetSettings{darmok::convert<JPH::Vec3>(offset), JPH::Quat::sIdentity(), shapeResult.value()};
+            return joltGetShape(offsetSettings);
+        });
     }
 
     expected<JPH::ShapeRefC, std::string> JoltUtils::convert(const PhysicsShape& shape, float scale) noexcept
     {
         return catchExceptions([&] -> expected<JPH::ShapeRefC, std::string>
-                               {
-        std::optional<Cube> optCube;
-        if(const auto* cubePtr = std::get_if<Cube>(&shape))
         {
-            optCube = *cubePtr;
-        }
-        else if(const auto* bboxPtr = std::get_if<BoundingBox>(&shape))
-        {
-            optCube = Cube{*bboxPtr};
-        }
-        if(optCube)
-        {
-            auto const cube = optCube.value() * scale;
-            auto const radius = JoltUtils::getConvexRadius(cube.size);
-            JPH::BoxShapeSettings const settings{JoltUtils::convertSize(cube.size * 0.5F), radius};
-            return joltGetOffsetShape(settings, cube.origin);
-        }
+            std::optional<Cube> optCube;
+            if(const auto* cubePtr = std::get_if<Cube>(&shape))
+            {
+                optCube = *cubePtr;
+            }
+            else if(const auto* bboxPtr = std::get_if<BoundingBox>(&shape))
+            {
+                optCube = Cube{*bboxPtr};
+            }
+            if(optCube)
+            {
+                auto const cube = optCube.value() * scale;
+                auto const radius = JoltUtils::getConvexRadius(cube.size);
+                JPH::BoxShapeSettings const settings{JoltUtils::convertSize(cube.size * 0.5F), radius};
+                return joltGetOffsetShape(settings, cube.origin);
+            }
 
-        if(const auto* spherePtr = std::get_if<Sphere>(&shape))
-        {
-            auto const sphere = *spherePtr * scale;
-            JPH::SphereShapeSettings const settings{sphere.radius};
-            return joltGetOffsetShape(settings, sphere.origin);
-        }
-        if(const auto* capsPtr = std::get_if<Capsule>(&shape))
-        {
-            auto const caps = *capsPtr * scale;
-            JPH::CapsuleShapeSettings const settings{caps.cylinderHeight * 0.5F, caps.radius};
-            return joltGetOffsetShape(settings, caps.origin);
-        }
-        if(const auto* polyPtr = std::get_if<Polygon>(&shape))
-        {
-            auto const poly = *polyPtr * scale;
-            auto const tris = darmok::convert<JPH::TriangleList>(poly);
-            JPH::MeshShapeSettings const settings{tris};
-            return joltGetOffsetShape(settings, poly.origin);
-        }
-        return unexpected<std::string>{"unknown shape type"}; });
+            if(const auto* spherePtr = std::get_if<Sphere>(&shape))
+            {
+                auto const sphere = *spherePtr * scale;
+                JPH::SphereShapeSettings const settings{sphere.radius};
+                return joltGetOffsetShape(settings, sphere.origin);
+            }
+            if(const auto* capsPtr = std::get_if<Capsule>(&shape))
+            {
+                auto const caps = *capsPtr * scale;
+                JPH::CapsuleShapeSettings const settings{caps.cylinderHeight * 0.5F, caps.radius};
+                return joltGetOffsetShape(settings, caps.origin);
+            }
+            if(const auto* polyPtr = std::get_if<Polygon>(&shape))
+            {
+                auto const poly = *polyPtr * scale;
+                auto const tris = darmok::convert<JPH::TriangleList>(poly);
+                JPH::MeshShapeSettings const settings{tris};
+                return joltGetOffsetShape(settings, poly.origin);
+            }
+            return unexpected<std::string>{"unknown shape type"};
+        });
     }
 
     ConstPhysicsShapeDefinitionWrapper::ConstPhysicsShapeDefinitionWrapper(const Definition& def) noexcept
@@ -392,10 +394,11 @@ namespace darmok::physics3d
         job->AddRef();
         ++_pendingJobs;
         _taskExecutor->silent_async([this, job]
-                                    {
+        {
             job->Execute();
             job->Release();
-            --_pendingJobs; });
+            --_pendingJobs;
+        });
     }
 
     void JoltJobSystemTaskflow::QueueJobs(Job** jobs, JPH::uint numJobs) noexcept
@@ -593,7 +596,9 @@ namespace darmok::physics3d
         va_end(list);
 
         StreamUtils::tryLog([&buffer]
-                            { std::println("{}", buffer); });
+        {
+            std::println("{}", buffer);
+        });
     }
 
 #ifdef JPH_ENABLE_ASSERTS
@@ -769,84 +774,85 @@ namespace darmok::physics3d
     expected<void, std::string> PhysicsSystemImpl::update(float deltaTime) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(_paused)
         {
-            return {};
-        }
-        if(!_joltSystem)
-        {
-            return {};
-        }
-        auto const fdt = _def.fixed_delta_time();
-        if(fdt <= 0.F)
-        {
-            return {};
-        }
-        // limit the steps that can be done in one update, otherwise a slow frame
-        // schedules more steps that make the next frame even slower
-        _deltaTimeRest = std::min(_deltaTimeRest + deltaTime, fdt * _maxStepsPerUpdate);
-        // try to do the same order as unity
-        // https://docs.unity3d.com/Manual/ExecutionOrder.html
-        while(_deltaTimeRest >= fdt)
-        {
-            for(auto& updater : _updaters)
+            if(_paused)
             {
-                auto result = updater.fixedUpdate(fdt);
+                return {};
+            }
+            if(!_joltSystem)
+            {
+                return {};
+            }
+            auto const fdt = _def.fixed_delta_time();
+            if(fdt <= 0.F)
+            {
+                return {};
+            }
+            // limit the steps that can be done in one update, otherwise a slow frame
+            // schedules more steps that make the next frame even slower
+            _deltaTimeRest = std::min(_deltaTimeRest + deltaTime, fdt * _maxStepsPerUpdate);
+            // try to do the same order as unity
+            // https://docs.unity3d.com/Manual/ExecutionOrder.html
+            while(_deltaTimeRest >= fdt)
+            {
+                for(auto& updater : _updaters)
+                {
+                    auto result = updater.fixedUpdate(fdt);
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+
+                // TODO: skeletal animations here? or maybe with an updater
+                // probably important for ragdolls or inverse kinematics
+
+                auto* jobSystem = _jobSystem ? &*_jobSystem : nullptr;
+                auto const err = _joltSystem->Update(fdt, _def.collision_steps(), _alloc.get(), jobSystem);
+                _deltaTimeRest -= fdt;
+                ++_stepCount;
+                if(err != JPH::EPhysicsUpdateError::None)
+                {
+                    std::string errStr{"physics update error "};
+                    errStr += getUpdateErrorString(err);
+                    return unexpected{errStr};
+                }
+
+                auto result = processPendingCollisionEvents();
                 if(!result)
                 {
                     return result;
                 }
             }
 
-            // TODO: skeletal animations here? or maybe with an updater
-            // probably important for ragdolls or inverse kinematics
+            _stepAlpha = std::clamp(_deltaTimeRest / fdt, 0.F, 1.F);
 
-            auto* jobSystem = _jobSystem ? &*_jobSystem : nullptr;
-            auto const err = _joltSystem->Update(fdt, _def.collision_steps(), _alloc.get(), jobSystem);
-            _deltaTimeRest -= fdt;
-            ++_stepCount;
-            if(err != JPH::EPhysicsUpdateError::None)
+            if(_scene)
             {
-                std::string errStr{"physics update error "};
-                errStr += getUpdateErrorString(err);
-                return unexpected{errStr};
-            }
-
-            auto result = processPendingCollisionEvents();
-            if(!result)
-            {
-                return result;
-            }
-        }
-
-        _stepAlpha = std::clamp(_deltaTimeRest / fdt, 0.F, 1.F);
-
-        if(_scene)
-        {
-            auto entities = _scene->getUpdateEntities<PhysicsBody>();
-            for(auto const entity : entities)
-            {
-                auto& body = _scene->getComponent<PhysicsBody>(entity).value();
-                auto result = body.getImpl().update(entity, deltaTime);
-                if(!result)
+                auto entities = _scene->getUpdateEntities<PhysicsBody>();
+                for(auto const entity : entities)
                 {
-                    return result;
+                    auto& body = _scene->getComponent<PhysicsBody>(entity).value();
+                    auto result = body.getImpl().update(entity, deltaTime);
+                    if(!result)
+                    {
+                        return result;
+                    }
+                }
+                entities = _scene->getUpdateEntities<CharacterController>();
+                for(auto const entity : entities)
+                {
+                    auto& charCtrl = _scene->getComponent<CharacterController>(entity).value();
+                    auto result = charCtrl.getImpl().update(entity, deltaTime);
+                    if(!result)
+                    {
+                        return result;
+                    }
                 }
             }
-            entities = _scene->getUpdateEntities<CharacterController>();
-            for(auto const entity : entities)
-            {
-                auto& charCtrl = _scene->getComponent<CharacterController>(entity).value();
-                auto result = charCtrl.getImpl().update(entity, deltaTime);
-                if(!result)
-                {
-                    return result;
-                }
-            }
-        }
 
-        return {}; });
+            return {};
+        });
     }
 
     void PhysicsSystemImpl::addUpdater(std::unique_ptr<IPhysicsUpdater>&& updater) noexcept
@@ -1099,42 +1105,43 @@ namespace darmok::physics3d
     expected<void, std::string> PhysicsSystemImpl::processPendingCollisionEvents() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        std::scoped_lock const guard{_collisionMutex};
-        while(!_pendingCollisionEvents.empty())
         {
-            CollisionEvent const ev = _pendingCollisionEvents.front();
-            _pendingCollisionEvents.pop_front();
+            std::scoped_lock const guard{_collisionMutex};
+            while(!_pendingCollisionEvents.empty())
+            {
+                CollisionEvent const ev = _pendingCollisionEvents.front();
+                _pendingCollisionEvents.pop_front();
 
-            auto const rb1 = getPhysicsBody(ev.bodyID1);
-            if(!rb1)
-            {
-                continue;
+                auto const rb1 = getPhysicsBody(ev.bodyID1);
+                if(!rb1)
+                {
+                    continue;
+                }
+                auto const rb2 = getPhysicsBody(ev.bodyID2);
+                if(!rb2)
+                {
+                    continue;
+                }
+                expected<void, std::string> result;
+                switch(ev.type)
+                {
+                case CollisionEventType::Enter:
+                    result = onCollisionEnter(rb1.value(), rb2.value(), ev.collision);
+                    break;
+                case CollisionEventType::Stay:
+                    result = onCollisionStay(rb1.value(), rb2.value(), ev.collision);
+                    break;
+                case CollisionEventType::Exit:
+                    result = onCollisionExit(rb1.value(), rb2.value());
+                    break;
+                }
+                if(!result)
+                {
+                    return result;
+                }
             }
-            auto const rb2 = getPhysicsBody(ev.bodyID2);
-            if(!rb2)
-            {
-                continue;
-            }
-            expected<void, std::string> result;
-            switch(ev.type)
-            {
-            case CollisionEventType::Enter:
-                result = onCollisionEnter(rb1.value(), rb2.value(), ev.collision);
-                break;
-            case CollisionEventType::Stay:
-                result = onCollisionStay(rb1.value(), rb2.value(), ev.collision);
-                break;
-            case CollisionEventType::Exit:
-                result = onCollisionExit(rb1.value(), rb2.value());
-                break;
-            }
-            if(!result)
-            {
-                return result;
-            }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     Collision PhysicsSystemImpl::createCollision(const JPH::ContactManifold& manifold) noexcept
@@ -1525,173 +1532,177 @@ namespace darmok::physics3d
     expected<JPH::BodyID, std::string> PhysicsBodyImpl::createCharacter(const CharacterDefinition& def, const JoltTransform& trans) noexcept
     {
         return catchExceptions([&] -> expected<JPH::BodyID, std::string>
-                               {
-        auto const joltSystem = getSystemImpl().getJolt();
-        if(!joltSystem)
         {
-            return unexpected<std::string>{"missing jolt system"};
-        }
-        auto shapeResult = JoltUtils::convert(darmok::convert<PhysicsShape>(def.shape()), trans.scale);
-        if(!shapeResult)
-        {
-            return unexpected{std::move(shapeResult).error()};
-        }
-        const JPH::Ref<JPH::CharacterSettings> settings = new JPH::CharacterSettings{};
-        settings->mMaxSlopeAngle = def.max_slope_angle();
-        settings->mShape = shapeResult.value();
-        settings->mFriction = def.friction();
-        settings->mSupportingVolume = convert<JPH::Plane>(darmok::convert<Plane>(def.supporting_plane()));
-        settings->mMass = def.mass();
-        settings->mGravityFactor = def.gravity_factor();
-        settings->mUp = convert<JPH::Vec3>(darmok::convert<glm::vec3>(def.up()));
-        settings->mLayer = def.layer();
-        settings->mEnhancedInternalEdgeRemoval = true;
-        auto const userData = (uint64_t)_body.ptr();
-        _character = new JPH::Character(settings, trans.position, trans.rotation, userData, joltSystem.ptr());
-        _character->AddToPhysicsSystem();
-        _maxSepDistance = def.max_separation_distance();
-        return _character->GetBodyID(); });
+            auto const joltSystem = getSystemImpl().getJolt();
+            if(!joltSystem)
+            {
+                return unexpected<std::string>{"missing jolt system"};
+            }
+            auto shapeResult = JoltUtils::convert(darmok::convert<PhysicsShape>(def.shape()), trans.scale);
+            if(!shapeResult)
+            {
+                return unexpected{std::move(shapeResult).error()};
+            }
+            const JPH::Ref<JPH::CharacterSettings> settings = new JPH::CharacterSettings{};
+            settings->mMaxSlopeAngle = def.max_slope_angle();
+            settings->mShape = shapeResult.value();
+            settings->mFriction = def.friction();
+            settings->mSupportingVolume = convert<JPH::Plane>(darmok::convert<Plane>(def.supporting_plane()));
+            settings->mMass = def.mass();
+            settings->mGravityFactor = def.gravity_factor();
+            settings->mUp = convert<JPH::Vec3>(darmok::convert<glm::vec3>(def.up()));
+            settings->mLayer = def.layer();
+            settings->mEnhancedInternalEdgeRemoval = true;
+            auto const userData = (uint64_t)_body.ptr();
+            _character = new JPH::Character(settings, trans.position, trans.rotation, userData, joltSystem.ptr());
+            _character->AddToPhysicsSystem();
+            _maxSepDistance = def.max_separation_distance();
+            return _character->GetBodyID();
+        });
     }
 
     expected<JPH::BodyID, std::string> PhysicsBodyImpl::createBody(const Definition& def, const JoltTransform& trans) noexcept
     {
         return catchExceptions([&] -> expected<JPH::BodyID, std::string>
-                               {
-        if(!_system)
         {
-            return unexpected<std::string>{"missing jolt system"};
-        }
+            if(!_system)
+            {
+                return unexpected<std::string>{"missing jolt system"};
+            }
 
-        JPH::EMotionType joltMotion = JPH::EMotionType::Dynamic;
-        auto const activation = JPH::EActivation::Activate;
-        switch(def.motion())
-        {
-        case Definition::Kinematic:
-            joltMotion = JPH::EMotionType::Kinematic;
-            break;
-        case Definition::Static:
-            joltMotion = JPH::EMotionType::Static;
-            break;
-        default:
-            break;
-        }
+            JPH::EMotionType joltMotion = JPH::EMotionType::Dynamic;
+            auto const activation = JPH::EActivation::Activate;
+            switch(def.motion())
+            {
+            case Definition::Kinematic:
+                joltMotion = JPH::EMotionType::Kinematic;
+                break;
+            case Definition::Static:
+                joltMotion = JPH::EMotionType::Static;
+                break;
+            default:
+                break;
+            }
 
-        auto shapeResult = JoltUtils::convert(darmok::convert<PhysicsShape>(def.shape()), trans.scale);
-        if(!shapeResult)
-        {
-            return unexpected{std::move(shapeResult).error()};
-        }
-        JPH::BodyCreationSettings settings{shapeResult.value(), trans.position, trans.rotation,
-                                           joltMotion, static_cast<JPH::ObjectLayer>(def.layer())};
-        settings.mGravityFactor = def.gravity_factor();
-        settings.mFriction = def.friction();
-        settings.mUserData = (uint64_t)_body.ptr();
-        settings.mIsSensor = def.trigger();
-        settings.mInertiaMultiplier = def.inertia_factor();
-        if(def.mass() != 0.0F)
-        {
-            settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
-            settings.mMassPropertiesOverride.mMass = def.mass();
-        }
-        auto bodyId = getBodyInterface()->CreateAndAddBody(settings, activation);
-        return bodyId; });
+            auto shapeResult = JoltUtils::convert(darmok::convert<PhysicsShape>(def.shape()), trans.scale);
+            if(!shapeResult)
+            {
+                return unexpected{std::move(shapeResult).error()};
+            }
+            JPH::BodyCreationSettings settings{shapeResult.value(), trans.position, trans.rotation,
+                                               joltMotion, static_cast<JPH::ObjectLayer>(def.layer())};
+            settings.mGravityFactor = def.gravity_factor();
+            settings.mFriction = def.friction();
+            settings.mUserData = (uint64_t)_body.ptr();
+            settings.mIsSensor = def.trigger();
+            settings.mInertiaMultiplier = def.inertia_factor();
+            if(def.mass() != 0.0F)
+            {
+                settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+                settings.mMassPropertiesOverride.mMass = def.mass();
+            }
+            auto bodyId = getBodyInterface()->CreateAndAddBody(settings, activation);
+            return bodyId;
+        });
     }
 
     expected<void, std::string> PhysicsBodyImpl::tryCreateBody(OptionalRef<Transform> trans) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_bodyId.IsInvalid())
         {
-            return {};
-        }
-        if(!_system)
-        {
-            return unexpected<std::string>{"missing system ref"};
-        }
-        if(!_def)
-        {
-            return unexpected<std::string>{"missing definition"};
-        }
+            if(!_bodyId.IsInvalid())
+            {
+                return {};
+            }
+            if(!_system)
+            {
+                return unexpected<std::string>{"missing system ref"};
+            }
+            if(!_def)
+            {
+                return unexpected<std::string>{"missing definition"};
+            }
 
-        JoltTransform joltTrans;
-        if(trans)
-        {
-            auto transResult = getSystemImpl().tryLoadTransform(trans.value());
-            if(!transResult)
+            JoltTransform joltTrans;
+            if(trans)
             {
-                return unexpected{std::move(transResult).error()};
+                auto transResult = getSystemImpl().tryLoadTransform(trans.value());
+                if(!transResult)
+                {
+                    return unexpected{std::move(transResult).error()};
+                }
+                joltTrans = transResult.value();
             }
-            joltTrans = transResult.value();
-        }
-        auto* defPtr = &_def.value();
-        if(auto const* charDef = std::get_if<CharacterDefinition>(defPtr))
-        {
-            auto result = createCharacter(*charDef, joltTrans);
-            if(!result)
+            auto* defPtr = &_def.value();
+            if(auto const* charDef = std::get_if<CharacterDefinition>(defPtr))
             {
-                return unexpected{std::move(result).error()};
+                auto result = createCharacter(*charDef, joltTrans);
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+                _bodyId = result.value();
             }
-            _bodyId = result.value();
-        }
-        else if(auto const* bodyDef = std::get_if<Definition>(defPtr))
-        {
-            auto result = createBody(*bodyDef, joltTrans);
-            if(!result)
+            else if(auto const* bodyDef = std::get_if<Definition>(defPtr))
             {
-                return unexpected{std::move(result).error()};
+                auto result = createBody(*bodyDef, joltTrans);
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+                _bodyId = result.value();
             }
-            _bodyId = result.value();
-        }
-        else
-        {
-            return unexpected<std::string>{"unknown definition"};
-        }
-        return {}; });
+            else
+            {
+                return unexpected<std::string>{"unknown definition"};
+            }
+            return {};
+        });
     }
 
     expected<void, std::string> PhysicsBodyImpl::update(Entity entity, float /*deltaTime*/) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(!_system)
         {
+            if(!_system)
+            {
+                return {};
+            }
+            auto trans = _system->getScene()->getComponent<Transform>(entity);
+            if(!trans && getMotionType() != Definition::Static)
+            {
+                trans = _system->getScene()->addComponent<Transform>(entity);
+            }
+            auto bodyResult = tryCreateBody(trans);
+            if(!bodyResult)
+            {
+                return unexpected{std::move(bodyResult).error()};
+            }
+            if(_character != nullptr)
+            {
+                _character->PostSimulation(_maxSepDistance, false);
+            }
+            if(!isEnabled())
+            {
+                return {};
+            }
+            if(trans)
+            {
+                if(getMotionType() == Definition::Kinematic)
+                {
+                    updateJolt(trans->getWorldMatrix());
+                }
+                else if(_character != nullptr)
+                {
+                    getSystemImpl().updateTransform(trans.value(), getBodyInterface()->GetWorldTransform(_bodyId));
+                }
+                else
+                {
+                    updateInterpolatedTransform(trans.value());
+                }
+            }
             return {};
-        }
-        auto trans = _system->getScene()->getComponent<Transform>(entity);
-        if(!trans && getMotionType() != Definition::Static)
-        {
-            trans = _system->getScene()->addComponent<Transform>(entity);
-        }
-        auto bodyResult = tryCreateBody(trans);
-        if(!bodyResult)
-        {
-            return unexpected{std::move(bodyResult).error()};
-        }
-        if(_character != nullptr)
-        {
-            _character->PostSimulation(_maxSepDistance, false);
-        }
-        if(!isEnabled())
-        {
-            return {};
-        }
-        if(trans)
-        {
-            if(getMotionType() == Definition::Kinematic)
-            {
-                updateJolt(trans->getWorldMatrix());
-            }
-            else if(_character != nullptr)
-            {
-                getSystemImpl().updateTransform(trans.value(), getBodyInterface()->GetWorldTransform(_bodyId));
-            }
-            else
-            {
-                updateInterpolatedTransform(trans.value());
-            }
-        }
-        return {}; });
+        });
     }
 
     void PhysicsBodyImpl::updateInterpolatedTransform(Transform& trans) noexcept
@@ -2058,46 +2069,49 @@ namespace darmok::physics3d
     expected<void, std::string> PhysicsBodyImpl::onCollisionEnter(PhysicsBody& other, const Collision& collision) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        for(auto& listener : _listeners)
         {
-            auto result = listener.onCollisionEnter(_body.value(), other, collision);
-            if(!result)
+            for(auto& listener : _listeners)
             {
-                return result;
+                auto result = listener.onCollisionEnter(_body.value(), other, collision);
+                if(!result)
+                {
+                    return result;
+                }
             }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     expected<void, std::string> PhysicsBodyImpl::onCollisionStay(PhysicsBody& other, const Collision& collision) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        for(auto& listener : _listeners)
         {
-            auto result = listener.onCollisionStay(_body.value(), other, collision);
-            if(!result)
+            for(auto& listener : _listeners)
             {
-                return result;
+                auto result = listener.onCollisionStay(_body.value(), other, collision);
+                if(!result)
+                {
+                    return result;
+                }
             }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     expected<void, std::string> PhysicsBodyImpl::onCollisionExit(PhysicsBody& other) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        for(auto& listener : _listeners)
         {
-            auto result = listener.onCollisionExit(_body.value(), other);
-            if(!result)
+            for(auto& listener : _listeners)
             {
-                return result;
+                auto result = listener.onCollisionExit(_body.value(), other);
+                if(!result)
+                {
+                    return result;
+                }
             }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     PhysicsBody::PhysicsBody() noexcept

@@ -176,7 +176,9 @@ namespace darmok::physics3d
         auto def = lua.new_usertype<Definition>("Physics3dSystemDefinition",
                                                 sol::factories(
                                                     []
-                                                    { return PhysicsSystem::createDefinition(); }));
+        {
+            return PhysicsSystem::createDefinition();
+        }));
         LuaProtobufBinding{std::move(def)}
             .protobufProperty<darmok::protobuf::Vec3>("gravity");
 

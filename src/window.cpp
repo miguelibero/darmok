@@ -249,10 +249,13 @@ namespace darmok
         TaskCompletionSource<ExpectedResult> tcs;
 
         _plat.openFileDialog(options, [tcs](const FileDialogResult& result) mutable
-                             { return catchExceptions([&]
-                                                      {
+        {
+            return catchExceptions([&]
+            {
                 tcs.setResult(ExpectedResult{result});
-                return expected<void, std::string>{}; }); });
+                return expected<void, std::string>{};
+            });
+        });
 
         return tcs.getTask(stop);
     }

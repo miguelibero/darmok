@@ -44,7 +44,8 @@ namespace darmok
         if(!__res)                                                 \
             ret darmok::prefixError(prefix, __res.error());        \
         value = std::move(*__res);                                 \
-    } while(false)
+    }                                                              \
+    while(false)
 
 #define BASE_DARMOK_TRY_VALUE(value, failable, ret)           \
     do                                                        \
@@ -53,7 +54,8 @@ namespace darmok
         if(!__res)                                            \
             ret darmok::unexpected{std::move(__res).error()}; \
         value = std::move(*__res);                            \
-    } while(false)
+    }                                                         \
+    while(false)
 
 #define BASE_DARMOK_TRY_PREFIX(failable, prefix, ret)       \
     do                                                      \
@@ -61,7 +63,8 @@ namespace darmok
         auto __res = (failable);                            \
         if(!__res)                                          \
             ret darmok::prefixError(prefix, __res.error()); \
-    } while(false)
+    }                                                       \
+    while(false)
 
 #define BASE_DARMOK_TRY(failable, ret)                        \
     do                                                        \
@@ -69,7 +72,8 @@ namespace darmok
         auto __res = (failable);                              \
         if(!__res)                                            \
             ret darmok::unexpected{std::move(__res).error()}; \
-    } while(false)
+    }                                                         \
+    while(false)
 
 // ---
 

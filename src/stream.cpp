@@ -97,16 +97,17 @@ namespace darmok
         void log(std::string_view msg, bool error) noexcept
         {
             StreamUtils::tryLog([&]
-                                {
-            if(error)
             {
-                std::println(stderr, "{}", msg);
-            }
-            else
-            {
-                std::println("{}", msg);
-            }
-            bx::debugOutput(bx::StringView{msg.data(), static_cast<int32_t>(msg.size())}); });
+                if(error)
+                {
+                    std::println(stderr, "{}", msg);
+                }
+                else
+                {
+                    std::println("{}", msg);
+                }
+                bx::debugOutput(bx::StringView{msg.data(), static_cast<int32_t>(msg.size())});
+            });
         }
 
         static constexpr std::string_view _utf8Bom{"\xEF\xBB\xBF", 3};
@@ -119,13 +120,17 @@ namespace darmok
         expected<nlohmann::json, std::string> parseJson(std::istream&& input) noexcept
         {
             return catchExceptions([&] -> expected<nlohmann::json, std::string>
-                                   { return nlohmann::json::parse(input); });
+            {
+                return nlohmann::json::parse(input);
+            });
         }
 
         expected<nlohmann::ordered_json, std::string> parseOrderedJson(std::istream&& input) noexcept
         {
             return catchExceptions([&] -> expected<nlohmann::ordered_json, std::string>
-                                   { return nlohmann::ordered_json::parse(input); });
+            {
+                return nlohmann::ordered_json::parse(input);
+            });
         }
 
         expected<nlohmann::json, std::string> parseJson(const std::filesystem::path& path) noexcept
@@ -207,16 +212,20 @@ namespace darmok
         }
         enableAnsiEscapes();
         _thread = std::jthread([this](const std::stop_token& stop)
-                               {
+        {
             using namespace std::chrono_literals;
             std::mutex waitMutex;
             std::condition_variable_any cv;
-            while (!stop.stop_requested())
+            while(!stop.stop_requested())
             {
                 draw();
-                std::unique_lock lock{ waitMutex };
-                cv.wait_for(lock, stop, 100ms, [] { return false; });
-            } });
+                std::unique_lock lock{waitMutex};
+                cv.wait_for(lock, stop, 100ms, []
+                {
+                    return false;
+                });
+            }
+        });
     }
 
     SpinnerBuffer::~SpinnerBuffer() noexcept

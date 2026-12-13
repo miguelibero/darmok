@@ -227,131 +227,134 @@ namespace darmok
     void FileImporterImpl::DirConfig::updateOperation(Operation& op, const std::string& importerName) const noexcept
     {
         StreamUtils::tryLog([&]
-                            {
         {
-            auto const itr = files.find(op.input.path);
-            if(itr != files.end())
             {
-                const auto& fileConfig = itr->second;
-                auto const itr2 = fileConfig.find(importerName);
-                if(itr2 != fileConfig.end())
+                auto const itr = files.find(op.input.path);
+                if(itr != files.end())
                 {
-                    mergeConfig(op.input.config, *itr2);
+                    const auto& fileConfig = itr->second;
+                    auto const itr2 = fileConfig.find(importerName);
+                    if(itr2 != fileConfig.end())
+                    {
+                        mergeConfig(op.input.config, *itr2);
+                    }
                 }
             }
-        }
-        {
-            auto const itr = importers.find(importerName);
-            if(itr != importers.end())
             {
-                mergeConfig(op.input.dirConfig, *itr);
+                auto const itr = importers.find(importerName);
+                if(itr != importers.end())
+                {
+                    mergeConfig(op.input.dirConfig, *itr);
+                }
             }
-        }
-        if(header)
-        {
-            op.headerConfig = header.value();
-        }
-        if(outputPath)
-        {
-            op.outputPath = outputPath.value();
-        }
-        {
-            auto const itr = fileMatches.find(op.input.path);
-            if(itr != fileMatches.end())
+            if(header)
             {
-                op.input.pathMatches = itr->second;
+                op.headerConfig = header.value();
             }
-        } });
+            if(outputPath)
+            {
+                op.outputPath = outputPath.value();
+            }
+            {
+                auto const itr = fileMatches.find(op.input.path);
+                if(itr != fileMatches.end())
+                {
+                    op.input.pathMatches = itr->second;
+                }
+            }
+        });
     }
 
     void FileImporterImpl::DirConfig::loadFile(const std::string& key, const nlohmann::json& config, const std::filesystem::path& basePath, const Paths& filePaths) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        auto const fixedConfig = FileConfig::fix(config);
-        if(StringUtils::containsGlobPattern(key))
         {
-            std::regex const regex{StringUtils::globToRegex(key)};
-            for(const auto& filePath : filePaths)
+            auto const fixedConfig = FileConfig::fix(config);
+            if(StringUtils::containsGlobPattern(key))
             {
-                if(isPath(filePath) || FileConfig::isPath(filePath))
+                std::regex const regex{StringUtils::globToRegex(key)};
+                for(const auto& filePath : filePaths)
                 {
-                    continue;
-                }
-                auto const relPath = std::filesystem::relative(filePath, basePath).string();
-                std::smatch match;
-                if(std::regex_match(relPath, match, regex))
-                {
-                    std::vector<std::string> matchGroups;
-                    for(const auto& group : match)
+                    if(isPath(filePath) || FileConfig::isPath(filePath))
                     {
-                        matchGroups.push_back(group.str());
+                        continue;
                     }
-                    fileMatches[filePath] = matchGroups;
-                    files[filePath] = fixedConfig;
+                    auto const relPath = std::filesystem::relative(filePath, basePath).string();
+                    std::smatch match;
+                    if(std::regex_match(relPath, match, regex))
+                    {
+                        std::vector<std::string> matchGroups;
+                        for(const auto& group : match)
+                        {
+                            matchGroups.push_back(group.str());
+                        }
+                        fileMatches[filePath] = matchGroups;
+                        files[filePath] = fixedConfig;
+                    }
                 }
             }
-        }
-        else
-        {
-            auto const filePath = basePath / key;
-            files[filePath] = fixedConfig;
-        } });
+            else
+            {
+                auto const filePath = basePath / key;
+                files[filePath] = fixedConfig;
+            }
+        });
     }
 
     expected<void, std::string> FileImporterImpl::DirConfig::load(const std::filesystem::path& inputPath, const Paths& filePaths) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        path = isPath(inputPath) ? inputPath : getPath(inputPath);
-        auto jsonResult = StreamUtils::parseJson(path);
-        if(!jsonResult)
         {
-            return unexpected{jsonResult.error()};
-        }
+            path = isPath(inputPath) ? inputPath : getPath(inputPath);
+            auto jsonResult = StreamUtils::parseJson(path);
+            if(!jsonResult)
+            {
+                return unexpected{jsonResult.error()};
+            }
 
-        HeaderConfig headerConfig;
-        auto& json = jsonResult.value();
-        if(headerConfig.load(json))
-        {
-            header = headerConfig;
-        }
-        auto itr = json.find(_outputPathKey);
-        if(itr != json.end())
-        {
-            outputPath = itr->get<std::string>();
-        }
+            HeaderConfig headerConfig;
+            auto& json = jsonResult.value();
+            if(headerConfig.load(json))
+            {
+                header = headerConfig;
+            }
+            auto itr = json.find(_outputPathKey);
+            if(itr != json.end())
+            {
+                outputPath = itr->get<std::string>();
+            }
 
-        nlohmann::json includes;
-        itr = json.find(_includesKey);
-        if(itr != json.end())
-        {
-            includes = *itr;
-        }
-        itr = json.find(_filesKey);
-        if(itr != json.end())
-        {
-            nlohmann::json filesJson = *itr;
-            if(!includes.empty())
+            nlohmann::json includes;
+            itr = json.find(_includesKey);
+            if(itr != json.end())
             {
-                FileConfig::replaceIncludes(filesJson, includes);
+                includes = *itr;
             }
-            auto const basePath = path.parent_path();
-            for(const auto& item : filesJson.items())
+            itr = json.find(_filesKey);
+            if(itr != json.end())
             {
-                loadFile(item.key(), item.value(), basePath, filePaths);
+                nlohmann::json filesJson = *itr;
+                if(!includes.empty())
+                {
+                    FileConfig::replaceIncludes(filesJson, includes);
+                }
+                auto const basePath = path.parent_path();
+                for(const auto& item : filesJson.items())
+                {
+                    loadFile(item.key(), item.value(), basePath, filePaths);
+                }
             }
-        }
-        itr = json.find(_importersKey);
-        if(itr != json.end())
-        {
-            importers = FileConfig::fix(*itr);
-            if(!includes.empty())
+            itr = json.find(_importersKey);
+            if(itr != json.end())
             {
-                FileConfig::replaceIncludes(importers, includes);
+                importers = FileConfig::fix(*itr);
+                if(!includes.empty())
+                {
+                    FileConfig::replaceIncludes(importers, includes);
+                }
             }
-        }
-        return {}; });
+            return {};
+        });
     }
 
     const std::string FileImporterImpl::FileConfig::_configFileSuffix = ".darmok-import.json";
@@ -384,24 +387,25 @@ namespace darmok
     expected<void, std::string> FileImporterImpl::FileConfig::load(const nlohmann::json& json) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto config = fix(json);
-        auto itr = config.find(_importersKey);
-        if(itr != config.end())
         {
-            importers = fix(*itr);
-            itr = config.find(_includesKey);
+            auto config = fix(json);
+            auto itr = config.find(_importersKey);
             if(itr != config.end())
             {
-                auto const& includes = *itr;
-                replaceIncludes(importers, includes);
+                importers = fix(*itr);
+                itr = config.find(_includesKey);
+                if(itr != config.end())
+                {
+                    auto const& includes = *itr;
+                    replaceIncludes(importers, includes);
+                }
             }
-        }
-        else
-        {
-            importers = config;
-        }
-        return {}; });
+            else
+            {
+                importers = config;
+            }
+            return {};
+        });
     }
 
     nlohmann::json FileImporterImpl::FileConfig::fix(const nlohmann::json& json) noexcept
@@ -462,14 +466,15 @@ namespace darmok
             else
             {
                 changed = StringUtils::regexReplace(str, _includePattern, [&includes](auto& match, auto& repl)
-                                                    {
+                {
                     auto const itr = includes.find(match[1]);
-                    if (itr != includes.end())
+                    if(itr != includes.end())
                     {
                         repl = itr.value();
                         return true;
                     }
-                    return false; });
+                    return false;
+                });
                 if(changed)
                 {
                     elm = str;
@@ -575,33 +580,34 @@ namespace darmok
     void FileImporterImpl::setCachePath(const std::filesystem::path& cachePath) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        auto const basePath = std::filesystem::absolute(cachePath).parent_path();
-        auto fileName = std::filesystem::relative(std::filesystem::absolute(_inputPath), basePath).string();
-        StringUtils::replace(fileName, "..", "@");
-        static const std::string separators("\\/:");
-        for(const auto& chr : separators)
         {
-            std::ranges::replace(fileName, chr, '-');
-        }
-        _cachePath = cachePath / (fileName + ".json");
-        if(auto jsonResult = StreamUtils::parseJson(_cachePath))
-        {
-            for(const auto& [relPath, cacheTime] : jsonResult->items())
+            auto const basePath = std::filesystem::absolute(cachePath).parent_path();
+            auto fileName = std::filesystem::relative(std::filesystem::absolute(_inputPath), basePath).string();
+            StringUtils::replace(fileName, "..", "@");
+            static const std::string separators("\\/:");
+            for(const auto& chr : separators)
             {
-                auto const fullPath = _inputPath / relPath;
-                auto const normPath = normalizePath(fullPath);
-                if(!std::filesystem::exists(normPath))
+                std::ranges::replace(fileName, chr, '-');
+            }
+            _cachePath = cachePath / (fileName + ".json");
+            if(auto jsonResult = StreamUtils::parseJson(_cachePath))
+            {
+                for(const auto& [relPath, cacheTime] : jsonResult->items())
                 {
-                    auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-                    _fileCache.emplace(normPath, FileCacheData{.updateTime = now, .cacheTime = std::time_t(cacheTime)});
-                }
-                else
-                {
-                    addFileCachePath(fullPath, cacheTime);
+                    auto const fullPath = _inputPath / relPath;
+                    auto const normPath = normalizePath(fullPath);
+                    if(!std::filesystem::exists(normPath))
+                    {
+                        auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+                        _fileCache.emplace(normPath, FileCacheData{.updateTime = now, .cacheTime = std::time_t(cacheTime)});
+                    }
+                    else
+                    {
+                        addFileCachePath(fullPath, cacheTime);
+                    }
                 }
             }
-        } });
+        });
     }
 
     bool FileImporterImpl::isCached(const std::filesystem::path& path) const noexcept
@@ -695,22 +701,23 @@ namespace darmok
     expected<void, std::string> FileImporterImpl::writeCache() const noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(_cachePath.empty())
         {
-            return unexpected<std::string>{"empty cache path"};
-        }
-        auto cache = nlohmann::json::object();
-        for(auto const& elm : _fileCache)
-        {
-            auto const relPath = std::filesystem::relative(elm.first, _inputPath).string();
-            cache[relPath] = elm.second.updateTime;
-        }
-        std::filesystem::create_directories(_cachePath.parent_path());
-        std::ofstream os{_cachePath};
-        os << cache.dump(2);
-        os.close();
-        return {}; });
+            if(_cachePath.empty())
+            {
+                return unexpected<std::string>{"empty cache path"};
+            }
+            auto cache = nlohmann::json::object();
+            for(auto const& elm : _fileCache)
+            {
+                auto const relPath = std::filesystem::relative(elm.first, _inputPath).string();
+                cache[relPath] = elm.second.updateTime;
+            }
+            std::filesystem::create_directories(_cachePath.parent_path());
+            std::ofstream os{_cachePath};
+            os << cache.dump(2);
+            os.close();
+            return {};
+        });
     }
 
     void FileImporterImpl::setOutputPath(const std::filesystem::path& outputPath) noexcept
@@ -738,15 +745,16 @@ namespace darmok
     void FileImporterImpl::mergeConfig(nlohmann::json& json, const nlohmann::json& other) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        if(json.empty())
         {
-            json = other;
-        }
-        else
-        {
-            json.update(other);
-        } });
+            if(json.empty())
+            {
+                json = other;
+            }
+            else
+            {
+                json.update(other);
+            }
+        });
     }
 
     Task<expected<std::vector<FileImporterImpl::Operation>, std::string>> FileImporterImpl::getOperations(std::stop_token stop) const noexcept
@@ -1299,10 +1307,11 @@ namespace darmok
                 continue;
             }
             auto result = catchExceptions([&] -> expected<void, std::string>
-                                          {
+            {
                 std::ifstream is{input.path, std::ios::binary};
                 StreamUtils::copy(is, *out, _bufferSize);
-                return {}; });
+                return {};
+            });
             if(!result)
             {
                 co_return result;
@@ -1436,40 +1445,41 @@ namespace darmok
     void CommandLineFileImporterImpl::setup(CLI::App& cli, Config& cfg, bool required) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        cli.set_version_flag("-v,--version", "VERSION " DARMOK_VERSION);
-        auto* inputOpt = cli.add_option("-i,--import-input", cfg.inputPath, "Input file path (can be a file or a directory).")
-                             ->envname("DARMOK_IMPORT_INPUT")
-                             ->option_text("PATH");
-        if(required)
         {
-            inputOpt->required(true);
-        }
-        cli.add_option("-o,--import-output", cfg.outputPath, "Output file path (can be a file or a directory).")
-            ->option_text("PATH")
-            ->envname("DARMOK_IMPORT_OUTPUT");
-        cli.add_option("-c,--import-cache", cfg.cachePath, "Cache file path (directory that keeps the timestamps of the inputs).")
-            ->expected(0, 1)
-            ->option_text("PATH")
-            ->envname("DARMOK_IMPORT_CACHE");
-        cli.add_flag("-d, --import-dry", cfg.dry, "Do not process assets, just print output files.")
-            ->envname("DARMOK_IMPORT_DRY");
+            cli.set_version_flag("-v,--version", "VERSION " DARMOK_VERSION);
+            auto* inputOpt = cli.add_option("-i,--import-input", cfg.inputPath, "Input file path (can be a file or a directory).")
+                                 ->envname("DARMOK_IMPORT_INPUT")
+                                 ->option_text("PATH");
+            if(required)
+            {
+                inputOpt->required(true);
+            }
+            cli.add_option("-o,--import-output", cfg.outputPath, "Output file path (can be a file or a directory).")
+                ->option_text("PATH")
+                ->envname("DARMOK_IMPORT_OUTPUT");
+            cli.add_option("-c,--import-cache", cfg.cachePath, "Cache file path (directory that keeps the timestamps of the inputs).")
+                ->expected(0, 1)
+                ->option_text("PATH")
+                ->envname("DARMOK_IMPORT_CACHE");
+            cli.add_flag("-d, --import-dry", cfg.dry, "Do not process assets, just print output files.")
+                ->envname("DARMOK_IMPORT_DRY");
 
-        auto* progGroup = cli.add_option_group("Program Compiler");
-        progGroup->add_option("--bgfx-shaderc", cfg.bgfxShadercPath, "path to the shaderc executable")
-            ->option_text("PATH")
-            ->envname("DARMOK_IMPORT_BGFX_SHADERC");
-        progGroup->add_option("--bgfx-shader-include", cfg.bgfxShaderIncludePaths, "paths to shader files to be included")
-            ->option_text("PATH ...")
-            ->envname("DARMOK_IMPORT_BGFX_SHADER_INCLUDES");
-        progGroup->add_option("--slang-shader-include", cfg.slangShaderIncludePaths, "paths to slang shader files to be included")
-            ->option_text("PATH ...")
-            ->envname("DARMOK_IMPORT_SLANG_SHADER_INCLUDES");
-        progGroup->add_flag("--shader-debug", cfg.includeShaderDebugInfo, "include shader debug info")
-            ->envname("DARMOK_IMPORT_SHADER_DEBUG");
-        progGroup->add_option("--shader-optimization-level", cfg.shaderOptimizationLevel, "shader optimization level")
-            ->option_text("[0-3]")
-            ->envname("DARMOK_IMPORT_SHADER_OPTIMIZATION_LEVEL"); });
+            auto* progGroup = cli.add_option_group("Program Compiler");
+            progGroup->add_option("--bgfx-shaderc", cfg.bgfxShadercPath, "path to the shaderc executable")
+                ->option_text("PATH")
+                ->envname("DARMOK_IMPORT_BGFX_SHADERC");
+            progGroup->add_option("--bgfx-shader-include", cfg.bgfxShaderIncludePaths, "paths to shader files to be included")
+                ->option_text("PATH ...")
+                ->envname("DARMOK_IMPORT_BGFX_SHADER_INCLUDES");
+            progGroup->add_option("--slang-shader-include", cfg.slangShaderIncludePaths, "paths to slang shader files to be included")
+                ->option_text("PATH ...")
+                ->envname("DARMOK_IMPORT_SLANG_SHADER_INCLUDES");
+            progGroup->add_flag("--shader-debug", cfg.includeShaderDebugInfo, "include shader debug info")
+                ->envname("DARMOK_IMPORT_SHADER_DEBUG");
+            progGroup->add_option("--shader-optimization-level", cfg.shaderOptimizationLevel, "shader optimization level")
+                ->option_text("[0-3]")
+                ->envname("DARMOK_IMPORT_SHADER_OPTIMIZATION_LEVEL");
+        });
     }
 
     const std::string CommandLineFileImporterConfig::defaultInputPath = "assets";

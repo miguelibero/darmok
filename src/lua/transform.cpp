@@ -128,9 +128,13 @@ namespace darmok
     {
         auto def = lua.new_usertype<Transform::Definition>("TransformDefinition",
                                                            sol::factories([]
-                                                                          { return Transform::createDefinition(); }),
+        {
+            return Transform::createDefinition();
+        }),
                                                            "get_entity_component", [](LuaEntityDefinition& entity)
-                                                           { return entity.getComponent<Transform::Definition>(); });
+        {
+            return entity.getComponent<Transform::Definition>();
+        });
         LuaProtobufBinding{std::move(def)}
             .protobufProperty<protobuf::Vec3>("position")
             .protobufProperty<protobuf::Quat>("rotation")

@@ -131,25 +131,26 @@ namespace darmok
     expected<Mesh::TransientMode, std::string> Mesh::TransientMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
     {
         return catchExceptions([&] -> expected<Mesh::TransientMode, std::string>
-                               {
-        TransientMode mode;
-        auto vertexResult = TransientVertexBuffer::create(vertices, layout);
-        if(!vertexResult)
         {
-            return unexpected{std::move(vertexResult).error()};
-        }
-        mode.vertexBuffer = std::move(vertexResult).value();
-
-        if(!indices.empty())
-        {
-            auto indexResult = TransientIndexBuffer::create(indices, config.index32);
-            if(!indexResult)
+            TransientMode mode;
+            auto vertexResult = TransientVertexBuffer::create(vertices, layout);
+            if(!vertexResult)
             {
-                return unexpected{std::move(indexResult).error()};
+                return unexpected{std::move(vertexResult).error()};
             }
-            mode.indexBuffer = std::move(indexResult).value();
-        }
-        return mode; });
+            mode.vertexBuffer = std::move(vertexResult).value();
+
+            if(!indices.empty())
+            {
+                auto indexResult = TransientIndexBuffer::create(indices, config.index32);
+                if(!indexResult)
+                {
+                    return unexpected{std::move(indexResult).error()};
+                }
+                mode.indexBuffer = std::move(indexResult).value();
+            }
+            return mode;
+        });
     }
 
     expected<void, std::string> Mesh::TransientMode::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
@@ -165,15 +166,16 @@ namespace darmok
     expected<Mesh, std::string> Mesh::load(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
     {
         return catchExceptions([&] -> expected<Mesh, std::string>
-                               {
-        auto modeResult = createMode(config.type, layout, vertices, indices, config);
-        if(!modeResult)
         {
-            return unexpected(modeResult.error());
-        }
-        return Mesh{config.type, std::move(modeResult).value(), layout,
-                    layout.getStride() != 0 ? vertices.size() / layout.getStride() : 0,
-                    config.getIndexSize() != 0 ? indices.size() / config.getIndexSize() : 0}; });
+            auto modeResult = createMode(config.type, layout, vertices, indices, config);
+            if(!modeResult)
+            {
+                return unexpected(modeResult.error());
+            }
+            return Mesh{config.type, std::move(modeResult).value(), layout,
+                        layout.getStride() != 0 ? vertices.size() / layout.getStride() : 0,
+                        config.getIndexSize() != 0 ? indices.size() / config.getIndexSize() : 0};
+        });
     }
 
     expected<Mesh, std::string> Mesh::load(const bgfx::VertexLayout& layout, DataView vertices, Config config) noexcept
@@ -253,14 +255,17 @@ namespace darmok
     expected<void, std::string> Mesh::render(bgfx::Encoder& encoder, RenderConfig config) const noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        config.fix(static_cast<uint32_t>(_vertNum), static_cast<uint32_t>(_idxNum));
-        if(config.numVertices == 0)
         {
-            return {};
-        }
-        return std::visit([&](const auto& mode)
-                          { return mode.render(encoder, config); }, _mode); });
+            config.fix(static_cast<uint32_t>(_vertNum), static_cast<uint32_t>(_idxNum));
+            if(config.numVertices == 0)
+            {
+                return {};
+            }
+            return std::visit([&](const auto& mode)
+            {
+                return mode.render(encoder, config);
+            }, _mode);
+        });
     }
 
     bool Mesh::empty() const noexcept
@@ -271,19 +276,20 @@ namespace darmok
     uint16_t Mesh::getVertexHandleIndex() const noexcept
     {
         return std::visit([](const auto& data)
-                          {
-			if constexpr (std::is_same_v<std::decay_t<decltype(data)>, StaticMode>)
-			{
-				return data.vertexBuffer.idx();
-			}
-			else if constexpr (std::is_same_v<std::decay_t<decltype(data)>, DynamicMode>)
-			{
-				return data.vertexBuffer.idx();
-			}
-			else
-			{
-				return data.vertexBuffer.idx();
-			} }, _mode);
+        {
+            if constexpr(std::is_same_v<std::decay_t<decltype(data)>, StaticMode>)
+            {
+                return data.vertexBuffer.idx();
+            }
+            else if constexpr(std::is_same_v<std::decay_t<decltype(data)>, DynamicMode>)
+            {
+                return data.vertexBuffer.idx();
+            }
+            else
+            {
+                return data.vertexBuffer.idx();
+            }
+        }, _mode);
     }
 
     expected<void, std::string> Mesh::updateVertices(DataView data, uint32_t offset) noexcept
@@ -426,13 +432,14 @@ namespace darmok
     expected<std::shared_ptr<Mesh>, std::string> MeshData::createSharedMesh(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
     {
         return catchExceptions([&] -> expected<std::shared_ptr<Mesh>, std::string>
-                               {
-        auto result = Mesh::load(createDefinition(vertexLayout, config));
-        if(!result)
         {
-            return unexpected{std::move(result).error()};
-        }
-        return std::make_shared<Mesh>(std::move(result).value()); });
+            auto result = Mesh::load(createDefinition(vertexLayout, config));
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            return std::make_shared<Mesh>(std::move(result).value());
+        });
     }
 
     const std::vector<MeshData::Index> MeshData::_cuboidTriangleIndices{

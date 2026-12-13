@@ -456,96 +456,98 @@ namespace darmok
     expected<void, std::string> AppImpl::bgfxInit() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        bgfx::Init init;
-        _renderSize = _window.getSize();
-        _videoMode = _window.getVideoMode();
-        init.platformData.ndt = _plat.getDisplayHandle();
-        init.platformData.nwh = _plat.getWindowHandle();
-        init.platformData.type = _plat.getWindowHandleType();
-        init.debug = _debugFlags != BGFX_DEBUG_NONE;
-        init.resolution.width = _renderSize.x;
-        init.resolution.height = _renderSize.y;
-        init.resolution.reset = _resetFlags;
-        init.callback = &BgfxCallbacks::get();
-        if(auto renderer = AppEnvDetail::getRendererType())
         {
-            _rendererType = renderer.value();
-        }
-        init.type = _rendererType;
-        if(!bgfx::init(init))
-        {
-            return unexpected<std::string>{"failed to initialize bgfx"};
-        }
+            bgfx::Init init;
+            _renderSize = _window.getSize();
+            _videoMode = _window.getVideoMode();
+            init.platformData.ndt = _plat.getDisplayHandle();
+            init.platformData.nwh = _plat.getWindowHandle();
+            init.platformData.type = _plat.getWindowHandleType();
+            init.debug = _debugFlags != BGFX_DEBUG_NONE;
+            init.resolution.width = _renderSize.x;
+            init.resolution.height = _renderSize.y;
+            init.resolution.reset = _resetFlags;
+            init.callback = &BgfxCallbacks::get();
+            if(auto renderer = AppEnvDetail::getRendererType())
+            {
+                _rendererType = renderer.value();
+            }
+            init.type = _rendererType;
+            if(!bgfx::init(init))
+            {
+                return unexpected<std::string>{"failed to initialize bgfx"};
+            }
 
-        bgfx::setDebug(_debugFlags);
-        _activeResetFlags = _resetFlags;
+            bgfx::setDebug(_debugFlags);
+            _activeResetFlags = _resetFlags;
 
-        bgfx::setPaletteColor(0, UINT32_C(0x00000000));
-        // bgfx::setPaletteColor(1, UINT32_C(0x303030ff));
-        bgfx::setPaletteColor(1, Colors::toNumber(_clearColor));
-        bgfx::setPaletteColor(2, UINT32_C(0xFFFFFFFF));
-        return {}; });
+            bgfx::setPaletteColor(0, UINT32_C(0x00000000));
+            // bgfx::setPaletteColor(1, UINT32_C(0x303030ff));
+            bgfx::setPaletteColor(1, Colors::toNumber(_clearColor));
+            bgfx::setPaletteColor(2, UINT32_C(0xFFFFFFFF));
+            return {};
+        });
     }
 
     expected<void, std::string> AppImpl::init() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        _lastUpdate = bx::getHPCounter();
-        _runResult = AppRunResult::Continue;
-
-        auto bgfxResult = bgfxInit();
-        if(!bgfxResult)
         {
-            return bgfxResult;
-        }
+            _lastUpdate = bx::getHPCounter();
+            _runResult = AppRunResult::Continue;
 
-        auto const maxEncoders = bgfx::getCaps()->limits.maxEncoders;
-        _taskExecutor.emplace(maxEncoders > 1 ? maxEncoders - 1 : 1);
+            auto bgfxResult = bgfxInit();
+            if(!bgfxResult)
+            {
+                return bgfxResult;
+            }
 
-        _workerQueue.emplace(_taskExecutor.value());
-        _assets.getImpl().setWorkCallQueue(_workerQueue.value());
-        _dataLoader.setWorkCallQueue(_workerQueue.value());
+            auto const maxEncoders = bgfx::getCaps()->limits.maxEncoders;
+            _taskExecutor.emplace(maxEncoders > 1 ? maxEncoders - 1 : 1);
 
-        _input.getKeyboard().addListener(*this);
-        auto assetsResult = _assets.getImpl().init(_app);
-        if(!assetsResult)
-        {
-            return unexpected<std::string>{"assets: " + assetsResult.error()};
-        }
+            _workerQueue.emplace(_taskExecutor.value());
+            _assets.getImpl().setWorkCallQueue(_workerQueue.value());
+            _dataLoader.setWorkCallQueue(_workerQueue.value());
+
+            _input.getKeyboard().addListener(*this);
+            auto assetsResult = _assets.getImpl().init(_app);
+            if(!assetsResult)
+            {
+                return unexpected<std::string>{"assets: " + assetsResult.error()};
+            }
 #ifdef DARMOK_MINIAUDIO
-        auto audioResult = _audio.getImpl().init();
-        if(!audioResult)
-        {
-            return unexpected<std::string>{"audio: " + audioResult.error()};
-        }
+            auto audioResult = _audio.getImpl().init();
+            if(!audioResult)
+            {
+                return unexpected<std::string>{"audio: " + audioResult.error()};
+            }
 #endif
 
-        _coroutineStop = {};
-        _running = true;
-        _renderReset = true;
+            _coroutineStop = {};
+            _running = true;
+            _renderReset = true;
 
-        std::vector<std::string> errors;
-        for(const auto& comp : Components{_components})
-        {
-            auto result = comp->init(_app);
-            if(!result)
+            std::vector<std::string> errors;
+            for(const auto& comp : Components{_components})
             {
-                errors.push_back(std::move(result).error());
+                auto result = comp->init(_app);
+                if(!result)
+                {
+                    errors.push_back(std::move(result).error());
+                }
             }
-        }
 
-        if(_delegate)
-        {
-            auto result = _delegate->init();
-            if(!result)
+            if(_delegate)
             {
-                errors.push_back(std::move(result).error());
+                auto result = _delegate->init();
+                if(!result)
+                {
+                    errors.push_back(std::move(result).error());
+                }
             }
-        }
 
-        return StringUtils::joinExpectedErrors(errors); });
+            return StringUtils::joinExpectedErrors(errors);
+        });
     }
 
     expected<void, std::string> AppImpl::shutdown() noexcept
@@ -721,48 +723,49 @@ namespace darmok
     expected<bgfx::ViewId, std::string> AppImpl::renderReset() noexcept
     {
         return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
-                               {
-        bgfx::reset(_renderSize.x, _renderSize.y, _activeResetFlags);
-
-        auto const numViews = bgfx::getCaps()->limits.maxViews;
-        for(bgfx::ViewId i = 0; i < numViews; ++i)
         {
-            bgfx::resetView(i);
-        }
+            bgfx::reset(_renderSize.x, _renderSize.y, _activeResetFlags);
 
-        bgfx::ViewId viewId = 0;
-
-        {
-            bgfx::setViewName(viewId, "App clear");
-            bgfx::setViewRect(viewId, 0, 0, bgfx::BackbufferRatio::Equal);
-            const uint16_t clearFlags = BGFX_CLEAR_DEPTH | BGFX_CLEAR_COLOR | BGFX_CLEAR_STENCIL;
-            static const uint8_t clearColor = 1;
-            bgfx::setViewClear(viewId, clearFlags, 1.F, 0U,
-                               clearColor, clearColor, clearColor, clearColor,
-                               clearColor, clearColor, clearColor, clearColor);
-            ++viewId;
-        }
-
-        if(_delegate)
-        {
-            auto result = _delegate->renderReset(viewId);
-            if(!result)
+            auto const numViews = bgfx::getCaps()->limits.maxViews;
+            for(bgfx::ViewId i = 0; i < numViews; ++i)
             {
-                return result;
+                bgfx::resetView(i);
             }
-            viewId = result.value();
-        }
 
-        for(const auto& comp : Components{_components})
-        {
-            auto result = comp->renderReset(viewId);
-            if(!result)
+            bgfx::ViewId viewId = 0;
+
             {
-                return result;
+                bgfx::setViewName(viewId, "App clear");
+                bgfx::setViewRect(viewId, 0, 0, bgfx::BackbufferRatio::Equal);
+                const uint16_t clearFlags = BGFX_CLEAR_DEPTH | BGFX_CLEAR_COLOR | BGFX_CLEAR_STENCIL;
+                static const uint8_t clearColor = 1;
+                bgfx::setViewClear(viewId, clearFlags, 1.F, 0U,
+                                   clearColor, clearColor, clearColor, clearColor,
+                                   clearColor, clearColor, clearColor, clearColor);
+                ++viewId;
             }
-            viewId = result.value();
-        }
-        return viewId; });
+
+            if(_delegate)
+            {
+                auto result = _delegate->renderReset(viewId);
+                if(!result)
+                {
+                    return result;
+                }
+                viewId = result.value();
+            }
+
+            for(const auto& comp : Components{_components})
+            {
+                auto result = comp->renderReset(viewId);
+                if(!result)
+                {
+                    return result;
+                }
+                viewId = result.value();
+            }
+            return viewId;
+        });
     }
 
     expected<void, std::string> AppImpl::render() const noexcept
@@ -855,17 +858,18 @@ namespace darmok
     expected<void, std::string> AppImpl::setNextRenderer() noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto const renderer = bgfx::getCaps()->rendererType;
-        const auto& renderers = getSupportedRenderers();
-        auto const itr = std::ranges::find(renderers, renderer);
-        size_t i = 0;
-        if(itr != renderers.end())
         {
-            i = std::distance(renderers.begin(), itr);
-            i = (i + 1) % renderers.size();
-        }
-        return setRendererType(renderers.at(i)); });
+            auto const renderer = bgfx::getCaps()->rendererType;
+            const auto& renderers = getSupportedRenderers();
+            auto const itr = std::ranges::find(renderers, renderer);
+            size_t i = 0;
+            if(itr != renderers.end())
+            {
+                i = std::distance(renderers.begin(), itr);
+                i = (i + 1) % renderers.size();
+            }
+            return setRendererType(renderers.at(i));
+        });
     }
 
     void AppImpl::requestNextVideoMode() noexcept
@@ -878,79 +882,80 @@ namespace darmok
     expected<void, std::string> AppImpl::handleDebugShortcuts(KeyboardKey key, const KeyboardModifiers& modifiers) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        static const KeyboardModifiers ctrl{Keyboard::Definition::ModifierCtrl};
-        static const KeyboardModifiers alt{Keyboard::Definition::ModifierAlt};
-        static const KeyboardModifiers shift{Keyboard::Definition::ModifierShift};
+        {
+            static const KeyboardModifiers ctrl{Keyboard::Definition::ModifierCtrl};
+            static const KeyboardModifiers alt{Keyboard::Definition::ModifierAlt};
+            static const KeyboardModifiers shift{Keyboard::Definition::ModifierShift};
 
-        if(key == Keyboard::Definition::KeyQ && modifiers == ctrl)
-        {
-            quit();
-            return {};
-        }
-        if((key == Keyboard::Definition::KeyReturn && modifiers == alt) || (key == Keyboard::Definition::KeyF && modifiers == ctrl))
-        {
-            requestNextVideoMode();
-            return {};
-        }
-        if(key == Keyboard::Definition::KeyF1)
-        {
-            if(modifiers == ctrl)
+            if(key == Keyboard::Definition::KeyQ && modifiers == ctrl)
             {
-                toggleDebugFlag(BGFX_DEBUG_IFH);
+                quit();
+                return {};
             }
-            else if(modifiers == shift)
+            if((key == Keyboard::Definition::KeyReturn && modifiers == alt) || (key == Keyboard::Definition::KeyF && modifiers == ctrl))
             {
-                setDebugFlag(BGFX_DEBUG_STATS, false);
-                setDebugFlag(BGFX_DEBUG_TEXT, false);
+                requestNextVideoMode();
+                return {};
             }
-            else if(modifiers.empty())
+            if(key == Keyboard::Definition::KeyF1)
             {
-                toggleDebugFlag(BGFX_DEBUG_STATS);
+                if(modifiers == ctrl)
+                {
+                    toggleDebugFlag(BGFX_DEBUG_IFH);
+                }
+                else if(modifiers == shift)
+                {
+                    setDebugFlag(BGFX_DEBUG_STATS, false);
+                    setDebugFlag(BGFX_DEBUG_TEXT, false);
+                }
+                else if(modifiers.empty())
+                {
+                    toggleDebugFlag(BGFX_DEBUG_STATS);
+                }
+                return {};
+            }
+            if(key == Keyboard::Definition::KeyF2 && modifiers.empty())
+            {
+                toggleDebugFlag(BGFX_DEBUG_TEXT);
+                return {};
+            }
+            if(key == Keyboard::Definition::KeyF3 && modifiers.empty())
+            {
+                toggleDebugFlag(BGFX_DEBUG_WIREFRAME);
+                return {};
+            }
+            if(key == Keyboard::Definition::KeyF4 && modifiers.empty())
+            {
+                toggleDebugFlag(BGFX_DEBUG_PROFILER);
+                return {};
+            }
+            if((key == Keyboard::Definition::KeyF5 && modifiers.empty()) || (key == Keyboard::Definition::KeyR && modifiers == ctrl))
+            {
+                _runResult = AppRunResult::Restart;
+                return {};
+            }
+            if((key == Keyboard::Definition::KeyF5 && modifiers == ctrl))
+            {
+                return setNextRenderer();
+            }
+            if((key == Keyboard::Definition::KeyPrint && modifiers.empty()) || (key == Keyboard::Definition::KeyP && modifiers == ctrl))
+            {
+                auto const filePath = "temp/screenshot-" + getTimeSuffix();
+                bgfx::requestScreenShot(BGFX_INVALID_HANDLE, filePath.c_str());
+                return {};
+            }
+            if(key == Keyboard::Definition::KeyPrint && modifiers == ctrl)
+            {
+                toggleTaskflowProfile();
+                return {};
+            }
+            if(key == Keyboard::Definition::KeyPause)
+            {
+                _paused = !_paused;
+                return {};
             }
             return {};
-        }
-        if(key == Keyboard::Definition::KeyF2 && modifiers.empty())
-        {
-            toggleDebugFlag(BGFX_DEBUG_TEXT);
-            return {};
-        }
-        if(key == Keyboard::Definition::KeyF3 && modifiers.empty())
-        {
-            toggleDebugFlag(BGFX_DEBUG_WIREFRAME);
-            return {};
-        }
-        if(key == Keyboard::Definition::KeyF4 && modifiers.empty())
-        {
-            toggleDebugFlag(BGFX_DEBUG_PROFILER);
-            return {};
-        }
-        if((key == Keyboard::Definition::KeyF5 && modifiers.empty()) || (key == Keyboard::Definition::KeyR && modifiers == ctrl))
-        {
-            _runResult = AppRunResult::Restart;
-            return {};
-        }
-        if((key == Keyboard::Definition::KeyF5 && modifiers == ctrl))
-        {
-            return setNextRenderer();
-        }
-        if((key == Keyboard::Definition::KeyPrint && modifiers.empty()) || (key == Keyboard::Definition::KeyP && modifiers == ctrl))
-        {
-            auto const filePath = "temp/screenshot-" + getTimeSuffix();
-            bgfx::requestScreenShot(BGFX_INVALID_HANDLE, filePath.c_str());
-            return {};
-        }
-        if(key == Keyboard::Definition::KeyPrint && modifiers == ctrl)
-        {
-            toggleTaskflowProfile();
-            return {};
-        }
-        if(key == Keyboard::Definition::KeyPause)
-        {
-            _paused = !_paused;
-            return {};
-        }
-        return {}; });
+        });
     }
 
     std::string AppImpl::getTimeSuffix() noexcept
@@ -1074,14 +1079,18 @@ namespace darmok
     {
         return std::ranges::find_if(_components,
                                     [type](auto& comp)
-                                    { return comp->getAppComponentType() == type; });
+        {
+            return comp->getAppComponentType() == type;
+        });
     }
 
     AppImpl::Components::const_iterator AppImpl::findComponent(entt::id_type type) const noexcept
     {
         return std::ranges::find_if(_components,
                                     [type](auto& comp)
-                                    { return comp->getAppComponentType() == type; });
+        {
+            return comp->getAppComponentType() == type;
+        });
     }
 
     bool AppImpl::removeComponent(entt::id_type type) noexcept
@@ -1223,12 +1232,13 @@ namespace darmok
 
         std::vector<std::string> errors;
         _impl->deltaTimeCall([this, &errors](float deltaTime)
-                             {
-			auto result = _impl->update(deltaTime);
-			if(!result)
-			{
-				errors.push_back(std::move(result).error());
-			} });
+        {
+            auto result = _impl->update(deltaTime);
+            if(!result)
+            {
+                errors.push_back(std::move(result).error());
+            }
+        });
 
         auto result = render();
         if(!result)
@@ -1309,13 +1319,17 @@ namespace darmok
     FrameCoroutine& App::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept
     {
         return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
-                              { return func(std::move(stop)); });
+        {
+            return func(std::move(stop));
+        });
     }
 
     FrameCoroutine& App::startCoroutine(std::function<Task<void>(std::stop_token)> func) noexcept
     {
         return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
-                              { return AppImpl::runVoidCoroutine(std::move(stop), func); });
+        {
+            return AppImpl::runVoidCoroutine(std::move(stop), func);
+        });
     }
 
     void App::addUpdater(IAppUpdater& updater) noexcept

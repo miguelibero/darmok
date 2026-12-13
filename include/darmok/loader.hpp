@@ -34,13 +34,14 @@ namespace darmok
         [[nodiscard]] Result load(Argument arg) noexcept
         {
             return catchExceptions([&] -> Result
-                                   {
+            {
                 auto outcome = blockOn(loadAsync(std::stop_token{}, std::move(arg)));
                 if(!outcome)
                 {
                     return unexpected<Error>{"task stopped"};
                 }
-                return std::move(outcome).value(); });
+                return std::move(outcome).value();
+            });
         }
 
         [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token, Argument arg) noexcept = 0;
@@ -78,7 +79,9 @@ namespace darmok
             }
             auto data = std::move(dataResult).value();
             co_return co_await runOnQueue(this->_queue, [this, &path, &data]
-                                          { return decode(path, std::move(data)); });
+            {
+                return decode(path, std::move(data));
+            });
         }
 
       protected:
@@ -128,7 +131,9 @@ namespace darmok
         {
             auto vec = StringUtils::split(";", exts);
             std::erase_if(vec, [](const std::string& ext)
-                          { return ext.empty(); });
+            {
+                return ext.empty();
+            });
             return vec;
         }
 
@@ -269,7 +274,9 @@ namespace darmok
         bool releaseResourceCache(const Resource& res) noexcept override
         {
             auto itr = std::ranges::find_if(_cache, [&res](auto& elm)
-                                            { return elm.second.lock().get() == &res; });
+            {
+                return elm.second.lock().get() == &res;
+            });
             if(itr == _cache.end())
             {
                 return false;
@@ -307,7 +314,9 @@ namespace darmok
         bool isResourceCached(const Resource& res) const noexcept override
         {
             return std::ranges::any_of(_cache, [&res](auto& elm)
-                                       { return elm.second.lock().get() == &res; });
+            {
+                return elm.second.lock().get() == &res;
+            });
         }
 
       protected:
@@ -513,7 +522,9 @@ namespace darmok
             auto ptr = &def;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
-                                                  { return elm.first.get() == ptr; });
+            {
+                return elm.first.get() == ptr;
+            });
             return itr != _resCache.end();
         }
 
@@ -528,7 +539,9 @@ namespace darmok
             auto ptr = &res;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
-                                                  { return elm.second.lock().get() == ptr; });
+            {
+                return elm.second.lock().get() == ptr;
+            });
             return itr != _resCache.end();
         }
 
@@ -542,13 +555,14 @@ namespace darmok
                 }
             }
             return catchExceptions([&] -> DefinitionResult
-                                   {
+            {
                 auto outcome = blockOn(fetchDefinition(std::stop_token{}, arg));
                 if(!outcome)
                 {
                     return unexpected<Error>{"task stopped"};
                 }
-                return std::move(outcome).value(); });
+                return std::move(outcome).value();
+            });
         }
 
         std::shared_ptr<Resource> getResource(const Definition& def) const noexcept override
@@ -556,7 +570,9 @@ namespace darmok
             auto ptr = &def;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
-                                                  { return elm.first.get() == ptr; });
+            {
+                return elm.first.get() == ptr;
+            });
             if(itr != _resCache.end())
             {
                 if(auto res = itr->second.lock())
@@ -589,7 +605,9 @@ namespace darmok
             auto ptr = &def;
             auto const itr = std::ranges::find_if(_defCache,
                                                   [ptr](auto& elm)
-                                                  { return elm.second.get() == ptr; });
+            {
+                return elm.second.get() == ptr;
+            });
             if(itr == _defCache.end())
             {
                 return unexpected<Error>{"definition not found in cache"};
@@ -602,7 +620,9 @@ namespace darmok
             auto ptr = &def;
             auto const itrRes = std::ranges::find_if(_resCache,
                                                      [ptr](auto& elm)
-                                                     { return elm.first.get() == ptr; });
+            {
+                return elm.first.get() == ptr;
+            });
             if(itrRes == _resCache.end())
             {
                 return nullptr;
@@ -614,7 +634,9 @@ namespace darmok
             }
             auto const itrDef = std::ranges::find_if(_defCache,
                                                      [ptr](auto& elm)
-                                                     { return elm.second.get() == ptr; });
+            {
+                return elm.second.get() == ptr;
+            });
             if(itrDef == _defCache.end())
             {
                 return unexpected<Error>{"definition not found in cache"};
@@ -643,9 +665,9 @@ namespace darmok
             auto ptr = &res;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
-                                                  {
-                                                      return elm.second.lock().get() == ptr;
-                                                  });
+            {
+                return elm.second.lock().get() == ptr;
+            });
             if(itr != _resCache.end())
             {
                 return itr->first;
@@ -671,7 +693,9 @@ namespace darmok
             auto ptr = &res;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
-                                                  { return elm.second.lock().get() == ptr; });
+            {
+                return elm.second.lock().get() == ptr;
+            });
             if(itr == _resCache.end())
             {
                 return false;
@@ -685,7 +709,9 @@ namespace darmok
             auto ptr = &def;
             auto const itr = std::ranges::find_if(_defCache,
                                                   [ptr](auto& elm)
-                                                  { return elm.second.get() == ptr; });
+            {
+                return elm.second.get() == ptr;
+            });
             auto found = itr != _defCache.end();
             if(found)
             {
@@ -693,7 +719,9 @@ namespace darmok
             }
             auto const itr2 = std::ranges::find_if(_resCache,
                                                    [ptr](auto& elm)
-                                                   { return elm.first.get() == ptr; });
+            {
+                return elm.first.get() == ptr;
+            });
             ;
             if(itr2 != _resCache.end())
             {

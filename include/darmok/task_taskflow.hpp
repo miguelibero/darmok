@@ -33,7 +33,9 @@ namespace darmok
         auto future = promise.get_future();
         auto state = std::make_shared<std::pair<Task<T>, std::promise<TaskOutcome<T>>>>(std::move(task), std::move(promise));
         executor.silent_async([state]
-                              { TaskDetail::runRoot<T>(std::move(state->first), std::move(state->second)); });
+        {
+            TaskDetail::runRoot<T>(std::move(state->first), std::move(state->second));
+        });
         return future;
     }
 
@@ -54,7 +56,9 @@ namespace darmok
         void await_suspend(std::coroutine_handle<P> handle)
         {
             _executor.silent_async([handle]
-                                   { handle.resume(); });
+            {
+                handle.resume();
+            });
         }
 
         void await_resume() const noexcept
@@ -91,14 +95,14 @@ namespace darmok
         {
             auto target = TaskDetail::ResumeTarget::of(handle);
             _executor.silent_async([state = _state, target]
-                                   {
-                if (!target.isAlive())
+            {
+                if(!target.isAlive())
                 {
                     return;
                 }
                 try
                 {
-                    if constexpr (std::is_void_v<Result>)
+                    if constexpr(std::is_void_v<Result>)
                     {
                         state->func();
                     }
@@ -107,11 +111,12 @@ namespace darmok
                         state->result.emplace(state->func());
                     }
                 }
-                catch (...)
+                catch(...)
                 {
                     state->exception = std::current_exception();
                 }
-                target.resume(); });
+                target.resume();
+            });
         }
 
         Result await_resume()
@@ -172,12 +177,13 @@ namespace darmok
             auto& executor = _executor;
             auto future = std::make_shared<tf::Future<void>>(executor.run(_taskflow));
             executor.silent_async([&executor, future, handle, promise]
-                                  {
+            {
                 executor.corun_until([&future]
                 {
                     return future->wait_for(std::chrono::seconds(0)) == std::future_status::ready;
                 });
-                TaskDetail::resumeOnHome(handle, promise); });
+                TaskDetail::resumeOnHome(handle, promise);
+            });
         }
 
         void await_resume() const noexcept

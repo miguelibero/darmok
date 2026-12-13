@@ -212,54 +212,55 @@ namespace darmok
     expected<void, std::string> AssimpSceneDefinitionConverterImpl::addMeshComponents(EntityId entity, int index, bool addChild) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
-            return unexpected<std::string>{"invalid mesh index"};
-        }
-        auto const* assimpMesh = _assimpScene.mMeshes[index];
-        auto meshResult = getMesh(index);
-        if(!meshResult)
-        {
-            return unexpected{meshResult.error()};
-        }
-        auto& meshPath = meshResult.value();
-        auto matPath = getMaterial(assimpMesh->mMaterialIndex);
+            if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
+            {
+                return unexpected<std::string>{"invalid mesh index"};
+            }
+            auto const* assimpMesh = _assimpScene.mMeshes[index];
+            auto meshResult = getMesh(index);
+            if(!meshResult)
+            {
+                return unexpected{meshResult.error()};
+            }
+            auto& meshPath = meshResult.value();
+            auto matPath = getMaterial(assimpMesh->mMaterialIndex);
 
-        if(addChild)
-        {
-            auto const childEntity = _scene.createEntity();
-            TransformDefinition trans;
-            trans.set_name(convert<std::string>(assimpMesh->mName));
-            trans.set_parent(entt::to_integral(entity));
-            *trans.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{1.F});
-            _scene.setComponent(childEntity, trans);
-            entity = childEntity;
-        }
+            if(addChild)
+            {
+                auto const childEntity = _scene.createEntity();
+                TransformDefinition trans;
+                trans.set_name(convert<std::string>(assimpMesh->mName));
+                trans.set_parent(entt::to_integral(entity));
+                *trans.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{1.F});
+                _scene.setComponent(childEntity, trans);
+                entity = childEntity;
+            }
 
-        BoundingBox::Definition bounds;
-        auto const& assimpAabb = assimpMesh->mAABB;
-        *bounds.mutable_min() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMin));
-        *bounds.mutable_max() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMax));
-        _scene.setComponent(entity, bounds);
+            BoundingBox::Definition bounds;
+            auto const& assimpAabb = assimpMesh->mAABB;
+            *bounds.mutable_min() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMin));
+            *bounds.mutable_max() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMax));
+            _scene.setComponent(entity, bounds);
 
-        if(!meshPath.empty())
-        {
-            RenderableDefinition renderable;
-            renderable.set_mesh_path(meshPath);
-            renderable.set_material_path(matPath);
-            _scene.setComponent(entity, renderable);
-        }
+            if(!meshPath.empty())
+            {
+                RenderableDefinition renderable;
+                renderable.set_mesh_path(meshPath);
+                renderable.set_material_path(matPath);
+                _scene.setComponent(entity, renderable);
+            }
 
-        auto armPath = getArmature(index);
-        if(!armPath.empty())
-        {
-            SkinnableDefinition skinnable;
-            skinnable.set_armature_path(armPath);
-            _scene.setComponent(entity, skinnable);
-        }
+            auto armPath = getArmature(index);
+            if(!armPath.empty())
+            {
+                SkinnableDefinition skinnable;
+                skinnable.set_armature_path(armPath);
+                _scene.setComponent(entity, skinnable);
+            }
 
-        return {}; });
+            return {};
+        });
     }
 
     Task<expected<void, std::string>> AssimpSceneDefinitionConverterImpl::run(std::stop_token stop) noexcept
@@ -635,7 +636,9 @@ namespace darmok
         }
 
         auto const itr = std::ranges::find_if(textures, [](auto& tex)
-                                              { return tex.type() == Material::TextureDefinition::BaseColor; });
+        {
+            return tex.type() == Material::TextureDefinition::BaseColor;
+        });
 
         if(itr == textures.end() && !_config.default_texture_path().empty())
         {
@@ -770,39 +773,40 @@ namespace darmok
     expected<std::string, std::string> AssimpSceneDefinitionConverterImpl::getMesh(int index) noexcept
     {
         return catchExceptions([&] -> expected<std::string, std::string>
-                               {
-        if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
-            return {};
-        }
-        const aiMesh* assimpMesh = _assimpScene.mMeshes[index];
-        auto const itr = _meshPaths.find(assimpMesh);
-        if(itr != _meshPaths.end())
-        {
-            return itr->second;
-        }
-        Mesh::Source meshSrc;
-        auto result = updateMesh(meshSrc, *assimpMesh);
-        if(!result)
-        {
-            return unexpected{std::move(result).error()};
-        }
-        if(!result.value())
-        {
-            return std::string{};
-        }
-        auto const path = "mesh_" + std::to_string(index);
-        if(meshSrc.name().empty())
-        {
-            meshSrc.set_name(convert<std::string>(assimpMesh->mName));
-        }
-        _meshPaths.emplace(assimpMesh, path);
-        auto assetResult = _scene.addAsset(path, meshSrc);
-        if(!assetResult)
-        {
-            return unexpected{std::move(assetResult).error()};
-        }
-        return assetResult->string(); });
+            if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
+            {
+                return {};
+            }
+            const aiMesh* assimpMesh = _assimpScene.mMeshes[index];
+            auto const itr = _meshPaths.find(assimpMesh);
+            if(itr != _meshPaths.end())
+            {
+                return itr->second;
+            }
+            Mesh::Source meshSrc;
+            auto result = updateMesh(meshSrc, *assimpMesh);
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            if(!result.value())
+            {
+                return std::string{};
+            }
+            auto const path = "mesh_" + std::to_string(index);
+            if(meshSrc.name().empty())
+            {
+                meshSrc.set_name(convert<std::string>(assimpMesh->mName));
+            }
+            _meshPaths.emplace(assimpMesh, path);
+            auto assetResult = _scene.addAsset(path, meshSrc);
+            if(!assetResult)
+            {
+                return unexpected{std::move(assetResult).error()};
+            }
+            return assetResult->string();
+        });
     }
 
     std::string AssimpSceneDefinitionConverterImpl::getArmature(int index) noexcept
@@ -944,214 +948,216 @@ namespace darmok
     expected<void, std::string> AssimpSceneFileImporterImpl::loadConfig(const nlohmann::ordered_json& json, const ReadProgramCompilerConfig& progReadConfig, AssimpConfig& config) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto itr = json.find("shadingModel");
-        if(itr != json.end())
         {
-            auto const val = itr->get<std::string>();
-            protobuf::Material::ShadingModel model;
-            if(!protobuf::Material::ShadingModel_Parse(val, &model))
+            auto itr = json.find("shadingModel");
+            if(itr != json.end())
             {
-                return unexpected("invalid shading model: " + val);
-            }
-            config.set_shading_model(model);
-        }
-        itr = json.find("defaultTexture");
-        if(itr != json.end())
-        {
-            config.set_default_texture_path(itr->get<std::string>());
-        }
-        itr = json.find("rootMesh");
-        if(itr != json.end())
-        {
-            auto const val = itr->get<std::string>();
-            config.set_root_mesh_regex(StringUtils::globToRegex(val));
-        }
-        itr = json.find("opacity");
-        if(itr != json.end())
-        {
-            auto const val = itr->get<std::string>();
-            Material::OpacityType opacity;
-            if(!Material::Definition::OpacityType_Parse(val, &opacity))
-            {
-                return unexpected("invalid opacity: " + val);
-            }
-            config.set_opacity(opacity);
-        }
-        auto const addRegexes = [](auto& repeated, const auto& json)
-        {
-            if(json.is_array())
-            {
-                for(auto& elm : json)
+                auto const val = itr->get<std::string>();
+                protobuf::Material::ShadingModel model;
+                if(!protobuf::Material::ShadingModel_Parse(val, &model))
                 {
-                    repeated.Add(StringUtils::globToRegex(std::string{elm}));
+                    return unexpected("invalid shading model: " + val);
                 }
+                config.set_shading_model(model);
+            }
+            itr = json.find("defaultTexture");
+            if(itr != json.end())
+            {
+                config.set_default_texture_path(itr->get<std::string>());
+            }
+            itr = json.find("rootMesh");
+            if(itr != json.end())
+            {
+                auto const val = itr->get<std::string>();
+                config.set_root_mesh_regex(StringUtils::globToRegex(val));
+            }
+            itr = json.find("opacity");
+            if(itr != json.end())
+            {
+                auto const val = itr->get<std::string>();
+                Material::OpacityType opacity;
+                if(!Material::Definition::OpacityType_Parse(val, &opacity))
+                {
+                    return unexpected("invalid opacity: " + val);
+                }
+                config.set_opacity(opacity);
+            }
+            auto const addRegexes = [](auto& repeated, const auto& json)
+            {
+                if(json.is_array())
+                {
+                    for(auto& elm : json)
+                    {
+                        repeated.Add(StringUtils::globToRegex(std::string{elm}));
+                    }
+                }
+                else
+                {
+                    repeated.Add(StringUtils::globToRegex(std::string{json}));
+                }
+            };
+            itr = json.find("skipMeshes");
+            if(itr != json.end())
+            {
+                addRegexes(*config.mutable_skip_meshes_regex(), *itr);
+            }
+            itr = json.find("skipNodes");
+            if(itr != json.end())
+            {
+                addRegexes(*config.mutable_skip_nodes_regex(), *itr);
+            }
+
+            config.set_embed_textures(true);
+            itr = json.find("embedTextures");
+            if(itr != json.end())
+            {
+                config.set_embed_textures(*itr);
+            }
+
+            config.set_compile(true);
+            itr = json.find("programCompilerConfig");
+            if(itr != json.end())
+            {
+                _compilerConfig->progCompiler.read(*itr, progReadConfig);
+            }
+            itr = json.find("compile");
+            if(itr != json.end())
+            {
+                config.set_compile(*itr);
+            }
+            itr = json.find("generateTextureMips");
+            if(itr != json.end())
+            {
+                _compilerConfig->generateTextureMips = *itr;
+            }
+            itr = json.find("textureFlags");
+            if(itr != json.end())
+            {
+                config.set_texture_flags(Texture::readFlags(*itr));
             }
             else
             {
-                repeated.Add(StringUtils::globToRegex(std::string{json}));
+                config.set_texture_flags(defaultTextureLoadFlags);
             }
-        };
-        itr = json.find("skipMeshes");
-        if(itr != json.end())
-        {
-            addRegexes(*config.mutable_skip_meshes_regex(), *itr);
-        }
-        itr = json.find("skipNodes");
-        if(itr != json.end())
-        {
-            addRegexes(*config.mutable_skip_nodes_regex(), *itr);
-        }
 
-        config.set_embed_textures(true);
-        itr = json.find("embedTextures");
-        if(itr != json.end())
-        {
-            config.set_embed_textures(*itr);
-        }
-
-        config.set_compile(true);
-        itr = json.find("programCompilerConfig");
-        if(itr != json.end())
-        {
-            _compilerConfig->progCompiler.read(*itr, progReadConfig);
-        }
-        itr = json.find("compile");
-        if(itr != json.end())
-        {
-            config.set_compile(*itr);
-        }
-        itr = json.find("generateTextureMips");
-        if(itr != json.end())
-        {
-            _compilerConfig->generateTextureMips = *itr;
-        }
-        itr = json.find("textureFlags");
-        if(itr != json.end())
-        {
-            config.set_texture_flags(Texture::readFlags(*itr));
-        }
-        else
-        {
-            config.set_texture_flags(defaultTextureLoadFlags);
-        }
-
-        itr = json.find("shadowType");
-        if(itr != json.end())
-        {
-            auto val = itr->get<std::string>();
-            static const std::string suffix = "Shadow";
-            if(!val.ends_with(suffix))
+            itr = json.find("shadowType");
+            if(itr != json.end())
             {
-                val += suffix;
+                auto val = itr->get<std::string>();
+                static const std::string suffix = "Shadow";
+                if(!val.ends_with(suffix))
+                {
+                    val += suffix;
+                }
+                protobuf::Light::ShadowType shadowType;
+                if(!protobuf::Light::ShadowType_Parse(val, &shadowType))
+                {
+                    return unexpected("invalid shadow type: " + val);
+                }
+                config.set_shadow_type(shadowType);
             }
-            protobuf::Light::ShadowType shadowType;
-            if(!protobuf::Light::ShadowType_Parse(val, &shadowType))
-            {
-                return unexpected("invalid shadow type: " + val);
-            }
-            config.set_shadow_type(shadowType);
-        }
 
-        return {}; });
+            return {};
+        });
     }
 
     expected<AssimpSceneFileImporterImpl::Effect, std::string> AssimpSceneFileImporterImpl::prepare(const Input& input) noexcept
     {
         return catchExceptions([&] -> expected<AssimpSceneFileImporterImpl::Effect, std::string>
-                               {
-        Effect effect;
-        if(input.config.is_null())
         {
+            Effect effect;
+            if(input.config.is_null())
+            {
+                return effect;
+            }
+            if(!_assimpLoader.supports(input.path))
+            {
+                return effect;
+            }
+            _compilerConfig = _defaultCompilerConfig;
+
+            auto& config = _currentConfig.emplace();
+            config.set_shading_model(Material::Definition::Lit);
+            config.set_texture_flags(defaultTextureLoadFlags);
+
+            nlohmann::json configJson = input.config;
+            if(!input.dirConfig.empty())
+            {
+                configJson.update(input.dirConfig);
+            }
+            ReadProgramCompilerConfig const readProgConfig{
+                .rootPath = input.basePath,
+                .basePath = input.path.parent_path(),
+            };
+            auto loadResult = loadConfig(configJson, readProgConfig, config);
+            if(!loadResult)
+            {
+                return unexpected(loadResult.error());
+            }
+
+            std::filesystem::path outputPath;
+            auto itr = configJson.find("outputPath");
+            if(itr != configJson.end())
+            {
+                outputPath = itr->get<std::filesystem::path>();
+            }
+
+            itr = configJson.find("outputFormat");
+            _outputFormat = OutputFormat::Binary;
+            if(itr != configJson.end())
+            {
+                std::string const val{*itr};
+                _outputFormat = protobuf::getFormat(val).value();
+            }
+            else if(!outputPath.empty())
+            {
+                _outputFormat = protobuf::getPathFormat(outputPath);
+            }
+
+            AssimpLoader::Config sceneConfig;
+            {
+                auto itr = input.config.find("format");
+                if(itr != input.config.end())
+                {
+                    sceneConfig.format = *itr;
+                }
+                itr = input.config.find("loadPath");
+                if(itr != input.config.end())
+                {
+                    sceneConfig.basePath = *itr;
+                }
+            }
+            auto result = _assimpLoader.loadFromFile(input.path, sceneConfig);
+            if(!result)
+            {
+                return unexpected{result.error()};
+            }
+            _currentScene = *result;
+            if(_currentScene == nullptr)
+            {
+                return unexpected{"empty scene"};
+            }
+
+            if(outputPath.empty())
+            {
+                const std::string stem = input.path.stem().string();
+                outputPath = stem + std::string{protobuf::getExtension(_outputFormat)};
+            }
+
+            auto const basePath = input.getRelativePath().parent_path();
+            outputPath = basePath / outputPath;
+            auto const binary = _outputFormat == protobuf::Format::Binary;
+            effect.outputs.emplace_back(outputPath, binary);
+
+            if(_currentConfig->embed_textures())
+            {
+                for(auto const& depPath : AssimpSceneDefinitionConverter::getDependencies(*_currentScene))
+                {
+                    effect.dependencies.insert(basePath / depPath);
+                }
+            }
             return effect;
-        }
-        if(!_assimpLoader.supports(input.path))
-        {
-            return effect;
-        }
-        _compilerConfig = _defaultCompilerConfig;
-
-        auto& config = _currentConfig.emplace();
-        config.set_shading_model(Material::Definition::Lit);
-        config.set_texture_flags(defaultTextureLoadFlags);
-
-        nlohmann::json configJson = input.config;
-        if(!input.dirConfig.empty())
-        {
-            configJson.update(input.dirConfig);
-        }
-        ReadProgramCompilerConfig const readProgConfig{
-            .rootPath = input.basePath,
-            .basePath = input.path.parent_path(),
-        };
-        auto loadResult = loadConfig(configJson, readProgConfig, config);
-        if(!loadResult)
-        {
-            return unexpected(loadResult.error());
-        }
-
-        std::filesystem::path outputPath;
-        auto itr = configJson.find("outputPath");
-        if(itr != configJson.end())
-        {
-            outputPath = itr->get<std::filesystem::path>();
-        }
-
-        itr = configJson.find("outputFormat");
-        _outputFormat = OutputFormat::Binary;
-        if(itr != configJson.end())
-        {
-            std::string const val{*itr};
-            _outputFormat = protobuf::getFormat(val).value();
-        }
-        else if(!outputPath.empty())
-        {
-            _outputFormat = protobuf::getPathFormat(outputPath);
-        }
-
-        AssimpLoader::Config sceneConfig;
-        {
-            auto itr = input.config.find("format");
-            if(itr != input.config.end())
-            {
-                sceneConfig.format = *itr;
-            }
-            itr = input.config.find("loadPath");
-            if(itr != input.config.end())
-            {
-                sceneConfig.basePath = *itr;
-            }
-        }
-        auto result = _assimpLoader.loadFromFile(input.path, sceneConfig);
-        if(!result)
-        {
-            return unexpected{result.error()};
-        }
-        _currentScene = *result;
-        if(_currentScene == nullptr)
-        {
-            return unexpected{"empty scene"};
-        }
-
-        if(outputPath.empty())
-        {
-            const std::string stem = input.path.stem().string();
-            outputPath = stem + std::string{protobuf::getExtension(_outputFormat)};
-        }
-
-        auto const basePath = input.getRelativePath().parent_path();
-        outputPath = basePath / outputPath;
-        auto const binary = _outputFormat == protobuf::Format::Binary;
-        effect.outputs.emplace_back(outputPath, binary);
-
-        if(_currentConfig->embed_textures())
-        {
-            for(auto const& depPath : AssimpSceneDefinitionConverter::getDependencies(*_currentScene))
-            {
-                effect.dependencies.insert(basePath / depPath);
-            }
-        }
-        return effect; });
+        });
     }
 
     Task<expected<void, std::string>> AssimpSceneFileImporterImpl::run(std::stop_token stop, const Input& input, ImportConfig& config) noexcept

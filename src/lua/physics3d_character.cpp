@@ -100,7 +100,9 @@ namespace darmok::physics3d
         auto def = lua.new_usertype<Definition>("Physics3dCharacterControllerDefinition",
                                                 sol::factories(
                                                     []
-                                                    { return CharacterController::createDefinition(); }));
+        {
+            return CharacterController::createDefinition();
+        }));
         LuaProtobufBinding{std::move(def)}
             .convertProtobufProperty<PhysicsShape, protobuf::PhysicsShape>("shape")
             .convertProtobufProperty<glm::vec3, darmok::protobuf::Vec3>("up")

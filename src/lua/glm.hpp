@@ -23,30 +23,32 @@ namespace darmok
         static void configVec(sol::usertype<glm::vec<L, T, Q>>& usertype) noexcept
         {
             StreamUtils::tryLog([&]
-                                {
-            using vec = glm::vec<L, T, Q>;
-            using val = T;
-            configUsertype(usertype);
-            usertype["zero"] = sol::var(vec(0));
-            usertype["one"] = sol::var(vec(1));
-            usertype["max"] = sol::resolve<val(const vec&)>(&glm::compMax);
-            usertype["min"] = sol::resolve<val(const vec&)>(&glm::compMin); });
+            {
+                using vec = glm::vec<L, T, Q>;
+                using val = T;
+                configUsertype(usertype);
+                usertype["zero"] = sol::var(vec(0));
+                usertype["one"] = sol::var(vec(1));
+                usertype["max"] = sol::resolve<val(const vec&)>(&glm::compMax);
+                usertype["min"] = sol::resolve<val(const vec&)>(&glm::compMin);
+            });
         }
 
         template <typename T>
         static void configUsertype(sol::usertype<T>& usertype) noexcept
         {
             StreamUtils::tryLog([&]
-                                {
-            using cls = T;
-            using val = T::value_type;
-            usertype[sol::meta_function::equal_to] = sol::resolve<bool(const cls&, const cls&)>(glm::operator==);
-            usertype[sol::meta_function::addition] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator+), sol::resolve<cls(const cls&, val)>(glm::operator+));
-            usertype[sol::meta_function::subtraction] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator-), sol::resolve<cls(const cls&, val)>(glm::operator-));
-            usertype[sol::meta_function::unary_minus] = sol::resolve<cls(const cls&)>(glm::operator-);
-            usertype[sol::meta_function::multiplication] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator*), sol::resolve<cls(const cls&, val)>(glm::operator*));
-            usertype[sol::meta_function::division] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator/), sol::resolve<cls(const cls&, val)>(glm::operator/));
-            usertype[sol::meta_function::to_string] = sol::resolve<std::string(const cls&)>(glm::to_string); });
+            {
+                using cls = T;
+                using val = T::value_type;
+                usertype[sol::meta_function::equal_to] = sol::resolve<bool(const cls&, const cls&)>(glm::operator==);
+                usertype[sol::meta_function::addition] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator+), sol::resolve<cls(const cls&, val)>(glm::operator+));
+                usertype[sol::meta_function::subtraction] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator-), sol::resolve<cls(const cls&, val)>(glm::operator-));
+                usertype[sol::meta_function::unary_minus] = sol::resolve<cls(const cls&)>(glm::operator-);
+                usertype[sol::meta_function::multiplication] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator*), sol::resolve<cls(const cls&, val)>(glm::operator*));
+                usertype[sol::meta_function::division] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator/), sol::resolve<cls(const cls&, val)>(glm::operator/));
+                usertype[sol::meta_function::to_string] = sol::resolve<std::string(const cls&)>(glm::to_string);
+            });
         }
 
         template <typename T>

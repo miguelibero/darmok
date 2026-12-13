@@ -24,7 +24,9 @@ namespace darmok
                                              "type_id", sol::property(&entt::type_hash<FreelookController>::value),
                                              "add_scene_component", sol::overload(&LuaFreelookController::addSceneComponent1, &LuaFreelookController::addSceneComponent2),
                                              "enabled", sol::property(&FreelookController::isEnabled, [](FreelookController& self, bool enabled)
-                                                                      { LuaUtils::unwrapExpected(self.setEnabled(enabled)); }));
+        {
+            LuaUtils::unwrapExpected(self.setEnabled(enabled));
+        }));
     }
 
 } // namespace darmok

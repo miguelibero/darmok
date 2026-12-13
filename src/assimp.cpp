@@ -162,7 +162,7 @@ namespace darmok
     AssimpLoader::Result AssimpLoaderImpl::loadFromFile(const std::filesystem::path& path, const Config& config) const noexcept
     {
         return catchExceptions([&] -> Result
-                               {
+        {
             Assimp::Importer importer;
             if(!config.format.empty() && importer.GetImporter(config.format.c_str()) != nullptr)
             {
@@ -185,7 +185,8 @@ namespace darmok
             {
                 return unexpected{importer.GetErrorString()};
             }
-            return fixScene(importer); });
+            return fixScene(importer);
+        });
     }
 
     AssimpLoader::Result AssimpLoaderImpl::loadFromMemory(DataView data, const Config& config) const noexcept
@@ -202,13 +203,14 @@ namespace darmok
         }
 
         return catchExceptions([&] -> Result
-                               {
+        {
             const auto* ptr = importer.ReadFileFromMemory(data.ptr(), data.size(), getImporterFlags(config), config.format.c_str());
             if(ptr == nullptr)
             {
                 return unexpected{importer.GetErrorString()};
             }
-            return fixScene(importer); });
+            return fixScene(importer);
+        });
     }
 
     std::shared_ptr<aiScene> AssimpLoaderImpl::fixScene(Assimp::Importer& importer) noexcept

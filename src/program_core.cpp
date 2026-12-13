@@ -138,67 +138,69 @@ namespace darmok
     expected<void, std::string> ProgramSourceWrapper::read(const std::filesystem::path& path) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto jsonResult = StreamUtils::parseJson(path);
-        if(!jsonResult)
         {
-            return unexpected{jsonResult.error()};
-        }
-        auto const basePath = path.parent_path();
-        return read(*jsonResult, basePath); });
+            auto jsonResult = StreamUtils::parseJson(path);
+            if(!jsonResult)
+            {
+                return unexpected{jsonResult.error()};
+            }
+            auto const basePath = path.parent_path();
+            return read(*jsonResult, basePath);
+        });
     }
 
     expected<void, std::string> ProgramSourceWrapper::read(const nlohmann::ordered_json& json, const std::filesystem::path& basePath) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        auto itr = json.find("name");
-        if(itr != json.end())
         {
-            _src.set_name(itr->get<std::string>());
-        }
-        itr = json.find("vertexShader");
-        if(itr != json.end())
-        {
-            auto const vertPath = basePath / itr->get<std::string>();
-            auto readResult = StreamUtils::readString(vertPath);
-            if(!readResult)
+            auto itr = json.find("name");
+            if(itr != json.end())
             {
-                return unexpected{readResult.error()};
+                _src.set_name(itr->get<std::string>());
             }
-            *_src.mutable_vertex_shader() = std::move(readResult).value();
-        }
-        itr = json.find("fragmentShader");
-        if(itr != json.end())
-        {
-            auto const fragPath = basePath / itr->get<std::string>();
-            auto readResult = StreamUtils::readString(fragPath);
-            if(!readResult)
+            itr = json.find("vertexShader");
+            if(itr != json.end())
             {
-                return unexpected{readResult.error()};
+                auto const vertPath = basePath / itr->get<std::string>();
+                auto readResult = StreamUtils::readString(vertPath);
+                if(!readResult)
+                {
+                    return unexpected{readResult.error()};
+                }
+                *_src.mutable_vertex_shader() = std::move(readResult).value();
             }
-            *_src.mutable_fragment_shader() = std::move(readResult).value();
-        }
-        expected<void, std::string> result;
-        itr = json.find("varyingDef");
-        VaryingDefinitionWrapper varying{*_src.mutable_varying()};
-        if(itr != json.end())
-        {
-            if(itr->is_string())
+            itr = json.find("fragmentShader");
+            if(itr != json.end())
             {
-                auto const varyingPath = basePath / itr->get<std::string>();
-                result = std::move(varying.read(varyingPath));
+                auto const fragPath = basePath / itr->get<std::string>();
+                auto readResult = StreamUtils::readString(fragPath);
+                if(!readResult)
+                {
+                    return unexpected{readResult.error()};
+                }
+                *_src.mutable_fragment_shader() = std::move(readResult).value();
+            }
+            expected<void, std::string> result;
+            itr = json.find("varyingDef");
+            VaryingDefinitionWrapper varying{*_src.mutable_varying()};
+            if(itr != json.end())
+            {
+                if(itr->is_string())
+                {
+                    auto const varyingPath = basePath / itr->get<std::string>();
+                    result = std::move(varying.read(varyingPath));
+                }
+                else
+                {
+                    result = std::move(varying.read(*itr));
+                }
             }
             else
             {
-                result = std::move(varying.read(*itr));
+                result = std::move(varying.read(json));
             }
-        }
-        else
-        {
-            result = std::move(varying.read(json));
-        }
-        return result; });
+            return result;
+        });
     }
 
     ShaderParser::ShaderParser(IncludePaths includePaths) noexcept
@@ -496,7 +498,9 @@ namespace darmok
         }
 
         auto const itr2 = std::find_if(shaders->begin(), shaders->end(), [&op](auto& shader)
-                                       { return shader.defines() == op.defines; });
+        {
+            return shader.defines() == op.defines;
+        });
         if(itr2 != shaders->end())
         {
             return *itr2;
@@ -513,13 +517,14 @@ namespace darmok
     std::filesystem::path ShaderParser::getDefaultOutputFile(const CompilerConfig& /*config*/, const CompilerOperation& op) noexcept
     {
         auto suffix = StringUtils::join("-", op.defines.begin(), op.defines.end(), [](std::string define)
-                                        {
+        {
             define = StringUtils::toLower(define);
-            if (define.ends_with(_enableDefineSuffix))
+            if(define.ends_with(_enableDefineSuffix))
             {
                 define = define.substr(0, define.size() - _enableDefineSuffix.size());
             }
-            return define; });
+            return define;
+        });
         if(!suffix.empty())
         {
             suffix = "-" + suffix;
@@ -665,106 +670,108 @@ namespace darmok
     expected<void, std::string> ProgramFileImporterImpl::readSource(Source& src, const nlohmann::ordered_json& json, const std::filesystem::path& path) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        // maybe switch to arrays to avoid ordered_json
-        auto const basePath = path.parent_path();
-        ProgramSourceWrapper srcWrapper{src};
-        if(std::filesystem::is_regular_file(path) && path.extension() == ".json")
         {
-            auto pathJsonResult = StreamUtils::parseOrderedJson(path);
-            if(!pathJsonResult)
+            // maybe switch to arrays to avoid ordered_json
+            auto const basePath = path.parent_path();
+            ProgramSourceWrapper srcWrapper{src};
+            if(std::filesystem::is_regular_file(path) && path.extension() == ".json")
             {
-                return unexpected{pathJsonResult.error()};
+                auto pathJsonResult = StreamUtils::parseOrderedJson(path);
+                if(!pathJsonResult)
+                {
+                    return unexpected{pathJsonResult.error()};
+                }
+                auto result = srcWrapper.read(*pathJsonResult, basePath);
+                if(!result)
+                {
+                    return result;
+                }
             }
-            auto result = srcWrapper.read(*pathJsonResult, basePath);
+
+            auto result = srcWrapper.read(json, basePath);
             if(!result)
             {
                 return result;
             }
-        }
 
-        auto result = srcWrapper.read(json, basePath);
-        if(!result)
-        {
-            return result;
-        }
+            auto const fileName = path.filename();
+            auto stem = fileName.stem().string();
+            stem = stem.substr(0, stem.find_first_of('.'));
 
-        auto const fileName = path.filename();
-        auto stem = fileName.stem().string();
-        stem = stem.substr(0, stem.find_first_of('.'));
-
-        if(src.name().empty())
-        {
-            src.set_name(stem);
-        }
-        if(src.vertex_shader().empty())
-        {
-            auto const vertPath = basePath / (stem + ".vertex.sc");
-            auto readResult = StreamUtils::readString(vertPath);
-            if(!readResult)
+            if(src.name().empty())
             {
-                return unexpected{readResult.error()};
+                src.set_name(stem);
             }
-            *src.mutable_vertex_shader() = std::move(readResult).value();
-        }
-        if(src.fragment_shader().empty())
-        {
-            auto const fragPath = basePath / (stem + ".fragment.sc");
-            auto readResult = StreamUtils::readString(fragPath);
-            if(!readResult)
+            if(src.vertex_shader().empty())
             {
-                return unexpected{readResult.error()};
+                auto const vertPath = basePath / (stem + ".vertex.sc");
+                auto readResult = StreamUtils::readString(vertPath);
+                if(!readResult)
+                {
+                    return unexpected{readResult.error()};
+                }
+                *src.mutable_vertex_shader() = std::move(readResult).value();
             }
-            *src.mutable_fragment_shader() = std::move(readResult).value();
-        }
-        if(!src.has_varying())
-        {
-            auto const varyingPath = basePath / (stem + ".varyingdef");
-            VaryingDefinitionWrapper varying{*src.mutable_varying()};
-            auto result = varying.read(varyingPath);
-            if(!result)
+            if(src.fragment_shader().empty())
             {
-                return result;
+                auto const fragPath = basePath / (stem + ".fragment.sc");
+                auto readResult = StreamUtils::readString(fragPath);
+                if(!readResult)
+                {
+                    return unexpected{readResult.error()};
+                }
+                *src.mutable_fragment_shader() = std::move(readResult).value();
             }
-        }
+            if(!src.has_varying())
+            {
+                auto const varyingPath = basePath / (stem + ".varyingdef");
+                VaryingDefinitionWrapper varying{*src.mutable_varying()};
+                auto result = varying.read(varyingPath);
+                if(!result)
+                {
+                    return result;
+                }
+            }
 
-        return {}; });
+            return {};
+        });
     }
 
     void ProgramCompilerConfig::read(const nlohmann::json& json, const ReadConfig& config) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        auto const fixPath = [&config](const std::filesystem::path& path)
         {
-            if(path.string().starts_with("/"))
+            auto const fixPath = [&config](const std::filesystem::path& path)
             {
-                return config.rootPath / path.relative_path();
-            }
-            return config.basePath / path;
-        };
-        auto itr = json.find("includeDirs");
-        if(itr != json.end())
-        {
-            for(std::filesystem::path const path : *itr)
+                if(path.string().starts_with("/"))
+                {
+                    return config.rootPath / path.relative_path();
+                }
+                return config.basePath / path;
+            };
+            auto itr = json.find("includeDirs");
+            if(itr != json.end())
             {
-                includePaths.insert(fixPath(path));
+                for(std::filesystem::path const path : *itr)
+                {
+                    includePaths.insert(fixPath(path));
+                }
             }
-        }
-        if(!config.rootPath.empty())
-        {
-            includePaths.insert(config.rootPath);
-        }
-        if(!config.basePath.empty())
-        {
-            includePaths.insert(config.basePath);
-        }
+            if(!config.rootPath.empty())
+            {
+                includePaths.insert(config.rootPath);
+            }
+            if(!config.basePath.empty())
+            {
+                includePaths.insert(config.basePath);
+            }
 
-        itr = json.find("shadercPath");
-        if(itr != json.end())
-        {
-            shadercPath = fixPath(*itr);
-        } });
+            itr = json.find("shadercPath");
+            if(itr != json.end())
+            {
+                shadercPath = fixPath(*itr);
+            }
+        });
     }
 
     ProgramCompiler::ProgramCompiler(Config config) noexcept
@@ -878,44 +885,45 @@ namespace darmok
     expected<ProgramFileImporterImpl::Effect, std::string> ProgramFileImporterImpl::prepare(const Input& input) noexcept
     {
         return catchExceptions([&] -> expected<ProgramFileImporterImpl::Effect, std::string>
-                               {
-        Effect effect;
-        if(input.config.is_null())
         {
-            if(!input.path.string().ends_with(".program.json"))
+            Effect effect;
+            if(input.config.is_null())
+            {
+                if(!input.path.string().ends_with(".program.json"))
+                {
+                    return effect;
+                }
+            }
+
+            _config = _defaultConfig;
+            ProgramCompilerConfig::ReadConfig const readConfig{
+                .rootPath = input.basePath,
+                .basePath = input.basePath / input.getRelativePath().parent_path(),
+            };
+
+            _config->read(input.dirConfig, readConfig);
+            _config->read(input.config, readConfig);
+
+            _src.emplace();
+            auto const result = readSource(*_src, input.config, input.path);
+            if(!result)
             {
                 return effect;
             }
-        }
 
-        _config = _defaultConfig;
-        ProgramCompilerConfig::ReadConfig const readConfig{
-            .rootPath = input.basePath,
-            .basePath = input.basePath / input.getRelativePath().parent_path(),
-        };
+            effect.outputs.emplace_back(input.getOutputPath(protobuf::getExtension()), true);
 
-        _config->read(input.dirConfig, readConfig);
-        _config->read(input.config, readConfig);
-
-        _src.emplace();
-        auto const result = readSource(*_src, input.config, input.path);
-        if(!result)
-        {
+            ShaderParser const parser{_config ? _config->includePaths : ShaderParser::IncludePaths{}};
+            {
+                std::istringstream in{_src->vertex_shader()};
+                parser.getDependencies(in, effect.dependencies);
+            }
+            {
+                std::istringstream in{_src->fragment_shader()};
+                parser.getDependencies(in, effect.dependencies);
+            }
             return effect;
-        }
-
-        effect.outputs.emplace_back(input.getOutputPath(protobuf::getExtension()), true);
-
-        ShaderParser const parser{_config ? _config->includePaths : ShaderParser::IncludePaths{}};
-        {
-            std::istringstream in{_src->vertex_shader()};
-            parser.getDependencies(in, effect.dependencies);
-        }
-        {
-            std::istringstream in{_src->fragment_shader()};
-            parser.getDependencies(in, effect.dependencies);
-        }
-        return effect; });
+        });
     }
 
     expected<void, std::string> ProgramFileImporterImpl::operator()(const Input& input, ImportConfig& config) noexcept

@@ -60,25 +60,26 @@ namespace darmok
     expected<void, std::string> SceneImpl::addSceneComponent(std::unique_ptr<ISceneComponent>&& component) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(auto type = component->getSceneComponentType())
         {
-            auto result = removeSceneComponent(type->hash());
-            if(!result)
+            if(auto type = component->getSceneComponentType())
             {
-                return unexpected{std::move(result).error()};
+                auto result = removeSceneComponent(type->hash());
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
             }
-        }
-        if(_app)
-        {
-            auto result = component->init(_scene, _app.value());
-            if(!result)
+            if(_app)
             {
-                return result;
+                auto result = component->init(_scene, _app.value());
+                if(!result)
+                {
+                    return result;
+                }
             }
-        }
-        _components.emplace_back(std::move(component));
-        return {}; });
+            _components.emplace_back(std::move(component));
+            return {};
+        });
     }
 
     expected<bool, std::string> SceneImpl::removeSceneComponent(entt::id_type type) noexcept
@@ -324,13 +325,14 @@ namespace darmok
     expected<void, std::string> SceneImpl::onCameraConstructed(EntityRegistry& registry, Entity entity) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
-                               {
-        if(_app)
         {
-            auto& cam = registry.get<Camera>(entity);
-            return cam.init(_scene, _app.value());
-        }
-        return {}; });
+            if(_app)
+            {
+                auto& cam = registry.get<Camera>(entity);
+                return cam.init(_scene, _app.value());
+            }
+            return {};
+        });
     }
 
     expected<void, std::string> SceneImpl::onCameraDestroyed(EntityRegistry& registry, Entity entity) noexcept
@@ -392,45 +394,46 @@ namespace darmok
     expected<bgfx::ViewId, std::string> SceneImpl::renderReset(bgfx::ViewId viewId) noexcept
     {
         return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
-                               {
-        auto beforeResult = _renderChain.beforeRenderReset(viewId);
-        if(!beforeResult)
         {
-            return unexpected{std::move(beforeResult).error()};
-        }
+            auto beforeResult = _renderChain.beforeRenderReset(viewId);
+            if(!beforeResult)
+            {
+                return unexpected{std::move(beforeResult).error()};
+            }
 
-        viewId = beforeResult.value();
+            viewId = beforeResult.value();
 
-        auto components = copySceneComponents();
-        for(auto& component : std::views::reverse(components))
-        {
-            auto result = component->renderReset(viewId);
+            auto components = copySceneComponents();
+            for(auto& component : std::views::reverse(components))
+            {
+                auto result = component->renderReset(viewId);
+                if(!result)
+                {
+                    return result;
+                }
+                viewId = result.value();
+            }
+
+            // iteration in reverse to maintain the order in which the cameras where added
+            auto& cams = _registry.storage<Camera>();
+            for(auto& cam : std::views::reverse(cams))
+            {
+                auto result = cam.renderReset(viewId);
+                if(!result)
+                {
+                    return result;
+                }
+                viewId = result.value();
+            }
+
+            auto result = _renderChain.renderReset(viewId);
             if(!result)
             {
                 return result;
             }
             viewId = result.value();
-        }
-
-        // iteration in reverse to maintain the order in which the cameras where added
-        auto& cams = _registry.storage<Camera>();
-        for(auto& cam : std::views::reverse(cams))
-        {
-            auto result = cam.renderReset(viewId);
-            if(!result)
-            {
-                return result;
-            }
-            viewId = result.value();
-        }
-
-        auto result = _renderChain.renderReset(viewId);
-        if(!result)
-        {
-            return result;
-        }
-        viewId = result.value();
-        return viewId; });
+            return viewId;
+        });
     }
 
     void SceneImpl::destroyEntityImmediate(Entity entity, bool destroyChildren) noexcept
@@ -440,12 +443,13 @@ namespace darmok
         if(destroyChildren)
         {
             _scene.forEachChild(entity, [&entities, entity](auto child, auto& /* trans */)
-                                {
-                    if (child != entity)
-                    {
-                        entities.push_back(child);
-                    }
-                    return false; });
+            {
+                if(child != entity)
+                {
+                    entities.push_back(child);
+                }
+                return false;
+            });
         }
         for(auto const& e : entities)
         {
@@ -552,9 +556,10 @@ namespace darmok
         if(destroyChildren)
         {
             _scene.forEachChild(entity, [this](auto child, auto& /* trans */)
-                                {
-                    _pendingDestroy.insert(child);
-                    return false; });
+            {
+                _pendingDestroy.insert(child);
+                return false;
+            });
         }
     }
 
@@ -980,17 +985,18 @@ namespace darmok
     expected<bgfx::ViewId, std::string> SceneAppComponent::renderReset(bgfx::ViewId viewId) noexcept
     {
         return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
-                               {
-        for(auto const& scene : _scenes)
         {
-            auto result = scene->getImpl().renderReset(viewId);
-            if(!result)
+            for(auto const& scene : _scenes)
             {
-                return result;
+                auto result = scene->getImpl().renderReset(viewId);
+                if(!result)
+                {
+                    return result;
+                }
+                viewId = result.value();
             }
-            viewId = result.value();
-        }
-        return viewId; });
+            return viewId;
+        });
     }
 
     expected<void, std::string> SceneAppComponent::render() noexcept

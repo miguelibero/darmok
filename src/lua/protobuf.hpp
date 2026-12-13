@@ -34,25 +34,25 @@ namespace darmok
             {
                 setProperty(field.name(), sol::property(
                                               [&field](const Message& msg)
-                                              {
-                                                  return Converter{field}.getVector(msg);
-                                              },
+                {
+                    return Converter{field}.getVector(msg);
+                },
                                               [&field](Message& msg, const std::vector<V>& val)
-                                              {
-                                                  Converter{field}.setVector(msg, val);
-                                              }));
+                {
+                    Converter{field}.setVector(msg, val);
+                }));
             }
             else
             {
                 setProperty(field.name(), sol::property(
                                               [&field](const Message& msg) -> V
-                                              {
-                                                  return Converter{field}.get(msg);
-                                              },
+                {
+                    return Converter{field}.get(msg);
+                },
                                               [&field](Message& msg, const V& val)
-                                              {
-                                                  Converter{field}.set(msg, val);
-                                              }));
+                {
+                    Converter{field}.set(msg, val);
+                }));
             }
         }
 
@@ -150,15 +150,15 @@ namespace darmok
 
             setProperty(name, sol::property(
                                   [field](T& msg)
-                                  {
-                                      auto sub = msg.GetReflection()->MutableMessage(&msg, field);
-                                      return static_cast<P*>(sub);
-                                  },
+            {
+                auto sub = msg.GetReflection()->MutableMessage(&msg, field);
+                return static_cast<P*>(sub);
+            },
                                   [field](T& msg, const P& val)
-                                  {
-                                      auto sub = msg.GetReflection()->MutableMessage(&msg, field);
-                                      sub->CopyFrom(val);
-                                  }));
+            {
+                auto sub = msg.GetReflection()->MutableMessage(&msg, field);
+                sub->CopyFrom(val);
+            }));
 
             return *this;
         }
@@ -176,15 +176,15 @@ namespace darmok
 
             setProperty(name, sol::property(
                                   [field, convertTo = std::move(convertTo)](T& msg) -> V
-                                  {
-                                      auto sub = msg.GetReflection()->MutableMessage(&msg, field);
-                                      return convertTo(static_cast<P&>(*sub));
-                                  },
+            {
+                auto sub = msg.GetReflection()->MutableMessage(&msg, field);
+                return convertTo(static_cast<P&>(*sub));
+            },
                                   [field, convertFrom = std::move(convertFrom)](T& msg, const V& val)
-                                  {
-                                      auto sub = msg.GetReflection()->MutableMessage(&msg, field);
-                                      sub->CopyFrom(convertFrom(val));
-                                  }));
+            {
+                auto sub = msg.GetReflection()->MutableMessage(&msg, field);
+                sub->CopyFrom(convertFrom(val));
+            }));
 
             return *this;
         }

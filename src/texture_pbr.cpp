@@ -558,11 +558,12 @@ namespace darmok
             auto worker = [&](std::stop_token /*stop*/) -> Task<void>
             {
                 co_await runOnQueue(queue, [&]
-                                    {
+                {
                     for(auto y = next.fetch_add(1); y < rows; y = next.fetch_add(1))
                     {
                         fn(y);
-                    } });
+                    }
+                });
             };
             std::vector<Task<void>> tasks;
             tasks.reserve(taskCount);
@@ -801,22 +802,23 @@ namespace darmok
     void GeneratedTextureConfig::parse(const nlohmann::json& json) noexcept
     {
         StreamUtils::tryLog([&]
-                            {
-        auto itr = json.find("outputPath");
-        if(itr != json.end())
         {
-            outputPath = *itr;
-        }
-        itr = json.find("size");
-        if(itr != json.end())
-        {
-            size = *itr;
-        }
-        itr = json.find("samples");
-        if(itr != json.end())
-        {
-            samples = *itr;
-        } });
+            auto itr = json.find("outputPath");
+            if(itr != json.end())
+            {
+                outputPath = *itr;
+            }
+            itr = json.find("size");
+            if(itr != json.end())
+            {
+                size = *itr;
+            }
+            itr = json.find("samples");
+            if(itr != json.end())
+            {
+                samples = *itr;
+            }
+        });
     }
 
     Task<expected<GeneratedTexturesFileImporter::Effect, std::string>> GeneratedTexturesFileImporter::prepare(std::stop_token /*stop*/, const Input& input) noexcept
@@ -885,13 +887,11 @@ namespace darmok
             Texture::Definition def;
             switch(texType)
             {
-            case TextureType::AlbedoLut:
-            {
+            case TextureType::AlbedoLut: {
                 def = co_await PbrTextureUtils::createAlbedoLutDefinition(stop, queue, texConfig.size, texConfig.samples);
                 break;
             }
-            case TextureType::BrdfLut:
-            {
+            case TextureType::BrdfLut: {
                 def = co_await PbrTextureUtils::createBrdfLutDefinition(stop, queue, texConfig.size, texConfig.samples);
                 break;
             }
@@ -1004,13 +1004,11 @@ namespace darmok
             Texture::Definition def;
             switch(texType)
             {
-            case TextureType::Irradiance:
-            {
+            case TextureType::Irradiance: {
                 def = createEnvironmentIrradianceDefinition(pixels, texConfig.size, texConfig.samples);
                 break;
             }
-            case TextureType::Prefiltered:
-            {
+            case TextureType::Prefiltered: {
                 def = createEnvironmentPrefilteredDefinition(pixels, texConfig.size, texConfig.samples);
                 break;
             }

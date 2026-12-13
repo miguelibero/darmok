@@ -136,9 +136,13 @@ namespace darmok
                 }
                 const auto uniformDeclarations = uniforms.str();
                 replaceMatches(glsl, structRegex, [&bufferType](const std::smatch& match) -> std::optional<std::string>
-                               { return match[1].str() == bufferType ? std::optional<std::string>{""} : std::nullopt; });
+                {
+                    return match[1].str() == bufferType ? std::optional<std::string>{""} : std::nullopt;
+                });
                 replaceMatches(glsl, uniformRegex, [&bufferType, &uniformDeclarations](const std::smatch& match) -> std::optional<std::string>
-                               { return match[1].str() == bufferType ? std::optional<std::string>{uniformDeclarations} : std::nullopt; });
+                {
+                    return match[1].str() == bufferType ? std::optional<std::string>{uniformDeclarations} : std::nullopt;
+                });
             }
 
             struct ArrayWrapper final
@@ -156,26 +160,30 @@ namespace darmok
             {
                 std::vector<std::string> uniformNames;
                 replaceMatches(glsl, uniformRegex, [&wrapper, &uniformNames](const std::smatch& match) -> std::optional<std::string>
-                               {
-                    if (match[1].str() != wrapper.name)
+                {
+                    if(match[1].str() != wrapper.name)
                     {
                         return std::nullopt;
                     }
                     uniformNames.push_back(match[2].str());
-                    return StringUtils::format("uniform {} {}{};", wrapper.elementType, match[2].str(), wrapper.dimensions); });
+                    return StringUtils::format("uniform {} {}{};", wrapper.elementType, match[2].str(), wrapper.dimensions);
+                });
                 if(uniformNames.empty())
                 {
                     continue;
                 }
                 replaceMatches(glsl, fieldAccessRegex, [&uniformNames](const std::smatch& match) -> std::optional<std::string>
-                               {
-                    if (match[2].str() != "data" || std::ranges::find(uniformNames, match[1].str()) == uniformNames.end())
+                {
+                    if(match[2].str() != "data" || std::ranges::find(uniformNames, match[1].str()) == uniformNames.end())
                     {
                         return std::nullopt;
                     }
-                    return StringUtils::format("{}[", match[1].str()); });
+                    return StringUtils::format("{}[", match[1].str());
+                });
                 replaceMatches(glsl, structRegex, [&wrapper](const std::smatch& match) -> std::optional<std::string>
-                               { return match[1].str() == wrapper.name ? std::optional<std::string>{""} : std::nullopt; });
+                {
+                    return match[1].str() == wrapper.name ? std::optional<std::string>{""} : std::nullopt;
+                });
             }
 
             return glsl;
@@ -218,7 +226,7 @@ namespace darmok
             };
 
             return catchExceptions([&] -> expected<std::string, std::string>
-                                   {
+            {
                 compiler.build_dummy_sampler_for_combined_images();
                 compiler.build_combined_image_samplers();
                 for(const auto& sampler : compiler.get_combined_image_samplers())
@@ -257,7 +265,8 @@ namespace darmok
                 source = std::move(result).value();
                 source = replaceStorageBufferTypes(source, options.version);
 
-                return source; });
+                return source;
+            });
         }
     } // namespace GlslCompiler
 } // namespace darmok

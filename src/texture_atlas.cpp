@@ -67,7 +67,9 @@ namespace darmok
             for(std::size_t i = 0; i + 2 < indices.size(); i += 3)
             {
                 auto const inRange = [&positions](int idx)
-                { return idx >= 0 && static_cast<std::size_t>(idx) < positions.size(); };
+                {
+                    return idx >= 0 && static_cast<std::size_t>(idx) < positions.size();
+                };
                 if(inRange(indices[i]) && inRange(indices[i + 1]) && inRange(indices[i + 2]))
                 {
                     valid.insert(valid.end(), indices.begin() + static_cast<std::ptrdiff_t>(i), indices.begin() + static_cast<std::ptrdiff_t>(i) + 3);
@@ -155,13 +157,17 @@ namespace darmok
         static std::string writeUvec2List(const std::vector<glm::uvec2>& list) noexcept
         {
             return StringUtils::join(" ", list.begin(), list.end(), [](auto& v)
-                                     { return std::to_string(v.x) + " " + std::to_string(v.y); });
+            {
+                return std::to_string(v.x) + " " + std::to_string(v.y);
+            });
         }
 
         static std::string writeIndexList(const std::vector<int>& list) noexcept
         {
             return StringUtils::join(" ", list.begin(), list.end(), [](auto& v)
-                                     { return std::to_string(v); });
+            {
+                return std::to_string(v);
+            });
         }
     } // namespace TextureAtlasDetail
 
@@ -212,65 +218,66 @@ namespace darmok
         expected<std::unique_ptr<Mesh>, std::string> createSprite(const Element& elm, const bgfx::VertexLayout& layout, const glm::uvec2& textureSize, const MeshConfig& config) noexcept
         {
             return catchExceptions([&] -> expected<std::unique_ptr<Mesh>, std::string>
-                                   {
-            auto const vertexAmount = static_cast<uint32_t>(getVertexAmount(elm));
-            VertexDataWriter writer(layout, vertexAmount * config.amount.x * config.amount.y);
-            std::vector<VertexIndex> totalIndices;
-            totalIndices.reserve(elm.indices_size() * config.amount.x * config.amount.y);
-
-            const glm::vec2 fatlasSize{textureSize};
-
-            auto const pivot = convert<glm::vec2>(elm.pivot());
-            auto const originalSize = convert<glm::uvec2>(elm.original_size());
-            auto const baseOffset = config.offset - glm::vec3{pivot * glm::vec2{originalSize}, 0};
-            // don't think this is needed since it's already factored into the position values
-            // baseOffset += glm::vec3(offset, 0);
-            auto const amountStep = glm::vec2{originalSize};
-            auto const amountOffsetMax = (glm::vec2{config.amount} - glm::vec2{1}) * amountStep * 0.5F;
-            auto amountOffset = -glm::vec3{amountOffsetMax, 0.F};
-
-            uint32_t vertexIndex = 0;
-            for(; amountOffset.x <= amountOffsetMax.x; amountOffset.x += amountStep.x)
             {
-                amountOffset.y = -amountOffsetMax.y;
-                for(; amountOffset.y <= amountOffsetMax.y; amountOffset.y += amountStep.y)
+                auto const vertexAmount = static_cast<uint32_t>(getVertexAmount(elm));
+                VertexDataWriter writer(layout, vertexAmount * config.amount.x * config.amount.y);
+                std::vector<VertexIndex> totalIndices;
+                totalIndices.reserve(elm.indices_size() * config.amount.x * config.amount.y);
+
+                const glm::vec2 fatlasSize{textureSize};
+
+                auto const pivot = convert<glm::vec2>(elm.pivot());
+                auto const originalSize = convert<glm::uvec2>(elm.original_size());
+                auto const baseOffset = config.offset - glm::vec3{pivot * glm::vec2{originalSize}, 0};
+                // don't think this is needed since it's already factored into the position values
+                // baseOffset += glm::vec3(offset, 0);
+                auto const amountStep = glm::vec2{originalSize};
+                auto const amountOffsetMax = (glm::vec2{config.amount} - glm::vec2{1}) * amountStep * 0.5F;
+                auto amountOffset = -glm::vec3{amountOffsetMax, 0.F};
+
+                uint32_t vertexIndex = 0;
+                for(; amountOffset.x <= amountOffsetMax.x; amountOffset.x += amountStep.x)
                 {
-                    auto const elmOffset = baseOffset + amountOffset;
-                    for(uint32_t i = 0; i < vertexAmount; i++)
+                    amountOffset.y = -amountOffsetMax.y;
+                    for(; amountOffset.y <= amountOffsetMax.y; amountOffset.y += amountStep.y)
                     {
-                        auto const texPos = convert<glm::uvec2>(elm.positions()[static_cast<int>(i)]);
-                        auto const texCoord = convert<glm::uvec2>(elm.texture_coords()[static_cast<int>(i)]);
-                        auto const pos = (elmOffset + glm::vec3(static_cast<float>(texPos.x), static_cast<float>(originalSize.y) - static_cast<float>(texPos.y), 0)) * config.scale;
-                        writer.write(bgfx::Attrib::Position, vertexIndex + i, pos);
-                        auto const ftexCoord = glm::vec2(texCoord) / fatlasSize;
-                        writer.write(bgfx::Attrib::TexCoord0, vertexIndex + i, ftexCoord);
+                        auto const elmOffset = baseOffset + amountOffset;
+                        for(uint32_t i = 0; i < vertexAmount; i++)
+                        {
+                            auto const texPos = convert<glm::uvec2>(elm.positions()[static_cast<int>(i)]);
+                            auto const texCoord = convert<glm::uvec2>(elm.texture_coords()[static_cast<int>(i)]);
+                            auto const pos = (elmOffset + glm::vec3(static_cast<float>(texPos.x), static_cast<float>(originalSize.y) - static_cast<float>(texPos.y), 0)) * config.scale;
+                            writer.write(bgfx::Attrib::Position, vertexIndex + i, pos);
+                            auto const ftexCoord = glm::vec2(texCoord) / fatlasSize;
+                            writer.write(bgfx::Attrib::TexCoord0, vertexIndex + i, ftexCoord);
+                        }
+                        for(const auto& idx : elm.indices())
+                        {
+                            totalIndices.push_back(vertexIndex + idx);
+                        }
+                        vertexIndex += vertexAmount;
                     }
-                    for(const auto& idx : elm.indices())
-                    {
-                        totalIndices.push_back(vertexIndex + idx);
-                    }
-                    vertexIndex += vertexAmount;
                 }
-            }
 
-            if(layout.has(bgfx::Attrib::Normal))
-            {
-                static const glm::vec3 norm(0, 0, -1);
-                writer.write(bgfx::Attrib::Normal, norm);
-            }
-            if(layout.has(bgfx::Attrib::Color0))
-            {
-                writer.write(bgfx::Attrib::Color0, config.color);
-            }
+                if(layout.has(bgfx::Attrib::Normal))
+                {
+                    static const glm::vec3 norm(0, 0, -1);
+                    writer.write(bgfx::Attrib::Normal, norm);
+                }
+                if(layout.has(bgfx::Attrib::Color0))
+                {
+                    writer.write(bgfx::Attrib::Color0, config.color);
+                }
 
-            const Data vertexData = writer.finish();
-            Mesh::Config const meshConfig{.type = config.type};
-            auto meshResult = Mesh::load(layout, DataView{vertexData}, DataView{totalIndices}, meshConfig);
-            if(!meshResult)
-            {
-                return unexpected{std::move(meshResult).error()};
-            }
-            return std::make_unique<Mesh>(std::move(meshResult).value()); });
+                const Data vertexData = writer.finish();
+                Mesh::Config const meshConfig{.type = config.type};
+                auto meshResult = Mesh::load(layout, DataView{vertexData}, DataView{totalIndices}, meshConfig);
+                if(!meshResult)
+                {
+                    return unexpected{std::move(meshResult).error()};
+                }
+                return std::make_unique<Mesh>(std::move(meshResult).value());
+            });
         }
 
         bool isRect(const Element& elm) noexcept
@@ -485,28 +492,29 @@ namespace darmok
         expected<void, std::string> writeTexturePacker(const Atlas& atlas, pugi::xml_node& node, const std::filesystem::path& basePath, const std::optional<ImageLoadContext>& imgLoad) noexcept
         {
             return catchExceptions([&] -> expected<void, std::string>
-                                   {
-            auto const imagePath = basePath / atlas.texture_path();
-            node.append_attribute("imagePath") = imagePath.string();
-            if(imgLoad)
             {
-                auto texResult = imgLoad->texLoader.load(imagePath);
-                if(!texResult)
+                auto const imagePath = basePath / atlas.texture_path();
+                node.append_attribute("imagePath") = imagePath.string();
+                if(imgLoad)
                 {
-                    return unexpected{texResult.error()};
+                    auto texResult = imgLoad->texLoader.load(imagePath);
+                    if(!texResult)
+                    {
+                        return unexpected{texResult.error()};
+                    }
+                    auto imgResult = TextureDefinitionWrapper{*texResult.value()}.writeImage(imgLoad->alloc, imagePath);
+                    if(!imgResult)
+                    {
+                        return unexpected{imgResult.error()};
+                    }
                 }
-                auto imgResult = TextureDefinitionWrapper{*texResult.value()}.writeImage(imgLoad->alloc, imagePath);
-                if(!imgResult)
+                for(const auto& elm : atlas.elements())
                 {
-                    return unexpected{imgResult.error()};
+                    auto sprite = node.append_child("sprite");
+                    writeTexturePacker(elm, sprite);
                 }
-            }
-            for(const auto& elm : atlas.elements())
-            {
-                auto sprite = node.append_child("sprite");
-                writeTexturePacker(elm, sprite);
-            }
-            return {}; });
+                return {};
+            });
         }
 
         expected<void, std::string> writeRmlui(const Atlas& atlas, std::ostream& out, const RmluiConfig& config) noexcept
@@ -606,14 +614,15 @@ namespace darmok
     expected<std::unique_ptr<Mesh>, std::string> TextureAtlas::createSprite(std::string_view name, const bgfx::VertexLayout& layout, const MeshConfig& config) const noexcept
     {
         return catchExceptions([&] -> expected<std::unique_ptr<Mesh>, std::string>
-                               {
-        auto const elm = getElement(name);
-        if(!elm)
         {
-            return unexpected<std::string>{"missing element \"" + std::string{name} + "\""};
-        }
-        const auto& size = texture->getSize();
-        return TextureAtlasUtils::createSprite(*elm, layout, size, config); });
+            auto const elm = getElement(name);
+            if(!elm)
+            {
+                return unexpected<std::string>{"missing element \"" + std::string{name} + "\""};
+            }
+            const auto& size = texture->getSize();
+            return TextureAtlasUtils::createSprite(*elm, layout, size, config);
+        });
     }
 
     std::vector<AnimationFrame> TextureAtlas::createAnimation(const bgfx::VertexLayout& layout, std::string_view namePrefix, float frameDuration, const MeshConfig& config) const noexcept

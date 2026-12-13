@@ -64,7 +64,9 @@ namespace darmok
         [[nodiscard]] std::string join(std::string_view sep, Iter begin, Iter end) noexcept
         {
             return join(sep, begin, end, [](auto& elm)
-                        { return elm; });
+            {
+                return elm;
+            });
         }
 
         template <typename Container>
