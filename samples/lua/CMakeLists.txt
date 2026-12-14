@@ -5,6 +5,7 @@ endif()
 darmok_sample_setup(
   TARGET darmok-samples-lua
 )
+target_link_libraries(darmok-samples-lua PUBLIC darmok-lua-lib)
 
 # the lua scripts are not imported assets, the app looks for assets/main.lua in the working directory
 # a separate target so that script changes are copied without relinking the executable

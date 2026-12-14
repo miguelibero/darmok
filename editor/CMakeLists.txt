@@ -95,6 +95,9 @@ set_target_properties(${EDITOR_NAME}
   VS_DEBUGGER_COMMAND_ARGUMENTS "${EDITOR_ARGS}"
 )
 target_link_libraries(${EDITOR_NAME} PRIVATE darmok)
+if(DARMOK_BUILD_LUA)
+  target_link_libraries(${EDITOR_NAME} PRIVATE darmok-lua-lib)
+endif()
 darmok_copy_dynamic_libs(${EDITOR_NAME})
 target_compile_definitions(${EDITOR_NAME} PRIVATE "DARMOK_IMPLEMENT_MAIN=1")
 _darmok_analysis_setup(${EDITOR_NAME})

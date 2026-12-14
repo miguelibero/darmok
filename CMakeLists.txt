@@ -450,24 +450,6 @@ endif()
 list(TRANSFORM LUA_SOURCES PREPEND "${SRC_DIR}/lua/")
 list(TRANSFORM SOURCES PREPEND "${SRC_DIR}/")
 
-if(DARMOK_BUILD_LUA)
-  list(APPEND HEADERS lua.hpp lua_script.hpp)
-
-  set(LUA_ASSETS_TARGET darmok-lua-assets)
-  darmok_process_assets(
-    TARGET ${LUA_ASSETS_TARGET} CORE
-    INPUT ${PROJECT_SOURCE_DIR}/assets/lua
-    OUTPUT include/private/generated/lua
-    ASSETS
-      middleclass.lua
-      class.lua
-      string.lua
-      table.lua
-      base.lua
-  )
-  list(APPEND ASSET_TARGETS ${LUA_ASSETS_TARGET})
-  list(APPEND SOURCES ${LUA_SOURCES})
-endif()
 
 list(TRANSFORM CORE_HEADERS PREPEND "${INCLUDE_DIR}/")
 list(TRANSFORM CORE_SOURCES PREPEND "${SRC_DIR}/")
@@ -492,7 +474,6 @@ add_library(
 target_sources(${LIB_NAME} PUBLIC FILE_SET HEADERS BASE_DIRS ${INCLUDE_BASE_DIR} FILES ${HEADERS})
 source_group(TREE ${SRC_DIR} PREFIX "Source Files" FILES ${SOURCES})
 source_group(TREE ${INCLUDE_BASE_DIR} PREFIX "Header Files" FILES ${HEADERS})
-source_group(TREE ${SRC_DIR}/lua PREFIX "Lua Binding Source Files" FILES ${LUA_SOURCES})
 
 add_dependencies(${LIB_NAME} ${ASSET_TARGETS})
 foreach(TARGET ${ASSET_TARGETS})
@@ -747,7 +728,7 @@ if(NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     ${SRC_DIR}/physics3d_debug_jolt.cpp
   )
   get_target_property(DARMOK_PROTO_SOURCES ${PROTO_LIB_NAME} SOURCES)
-  set(DARMOK_NO_SSE42_SOURCES ${CORE_SOURCES} ${SOURCES} ${DARMOK_PROTO_SOURCES})
+  set(DARMOK_NO_SSE42_SOURCES ${CORE_SOURCES} ${SOURCES} ${LUA_SOURCES} ${DARMOK_PROTO_SOURCES})
   list(REMOVE_ITEM DARMOK_NO_SSE42_SOURCES ${DARMOK_JOLT_SOURCES})
   set_source_files_properties(${DARMOK_NO_SSE42_SOURCES} PROPERTIES COMPILE_OPTIONS "-mno-sse4.2")
 endif()
@@ -834,35 +815,64 @@ if(DARMOK_BUILD_MINIAUDIO)
   endif()
 endif()
 
-# lua sol2
+# lua sol2, all the lua dependent code lives in a separate library
 if(DARMOK_BUILD_LUA)
+  set(LUA_LIB_NAME "darmok-lua-lib")
+  set(LUA_HEADERS
+    ${INCLUDE_DIR}/lua.hpp
+    ${INCLUDE_DIR}/lua_script.hpp
+  )
+
+  set(LUA_ASSETS_TARGET darmok-lua-assets)
+  darmok_process_assets(
+    TARGET ${LUA_ASSETS_TARGET} CORE
+    INPUT ${PROJECT_SOURCE_DIR}/assets/lua
+    OUTPUT include/private/generated/lua
+    ASSETS
+      middleclass.lua
+      class.lua
+      string.lua
+      table.lua
+      base.lua
+  )
+  set_target_properties(${LUA_ASSETS_TARGET} PROPERTIES FOLDER "darmok/assets")
+
+  add_library(${LUA_LIB_NAME} ${LUA_SOURCES})
+  target_sources(${LUA_LIB_NAME} PUBLIC FILE_SET HEADERS BASE_DIRS ${INCLUDE_BASE_DIR} FILES ${LUA_HEADERS})
+  source_group(TREE ${SRC_DIR}/lua PREFIX "Source Files" FILES ${LUA_SOURCES})
+  source_group(TREE ${INCLUDE_BASE_DIR} PREFIX "Header Files" FILES ${LUA_HEADERS})
+  add_dependencies(${LUA_LIB_NAME} ${LUA_ASSETS_TARGET})
+  add_library(darmok::darmok-lua-lib ALIAS ${LUA_LIB_NAME})
+  target_link_libraries(${LUA_LIB_NAME} PUBLIC ${LIB_NAME})
+  _darmok_lib_setup(${LUA_LIB_NAME})
+  list(APPEND VCPKG_MANIFEST_FEATURES "lua")
 
   find_path(LUAJIT_INCLUDE_DIR luajit/lua.hpp)
-  
+
   if(DARMOK_BUILD_LUAJIT AND LUAJIT_INCLUDE_DIR)
     set(LUAJIT_INCLUDE_DIR "${LUAJIT_INCLUDE_DIR}/luajit")
     find_library(LUAJIT_LIBRARY NAMES lua51 lua)
-    target_include_directories(${LIB_NAME} PRIVATE ${LUAJIT_INCLUDE_DIR})
-    target_link_libraries(${LIB_NAME} PRIVATE ${LUAJIT_LIBRARY})
+    target_include_directories(${LUA_LIB_NAME} PRIVATE ${LUAJIT_INCLUDE_DIR})
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE ${LUAJIT_LIBRARY})
     set(SOL2_LUA_VERSION "LuaJIT")
-    target_compile_definitions(${LIB_NAME} PUBLIC DARMOK_LUAJIT)
+    target_compile_definitions(${LUA_LIB_NAME} PUBLIC DARMOK_LUAJIT)
   else()
     # normal lua
     find_package(Lua REQUIRED)
-    target_include_directories(${LIB_NAME} PRIVATE ${LUA_INCLUDE_DIR})
-    target_link_libraries(${LIB_NAME} PRIVATE ${LUA_LIBRARIES})
+    target_include_directories(${LUA_LIB_NAME} PRIVATE ${LUA_INCLUDE_DIR})
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE ${LUA_LIBRARIES})
   endif()
 
   # luasocket
   if(UNIX)
     find_library(LUASOCKET_MIME_LIB mime.core.a)
-    find_library(LUASOCKET_SOCKET_LIB socket.core.a)  
-    find_library(LUASOCKET_SOCKET_UNIX_LIB socket.unix.a)  
-    target_link_libraries(${LIB_NAME} PRIVATE ${LUASOCKET_MIME_LIB} ${LUASOCKET_SOCKET_LIB} ${LUASOCKET_SOCKET_UNIX_LIB})
+    find_library(LUASOCKET_SOCKET_LIB socket.core.a)
+    find_library(LUASOCKET_SOCKET_UNIX_LIB socket.unix.a)
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE ${LUASOCKET_MIME_LIB} ${LUASOCKET_SOCKET_LIB} ${LUASOCKET_SOCKET_UNIX_LIB})
   elseif(WIN32)
     find_library(LUASOCKET_MIME_LIB mime.core)
-    find_library(LUASOCKET_SOCKET_LIB socket.core)  
-    target_link_libraries(${LIB_NAME} PRIVATE ${LUASOCKET_MIME_LIB} ${LUASOCKET_SOCKET_LIB})
+    find_library(LUASOCKET_SOCKET_LIB socket.core)
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE ${LUASOCKET_MIME_LIB} ${LUASOCKET_SOCKET_LIB})
   endif()
 
   set(VCPKG_LUA_PATH
@@ -880,17 +890,29 @@ if(DARMOK_BUILD_LUA)
   string(REPLACE ";" "," LUA_PATH_DEFINE "${VCPKG_LUA_PATH}")
   string(REPLACE ";" "," LUA_CPATH_DEFINE "${VCPKG_LUA_CPATH}")
 
-  target_compile_definitions(${LIB_NAME} PRIVATE
+  target_compile_definitions(${LUA_LIB_NAME} PRIVATE
     $<$<CONFIG:Debug>:LUA_PATH=${LUA_PATH_DEFINE}>
     $<$<CONFIG:Debug>:LUA_CPATH=${LUA_CPATH_DEFINE}>
   )
 
   find_package(sol2 CONFIG REQUIRED)
   set(SOL_DEFINES SOL_LUA_VERSION=505 LUA_USE_APICHECK SOL_ALL_SAFETIES_ON=1)
-  target_compile_definitions(${LIB_NAME} PUBLIC ${SOL_DEFINES})
-  target_link_libraries(${LIB_NAME} PRIVATE sol2::sol2)
-  list(APPEND VCPKG_MANIFEST_FEATURES "lua")
+  target_compile_definitions(${LUA_LIB_NAME} PUBLIC ${SOL_DEFINES})
+  target_link_libraries(${LUA_LIB_NAME} PRIVATE sol2::sol2)
 
+  # the lua bindings use the headers of the optional darmok dependencies
+  if(DARMOK_BUILD_ASSIMP)
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE assimp::assimp)
+  endif()
+  if(DARMOK_BUILD_JOLT)
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE Jolt::Jolt)
+  endif()
+  if(DARMOK_BUILD_FREETYPE)
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE Freetype::Freetype)
+  endif()
+  if(DARMOK_BUILD_MINIAUDIO)
+    target_include_directories(${LUA_LIB_NAME} PRIVATE ${MINIAUDIO_INCLUDE_DIRS})
+  endif()
 endif()
 
 if(DARMOK_BUILD_LUA_EXE)
@@ -907,7 +929,7 @@ if(DARMOK_BUILD_LUA_EXE)
     PRIVATE DARMOK_IMPLEMENT_MAIN=1
   )
   set_target_properties(${LUA_EXE_NAME} PROPERTIES FOLDER ${PROJECT_NAME})
-  target_link_libraries(${LUA_EXE_NAME} ${LIB_NAME})
+  target_link_libraries(${LUA_EXE_NAME} ${LUA_LIB_NAME})
   install(TARGETS ${LUA_EXE_NAME}
     EXPORT ${EXPORT_NAME}
     RUNTIME_DEPENDENCY_SET ${LIB_NAME}
@@ -941,6 +963,9 @@ if(DARMOK_BUILD_OZZ)
     ozz_animation
     ozz_animation_offline
   )
+  if(DARMOK_BUILD_LUA)
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE ozz_geometry ozz_animation)
+  endif()
 endif()
 
 # export

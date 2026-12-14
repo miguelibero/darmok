@@ -56,15 +56,6 @@ Some philosophical decisions (could be controversial)
 
 ![editor screenshot](editor_screenshot.png)
 
-## Frequently Asked Questions
-
-* Will it have feature X?
-> Depends on what I need. Anyone is welcome to fork and submit PRs.
-
-## Current State
-
-I'm still learning CMake, so if you see something that should be fixed please let me know.
-
 ### Working features
 
 * bgfx window setup (GLFW on windows & linux)
@@ -127,7 +118,6 @@ I'm still learning CMake, so if you see something that should be fixed please le
 #### In the future
 * more unit tests
 * performance profiling
-* prefabs
 * 2d physics
 * instancing
 * 3d physics materials
