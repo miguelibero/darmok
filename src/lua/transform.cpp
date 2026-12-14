@@ -153,10 +153,7 @@ namespace darmok
         luaAdd(cls, "get_entity", &LuaTransform::getEntity);
         cls.addFunction("reset", &Transform::reset);
 
-        cls.addProperty("name", &Transform::getName, [](Transform& trans, const std::string& name)
-        {
-            trans.setName(name);
-        });
+        cls.addProperty("name", &Transform::getName, luaSetter(&Transform::setName));
         cls.addProperty("position", &Transform::getPosition, &LuaTransform::setPosition);
         cls.addProperty("world_position", &Transform::getWorldPosition);
         cls.addProperty("world_rotation", &Transform::getWorldRotation);

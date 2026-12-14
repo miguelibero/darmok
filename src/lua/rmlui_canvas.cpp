@@ -434,30 +434,18 @@ namespace darmok
         cls.addProperty("camera", &LuaRmluiCanvas::getCamera, &LuaRmluiCanvas::setCamera);
         cls.addProperty("current_camera", &LuaRmluiCanvas::getCurrentCamera);
         cls.addProperty("size", &LuaRmluiCanvas::getSize, &LuaRmluiCanvas::setSize);
-        cls.addProperty("visible", &RmluiCanvas::isVisible, [](RmluiCanvas& canvas, bool visible)
-        {
-            canvas.setVisible(visible);
-        });
+        cls.addProperty("visible", &RmluiCanvas::isVisible, luaSetter(&RmluiCanvas::setVisible));
         cls.addProperty("current_size", &RmluiCanvas::getCurrentSize);
         cls.addProperty("offset", &RmluiCanvas::getOffset, &LuaRmluiCanvas::setOffset);
-        cls.addProperty("input_enabled", &RmluiCanvas::isInputEnabled, [](RmluiCanvas& canvas, bool enabled)
-        {
-            canvas.setInputEnabled(enabled);
-        });
-        cls.addProperty("default_texture_flags", &RmluiCanvas::getDefaultTextureFlags, [](RmluiCanvas& canvas, uint64_t flags)
-        {
-            canvas.setDefaultTextureFlags(flags);
-        });
+        cls.addProperty("input_enabled", &RmluiCanvas::isInputEnabled, luaSetter(&RmluiCanvas::setInputEnabled));
+        cls.addProperty("default_texture_flags", &RmluiCanvas::getDefaultTextureFlags, luaSetter(&RmluiCanvas::setDefaultTextureFlags));
         cls.addFunction("get_texture_flags", &RmluiCanvas::getTextureFlags);
         luaAdd(cls, "set_texture_flags", [](RmluiCanvas& canvas, const std::string& source, uint64_t flags)
         {
             return &canvas.setTextureFlags(source, flags);
         });
         cls.addProperty("mouse_position", &RmluiCanvas::getMousePosition, &LuaRmluiCanvas::setMousePosition);
-        cls.addProperty("mouse_position_mode", &RmluiCanvas::getMousePositionMode, [](RmluiCanvas& canvas, RmluiCanvasMousePositionMode mode)
-        {
-            canvas.setMousePositionMode(mode);
-        });
+        cls.addProperty("mouse_position_mode", &RmluiCanvas::getMousePositionMode, luaSetter(&RmluiCanvas::setMousePositionMode));
         cls.addProperty("viewport_mouse_position", &RmluiCanvas::getViewportMousePosition, &LuaRmluiCanvas::setViewportMousePosition);
         luaAdd(cls, "apply_viewport_mouse_position_delta", &LuaRmluiCanvas::applyViewportMousePositionDelta);
         cls.addFunction("set_scroll_behavior", &RmluiCanvas::setScrollBehavior);

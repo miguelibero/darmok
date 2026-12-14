@@ -25,6 +25,11 @@ target_link_libraries(${TESTS_NAME}
   PRIVATE Catch2::Catch2WithMain
   PUBLIC darmok
   )
+if(DARMOK_BUILD_LUA)
+  target_sources(${TESTS_NAME} PRIVATE src/lua_test.cpp)
+  target_link_libraries(${TESTS_NAME} PRIVATE darmok-lua-lib)
+  target_include_directories(${TESTS_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+endif()
 include(CTest)
 include(Catch)
 catch_discover_tests(${TESTS_NAME})

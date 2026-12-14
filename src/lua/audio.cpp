@@ -8,19 +8,19 @@
 
 namespace darmok
 {
-    void LuaAudioSystem::play1(AudioSystem& audio, const std::shared_ptr<Sound>& sound)
+    expected<void, std::string> LuaAudioSystem::play1(AudioSystem& audio, const std::shared_ptr<Sound>& sound)
     {
-        LuaUtils::unwrapExpected(audio.play(sound));
+        return audio.play(sound);
     }
 
-    void LuaAudioSystem::play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const glm::vec3& pos)
+    expected<void, std::string> LuaAudioSystem::play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const glm::vec3& pos)
     {
-        LuaUtils::unwrapExpected(audio.play(sound, pos));
+        return audio.play(sound, pos);
     }
 
-    void LuaAudioSystem::play3(AudioSystem& audio, const std::shared_ptr<Music>& music)
+    expected<void, std::string> LuaAudioSystem::play3(AudioSystem& audio, const std::shared_ptr<Music>& music)
     {
-        LuaUtils::unwrapExpected(audio.play(music));
+        return audio.play(music);
     }
 
     float LuaAudioSystem::getSoundVolume(const AudioSystem& audio)
@@ -63,9 +63,9 @@ namespace darmok
         audio.stopMusic();
     }
 
-    void LuaAudioSystem::pauseMusic(AudioSystem& audio)
+    expected<void, std::string> LuaAudioSystem::pauseMusic(AudioSystem& audio)
     {
-        LuaUtils::unwrapExpected(audio.pauseMusic());
+        return audio.pauseMusic();
     }
 
     void LuaAudioSystem::bind(lua_State* L)

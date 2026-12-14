@@ -15,14 +15,14 @@
 
 namespace darmok::physics3d
 {
-    PhysicsDebugRenderer& LuaPhysicsDebugRenderer::addCameraComponent1(Camera& cam)
+    expected<std::reference_wrapper<PhysicsDebugRenderer>, std::string> LuaPhysicsDebugRenderer::addCameraComponent1(Camera& cam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<PhysicsDebugRenderer>());
+        return cam.addComponent<PhysicsDebugRenderer>();
     }
 
-    PhysicsDebugRenderer& LuaPhysicsDebugRenderer::addCameraComponent2(Camera& cam, const Definition& def)
+    expected<std::reference_wrapper<PhysicsDebugRenderer>, std::string> LuaPhysicsDebugRenderer::addCameraComponent2(Camera& cam, const Definition& def)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<PhysicsDebugRenderer>(def));
+        return cam.addComponent<PhysicsDebugRenderer>(def);
     }
 
     PhysicsDebugRenderer* LuaPhysicsDebugRenderer::getCameraComponent(Camera& cam)
@@ -46,10 +46,7 @@ namespace darmok::physics3d
         {
             return entt::type_hash<PhysicsDebugRenderer>::value();
         });
-        cls.addProperty("enabled", &PhysicsDebugRenderer::isEnabled, [](PhysicsDebugRenderer& renderer, bool enabled)
-        {
-            renderer.setEnabled(enabled);
-        });
+        cls.addProperty("enabled", &PhysicsDebugRenderer::isEnabled, luaSetter(&PhysicsDebugRenderer::setEnabled));
         luaAdd(cls, "get_camera_component", &LuaPhysicsDebugRenderer::getCameraComponent);
         luaAdd(cls, "add_camera_component", &LuaPhysicsDebugRenderer::addCameraComponent1, &LuaPhysicsDebugRenderer::addCameraComponent2);
     }

@@ -183,10 +183,7 @@ namespace darmok
         {
             return animator.getPlaybackState();
         });
-        cls.addProperty("playback_speed", &SkeletalAnimator::getPlaybackSpeed, [](SkeletalAnimator& animator, float speed)
-        {
-            animator.setPlaybackSpeed(speed);
-        });
+        cls.addProperty("playback_speed", &SkeletalAnimator::getPlaybackSpeed, luaSetter(&SkeletalAnimator::setPlaybackSpeed));
         cls.addProperty("blend_position", &SkeletalAnimator::getBlendPosition, &LuaSkeletalAnimator::setBlendPosition);
         cls.addProperty("current_state", &LuaSkeletalAnimator::getCurrentState);
         cls.addProperty("current_state_name", &LuaSkeletalAnimator::getCurrentStateName);

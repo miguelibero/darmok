@@ -68,7 +68,7 @@ namespace darmok
 
         static bool removeComponent(App& app, const LuaRef& type);
         static bool hasComponent(const App& app, const LuaRef& type);
-        static void addLuaComponent(App& app, const LuaRef& table);
+        static expected<void, std::string> addLuaComponent(App& app, const LuaRef& table);
         static LuaRef getLuaComponent(App& app, const LuaRef& type, lua_State* L);
 
         static LuaCoroutine startCoroutine(App& app, const LuaRef& func);

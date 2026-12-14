@@ -334,9 +334,9 @@ namespace darmok
         return false;
     }
 
-    void LuaApp::addLuaComponent(App& app, const LuaRef& table)
+    expected<void, std::string> LuaApp::addLuaComponent(App& app, const LuaRef& table)
     {
-        LuaUtils::unwrapExpected(app.addComponent(std::make_unique<LuaAppComponent>(LuaUtils::mainRef(table))));
+        return app.addComponent(std::make_unique<LuaAppComponent>(LuaUtils::mainRef(table)));
     }
 
     LuaRef LuaApp::getLuaComponent(App& app, const LuaRef& type, lua_State* L)

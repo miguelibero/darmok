@@ -26,9 +26,9 @@ namespace darmok
         static void bind(lua_State* L);
 
       private:
-        static void play1(AudioSystem& audio, const std::shared_ptr<Sound>& sound);
-        static void play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const glm::vec3& pos);
-        static void play3(AudioSystem& audio, const std::shared_ptr<Music>& music);
+        static expected<void, std::string> play1(AudioSystem& audio, const std::shared_ptr<Sound>& sound);
+        static expected<void, std::string> play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const glm::vec3& pos);
+        static expected<void, std::string> play3(AudioSystem& audio, const std::shared_ptr<Music>& music);
 
         static float getSoundVolume(const AudioSystem& audio);
         static void setSoundVolume(AudioSystem& audio, float v);
@@ -41,6 +41,6 @@ namespace darmok
         static bool getMusicPaused(const AudioSystem& audio);
 
         static void stopMusic(AudioSystem& audio);
-        static void pauseMusic(AudioSystem& audio);
+        static expected<void, std::string> pauseMusic(AudioSystem& audio);
     };
 } // namespace darmok

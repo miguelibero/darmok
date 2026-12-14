@@ -151,19 +151,19 @@ namespace darmok::physics3d
         system.activateBodies(bbox, layers);
     }
 
-    PhysicsSystem& LuaPhysicsSystem::addSceneComponent1(Scene& scene)
+    expected<std::reference_wrapper<PhysicsSystem>, std::string> LuaPhysicsSystem::addSceneComponent1(Scene& scene)
     {
-        return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>());
+        return scene.addSceneComponent<PhysicsSystem>();
     }
 
-    PhysicsSystem& LuaPhysicsSystem::addSceneComponent2(Scene& scene, const Definition& def)
+    expected<std::reference_wrapper<PhysicsSystem>, std::string> LuaPhysicsSystem::addSceneComponent2(Scene& scene, const Definition& def)
     {
-        return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>(def));
+        return scene.addSceneComponent<PhysicsSystem>(def);
     }
 
-    PhysicsSystem& LuaPhysicsSystem::addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc)
+    expected<std::reference_wrapper<PhysicsSystem>, std::string> LuaPhysicsSystem::addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc)
     {
-        return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>(def, alloc));
+        return scene.addSceneComponent<PhysicsSystem>(def, alloc);
     }
 
     PhysicsSystem* LuaPhysicsSystem::getSceneComponent(Scene& scene)
@@ -223,10 +223,7 @@ namespace darmok::physics3d
         {
             return entt::type_hash<PhysicsSystem>::value();
         });
-        cls.addProperty("paused", &PhysicsSystem::isPaused, [](PhysicsSystem& system, bool paused)
-        {
-            system.setPaused(paused);
-        });
+        cls.addProperty("paused", &PhysicsSystem::isPaused, luaSetter(&PhysicsSystem::setPaused));
         luaAdd(cls, "is_valid_entity", &LuaPhysicsSystem::isValidEntity);
         luaAdd(cls, "add_updater", &LuaPhysicsSystem::addUpdater);
         luaAdd(cls, "remove_updater", &LuaPhysicsSystem::removeUpdater);

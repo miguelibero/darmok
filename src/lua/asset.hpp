@@ -34,19 +34,19 @@ namespace darmok
         static void bind(lua_State* L);
 
       private:
-        static std::shared_ptr<Program> loadProgram(IAssetContext& assets, const std::string& path);
-        static std::shared_ptr<Texture> loadTexture(IAssetContext& assets, const std::string& path);
-        static std::shared_ptr<TextureAtlas> loadTextureAtlas(IAssetContext& assets, const std::string& path);
-        static std::shared_ptr<MeshDefinition> loadMeshDefinition(IAssetContext& assets, const std::string& path);
+        static expected<std::shared_ptr<Program>, std::string> loadProgram(IAssetContext& assets, const std::string& path);
+        static expected<std::shared_ptr<Texture>, std::string> loadTexture(IAssetContext& assets, const std::string& path);
+        static expected<std::shared_ptr<TextureAtlas>, std::string> loadTextureAtlas(IAssetContext& assets, const std::string& path);
+        static expected<std::shared_ptr<MeshDefinition>, std::string> loadMeshDefinition(IAssetContext& assets, const std::string& path);
 
-        static std::shared_ptr<Sound> loadSound(IAssetContext& assets, const std::string& path);
-        static std::shared_ptr<Music> loadMusic(IAssetContext& assets, const std::string& path);
+        static expected<std::shared_ptr<Sound>, std::string> loadSound(IAssetContext& assets, const std::string& path);
+        static expected<std::shared_ptr<Music>, std::string> loadMusic(IAssetContext& assets, const std::string& path);
 
         static LuaSceneDefinition loadSceneDefinition(IAssetContext& assets, const std::string& path);
 
-        static std::shared_ptr<Skeleton> loadSkeleton(IAssetContext& assets, const std::string& pathe);
-        static std::shared_ptr<SkeletalAnimation> loadSkeletalAnimation(IAssetContext& assets, const std::string& path);
-        static std::shared_ptr<SkeletalAnimatorDefinition> loadSkeletalAnimatorDefinition(IAssetContext& assets, const std::string& path);
+        static expected<std::shared_ptr<Skeleton>, std::string> loadSkeleton(IAssetContext& assets, const std::string& pathe);
+        static expected<std::shared_ptr<SkeletalAnimation>, std::string> loadSkeletalAnimation(IAssetContext& assets, const std::string& path);
+        static expected<std::shared_ptr<SkeletalAnimatorDefinition>, std::string> loadSkeletalAnimatorDefinition(IAssetContext& assets, const std::string& path);
         static LuaRef loadSkeletalAnimations(IAssetContext& assets, const SkeletalAnimatorDefinition& def, lua_State* L);
 
         // async versions return a yield instruction, use them inside a coroutine:

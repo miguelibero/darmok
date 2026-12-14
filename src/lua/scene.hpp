@@ -149,14 +149,14 @@ namespace darmok
         static void bind(lua_State* L);
 
       private:
-        static SceneAppComponent& addAppComponent1(App& app);
-        static SceneAppComponent& addAppComponent2(App& app, const std::shared_ptr<Scene>& scene);
+        static expected<std::reference_wrapper<SceneAppComponent>, std::string> addAppComponent1(App& app);
+        static expected<std::reference_wrapper<SceneAppComponent>, std::string> addAppComponent2(App& app, const std::shared_ptr<Scene>& scene);
         static SceneAppComponent* getAppComponent(App& app);
         static std::shared_ptr<Scene> getScene1(const SceneAppComponent& comp);
         static std::shared_ptr<Scene> getScene2(const SceneAppComponent& comp, size_t i);
         static std::shared_ptr<Scene> addScene1(SceneAppComponent& comp);
-        static void addScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene);
+        static expected<void, std::string> addScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene);
         static void setScene1(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene);
-        static void setScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene, size_t i);
+        static expected<void, std::string> setScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene, size_t i);
     };
 } // namespace darmok

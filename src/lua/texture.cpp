@@ -127,10 +127,7 @@ namespace darmok
         cls.addProperty("name", [](const Texture& /*tex*/) -> std::optional<std::string>
         {
             return std::nullopt;
-        }, [](Texture& tex, const std::string& name)
-        {
-            tex.setName(name);
-        });
+        }, luaSetter(&Texture::setName));
         cls.addFunction("__tostring", &Texture::toString);
     }
 

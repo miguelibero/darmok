@@ -118,9 +118,9 @@ namespace darmok::physics3d
         static void activateBodies1(PhysicsSystem& system, const BoundingBox& bbox);
         static void activateBodies2(PhysicsSystem& system, const BoundingBox& bbox, LayerMask layers);
 
-        static PhysicsSystem& addSceneComponent1(Scene& scene);
-        static PhysicsSystem& addSceneComponent2(Scene& scene, const Definition& def);
-        static PhysicsSystem& addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc);
+        static expected<std::reference_wrapper<PhysicsSystem>, std::string> addSceneComponent1(Scene& scene);
+        static expected<std::reference_wrapper<PhysicsSystem>, std::string> addSceneComponent2(Scene& scene, const Definition& def);
+        static expected<std::reference_wrapper<PhysicsSystem>, std::string> addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc);
         static PhysicsSystem* getSceneComponent(Scene& scene);
     };
 

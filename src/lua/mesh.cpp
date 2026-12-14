@@ -172,10 +172,7 @@ namespace darmok
             return std::make_shared<Mesh>(std::move(mesh));
         });
         cls.addFunction("subdivide_density", &MeshData::subdivideDensity);
-        luaAdd(cls, "subdivide", [](MeshData& data, size_t amount)
-        {
-            data.subdivide(amount);
-        }, [](MeshData& data)
+        luaAdd(cls, "subdivide", luaSetter(&MeshData::subdivide), [](MeshData& data)
         {
             data.subdivide();
         });

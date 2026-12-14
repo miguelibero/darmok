@@ -122,9 +122,9 @@ namespace darmok
         return false;
     }
 
-    std::string LuaKeyboard::getUpdateChars(const Keyboard& kb)
+    expected<std::string, std::string> LuaKeyboard::getUpdateChars(const Keyboard& kb)
     {
-        return LuaUtils::unwrapExpected(StringUtils::toUtf8(kb.getUpdateChars()));
+        return StringUtils::toUtf8(kb.getUpdateChars());
     }
 
     void LuaKeyboard::addListener(Keyboard& kb, const LuaRef& table)

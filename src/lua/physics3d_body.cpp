@@ -188,10 +188,7 @@ namespace darmok::physics3d
         cls.addProperty("position", &PhysicsBody::getPosition, &LuaPhysicsBody::setPosition);
         cls.addProperty("rotation", &PhysicsBody::getRotation, &LuaPhysicsBody::setRotation);
         cls.addProperty("linear_velocity", &PhysicsBody::getLinearVelocity, &LuaPhysicsBody::setLinearVelocity);
-        cls.addProperty("inverse_mass", &PhysicsBody::getInverseMass, [](PhysicsBody& body, float mass)
-        {
-            body.setInverseMass(mass);
-        });
+        cls.addProperty("inverse_mass", &PhysicsBody::getInverseMass, luaSetter(&PhysicsBody::setInverseMass));
         cls.addProperty("active", &PhysicsBody::isActive);
         cls.addProperty("system", &LuaPhysicsBody::getSystem);
         luaAdd(cls, "activate", [](PhysicsBody& body) -> PhysicsBody&
@@ -202,10 +199,7 @@ namespace darmok::physics3d
         {
             return body.deactivate();
         });
-        cls.addProperty("enabled", &PhysicsBody::isEnabled, [](PhysicsBody& body, bool enabled)
-        {
-            body.setEnabled(enabled);
-        });
+        cls.addProperty("enabled", &PhysicsBody::isEnabled, luaSetter(&PhysicsBody::setEnabled));
         luaAdd(cls, "add_torque", &LuaPhysicsBody::addTorque);
         luaAdd(cls, "add_force", &LuaPhysicsBody::addForce);
         luaAdd(cls, "add_impulse", &LuaPhysicsBody::addImpulse);

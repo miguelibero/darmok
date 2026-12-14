@@ -53,19 +53,10 @@ namespace darmok
         luaAdd(cls, "add_entity_component", &LuaPointLight::addEntityComponent1, &LuaPointLight::addEntityComponent2);
         luaAdd(cls, "get_entity_component", &LuaPointLight::getEntityComponent);
         luaAdd(cls, "get_entity", &LuaPointLight::getEntity);
-        cls.addProperty("intensity", &PointLight::getIntensity, [](PointLight& self, float v)
-        {
-            self.setIntensity(v);
-        });
-        cls.addProperty("range", &PointLight::getRange, [](PointLight& self, float v)
-        {
-            self.setRange(v);
-        });
+        cls.addProperty("intensity", &PointLight::getIntensity, luaSetter(&PointLight::setIntensity));
+        cls.addProperty("range", &PointLight::getRange, luaSetter(&PointLight::setRange));
         cls.addProperty("color", &PointLight::getColor, &LuaPointLight::setColor);
-        cls.addProperty("shadow_type", &PointLight::getShadowType, [](PointLight& self, ShadowType v)
-        {
-            self.setShadowType(v);
-        });
+        cls.addProperty("shadow_type", &PointLight::getShadowType, luaSetter(&PointLight::setShadowType));
     }
 
     void LuaSpotLight::bind(lua_State* L)
@@ -82,27 +73,12 @@ namespace darmok
         luaAdd(cls, "add_entity_component", &LuaSpotLight::addEntityComponent1, &LuaSpotLight::addEntityComponent2);
         luaAdd(cls, "get_entity_component", &LuaSpotLight::getEntityComponent);
         luaAdd(cls, "get_entity", &LuaSpotLight::getEntity);
-        cls.addProperty("intensity", &SpotLight::getIntensity, [](SpotLight& self, float v)
-        {
-            self.setIntensity(v);
-        });
-        cls.addProperty("range", &SpotLight::getRange, [](SpotLight& self, float v)
-        {
-            self.setRange(v);
-        });
+        cls.addProperty("intensity", &SpotLight::getIntensity, luaSetter(&SpotLight::setIntensity));
+        cls.addProperty("range", &SpotLight::getRange, luaSetter(&SpotLight::setRange));
         cls.addProperty("color", &SpotLight::getColor, &LuaSpotLight::setColor);
-        cls.addProperty("cone_angle", &SpotLight::getConeAngle, [](SpotLight& self, float v)
-        {
-            self.setConeAngle(v);
-        });
-        cls.addProperty("inner_cone_angle", &SpotLight::getInnerConeAngle, [](SpotLight& self, float v)
-        {
-            self.setInnerConeAngle(v);
-        });
-        cls.addProperty("shadow_type", &SpotLight::getShadowType, [](SpotLight& self, ShadowType v)
-        {
-            self.setShadowType(v);
-        });
+        cls.addProperty("cone_angle", &SpotLight::getConeAngle, luaSetter(&SpotLight::setConeAngle));
+        cls.addProperty("inner_cone_angle", &SpotLight::getInnerConeAngle, luaSetter(&SpotLight::setInnerConeAngle));
+        cls.addProperty("shadow_type", &SpotLight::getShadowType, luaSetter(&SpotLight::setShadowType));
     }
 
     void LuaSpotLight::setColor(SpotLight& light, const Color3& color)
@@ -169,15 +145,9 @@ namespace darmok
         luaAdd(cls, "add_entity_component", &LuaDirectionalLight::addEntityComponent1, &LuaDirectionalLight::addEntityComponent2);
         luaAdd(cls, "get_entity_component", &LuaDirectionalLight::getEntityComponent);
         luaAdd(cls, "get_entity", &LuaDirectionalLight::getEntity);
-        cls.addProperty("intensity", &DirectionalLight::getIntensity, [](DirectionalLight& self, float v)
-        {
-            self.setIntensity(v);
-        });
+        cls.addProperty("intensity", &DirectionalLight::getIntensity, luaSetter(&DirectionalLight::setIntensity));
         cls.addProperty("color", &DirectionalLight::getColor, &LuaDirectionalLight::setColor);
-        cls.addProperty("shadow_type", &DirectionalLight::getShadowType, [](DirectionalLight& self, ShadowType v)
-        {
-            self.setShadowType(v);
-        });
+        cls.addProperty("shadow_type", &DirectionalLight::getShadowType, luaSetter(&DirectionalLight::setShadowType));
     }
 
     void LuaAmbientLight::setColor(AmbientLight& light, const Color3& color)
@@ -219,10 +189,7 @@ namespace darmok
         luaAdd(cls, "add_entity_component", &LuaAmbientLight::addEntityComponent1, &LuaAmbientLight::addEntityComponent2);
         luaAdd(cls, "get_entity_component", &LuaAmbientLight::getEntityComponent);
         luaAdd(cls, "get_entity", &LuaAmbientLight::getEntity);
-        cls.addProperty("intensity", &AmbientLight::getIntensity, [](AmbientLight& self, float v)
-        {
-            self.setIntensity(v);
-        });
+        cls.addProperty("intensity", &AmbientLight::getIntensity, luaSetter(&AmbientLight::setIntensity));
         cls.addProperty("color", &AmbientLight::getColor, &LuaAmbientLight::setColor);
     }
 

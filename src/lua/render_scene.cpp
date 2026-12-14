@@ -75,17 +75,8 @@ namespace darmok
         luaAdd(cls, "add_entity_component", &LuaRenderable::addEntityComponent1, &LuaRenderable::addEntityComponent2, &LuaRenderable::addEntityComponent3, &LuaRenderable::addEntityComponent4, &LuaRenderable::addEntityComponent5);
         luaAdd(cls, "get_entity_component", &LuaRenderable::getEntityComponent);
         luaAdd(cls, "get_entity", &LuaRenderable::getEntity);
-        cls.addProperty("mesh", &Renderable::getMesh, [](Renderable& renderable, const std::shared_ptr<Mesh>& mesh)
-        {
-            renderable.setMesh(mesh);
-        });
-        cls.addProperty("material", &Renderable::getMaterial, [](Renderable& renderable, const std::shared_ptr<Material>& material)
-        {
-            renderable.setMaterial(material);
-        });
-        cls.addProperty("enabled", &Renderable::isEnabled, [](Renderable& renderable, bool enabled)
-        {
-            renderable.setEnabled(enabled);
-        });
+        cls.addProperty("mesh", &Renderable::getMesh, luaSetter(&Renderable::setMesh));
+        cls.addProperty("material", &Renderable::getMaterial, luaSetter(&Renderable::setMaterial));
+        cls.addProperty("enabled", &Renderable::isEnabled, luaSetter(&Renderable::setEnabled));
     }
 } // namespace darmok

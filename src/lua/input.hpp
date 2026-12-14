@@ -84,7 +84,7 @@ namespace darmok
         static bool removeListener(Keyboard& kb, const LuaRef& table);
 
         static bool getKey(const Keyboard& kb, const LuaRef& key);
-        static std::string getUpdateChars(const Keyboard& kb);
+        static expected<std::string, std::string> getUpdateChars(const Keyboard& kb);
     };
 
     class LuaMouseListener final : public ITypeMouseListener<LuaMouseListener>

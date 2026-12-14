@@ -190,10 +190,7 @@ namespace darmok
         luaAdd(cls, "set_perspective", &LuaCamera::setPerspective1, &LuaCamera::setPerspective2);
         luaAdd(cls, "set_ortho", &LuaCamera::setOrtho1, &LuaCamera::setOrtho2);
         cls.addProperty("name", &Camera::getName);
-        cls.addProperty("enabled", &Camera::isEnabled, [](Camera& cam, bool enabled)
-        {
-            cam.setEnabled(enabled);
-        });
+        cls.addProperty("enabled", &Camera::isEnabled, luaSetter(&Camera::setEnabled));
         cls.addProperty("projection_matrix", &Camera::getProjectionMatrix);
         cls.addProperty("projection_inverse", &Camera::getProjectionInverse);
         cls.addProperty("combined_viewport", &Camera::getCombinedViewport);

@@ -403,14 +403,8 @@ namespace darmok
         {
             return scene.getRenderChain();
         });
-        cls.addProperty("name", &Scene::getName, [](Scene& scene, const std::string& name)
-        {
-            scene.setName(name);
-        });
-        cls.addProperty("paused", &Scene::isPaused, [](Scene& scene, bool paused)
-        {
-            scene.setPaused(paused);
-        });
+        cls.addProperty("name", &Scene::getName, luaSetter(&Scene::setName));
+        cls.addProperty("paused", &Scene::isPaused, luaSetter(&Scene::setPaused));
         cls.addProperty("update_filter", &Scene::getUpdateFilter, &LuaScene::setUpdateFilter);
     }
 
@@ -458,14 +452,14 @@ namespace darmok
         return _updateDef.tryRun(_table, deltaTime);
     }
 
-    SceneAppComponent& LuaSceneAppComponent::addAppComponent1(App& app)
+    expected<std::reference_wrapper<SceneAppComponent>, std::string> LuaSceneAppComponent::addAppComponent1(App& app)
     {
-        return LuaUtils::unwrapExpected(app.addComponent<SceneAppComponent>());
+        return app.addComponent<SceneAppComponent>();
     }
 
-    SceneAppComponent& LuaSceneAppComponent::addAppComponent2(App& app, const std::shared_ptr<Scene>& scene)
+    expected<std::reference_wrapper<SceneAppComponent>, std::string> LuaSceneAppComponent::addAppComponent2(App& app, const std::shared_ptr<Scene>& scene)
     {
-        return LuaUtils::unwrapExpected(app.addComponent<SceneAppComponent>(scene));
+        return app.addComponent<SceneAppComponent>(scene);
     }
 
     SceneAppComponent* LuaSceneAppComponent::getAppComponent(App& app)
@@ -488,9 +482,9 @@ namespace darmok
         setScene2(comp, scene, 0);
     }
 
-    void LuaSceneAppComponent::setScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene, size_t i)
+    expected<void, std::string> LuaSceneAppComponent::setScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene, size_t i)
     {
-        LuaUtils::unwrapExpected(comp.setScene(scene, i), "setting scene");
+        return comp.setScene(scene, i);
     }
 
     std::shared_ptr<Scene> LuaSceneAppComponent::addScene1(SceneAppComponent& comp)
@@ -498,9 +492,9 @@ namespace darmok
         return comp.addScene();
     }
 
-    void LuaSceneAppComponent::addScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene)
+    expected<void, std::string> LuaSceneAppComponent::addScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene)
     {
-        LuaUtils::unwrapExpected(comp.addScene(scene), "setting scene");
+        return comp.addScene(scene);
     }
 
     void LuaSceneAppComponent::bind(lua_State* L)
@@ -520,9 +514,6 @@ namespace darmok
         luaAdd(cls, "get_scene", &LuaSceneAppComponent::getScene1, &LuaSceneAppComponent::getScene2);
         luaAdd(cls, "set_scene", &LuaSceneAppComponent::setScene1, &LuaSceneAppComponent::setScene2);
         luaAdd(cls, "add_scene", &LuaSceneAppComponent::addScene1, &LuaSceneAppComponent::addScene2);
-        cls.addProperty("paused", &SceneAppComponent::isPaused, [](SceneAppComponent& comp, bool paused)
-        {
-            comp.setPaused(paused);
-        });
+        cls.addProperty("paused", &SceneAppComponent::isPaused, luaSetter(&SceneAppComponent::setPaused));
     }
 } // namespace darmok

@@ -23,34 +23,34 @@
 
 namespace darmok
 {
-    std::shared_ptr<Program> LuaAssetContext::loadProgram(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<Program>, std::string> LuaAssetContext::loadProgram(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getProgramLoader().load(path));
+        return assets.getProgramLoader().load(path);
     }
 
-    std::shared_ptr<Texture> LuaAssetContext::loadTexture(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<Texture>, std::string> LuaAssetContext::loadTexture(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getTextureLoader().load(path));
+        return assets.getTextureLoader().load(path);
     }
 
-    std::shared_ptr<TextureAtlas> LuaAssetContext::loadTextureAtlas(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<TextureAtlas>, std::string> LuaAssetContext::loadTextureAtlas(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getTextureAtlasLoader().load(path));
+        return assets.getTextureAtlasLoader().load(path);
     }
 
-    std::shared_ptr<MeshDefinition> LuaAssetContext::loadMeshDefinition(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<MeshDefinition>, std::string> LuaAssetContext::loadMeshDefinition(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getMeshLoader().loadDefinition(path));
+        return assets.getMeshLoader().loadDefinition(path);
     }
 
-    std::shared_ptr<Sound> LuaAssetContext::loadSound(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<Sound>, std::string> LuaAssetContext::loadSound(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getSoundLoader().load(path));
+        return assets.getSoundLoader().load(path);
     }
 
-    std::shared_ptr<Music> LuaAssetContext::loadMusic(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<Music>, std::string> LuaAssetContext::loadMusic(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getMusicLoader().load(path));
+        return assets.getMusicLoader().load(path);
     }
 
     LuaSceneDefinition LuaAssetContext::loadSceneDefinition(IAssetContext& assets, const std::string& path)
@@ -58,19 +58,19 @@ namespace darmok
         return {LuaUtils::unwrapExpected(assets.getSceneDefinitionLoader().load(path))};
     }
 
-    std::shared_ptr<Skeleton> LuaAssetContext::loadSkeleton(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<Skeleton>, std::string> LuaAssetContext::loadSkeleton(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getSkeletonLoader().load(path));
+        return assets.getSkeletonLoader().load(path);
     }
 
-    std::shared_ptr<SkeletalAnimation> LuaAssetContext::loadSkeletalAnimation(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<SkeletalAnimation>, std::string> LuaAssetContext::loadSkeletalAnimation(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getSkeletalAnimationLoader().load(path));
+        return assets.getSkeletalAnimationLoader().load(path);
     }
 
-    std::shared_ptr<SkeletalAnimatorDefinition> LuaAssetContext::loadSkeletalAnimatorDefinition(IAssetContext& assets, const std::string& path)
+    expected<std::shared_ptr<SkeletalAnimatorDefinition>, std::string> LuaAssetContext::loadSkeletalAnimatorDefinition(IAssetContext& assets, const std::string& path)
     {
-        return LuaUtils::unwrapExpected(assets.getSkeletalAnimatorDefinitionLoader().load(path));
+        return assets.getSkeletalAnimatorDefinitionLoader().load(path);
     }
 
     LuaRef LuaAssetContext::loadSkeletalAnimations(IAssetContext& assets, const SkeletalAnimatorDefinition& def, lua_State* L)

@@ -29,8 +29,8 @@ namespace darmok::physics3d
       private:
         using Definition = protobuf::PhysicsDebugRenderer;
 
-        static PhysicsDebugRenderer& addCameraComponent1(Camera& cam);
-        static PhysicsDebugRenderer& addCameraComponent2(Camera& cam, const Definition& def);
+        static expected<std::reference_wrapper<PhysicsDebugRenderer>, std::string> addCameraComponent1(Camera& cam);
+        static expected<std::reference_wrapper<PhysicsDebugRenderer>, std::string> addCameraComponent2(Camera& cam, const Definition& def);
         static PhysicsDebugRenderer* getCameraComponent(Camera& cam);
     };
 } // namespace darmok::physics3d

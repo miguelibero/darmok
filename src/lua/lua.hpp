@@ -8,6 +8,7 @@ extern "C"
 }
 
 #include <LuaBridge/LuaBridge.h>
+#include <darmok/expected.hpp>
 #include <memory>
 #include <stdexcept>
 #include <tuple>
@@ -157,6 +158,106 @@ namespace darmok
             }
         };
 
+        template <typename R>
+        struct LuaExpectedResult
+        {
+            static constexpr bool value = false;
+        };
+
+        template <typename T, typename E>
+        struct LuaExpectedResult<expected<T, E>>
+        {
+            static constexpr bool value = true;
+            using Value = T;
+        };
+
+        template <typename E>
+        [[noreturn]] void luaThrowExpected(const E& error)
+        {
+            throw std::runtime_error{error};
+        }
+
+        template <typename T, typename E>
+        auto luaUnwrapExpected(expected<T, E>&& v)
+        {
+            if(!v)
+            {
+                luaThrowExpected(v.error());
+            }
+            if constexpr(std::is_void_v<T>)
+            {
+                return;
+            }
+            else if constexpr(requires { v->get(); } && std::is_lvalue_reference_v<decltype(v->get())>)
+            {
+                return &v->get();
+            }
+            else
+            {
+                return std::move(*v);
+            }
+        }
+
+        // functions returning expected throw the error in lua instead
+        template <typename F, typename = void>
+        struct LuaUnwrapResult
+        {
+            static F wrap(F func)
+            {
+                return func;
+            }
+        };
+
+        template <typename R, typename... A>
+        struct LuaUnwrapResult<R (*)(A...), std::enable_if_t<LuaExpectedResult<R>::value>>
+        {
+            static auto wrap(R (*func)(A...))
+            {
+                return [func](A... args) -> decltype(luaUnwrapExpected(std::declval<R>()))
+                {
+                    return luaUnwrapExpected(func(std::forward<A>(args)...));
+                };
+            }
+        };
+
+        template <typename R, typename C, typename... A>
+        struct LuaUnwrapResult<R (C::*)(A...), std::enable_if_t<LuaExpectedResult<R>::value>>
+        {
+            static auto wrap(R (C::*func)(A...))
+            {
+                return [func](C& self, A... args) -> decltype(luaUnwrapExpected(std::declval<R>()))
+                {
+                    return luaUnwrapExpected((self.*func)(std::forward<A>(args)...));
+                };
+            }
+        };
+
+        template <typename R, typename C, typename... A>
+        struct LuaUnwrapResult<R (C::*)(A...) const, std::enable_if_t<LuaExpectedResult<R>::value>>
+        {
+            static auto wrap(R (C::*func)(A...) const)
+            {
+                return [func](const C& self, A... args) -> decltype(luaUnwrapExpected(std::declval<R>()))
+                {
+                    return luaUnwrapExpected((self.*func)(std::forward<A>(args)...));
+                };
+            }
+        };
+
+        template <typename T, typename F>
+        auto luaWrapFunction(F func)
+        {
+            using Shared = LuaSharedSelf<T, F>;
+            if constexpr(!std::is_same_v<decltype(Shared::wrap(func)), F>)
+            {
+                return Shared::wrap(func);
+            }
+            else
+            {
+                return LuaUnwrapResult<F>::wrap(func);
+            }
+        }
+
         template <typename T, typename F>
         constexpr bool luaIsMethod()
         {
@@ -177,10 +278,10 @@ namespace darmok
     template <typename T, typename... Fs>
     LuaClass<T>& luaAddFunction(LuaClass<T>& cls, const char* name, Fs... funcs)
     {
-        cls.addStaticFunction(name, funcs...);
+        cls.addStaticFunction(name, detail::LuaUnwrapResult<Fs>::wrap(funcs)...);
         if constexpr((detail::luaIsMethod<T, Fs>() && ...))
         {
-            cls.addFunction(name, detail::LuaSharedSelf<T, Fs>::wrap(funcs)...);
+            cls.addFunction(name, detail::luaWrapFunction<T>(funcs)...);
         }
         return cls;
     }
@@ -197,6 +298,16 @@ namespace darmok
         {
             return luaAddFunction(cls, name, func, funcs...);
         }
+    }
+
+    // member function pointer usable as property setter, luabridge requires setters to return void
+    template <typename C, typename R, typename A>
+    auto luaSetter(R (C::*func)(A))
+    {
+        return [func](C& self, A value)
+        {
+            (self.*func)(std::forward<A>(value));
+        };
     }
 
     template <typename T, typename V>

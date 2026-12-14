@@ -277,10 +277,7 @@ namespace darmok
         cls.addProperty("inner_rml", [](const Rml::Element& elm)
         {
             return elm.GetInnerRML();
-        }, [](Rml::Element& elm, const Rml::String& rml)
-        {
-            elm.SetInnerRML(rml);
-        });
+        }, luaSetter(&Rml::Element::SetInnerRML));
         luaAdd(cls, "set_property", [](Rml::Element& elm, const Rml::String& name, const Rml::String& value)
         {
             return elm.SetProperty(name, value);
@@ -317,10 +314,7 @@ namespace darmok
         cls.addProperty("box", [](Rml::Element& elm)
         {
             return Rml::Box{elm.GetBox()};
-        }, [](Rml::Element& elm, const Rml::Box& box)
-        {
-            elm.SetBox(box);
-        });
+        }, luaSetter(&Rml::Element::SetBox));
         cls.addProperty("size", [](Rml::Element& elm)
         {
             return LuaRmluiElement::getSize(elm);
