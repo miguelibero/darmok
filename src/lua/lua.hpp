@@ -8,6 +8,7 @@ extern "C"
 }
 
 #include <LuaBridge/LuaBridge.h>
+#include <memory>
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
@@ -237,6 +238,110 @@ namespace luabridge
                 return type == LUA_TSTRING;
             }
             return false;
+        }
+    };
+} // namespace luabridge
+
+namespace luabridge
+{
+    namespace detail
+    {
+        // userdata that keeps a type erased shared_ptr, so that shared_ptr arguments can be
+        // rebuilt without the class having to inherit from std::enable_shared_from_this
+        class DarmokSharedUserdata final : public Userdata
+        {
+        public:
+            DarmokSharedUserdata(std::shared_ptr<void> owner, void* ptr) noexcept
+                : _owner{std::move(owner)}
+            {
+                m_p = ptr;
+            }
+
+            [[nodiscard]] const std::shared_ptr<void>& getOwner() const noexcept
+            {
+                return _owner;
+            }
+
+        private:
+            std::shared_ptr<void> _owner;
+        };
+    } // namespace detail
+
+    // luabridge checks the class registry of `shared_ptr<T>` instead of `T` in Stack<shared_ptr<T>>::isInstance,
+    // so overloads taking shared_ptr arguments would never match, push and get are custom
+    template <typename T>
+    struct Stack<std::shared_ptr<T>>
+    {
+        using IsUserdata = void;
+        using Type = std::remove_const_t<T>;
+        using ReturnType = TypeResult<std::shared_ptr<T>>;
+
+        [[nodiscard]] static Result push(lua_State* L, const std::shared_ptr<T>& value)
+        {
+            if (!value)
+            {
+                lua_pushnil(L);
+                return {};
+            }
+            auto* ud = new (lua_newuserdata_x<detail::DarmokSharedUserdata>(L, sizeof(detail::DarmokSharedUserdata)))
+                detail::DarmokSharedUserdata(value, const_cast<Type*>(value.get()));
+            lua_rawgetp_x(L, LUA_REGISTRYINDEX, detail::getClassRegistryKey<Type>());
+            if (!lua_istable(L, -1))
+            {
+                lua_pop(L, 1);
+                ud->~DarmokSharedUserdata();
+                return makeErrorCode(ErrorCode::ClassNotRegistered);
+            }
+            lua_setmetatable(L, -2);
+            return {};
+        }
+
+        [[nodiscard]] static ReturnType get(lua_State* L, int index)
+        {
+            auto result = detail::Userdata::get<Type>(L, index, true);
+            if (!result)
+            {
+                return result.error();
+            }
+            if (*result == nullptr)
+            {
+                return std::shared_ptr<T>{};
+            }
+            auto* ud = dynamic_cast<detail::DarmokSharedUserdata*>(
+                static_cast<detail::Userdata*>(lua_touserdata(L, lua_absindex(L, index))));
+            if (ud == nullptr)
+            {
+                // the object was not given to lua as a shared_ptr
+                return makeErrorCode(ErrorCode::InvalidTypeCast);
+            }
+            return std::shared_ptr<T>(ud->getOwner(), *result);
+        }
+
+        [[nodiscard]] static bool isInstance(lua_State* L, int index)
+        {
+            return detail::Userdata::isInstance<Type>(L, index);
+        }
+    };
+
+    template <typename T>
+    struct Stack<const std::shared_ptr<T>&, std::enable_if_t<!std::is_array_v<const std::shared_ptr<T>&> && !StackConversion<std::shared_ptr<T>>::enabled>>
+    {
+        using IsUserdata = void;
+        using ReturnType = TypeResult<std::shared_ptr<T>>;
+
+        [[nodiscard]] static Result push(lua_State* L, const std::shared_ptr<T>& value)
+        {
+            return Stack<std::shared_ptr<T>>::push(L, value);
+        }
+
+        [[nodiscard]] static ReturnType get(lua_State* L, int index)
+        {
+            return Stack<std::shared_ptr<T>>::get(L, index);
+        }
+
+        [[nodiscard]] static bool isInstance(lua_State* L, int index)
+        {
+            return Stack<std::shared_ptr<T>>::isInstance(L, index);
         }
     };
 } // namespace luabridge

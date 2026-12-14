@@ -68,12 +68,25 @@ namespace darmok
         {
             return catchExceptions([&] -> expected<T, std::string>
             {
-                auto result = luabridge::callWithHandler<LuaRef, LuaRef>(func, std::ignore, std::forward<Args>(args)...);
-                if(!result)
+                // not luabridge::callWithHandler, since it fails when the function returns no values
+                auto* L = func.state();
+                const int top = lua_gettop(L);
+                func.push();
+                const auto [pushed, pushedCount] = luabridge::detail::push_arguments(L, std::forward_as_tuple(args...));
+                if(!pushed)
                 {
-                    return unexpected{prefixError(errorMessage(result.error()), prefix)};
+                    lua_settop(L, top);
+                    return unexpected{prefixError("could not push arguments", prefix)};
                 }
-                return wrapObject<T>(*result, prefix);
+                if(lua_pcall(L, sizeof...(Args), LUA_MULTRET, 0) != LUA_OK)
+                {
+                    auto msg = lua_isstring(L, -1) ? std::string{lua_tostring(L, -1)} : std::string{"unknown error"};
+                    lua_settop(L, top);
+                    return unexpected{prefixError(msg, prefix)};
+                }
+                auto result = lua_gettop(L) > top ? LuaRef::fromStack(L, top + 1) : LuaRef{L};
+                lua_settop(L, top);
+                return wrapObject<T>(result, prefix);
             });
         }
 

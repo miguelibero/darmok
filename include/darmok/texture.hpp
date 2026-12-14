@@ -118,7 +118,7 @@ namespace darmok
         uint64_t _loadFlags;
     };
 
-    class DARMOK_EXPORT Texture final : public std::enable_shared_from_this<Texture>
+    class DARMOK_EXPORT Texture final
     {
       public:
         using Config = protobuf::TextureConfig;

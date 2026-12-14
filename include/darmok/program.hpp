@@ -43,7 +43,7 @@ namespace darmok
         using BaseBgfxOwnedHandle::BaseBgfxOwnedHandle;
     };
 
-    class DARMOK_EXPORT Program final : public std::enable_shared_from_this<Program>
+    class DARMOK_EXPORT Program final
     {
       public:
         using Defines = ProgramDefines;

@@ -150,6 +150,55 @@ namespace darmok
         }
     }
 
+    // sol2 exposed the constructors also as `Type.new(...)`, luabridge only supports `Type(...)`
+    static void addConstructorAliases(lua_State* L)
+    {
+        std::vector<std::string> names;
+        lua_pushglobaltable(L);
+        lua_pushnil(L);
+        while(lua_next(L, -2) != 0)
+        {
+            // key at -2, value at -1
+            if(lua_type(L, -2) == LUA_TSTRING && lua_istable(L, -1) && lua_getmetatable(L, -1))
+            {
+                lua_pushstring(L, "__call");
+                lua_rawget(L, -2);
+                bool const hasCall = !lua_isnil(L, -1);
+                lua_pop(L, 2);
+                if(hasCall)
+                {
+                    lua_pushstring(L, "new");
+                    lua_rawget(L, -2);
+                    bool const hasNew = !lua_isnil(L, -1);
+                    lua_pop(L, 1);
+                    if(!hasNew)
+                    {
+                        names.emplace_back(lua_tostring(L, -2));
+                    }
+                }
+            }
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        for(auto const& name : names)
+        {
+            lua_getglobal(L, name.c_str());
+            lua_pushstring(L, "new");
+            lua_getglobal(L, name.c_str());
+            lua_pushcclosure(L, [](lua_State* L) -> int
+            {
+                // forward the arguments to the class table call
+                int const n = lua_gettop(L);
+                lua_pushvalue(L, lua_upvalueindex(1));
+                lua_insert(L, 1);
+                lua_call(L, n, 1);
+                return 1;
+            }, 1);
+            lua_rawset(L, -3);
+            lua_pop(L, 1);
+        }
+    }
+
     LuaStatePtr createLuaState(App& app)
     {
         LuaStatePtr state{luaL_newstate()};
@@ -190,6 +239,8 @@ namespace darmok
         LuaRmluiDebuggerComponent::bind(L);
 #endif
 #endif
+
+        addConstructorAliases(L);
 
         addStaticLib(L, DataView::fromStatic(lua_darmok_lib_table), "darmok/table");
         addStaticLib(L, DataView::fromStatic(lua_darmok_lib_string), "darmok/string");

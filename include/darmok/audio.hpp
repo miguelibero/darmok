@@ -14,7 +14,7 @@ namespace darmok
 {
     class SoundImpl;
 
-    class DARMOK_EXPORT Sound final : public std::enable_shared_from_this<Sound>
+    class DARMOK_EXPORT Sound final
     {
       public:
         Sound(std::unique_ptr<SoundImpl> impl) noexcept;
@@ -29,7 +29,7 @@ namespace darmok
 
     class MusicImpl;
 
-    class DARMOK_EXPORT Music final : public std::enable_shared_from_this<Music>
+    class DARMOK_EXPORT Music final
     {
       public:
         Music(std::unique_ptr<MusicImpl> impl) noexcept;

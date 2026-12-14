@@ -27,7 +27,7 @@ namespace darmok
         using BaseBgfxOwnedHandle::BaseBgfxOwnedHandle;
     };
 
-    class DARMOK_EXPORT FrameBuffer final : public std::enable_shared_from_this<FrameBuffer>
+    class DARMOK_EXPORT FrameBuffer final
     {
       public:
         FrameBuffer(FrameBufferOwnedHandle handle = {}, std::shared_ptr<Texture> colorTex = nullptr, std::shared_ptr<Texture> depthTex = nullptr) noexcept;
