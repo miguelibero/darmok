@@ -49,7 +49,6 @@ end
     {
         return catchExceptions([&] -> expected<void, std::string>
         {
-            // environment that falls back to the globals
             auto env = luabridge::newTable(L);
             auto meta = luabridge::newTable(L);
             meta["__index"] = luabridge::getGlobal(L, "_G");

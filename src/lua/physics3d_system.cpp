@@ -108,7 +108,6 @@ namespace darmok::physics3d
 
     Transform* LuaPhysicsSystem::getRootTransform(const PhysicsSystem& system)
     {
-        // the non const version returns a mutable transform
         return const_cast<PhysicsSystem&>(system).getRootTransform().ptr();
     }
 
@@ -186,8 +185,14 @@ namespace darmok::physics3d
 
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Collision>("Physics3DCollision", luaClassOptions);
-            cls.addProperty("normal", [](const Collision& c) { return c.normal; });
-            cls.addProperty("contacts", [](const Collision& c) { return c.contacts; });
+            cls.addProperty("normal", [](const Collision& c)
+            {
+                return c.normal;
+            });
+            cls.addProperty("contacts", [](const Collision& c)
+            {
+                return c.contacts;
+            });
             cls.addFunction("__tostring", &Collision::toString);
         }
 
@@ -197,9 +202,18 @@ namespace darmok::physics3d
             {
                 return &hit.body.get();
             });
-            cls.addProperty("distance", [](const RaycastHit& h) { return h.distance; });
-            cls.addProperty("factor", [](const RaycastHit& h) { return h.factor; });
-            cls.addProperty("point", [](const RaycastHit& h) { return h.point; });
+            cls.addProperty("distance", [](const RaycastHit& h)
+            {
+                return h.distance;
+            });
+            cls.addProperty("factor", [](const RaycastHit& h)
+            {
+                return h.factor;
+            });
+            cls.addProperty("point", [](const RaycastHit& h)
+            {
+                return h.point;
+            });
             cls.addFunction("__tostring", &RaycastHit::toString);
         }
 

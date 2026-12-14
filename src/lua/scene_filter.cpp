@@ -69,7 +69,8 @@ namespace darmok
         cls.addConstructor(luaFactory<EntityFilter>([]
         {
             return EntityFilter();
-        }), luaFactory<EntityFilter>([](const LuaAnyArg& value)
+        }),
+                           luaFactory<EntityFilter>([](const LuaAnyArg& value)
         {
             return LuaEntityFilter::create(value);
         }));

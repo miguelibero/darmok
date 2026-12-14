@@ -129,7 +129,7 @@ namespace darmok
         expected<void, std::string> update(float deltaTime) noexcept override;
 
       private:
-        LuaTable _table;
+        LuaRef _table;
 
         static const LuaTableDelegateDefinition _initDef;
         static const LuaTableDelegateDefinition _shutdownDef;

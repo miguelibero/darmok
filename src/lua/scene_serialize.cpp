@@ -1,9 +1,9 @@
 #include "lua/scene_serialize.hpp"
 #include "lua/protobuf.hpp"
 #include "lua/scene.hpp"
-#include <ranges>
 #include <LuaBridge/UnorderedMap.h>
 #include <LuaBridge/Vector.h>
+#include <ranges>
 
 #include "lua/utils.hpp"
 #include <darmok/asset_pack.hpp>
@@ -120,13 +120,13 @@ namespace darmok
         cls.addProperty("root_entity", &LuaSceneDefinition::getRootEntity);
         cls.addProperty("root_entities", &LuaSceneDefinition::getRootEntities);
         cls.addProperty("entities", &LuaSceneDefinition::getEntities);
-        // cls.addFunction("get_any_type_components", &LuaSceneDefinition::getAnyTypeComponents);
         cls.addFunction("get_any_entity", &LuaSceneDefinition::getAnyEntity);
         cls.addFunction("get_any_asset_path", &LuaSceneDefinition::getAnyAssetPath);
         cls.addFunction("get_asset_paths", &LuaSceneDefinition::getAssetPaths);
-        // cls.addFunction("get_any_type_assets", &LuaSceneDefinition::getAnyTypeAssets);
-        // cls.addFunction("get_any_child_assets", &LuaSceneDefinition::getAnyChildAssets);
         cls.addFunction("get_any_asset", &LuaSceneDefinition::getAnyAsset);
+        cls.addFunction("get_any_type_components", &LuaSceneDefinition::getAnyTypeComponents);
+        cls.addFunction("get_any_type_assets", &LuaSceneDefinition::getAnyTypeAssets);
+        cls.addFunction("get_any_child_assets", &LuaSceneDefinition::getAnyChildAssets);
     }
 
     LuaEntityDefinition LuaSceneDefinition::getRootEntity() const
@@ -251,11 +251,11 @@ namespace darmok
         cls.addConstructor(luaFactory<LuaSceneLoader>([](App& app)
         {
             return LuaSceneLoader(app);
-        }), luaFactory<LuaSceneLoader>([](lua_State* L)
+        }),
+                           luaFactory<LuaSceneLoader>([](lua_State* L)
         {
             return LuaSceneLoader(L);
         }));
-        // write only property
         cls.addProperty("parent", [](const LuaSceneLoader&) -> LuaRef
         {
             throw LuaError{"parent is a write only property"};

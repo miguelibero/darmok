@@ -73,7 +73,7 @@ namespace darmok
         return LuaUtils::unwrapExpected(assets.getSkeletalAnimatorDefinitionLoader().load(path));
     }
 
-    LuaTable LuaAssetContext::loadSkeletalAnimations(IAssetContext& assets, const SkeletalAnimatorDefinition& def, lua_State* L)
+    LuaRef LuaAssetContext::loadSkeletalAnimations(IAssetContext& assets, const SkeletalAnimatorDefinition& def, lua_State* L)
     {
         auto t = luabridge::newTable(L);
         auto map = ConstSkeletalAnimatorDefinitionWrapper{def}.loadAnimations(assets.getSkeletalAnimationLoader());

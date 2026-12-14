@@ -13,7 +13,6 @@
 
 namespace luabridge
 {
-    // window enums are exposed as integers (see the lua tables with the same name)
     template <>
     struct Stack<darmok::WindowScreenMode> : Enum<darmok::WindowScreenMode>
     {

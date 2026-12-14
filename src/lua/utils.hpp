@@ -22,12 +22,9 @@ namespace darmok
         App& getApp(lua_State* L);
         bool isArray(const LuaRef& table) noexcept;
         void logError(std::string_view desc, const std::exception& err) noexcept;
-        // creates a function that appends a traceback to the error message, to be used with callWithHandler
         LuaRef createErrorHandler(lua_State* L) noexcept;
         std::optional<entt::id_type> getTypeId(const LuaRef& type) noexcept;
         int deny(lua_State* L) noexcept;
-        // returns a reference that belongs to the main lua thread, references created inside
-        // lua coroutines are bound to the coroutine thread, which can be collected before the reference is released
         LuaRef mainRef(const LuaRef& ref) noexcept;
         std::string prefixError(std::string_view error, std::string_view prefix) noexcept;
         std::string errorMessage(const std::error_code& ec) noexcept;
@@ -62,13 +59,11 @@ namespace darmok
         template <>
         expected<LuaRef, std::string> wrapObject(const LuaRef& v, std::string_view prefix);
 
-        // calls the function catching the lua errors, the result is the first returned value
         template <typename T = LuaRef, typename... Args>
         expected<T, std::string> callFunction(const LuaRef& func, std::string_view prefix, Args&&... args)
         {
             return catchExceptions([&] -> expected<T, std::string>
             {
-                // not luabridge::callWithHandler, since it fails when the function returns no values
                 auto* L = func.state();
                 const int top = lua_gettop(L);
                 func.push();
@@ -254,7 +249,7 @@ namespace darmok
         }
 
       private:
-        LuaObject _obj;
+        LuaRef _obj;
         std::string _tableKey;
         std::string _desc;
     };
@@ -303,7 +298,6 @@ namespace darmok
         return result;
     }
 
-    // argument that can be passed from lua as a userdata of the type or as a table that initializes it
     template <typename T, bool Broadcast = false>
     struct LuaTableArg final
     {

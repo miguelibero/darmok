@@ -203,60 +203,60 @@ namespace darmok
     void LuaRmluiElement::bind(lua_State* L)
     {
         LuaRmluiUtils::newEnum<Rml::Style::Position>(L, "RmluiStylePosition", {
-            {"Static", Rml::Style::Position::Static},
-            {"Relative", Rml::Style::Position::Relative},
-            {"Absolute", Rml::Style::Position::Absolute},
-            {"Fixed", Rml::Style::Position::Fixed},
-        });
+                                                                                  {"Static", Rml::Style::Position::Static},
+                                                                                  {"Relative", Rml::Style::Position::Relative},
+                                                                                  {"Absolute", Rml::Style::Position::Absolute},
+                                                                                  {"Fixed", Rml::Style::Position::Fixed},
+                                                                              });
 
         LuaRmluiUtils::newEnum<Rml::Style::Float>(L, "RmluiStyleFloat", {
-            {"None", Rml::Style::Float::None},
-            {"Left", Rml::Style::Float::Left},
-            {"Right", Rml::Style::Float::Right},
-        });
+                                                                            {"None", Rml::Style::Float::None},
+                                                                            {"Left", Rml::Style::Float::Left},
+                                                                            {"Right", Rml::Style::Float::Right},
+                                                                        });
 
         LuaRmluiUtils::newEnum<Rml::Style::Display>(L, "RmluiStyleDisplay", {
-            {"None", Rml::Style::Display::None},
-            {"Block", Rml::Style::Display::Block},
-            {"Inline", Rml::Style::Display::Inline},
-            {"InlineBlock", Rml::Style::Display::InlineBlock},
-            {"FlowRoot", Rml::Style::Display::FlowRoot},
-            {"Flex", Rml::Style::Display::Flex},
-            {"InlineFlex", Rml::Style::Display::InlineFlex},
-            {"Table", Rml::Style::Display::Table},
-            {"InlineTable", Rml::Style::Display::InlineTable},
-            {"TableRow", Rml::Style::Display::TableRow},
-            {"TableRowGroup", Rml::Style::Display::TableRowGroup},
-            {"TableColumn", Rml::Style::Display::TableColumn},
-            {"TableColumnGroup", Rml::Style::Display::TableColumnGroup},
-            {"TableCell", Rml::Style::Display::TableCell},
-        });
+                                                                                {"None", Rml::Style::Display::None},
+                                                                                {"Block", Rml::Style::Display::Block},
+                                                                                {"Inline", Rml::Style::Display::Inline},
+                                                                                {"InlineBlock", Rml::Style::Display::InlineBlock},
+                                                                                {"FlowRoot", Rml::Style::Display::FlowRoot},
+                                                                                {"Flex", Rml::Style::Display::Flex},
+                                                                                {"InlineFlex", Rml::Style::Display::InlineFlex},
+                                                                                {"Table", Rml::Style::Display::Table},
+                                                                                {"InlineTable", Rml::Style::Display::InlineTable},
+                                                                                {"TableRow", Rml::Style::Display::TableRow},
+                                                                                {"TableRowGroup", Rml::Style::Display::TableRowGroup},
+                                                                                {"TableColumn", Rml::Style::Display::TableColumn},
+                                                                                {"TableColumnGroup", Rml::Style::Display::TableColumnGroup},
+                                                                                {"TableCell", Rml::Style::Display::TableCell},
+                                                                            });
 
         LuaRmluiUtils::newEnum<Rml::ModalFlag>(L, "RmluiDocumentMode", {
-            {"Normal", Rml::ModalFlag::None},
-            {"Modal", Rml::ModalFlag::Modal},
-            {"Keep", Rml::ModalFlag::Keep},
-        });
+                                                                           {"Normal", Rml::ModalFlag::None},
+                                                                           {"Modal", Rml::ModalFlag::Modal},
+                                                                           {"Keep", Rml::ModalFlag::Keep},
+                                                                       });
 
         LuaRmluiUtils::newEnum<Rml::FocusFlag>(L, "RmluiDocumentFocus", {
-            {"Normal", Rml::FocusFlag::None},
-            {"Document", Rml::FocusFlag::Document},
-            {"Keep", Rml::FocusFlag::Keep},
-            {"Auto", Rml::FocusFlag::Auto},
-        });
+                                                                            {"Normal", Rml::FocusFlag::None},
+                                                                            {"Document", Rml::FocusFlag::Document},
+                                                                            {"Keep", Rml::FocusFlag::Keep},
+                                                                            {"Auto", Rml::FocusFlag::Auto},
+                                                                        });
 
         LuaRmluiUtils::newEnum<Rml::ScrollBehavior>(L, "RmluiScrollBehavior", {
-            {"Auto", Rml::ScrollBehavior::Auto},
-            {"Smooth", Rml::ScrollBehavior::Smooth},
-            {"Instant", Rml::ScrollBehavior::Instant},
-        });
+                                                                                  {"Auto", Rml::ScrollBehavior::Auto},
+                                                                                  {"Smooth", Rml::ScrollBehavior::Smooth},
+                                                                                  {"Instant", Rml::ScrollBehavior::Instant},
+                                                                              });
 
         LuaRmluiUtils::newEnum<Rml::ScrollAlignment>(L, "RmluiScrollAlignment", {
-            {"Start", Rml::ScrollAlignment::Start},
-            {"Center", Rml::ScrollAlignment::Center},
-            {"End", Rml::ScrollAlignment::End},
-            {"Nearest", Rml::ScrollAlignment::Nearest},
-        });
+                                                                                    {"Start", Rml::ScrollAlignment::Start},
+                                                                                    {"Center", Rml::ScrollAlignment::Center},
+                                                                                    {"End", Rml::ScrollAlignment::End},
+                                                                                    {"Nearest", Rml::ScrollAlignment::Nearest},
+                                                                                });
 
         LuaRmluiStyleSheet::bind(L);
 

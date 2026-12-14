@@ -121,7 +121,6 @@ namespace darmok::physics3d
         luaAdd(cls, "add_entity_component", &LuaCharacterController::addEntityComponent1, &LuaCharacterController::addEntityComponent2);
         luaAdd(cls, "get_entity_component", &LuaCharacterController::getEntityComponent);
         luaAdd(cls, "get_entity", &LuaCharacterController::getEntity);
-        // write only in the sol version, reading it returns nil
         cls.addProperty("delegate", [](const CharacterController& /*ctrl*/, lua_State* L)
         {
             return LuaRef{L};

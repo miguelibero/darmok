@@ -37,16 +37,20 @@ namespace darmok
         cls.addConstructor(luaFactory<Viewport>([]
         {
             return Viewport();
-        }), luaFactory<Viewport>([](const LuaTableArg<glm::uvec2>& size, const LuaTableArg<glm::uvec2>& origin)
+        }),
+                           luaFactory<Viewport>([](const LuaTableArg<glm::uvec2>& size, const LuaTableArg<glm::uvec2>& origin)
         {
             return Viewport(size, origin);
-        }), luaFactory<Viewport>([](const LuaTableArg<glm::uvec2>& size)
+        }),
+                           luaFactory<Viewport>([](const LuaTableArg<glm::uvec2>& size)
         {
             return Viewport(size);
-        }), luaFactory<Viewport>([](const LuaTableArg<glm::uvec4>& values)
+        }),
+                           luaFactory<Viewport>([](const LuaTableArg<glm::uvec4>& values)
         {
             return Viewport(values);
-        }), luaFactory<Viewport>([](glm::uint x, glm::uint y, glm::uint w, glm::uint h)
+        }),
+                           luaFactory<Viewport>([](glm::uint x, glm::uint y, glm::uint w, glm::uint h)
         {
             return Viewport(x, y, w, h);
         }));

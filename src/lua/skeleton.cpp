@@ -23,7 +23,6 @@
 
 namespace luabridge
 {
-    // the playback state is exposed as an integer
     template <>
     struct Stack<darmok::SkeletalAnimatorPlaybackState> : Enum<darmok::SkeletalAnimatorPlaybackState>
     {
@@ -46,7 +45,6 @@ namespace darmok
 
     void LuaSkinnable::bind(lua_State* L)
     {
-        // armatures are only created from c++, but they are referenced from lua
         luabridge::getGlobalNamespace(L).beginClass<Armature>("Armature", luaClassOptions);
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Skinnable>("Skinnable", luaClassOptions);
@@ -163,7 +161,6 @@ namespace darmok
         LuaProtobufBinding<protobuf::SkeletalAnimatorTransition>{L, "SkeletalAnimatorTransitionDefinition"}
             .protobufProperty<protobuf::SkeletalAnimatorTween>("tween");
 
-        // the current state and transition are only returned from the animator
         luabridge::getGlobalNamespace(L).beginClass<ISkeletalAnimatorState>("SkeletalAnimatorState", luaClassOptions);
         luabridge::getGlobalNamespace(L).beginClass<ISkeletalAnimatorTransition>("SkeletalAnimatorTransition", luaClassOptions);
 

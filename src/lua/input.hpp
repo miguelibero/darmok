@@ -16,7 +16,6 @@
 
 namespace luabridge
 {
-    // input enums are exposed as integers when passed to lua (the lua tables hold their names)
     template <>
     struct Stack<darmok::KeyboardKey> : Enum<darmok::KeyboardKey>
     {

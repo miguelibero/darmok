@@ -2,6 +2,7 @@
 #include "lua/glm.hpp"
 #include "lua/protobuf.hpp"
 #include "lua/utils.hpp"
+#include <LuaBridge/Vector.h>
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <cstdint>
@@ -13,7 +14,6 @@
 #include <darmok/protobuf/math.pb.h>
 #include <darmok/texture.hpp>
 #include <darmok/texture_atlas.hpp>
-#include <LuaBridge/Vector.h>
 #include <glm/ext/vector_uint2.hpp>
 #include <memory>
 #include <string>
@@ -124,7 +124,6 @@ namespace darmok
         cls.addProperty("layers", &Texture::getLayerCount);
         cls.addProperty("depth", &Texture::getDepth);
         cls.addProperty("mips", &Texture::hasMips);
-        // the name can only be written, reading returns nil
         cls.addProperty("name", [](const Texture& /*tex*/) -> std::optional<std::string>
         {
             return std::nullopt;

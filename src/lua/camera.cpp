@@ -196,9 +196,9 @@ namespace darmok
         });
         cls.addProperty("projection_matrix", &Camera::getProjectionMatrix);
         cls.addProperty("projection_inverse", &Camera::getProjectionInverse);
-        // cls.addProperty("base_viewport", &LuaCamera::getBaseViewport, &LuaCamera::setBaseViewport);
-        // cls.addProperty("viewport", &LuaCamera::getViewport, &LuaCamera::setViewport);
         cls.addProperty("combined_viewport", &Camera::getCombinedViewport);
+        cls.addProperty("base_viewport", &Camera::getBaseViewport, &LuaCamera::setBaseViewport);
+        cls.addProperty("viewport", &Camera::getViewport, &LuaCamera::setViewport);
         cls.addProperty("transform", &LuaCamera::getTransform);
         cls.addProperty("view_matrix", &Camera::getViewMatrix);
         cls.addProperty("view_inverse", &Camera::getViewInverse);

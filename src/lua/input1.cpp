@@ -111,7 +111,6 @@ namespace darmok
 
     bool LuaKeyboard::getKey(const Keyboard& kb, const LuaRef& key)
     {
-        // accepts the key enum value or its name
         if(auto const val = readKey(key))
         {
             return kb.getKey(*val);
@@ -193,7 +192,6 @@ namespace darmok
 
     bool LuaMouse::getButton(const Mouse& mouse, const LuaRef& button)
     {
-        // accepts the button enum value or its name
         if(auto const val = readButton(button))
         {
             return mouse.getButton(*val);
@@ -368,7 +366,6 @@ namespace darmok
 
     bool LuaGamepad::getButton(const Gamepad& gamepad, const LuaRef& button)
     {
-        // accepts the button enum value or its name
         if(auto const val = readButton(button))
         {
             return gamepad.getButton(*val);

@@ -11,16 +11,16 @@
 #include <darmok/render_scene.hpp>
 #include <darmok/rmlui.hpp>
 
+#include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/DataVariable.h>
 #include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/Event.h>
 #include <RmlUi/Core/EventListener.h>
 #include <RmlUi/Core/EventListenerInstancer.h>
-#include <RmlUi/Core/ScrollTypes.h>
-#include <RmlUi/Core/StyleTypes.h>
-#include <RmlUi/Core/Event.h>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Input.h>
-#include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/ScrollTypes.h>
+#include <RmlUi/Core/StyleTypes.h>
 #include <darmok/rmlui_fwd.hpp>
 
 #include <memory>
@@ -43,18 +43,13 @@ namespace darmok
     struct LuaRmluiUtils final
     {
         static bool setVariant(Rml::Variant& variant, const LuaRef& obj);
-        // converts the variant to a lua value, unsupported types become nil
         static LuaRef getVariant(lua_State* L, const Rml::Variant& variant);
         static void getVariantList(lua_State* L, std::vector<LuaRef>& objs, const Rml::VariantList& variants);
         static Rml::DataVariableType getDataVariableType(const LuaRef& obj);
-        // converts a table key to a string, the same way lua does
         static std::string keyToString(const LuaRef& key);
-        // calls a lua function with the arguments, returns the first result, throws a LuaError on failure
         static LuaRef callFunction(const LuaRef& func, const std::vector<LuaRef>& args);
-        // creates a table that falls back to the parent table
         static LuaRef createEnvironment(lua_State* L, const LuaRef& parent);
 
-        // creates a read only lua table with the enum values
         template <typename T>
         static void newEnum(lua_State* L, const char* name, std::initializer_list<std::pair<const char*, T>> values)
         {

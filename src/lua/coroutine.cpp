@@ -107,10 +107,10 @@ namespace darmok
 
     void LuaMoveTowards::bind(lua_State* L)
     {
-                luabridge::getGlobalNamespace(L)
+        luabridge::getGlobalNamespace(L)
             .deriveClass<LuaMoveTowards, ILuaYieldInstruction>("MoveTowards", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaMoveTowards>>(
-                                             [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float speed) -> std::shared_ptr<LuaMoveTowards>
+                [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float speed) -> std::shared_ptr<LuaMoveTowards>
         {
             return std::make_shared<LuaMoveTowards>(trans, pos, speed);
         });
@@ -135,10 +135,10 @@ namespace darmok
 
     void LuaRotateTowards::bind(lua_State* L)
     {
-                luabridge::getGlobalNamespace(L)
+        luabridge::getGlobalNamespace(L)
             .deriveClass<LuaRotateTowards, ILuaYieldInstruction>("RotateTowards", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaRotateTowards>>(
-                                               [](Transform& trans, const LuaTableArg<glm::quat>& rot, float speed) -> std::shared_ptr<LuaRotateTowards>
+                [](Transform& trans, const LuaTableArg<glm::quat>& rot, float speed) -> std::shared_ptr<LuaRotateTowards>
         {
             return std::make_shared<LuaRotateTowards>(trans, rot, speed);
         });
@@ -170,14 +170,14 @@ namespace darmok
 
     void LuaEasePosition::bind(lua_State* L)
     {
-                luabridge::getGlobalNamespace(L)
+        luabridge::getGlobalNamespace(L)
             .deriveClass<LuaEasePosition, ILuaYieldInstruction>("EasePosition", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaEasePosition>>(
-                                              [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration, EasingType easing) -> std::shared_ptr<LuaEasePosition>
+                [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration, EasingType easing) -> std::shared_ptr<LuaEasePosition>
         {
             return std::make_shared<LuaEasePosition>(trans, pos, duration, easing);
         },
-                                              [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration) -> std::shared_ptr<LuaEasePosition>
+                [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration) -> std::shared_ptr<LuaEasePosition>
         {
             return std::make_shared<LuaEasePosition>(trans, pos, duration);
         });
@@ -224,22 +224,22 @@ namespace darmok
 
     void LuaEaseRotation::bind(lua_State* L)
     {
-                luabridge::getGlobalNamespace(L)
+        luabridge::getGlobalNamespace(L)
             .deriveClass<LuaEaseRotation, ILuaYieldInstruction>("EaseRotation", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaEaseRotation>>(
-                                              [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration, EasingType easing) -> std::shared_ptr<LuaEaseRotation>
+                [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration, EasingType easing) -> std::shared_ptr<LuaEaseRotation>
         {
             return std::make_shared<LuaEaseRotation>(trans, rot, duration, easing);
         },
-                                              [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration) -> std::shared_ptr<LuaEaseRotation>
+                [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration) -> std::shared_ptr<LuaEaseRotation>
         {
             return std::make_shared<LuaEaseRotation>(trans, rot, duration);
         },
-                                              [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration, EasingType easing) -> std::shared_ptr<LuaEaseRotation>
+                [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration, EasingType easing) -> std::shared_ptr<LuaEaseRotation>
         {
             return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration, easing);
         },
-                                              [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration) -> std::shared_ptr<LuaEaseRotation>
+                [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration) -> std::shared_ptr<LuaEaseRotation>
         {
             return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration);
         });
@@ -271,14 +271,14 @@ namespace darmok
 
     void LuaEaseScale::bind(lua_State* L)
     {
-                luabridge::getGlobalNamespace(L)
+        luabridge::getGlobalNamespace(L)
             .deriveClass<LuaEaseScale, ILuaYieldInstruction>("EaseScale", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaEaseScale>>(
-                                           [](Transform& trans, const LuaTableBroadcastArg<glm::vec3>& scale, float duration, EasingType easing) -> std::shared_ptr<LuaEaseScale>
+                [](Transform& trans, const LuaTableBroadcastArg<glm::vec3>& scale, float duration, EasingType easing) -> std::shared_ptr<LuaEaseScale>
         {
             return std::make_shared<LuaEaseScale>(trans, scale, duration, easing);
         },
-                                           [](Transform& trans, const LuaTableBroadcastArg<glm::vec3>& scale, float duration) -> std::shared_ptr<LuaEaseScale>
+                [](Transform& trans, const LuaTableBroadcastArg<glm::vec3>& scale, float duration) -> std::shared_ptr<LuaEaseScale>
         {
             return std::make_shared<LuaEaseScale>(trans, scale, duration);
         });
@@ -332,10 +332,10 @@ namespace darmok
 
     void LuaPlayAnimation::bind(lua_State* L)
     {
-                luabridge::getGlobalNamespace(L)
+        luabridge::getGlobalNamespace(L)
             .deriveClass<LuaPlayAnimation, ILuaYieldInstruction>("PlayAnimation", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaPlayAnimation>>(
-                                               [](SkeletalAnimator& anim, const std::string& name) -> std::shared_ptr<LuaPlayAnimation>
+                [](SkeletalAnimator& anim, const std::string& name) -> std::shared_ptr<LuaPlayAnimation>
         {
             return std::make_shared<LuaPlayAnimation>(anim, name);
         });
@@ -345,7 +345,6 @@ namespace darmok
         : _thread{func.state()}, _func{LuaUtils::mainRef(func)}, _state{nullptr}
     {
         auto* L = _func.state();
-        // the reference keeps the thread alive
         _state = lua_newthread(L);
         _thread = LuaRef::fromStack(L);
     }
@@ -371,7 +370,6 @@ namespace darmok
         int nargs = 0;
         if(status == LUA_OK && lua_gettop(_state) == 0)
         {
-            // first run, the function is the start of the thread
             _func.push(_state);
         }
         if(!lua_checkstack(_state, static_cast<int>(args.size()) + 1))
@@ -403,7 +401,6 @@ namespace darmok
             }
             return unexpected{LuaUtils::prefixError(err, prefix)};
         }
-        // the first yielded or returned value, nil if there are none
         LuaRef value{L};
         if(nres > 0)
         {
@@ -568,7 +565,6 @@ namespace darmok
         {
             return std::make_shared<LuaCombinedYieldInstruction>(obj.unsafe_cast<LuaCombinedYieldInstruction>());
         }
-        // waiting instructions are copied, so they can be reused
         if(obj.isInstance<LuaWaitForSeconds>())
         {
             return std::make_shared<LuaWaitForSeconds>(obj.unsafe_cast<LuaWaitForSeconds>());
@@ -579,9 +575,10 @@ namespace darmok
         }
         if(obj.isInstance<ILuaYieldInstruction*>())
         {
-            // derived instruction, keep the lua object alive while it is used
             auto* ptr = obj.unsafe_cast<ILuaYieldInstruction*>();
-            return std::shared_ptr<ILuaYieldInstruction>{ptr, [keep = obj](ILuaYieldInstruction*) {}};
+            return std::shared_ptr<ILuaYieldInstruction>{ptr, [keep = obj](ILuaYieldInstruction*)
+            {
+            }};
         }
         return nullptr;
     }

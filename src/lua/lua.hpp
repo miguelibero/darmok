@@ -17,19 +17,13 @@ extern "C"
 namespace darmok
 {
     using LuaRef = luabridge::LuaRef;
-    // tables and generic objects are held by registry reference, valid from any thread
-    using LuaTable = luabridge::LuaRef;
-    using LuaObject = luabridge::LuaRef;
-    // error thrown by bindings, luabridge turns exceptions thrown inside bound functions into lua errors
     using LuaError = std::runtime_error;
 
-    // the lua scripts add methods to the c++ classes and override some of them
     inline constexpr auto luaClassOptions = luabridge::extensibleClass | luabridge::allowOverridingMethods;
 
     template <typename T>
     using LuaClass = luabridge::Namespace::Class<T>;
 
-    // picks one overload of a function (replacement for sol::resolve)
     template <typename Sig>
     constexpr Sig* luaResolve(Sig* func) noexcept
     {
@@ -70,7 +64,6 @@ namespace darmok
         };
     } // namespace detail
 
-    // wraps a function returning a value into a luabridge constructor (replacement for sol::factories)
     template <typename T, typename F>
     auto luaFactory(F&& func)
     {
@@ -107,7 +100,6 @@ namespace darmok
         {
         };
 
-        // member function pointers are always methods of the class
         template <typename R, typename C, typename... A>
         struct LuaFuncTraits<R (C::*&)(A...)> : LuaFuncTraits<R (*)(A...)>
         {
@@ -167,10 +159,7 @@ namespace darmok
         }
     } // namespace detail
 
-    // registers functions (all the overloads) with the name as static functions, and also as methods when all of them
-    // have the class as first argument, since in lua it can be called with `obj:func()` and `Type.func(obj)`.
-    // luabridge cannot have a static function and a method with the same name, the method would hide the static function,
-    // so when only some of the overloads are methods the name is registered as static function only: `Type.func(obj, ...)`
+    // a method hides a static function with the same name, so methods are only added when all the overloads are methods
     template <typename T, typename... Fs>
     LuaClass<T>& luaAddFunction(LuaClass<T>& cls, const char* name, Fs... funcs)
     {
@@ -182,7 +171,6 @@ namespace darmok
         return cls;
     }
 
-    // registers a data member as a read-write property or functions as methods
     template <typename T, typename F, typename... Fs>
     LuaClass<T>& luaAdd(LuaClass<T>& cls, const char* name, F func, Fs... funcs)
     {
@@ -206,8 +194,6 @@ namespace darmok
         });
     }
 
-    // luabridge cannot check the type of a plain LuaRef argument when the function is part of an overload set,
-    // these argument types hold a LuaRef and check the lua type, they convert implicitly to `const LuaRef&`
     enum class LuaArgKind
     {
         Any,
@@ -285,11 +271,9 @@ namespace luabridge
 {
     namespace detail
     {
-        // userdata that keeps a type erased shared_ptr, so that shared_ptr arguments can be
-        // rebuilt without the class having to inherit from std::enable_shared_from_this
         class DarmokSharedUserdata final : public Userdata
         {
-        public:
+          public:
             DarmokSharedUserdata(std::shared_ptr<void> owner, void* ptr) noexcept
                 : _owner{std::move(owner)}
             {
@@ -301,7 +285,7 @@ namespace luabridge
                 return _owner;
             }
 
-        private:
+          private:
             std::shared_ptr<void> _owner;
         };
 
@@ -317,7 +301,7 @@ namespace luabridge
                     lua_pushnil(L);
                     return {};
                 }
-                auto* ud = new (lua_newuserdata_x<DarmokSharedUserdata>(L, sizeof(DarmokSharedUserdata)))
+                auto* ud = new(lua_newuserdata_x<DarmokSharedUserdata>(L, sizeof(DarmokSharedUserdata)))
                     DarmokSharedUserdata(value, const_cast<Type*>(value.get()));
                 if constexpr(MakeObjectConst)
                 {
@@ -345,8 +329,7 @@ namespace luabridge
         };
     } // namespace detail
 
-    // luabridge checks the class registry of `shared_ptr<T>` instead of `T` in Stack<shared_ptr<T>>::isInstance,
-    // so overloads taking shared_ptr arguments would never match, push and get are custom
+    // luabridge checks the registry of shared_ptr<T> instead of T in isInstance, so overloads would never match
     template <typename T>
     struct Stack<std::shared_ptr<T>>
     {
@@ -362,19 +345,18 @@ namespace luabridge
         [[nodiscard]] static ReturnType get(lua_State* L, int index)
         {
             auto result = detail::Userdata::get<Type>(L, index, true);
-            if (!result)
+            if(!result)
             {
                 return result.error();
             }
-            if (*result == nullptr)
+            if(*result == nullptr)
             {
                 return std::shared_ptr<T>{};
             }
             auto* ud = dynamic_cast<detail::DarmokSharedUserdata*>(
                 static_cast<detail::Userdata*>(lua_touserdata(L, lua_absindex(L, index))));
-            if (ud == nullptr)
+            if(ud == nullptr)
             {
-                // the object was not given to lua as a shared_ptr
                 return makeErrorCode(ErrorCode::InvalidTypeCast);
             }
             return std::shared_ptr<T>(ud->getOwner(), *result);

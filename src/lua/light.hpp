@@ -10,7 +10,6 @@
 
 namespace luabridge
 {
-    // shadow types are exposed as integers (see the ShadowType lua table)
     template <>
     struct Stack<darmok::ShadowType> : Enum<darmok::ShadowType>
     {

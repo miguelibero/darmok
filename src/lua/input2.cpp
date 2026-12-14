@@ -250,7 +250,6 @@ namespace darmok
         {
             return &input.getMouse();
         });
-        // "gamepads" is not exposed
         luaAdd(cls, "get_gamepad", &LuaInput::getGamepad);
         luaAdd(cls, "get_axis", &LuaInput::getAxis);
         luaAdd(cls, "check_event", &LuaInput::checkEvent);

@@ -14,7 +14,6 @@ namespace darmok
     {
         auto degrees = luaResolve<float(float)>(&glm::degrees);
         auto radians = luaResolve<float(float)>(&glm::radians);
-        // the integer overloads go first, since luabridge picks the first overload that matches the arguments
         luabridge::getGlobalNamespace(L)
             .beginNamespace("Math")
             .addFunction("almost_equal", [](float a, float b)
@@ -23,15 +22,13 @@ namespace darmok
         }, [](float a, float b, int factor)
         {
             return Math::almostEqual(a, b, factor);
-        })
-            .addFunction("almost_zero", [](float v)
+        }).addFunction("almost_zero", [](float v)
         {
             return Math::almostZero(v);
         }, [](float v, int factor)
         {
             return Math::almostZero(v, factor);
-        })
-            .addFunction("clamp", luaResolve<int(int, int, int)>(&glm::clamp<int>), luaResolve<float(float, float, float)>(&glm::clamp<float>))
+        }).addFunction("clamp", luaResolve<int(int, int, int)>(&glm::clamp<int>), luaResolve<float(float, float, float)>(&glm::clamp<float>))
             .addFunction("lerp", &Math::lerp<int>, &Math::lerp<float>)
             .addFunction("abs", luaResolve<int(int)>(&glm::abs), luaResolve<float(float)>(&glm::abs))
             .addVariable("pi", glm::pi<float>())
@@ -47,8 +44,7 @@ namespace darmok
             .addFunction("ortho", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::ortho), [](const LuaTableArg<glm::vec2>& bottomLeft, const LuaTableArg<glm::vec2>& rightTop, float near, float far)
         {
             return Math::ortho(bottomLeft, rightTop, near, far);
-        })
-            .endNamespace();
+        }).endNamespace();
 
         bindGlmMat(L);
         bindGlmVec(L);

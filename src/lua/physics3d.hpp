@@ -15,7 +15,6 @@
 
 namespace luabridge
 {
-    // enums are exposed as integers (see the lua tables with the values)
     template <>
     struct Stack<darmok::physics3d::GroundState> : Enum<darmok::physics3d::GroundState>
     {

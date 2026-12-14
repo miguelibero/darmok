@@ -55,8 +55,7 @@ namespace darmok
 
         LuaRef createErrorHandler(lua_State* L) noexcept
         {
-            if(luaL_loadstring(L, "return function(err) return debug.traceback(err, 2) end") != LUA_OK
-               || lua_pcall(L, 0, 1, 0) != LUA_OK)
+            if(luaL_loadstring(L, "return function(err) return debug.traceback(err, 2) end") != LUA_OK || lua_pcall(L, 0, 1, 0) != LUA_OK)
             {
                 lua_pop(L, 1);
                 return LuaRef{L};

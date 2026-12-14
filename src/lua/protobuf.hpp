@@ -15,8 +15,6 @@ namespace darmok
     class LuaProtobufBinding final
     {
       private:
-        // the class registration stays open (on the lua stack) while the binding is alive,
-        // bindings must be destroyed in reverse creation order (which is what happens with scoped variables)
         LuaClass<T> _class;
         using Message = google::protobuf::Message;
 
@@ -91,7 +89,6 @@ namespace darmok
             }
         }
 
-        // luabridge can throw while registering, log the error instead of terminating
         template <typename... Fs>
         void setProperty(std::string_view name, Fs&&... funcs) noexcept
         {
@@ -112,7 +109,6 @@ namespace darmok
         {
             if(autoRegister)
             {
-                // available both in the class and in the instances
                 setProperty("type_id", [](const T&) -> IdType
                 {
                     return protobuf::getTypeId<T>();
@@ -146,7 +142,6 @@ namespace darmok
         {
         }
 
-        // starts the class registration, with a default constructor
         static LuaClass<T> beginClass(lua_State* L, std::string_view name = {})
         {
             auto const cname = std::string{getProtobufName(name)};
@@ -155,7 +150,6 @@ namespace darmok
             return cls;
         }
 
-        // access to the class to add more registrations
         LuaClass<T>& cls() noexcept
         {
             return _class;

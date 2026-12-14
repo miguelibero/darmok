@@ -22,7 +22,6 @@
 
 namespace luabridge
 {
-    // easing types are exposed as integers (see the EasingType lua table)
     template <>
     struct Stack<darmok::EasingType> : Enum<darmok::EasingType>
     {
@@ -247,19 +246,15 @@ namespace darmok
         void onAnimatorStateFinished(SkeletalAnimator& animator, std::string_view state) noexcept override;
     };
 
-    // a lua function running in its own lua thread
     struct LuaBundledCoroutine final
     {
         LuaBundledCoroutine(const LuaRef& func) noexcept;
 
-        // true until the function returns or fails
         [[nodiscard]] bool runnable() const noexcept;
-        // resumes the thread with the arguments, the result is the first value yielded or returned
         expected<LuaRef, std::string> resume(const std::vector<LuaRef>& args, std::string_view prefix = {}) noexcept;
         [[nodiscard]] lua_State* getMainState() const noexcept;
 
       private:
-        // the thread has to be kept alive by the reference
         LuaRef _thread;
         LuaRef _func;
         lua_State* _state;

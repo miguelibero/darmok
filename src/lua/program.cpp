@@ -22,7 +22,6 @@ namespace darmok
     void LuaProgram::bind(lua_State* L)
     {
         {
-            // opaque type returned by the vertex layout properties
             luabridge::getGlobalNamespace(L).beginClass<bgfx::VertexLayout>("BgfxVertexLayout", luaClassOptions);
         }
 

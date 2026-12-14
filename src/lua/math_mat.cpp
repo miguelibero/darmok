@@ -1,5 +1,6 @@
 #include "lua/glm.hpp"
 #include "lua/math.hpp"
+#include <charconv>
 #include <darmok/math.hpp>
 #include <darmok/stream.hpp>
 #include <glm/detail/qualifier.hpp>
@@ -14,15 +15,12 @@
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtx/intersect.hpp>
 #include <glm/gtx/transform.hpp>
-#include <charconv>
 #include <optional>
 #include <string>
 #include <tuple>
 
 namespace darmok
 {
-    // luabridge converts the key to a string in place before calling the index fallback,
-    // so the numeric keys can arrive as numbers or as strings
     static std::optional<int> getIndex(const LuaRef& key) noexcept
     {
         if(key.isNumber())
@@ -85,7 +83,7 @@ namespace darmok
         StreamUtils::tryLog([&]
         {
             auto mat3 = luabridge::getGlobalNamespace(L).beginClass<glm::mat3>("Mat3", luaClassOptions);
-mat3.addConstructor<void(glm::f32), void(glm::vec3, glm::vec3, glm::vec3)>();
+            mat3.addConstructor<void(glm::f32), void(glm::vec3, glm::vec3, glm::vec3)>();
             configLuaGlmMat(mat3);
             luaAdd(mat3, "__mul", [](const glm::mat3& mat1, const glm::mat3& mat2)
             {
@@ -98,19 +96,19 @@ mat3.addConstructor<void(glm::f32), void(glm::vec3, glm::vec3, glm::vec3)>();
                 return mat * vec;
             });
             auto mat4 = luabridge::getGlobalNamespace(L).beginClass<glm::mat4>("Mat4", luaClassOptions);
-mat4.addConstructor<void(glm::f32), void(glm::vec4, glm::vec4, glm::vec4, glm::vec4)>();
-luaAdd(mat4, "ortho", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::ortho), luaResolve<glm::mat4(const glm::vec2&, const glm::vec2&, float, float)>(&Math::ortho));
-luaAdd(mat4, "perspective", luaResolve<glm::mat4(float, float, float, float)>(&Math::perspective), luaResolve<glm::mat4(float, float, float)>(&Math::perspective));
-luaAdd(mat4, "frustum", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::frustum), luaResolve<glm::mat4(const glm::vec2&, const glm::vec2&, float, float)>(&Math::frustum));
-luaAdd(mat4, "look_at", luaResolve<glm::mat4(const glm::vec3&, const glm::vec3&, const glm::vec3&)>(&glm::lookAt));
-luaAdd(mat4, "rotate", luaResolve<glm::mat4(const glm::quat&)>(&glm::mat4_cast), [](const glm::mat4& mat, const glm::quat& quat)
+            mat4.addConstructor<void(glm::f32), void(glm::vec4, glm::vec4, glm::vec4, glm::vec4)>();
+            luaAdd(mat4, "ortho", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::ortho), luaResolve<glm::mat4(const glm::vec2&, const glm::vec2&, float, float)>(&Math::ortho));
+            luaAdd(mat4, "perspective", luaResolve<glm::mat4(float, float, float, float)>(&Math::perspective), luaResolve<glm::mat4(float, float, float)>(&Math::perspective));
+            luaAdd(mat4, "frustum", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::frustum), luaResolve<glm::mat4(const glm::vec2&, const glm::vec2&, float, float)>(&Math::frustum));
+            luaAdd(mat4, "look_at", luaResolve<glm::mat4(const glm::vec3&, const glm::vec3&, const glm::vec3&)>(&glm::lookAt));
+            luaAdd(mat4, "rotate", luaResolve<glm::mat4(const glm::quat&)>(&glm::mat4_cast), [](const glm::mat4& mat, const glm::quat& quat)
             {
                 return mat * glm::mat4_cast(quat);
             });
-luaAdd(mat4, "scale", luaResolve<glm::mat4(const glm::vec3&)>(&glm::scale), luaResolve<glm::mat4(const glm::mat4&, const glm::vec3&)>(&glm::scale));
-luaAdd(mat4, "translate", luaResolve<glm::mat4(const glm::vec3&)>(&glm::translate), luaResolve<glm::mat4(const glm::mat4&, const glm::vec3&)>(&glm::translate));
-luaAdd(mat4, "transform", &Math::transform);
-luaAdd(mat4, "decompose", [](const glm::mat4& mat)
+            luaAdd(mat4, "scale", luaResolve<glm::mat4(const glm::vec3&)>(&glm::scale), luaResolve<glm::mat4(const glm::mat4&, const glm::vec3&)>(&glm::scale));
+            luaAdd(mat4, "translate", luaResolve<glm::mat4(const glm::vec3&)>(&glm::translate), luaResolve<glm::mat4(const glm::mat4&, const glm::vec3&)>(&glm::translate));
+            luaAdd(mat4, "transform", &Math::transform);
+            luaAdd(mat4, "decompose", [](const glm::mat4& mat)
             {
                 glm::vec3 pos;
                 glm::quat rot;
@@ -118,7 +116,7 @@ luaAdd(mat4, "decompose", [](const glm::mat4& mat)
                 Math::decompose(mat, pos, rot, scale);
                 return std::make_tuple(pos, rot, scale);
             });
-luaAdd(mat4, "translate_rotate_scale", &Math::transform);
+            luaAdd(mat4, "translate_rotate_scale", &Math::transform);
             configLuaGlmMat(mat4);
             luaAdd(mat4, "__mul", [](const glm::mat4& mat1, const glm::mat4& mat2)
             {

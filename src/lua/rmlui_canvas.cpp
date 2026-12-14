@@ -38,7 +38,6 @@ namespace darmok
 {
     namespace
     {
-        // runs a lua chunk with the environment
         expected<LuaRef, std::string> runScript(const LuaRef& env, std::string_view code, const std::string& chunkName)
         {
             auto* L = env.state();
@@ -386,10 +385,10 @@ namespace darmok
     void LuaRmluiCanvas::bind(lua_State* L)
     {
         LuaRmluiUtils::newEnum<RmluiCanvasMousePositionMode>(L, "RmluiCanvasMousePositionMode", {
-            {"Absolute", RmluiCanvasMousePositionMode::Absolute},
-            {"Relative", RmluiCanvasMousePositionMode::Relative},
-            {"Disabled", RmluiCanvasMousePositionMode::Disabled},
-        });
+                                                                                                    {"Absolute", RmluiCanvasMousePositionMode::Absolute},
+                                                                                                    {"Relative", RmluiCanvasMousePositionMode::Relative},
+                                                                                                    {"Disabled", RmluiCanvasMousePositionMode::Disabled},
+                                                                                                });
 
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Rml::DataModelHandle>("RmluiDataModelHandle", luaClassOptions);

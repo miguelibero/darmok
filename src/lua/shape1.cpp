@@ -198,7 +198,6 @@ namespace darmok
             }),
                 luaFactory<Polygon>([](const LuaTableRefArg& table)
             {
-                // the elements can be triangles or tables of 3 vertices
                 Polygon poly;
                 size_t const count = table->length();
                 poly.triangles.resize(count);

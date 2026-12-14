@@ -25,7 +25,6 @@ namespace darmok
         }
     };
 
-    // owns a lua state
     using LuaStatePtr = std::unique_ptr<lua_State, LuaStateDeleter>;
 
     class LuaAppDelegateImpl;

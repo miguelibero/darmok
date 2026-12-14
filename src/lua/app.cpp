@@ -118,7 +118,6 @@ namespace darmok
         });
     }
 
-    // loads a lua library from a static string, like require would do
     static void addStaticLib(lua_State* L, const DataView& content, const char* name, bool createGlobal = false)
     {
         auto const view = content.stringView();
@@ -135,7 +134,6 @@ namespace darmok
             lua_pop(L, 1);
             throw LuaError{err};
         }
-        // package.loaded[name] = result
         luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
         lua_pushvalue(L, -2);
         lua_setfield(L, -2, name);
@@ -150,7 +148,6 @@ namespace darmok
         }
     }
 
-    // sol2 exposed the constructors also as `Type.new(...)`, luabridge only supports `Type(...)`
     static void addConstructorAliases(lua_State* L)
     {
         std::vector<std::string> names;
@@ -158,7 +155,6 @@ namespace darmok
         lua_pushnil(L);
         while(lua_next(L, -2) != 0)
         {
-            // key at -2, value at -1
             if(lua_type(L, -2) == LUA_TSTRING && lua_istable(L, -1) && lua_getmetatable(L, -1))
             {
                 lua_pushstring(L, "__call");
@@ -187,7 +183,6 @@ namespace darmok
             lua_getglobal(L, name.c_str());
             lua_pushcclosure(L, [](lua_State* L) -> int
             {
-                // forward the arguments to the class table call
                 int const n = lua_gettop(L);
                 lua_pushvalue(L, lua_upvalueindex(1));
                 lua_insert(L, 1);
@@ -453,13 +448,11 @@ namespace darmok
         cls.addFunction("get_reset_flag", &App::getResetFlag);
         cls.addFunction("toggle_reset_flag", &App::toggleResetFlag);
         cls.addFunction("set_reset_flag", &App::setResetFlag, &LuaApp::setResetFlag);
-        // the property can only be written in the original binding, reading returns the current renderer
         cls.addProperty(
             "renderer_type", [](const App& /*app*/)
         {
             return bgfx::getRendererType();
-        },
-            [](App& app, bgfx::RendererType::Enum renderer)
+        }, [](App& app, bgfx::RendererType::Enum renderer)
         {
             LuaUtils::unwrapExpected(app.setRendererType(renderer));
         });

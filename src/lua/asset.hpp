@@ -47,7 +47,7 @@ namespace darmok
         static std::shared_ptr<Skeleton> loadSkeleton(IAssetContext& assets, const std::string& pathe);
         static std::shared_ptr<SkeletalAnimation> loadSkeletalAnimation(IAssetContext& assets, const std::string& path);
         static std::shared_ptr<SkeletalAnimatorDefinition> loadSkeletalAnimatorDefinition(IAssetContext& assets, const std::string& path);
-        static LuaTable loadSkeletalAnimations(IAssetContext& assets, const SkeletalAnimatorDefinition& def, lua_State* L);
+        static LuaRef loadSkeletalAnimations(IAssetContext& assets, const SkeletalAnimatorDefinition& def, lua_State* L);
 
         // async versions return a yield instruction, use them inside a coroutine:
         // local tex, err = coroutine.yield(assets:load_texture_async(path))

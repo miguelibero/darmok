@@ -298,7 +298,6 @@ namespace darmok
 
     namespace
     {
-        // luabridge does not expose the pointer held by a userdata
         struct LuaUserdataAccess final : luabridge::detail::Userdata
         {
             static void* getPointer(luabridge::detail::Userdata* ud) noexcept
