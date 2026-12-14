@@ -21,331 +21,265 @@
 namespace darmok
 {
     template <glm::length_t L, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmUintVec(sol::usertype<glm::vec<L, glm::uint, Q>>& usertype) noexcept
+    static void configLuaGlmUintVec(LuaClass<glm::vec<L, glm::uint, Q>>& cls) noexcept
     {
-        LuaGlm::configVec(usertype);
+        LuaGlm::configVec(cls);
     }
 
     template <glm::length_t L, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmIntVec(sol::usertype<glm::vec<L, int, Q>>& usertype) noexcept
+    static void configLuaGlmIntVec(LuaClass<glm::vec<L, int, Q>>& cls) noexcept
     {
-        LuaGlm::configVec(usertype);
+        LuaGlm::configVec(cls);
     }
 
-    void LuaMath::bindGlmUvec(sol::state_view& lua)
+    void LuaMath::bindGlmUvec(lua_State* L)
     {
         StreamUtils::tryLog([&]
         {
-            auto uvec4 = lua.new_usertype<glm::uvec4>("Uvec4",
-                                                      sol::factories(
-                                                          [](glm::uint v)
+            auto uvec4 = luabridge::getGlobalNamespace(L).beginClass<glm::uvec4>("Uvec4", luaClassOptions);
+uvec4.addConstructor(luaFactory<glm::uvec4>([](glm::uint v)
             {
                 return glm::uvec4(v);
-            },
-                                                          [](glm::uint x, glm::uint y, glm::uint z, glm::uint w)
+            }), luaFactory<glm::uvec4>([](glm::uint x, glm::uint y, glm::uint z, glm::uint w)
             {
                 return glm::uvec4(x, y, z, w);
-            },
-                                                          [](const glm::ivec2& v, glm::uint z, glm::uint w)
+            }), luaFactory<glm::uvec4>([](const glm::ivec2& v, glm::uint z, glm::uint w)
             {
                 return glm::uvec4(v, z, w);
-            },
-                                                          [](const glm::ivec3& v, glm::uint w)
+            }), luaFactory<glm::uvec4>([](const glm::ivec3& v, glm::uint w)
             {
                 return glm::uvec4(v, w);
-            },
-                                                          [](const glm::ivec4& v)
+            }), luaFactory<glm::uvec4>([](const glm::ivec4& v)
             {
                 return glm::uvec4(v);
-            },
-                                                          [](const glm::uvec2& v, glm::uint z, glm::uint w)
+            }), luaFactory<glm::uvec4>([](const glm::uvec2& v, glm::uint z, glm::uint w)
             {
                 return glm::uvec4(v, z, w);
-            },
-                                                          [](const glm::uvec3& v, glm::uint w)
+            }), luaFactory<glm::uvec4>([](const glm::uvec3& v, glm::uint w)
             {
                 return glm::uvec4(v, w);
-            },
-                                                          [](const glm::vec2& v, glm::uint z, glm::uint w)
+            }), luaFactory<glm::uvec4>([](const glm::vec2& v, glm::uint z, glm::uint w)
             {
                 return glm::uvec4(v, z, w);
-            },
-                                                          [](const glm::vec3& v, glm::uint w)
+            }), luaFactory<glm::uvec4>([](const glm::vec3& v, glm::uint w)
             {
                 return glm::uvec4(v, w);
-            },
-                                                          [](const glm::vec4& v)
+            }), luaFactory<glm::uvec4>([](const glm::vec4& v)
             {
                 return glm::uvec4(v);
-            },
-                                                          [](const sol::table& tab)
+            }), luaFactory<glm::uvec4>([](const LuaTableArg<glm::uvec4>& tab)
             {
-                return LuaGlm::tableGet<glm::uvec4>(tab);
-            }),
-                                                      "x", &glm::uvec4::x,
-                                                      "y", &glm::uvec4::y,
-                                                      "z", &glm::uvec4::z,
-                                                      "w", &glm::uvec4::w);
+                return tab.value;
+            }));
+luaAdd(uvec4, "x", &glm::uvec4::x);
+luaAdd(uvec4, "y", &glm::uvec4::y);
+luaAdd(uvec4, "z", &glm::uvec4::z);
+luaAdd(uvec4, "w", &glm::uvec4::w);
             configLuaGlmUintVec(uvec4);
 
-            auto uvec3 = lua.new_usertype<glm::uvec3>("Uvec3",
-                                                      sol::factories(
-                                                          [](glm::uint v)
+            auto uvec3 = luabridge::getGlobalNamespace(L).beginClass<glm::uvec3>("Uvec3", luaClassOptions);
+uvec3.addConstructor(luaFactory<glm::uvec3>([](glm::uint v)
             {
                 return glm::uvec3(v);
-            },
-                                                          [](glm::uint x, glm::uint y, glm::uint z)
+            }), luaFactory<glm::uvec3>([](glm::uint x, glm::uint y, glm::uint z)
             {
                 return glm::uvec3(x, y, z);
-            },
-                                                          [](const glm::ivec2& v, glm::uint z)
+            }), luaFactory<glm::uvec3>([](const glm::ivec2& v, glm::uint z)
             {
                 return glm::uvec3(v, z);
-            },
-                                                          [](const glm::ivec4& v)
+            }), luaFactory<glm::uvec3>([](const glm::ivec4& v)
             {
                 return glm::uvec3(v);
-            },
-                                                          [](const glm::uvec2& v, glm::uint z)
+            }), luaFactory<glm::uvec3>([](const glm::uvec2& v, glm::uint z)
             {
                 return glm::uvec3(v, z);
-            },
-                                                          [](const glm::uvec3& v)
+            }), luaFactory<glm::uvec3>([](const glm::uvec3& v)
             {
                 return glm::uvec3(v);
-            },
-                                                          [](const glm::uvec4& v)
+            }), luaFactory<glm::uvec3>([](const glm::uvec4& v)
             {
                 return glm::uvec3(v);
-            },
-                                                          [](const glm::vec2& v, glm::uint z)
+            }), luaFactory<glm::uvec3>([](const glm::vec2& v, glm::uint z)
             {
                 return glm::uvec3(v, z);
-            },
-                                                          [](const glm::vec3& v)
+            }), luaFactory<glm::uvec3>([](const glm::vec3& v)
             {
                 return glm::uvec3(v);
-            },
-                                                          [](const glm::vec4& v)
+            }), luaFactory<glm::uvec3>([](const glm::vec4& v)
             {
                 return glm::uvec3(v);
-            },
-                                                          [](const sol::table& tab)
+            }), luaFactory<glm::uvec3>([](const LuaTableArg<glm::uvec3>& tab)
             {
-                return LuaGlm::tableGet<glm::uvec3>(tab);
-            }),
-                                                      "x", &glm::uvec3::x,
-                                                      "y", &glm::uvec3::y,
-                                                      "z", &glm::uvec3::z);
+                return tab.value;
+            }));
+luaAdd(uvec3, "x", &glm::uvec3::x);
+luaAdd(uvec3, "y", &glm::uvec3::y);
+luaAdd(uvec3, "z", &glm::uvec3::z);
             configLuaGlmUintVec(uvec3);
 
-            auto uvec2 = lua.new_usertype<glm::uvec2>("Uvec2",
-                                                      sol::factories(
-                                                          [](glm::uint v)
+            auto uvec2 = luabridge::getGlobalNamespace(L).beginClass<glm::uvec2>("Uvec2", luaClassOptions);
+uvec2.addConstructor(luaFactory<glm::uvec2>([](glm::uint v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](glm::uint x, glm::uint y)
+            }), luaFactory<glm::uvec2>([](glm::uint x, glm::uint y)
             {
                 return glm::uvec2(x, y);
-            },
-                                                          [](const glm::ivec3& v)
+            }), luaFactory<glm::uvec2>([](const glm::ivec3& v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](const glm::ivec4& v)
+            }), luaFactory<glm::uvec2>([](const glm::ivec4& v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](const glm::uvec2& v)
+            }), luaFactory<glm::uvec2>([](const glm::uvec2& v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](const glm::uvec3& v)
+            }), luaFactory<glm::uvec2>([](const glm::uvec3& v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](const glm::uvec4& v)
+            }), luaFactory<glm::uvec2>([](const glm::uvec4& v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](const glm::vec2& v)
+            }), luaFactory<glm::uvec2>([](const glm::vec2& v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](const glm::vec3& v)
+            }), luaFactory<glm::uvec2>([](const glm::vec3& v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](const glm::vec4& v)
+            }), luaFactory<glm::uvec2>([](const glm::vec4& v)
             {
                 return glm::uvec2(v);
-            },
-                                                          [](const sol::table& tab)
+            }), luaFactory<glm::uvec2>([](const LuaTableArg<glm::uvec2>& tab)
             {
-                return LuaGlm::tableGet<glm::uvec2>(tab);
-            }),
-                                                      "x", &glm::uvec2::x,
-                                                      "y", &glm::uvec2::y);
+                return tab.value;
+            }));
+luaAdd(uvec2, "x", &glm::uvec2::x);
+luaAdd(uvec2, "y", &glm::uvec2::y);
             configLuaGlmUintVec(uvec2);
         });
     }
 
-    void LuaMath::bindGlmIvec(sol::state_view& lua)
+    void LuaMath::bindGlmIvec(lua_State* L)
     {
         StreamUtils::tryLog([&]
         {
-            auto ivec4 = lua.new_usertype<glm::ivec4>("Ivec4",
-                                                      sol::factories(
-                                                          [](int v)
+            auto ivec4 = luabridge::getGlobalNamespace(L).beginClass<glm::ivec4>("Ivec4", luaClassOptions);
+ivec4.addConstructor(luaFactory<glm::ivec4>([](int v)
             {
                 return glm::ivec4(v);
-            },
-                                                          [](int x, int y, int z, int w)
+            }), luaFactory<glm::ivec4>([](int x, int y, int z, int w)
             {
                 return glm::ivec4(x, y, z, w);
-            },
-                                                          [](const glm::ivec2& v, int z, int w)
+            }), luaFactory<glm::ivec4>([](const glm::ivec2& v, int z, int w)
             {
                 return glm::ivec4(v, z, w);
-            },
-                                                          [](const glm::ivec3& v, int w)
+            }), luaFactory<glm::ivec4>([](const glm::ivec3& v, int w)
             {
                 return glm::ivec4(v, w);
-            },
-                                                          [](const glm::uvec2& v, int z, int w)
+            }), luaFactory<glm::ivec4>([](const glm::uvec2& v, int z, int w)
             {
                 return glm::ivec4(v, z, w);
-            },
-                                                          [](const glm::uvec3& v, int w)
+            }), luaFactory<glm::ivec4>([](const glm::uvec3& v, int w)
             {
                 return glm::ivec4(v, w);
-            },
-                                                          [](const glm::uvec4& v)
+            }), luaFactory<glm::ivec4>([](const glm::uvec4& v)
             {
                 return glm::ivec4(v);
-            },
-                                                          [](const glm::vec2& v, int z, int w)
+            }), luaFactory<glm::ivec4>([](const glm::vec2& v, int z, int w)
             {
                 return glm::ivec4(v, z, w);
-            },
-                                                          [](const glm::vec3& v, int w)
+            }), luaFactory<glm::ivec4>([](const glm::vec3& v, int w)
             {
                 return glm::ivec4(v, w);
-            },
-                                                          [](const glm::vec4& v)
+            }), luaFactory<glm::ivec4>([](const glm::vec4& v)
             {
                 return glm::ivec4(v);
-            },
-                                                          [](const sol::table& tab)
+            }), luaFactory<glm::ivec4>([](const LuaTableArg<glm::ivec4>& tab)
             {
-                return LuaGlm::tableGet<glm::ivec4>(tab);
-            }),
-                                                      "x", &glm::ivec4::x,
-                                                      "y", &glm::ivec4::y,
-                                                      "z", &glm::ivec4::z,
-                                                      "w", &glm::ivec4::w);
+                return tab.value;
+            }));
+luaAdd(ivec4, "x", &glm::ivec4::x);
+luaAdd(ivec4, "y", &glm::ivec4::y);
+luaAdd(ivec4, "z", &glm::ivec4::z);
+luaAdd(ivec4, "w", &glm::ivec4::w);
             configLuaGlmIntVec(ivec4);
 
-            auto ivec3 = lua.new_usertype<glm::ivec3>("Ivec3",
-                                                      sol::factories(
-                                                          [](int v)
+            auto ivec3 = luabridge::getGlobalNamespace(L).beginClass<glm::ivec3>("Ivec3", luaClassOptions);
+ivec3.addConstructor(luaFactory<glm::ivec3>([](int v)
             {
                 return glm::ivec3(v);
-            },
-                                                          [](int x, int y, int z)
+            }), luaFactory<glm::ivec3>([](int x, int y, int z)
             {
                 return glm::ivec3(x, y, z);
-            },
-                                                          [](const glm::ivec2& v, int z)
+            }), luaFactory<glm::ivec3>([](const glm::ivec2& v, int z)
             {
                 return glm::ivec3(v, z);
-            },
-                                                          [](const glm::ivec4& v)
+            }), luaFactory<glm::ivec3>([](const glm::ivec4& v)
             {
                 return glm::ivec3(v);
-            },
-                                                          [](const glm::uvec2& v, int z)
+            }), luaFactory<glm::ivec3>([](const glm::uvec2& v, int z)
             {
                 return glm::ivec3(v, z);
-            },
-                                                          [](const glm::uvec3& v)
+            }), luaFactory<glm::ivec3>([](const glm::uvec3& v)
             {
                 return glm::ivec3(v);
-            },
-                                                          [](const glm::uvec4& v)
+            }), luaFactory<glm::ivec3>([](const glm::uvec4& v)
             {
                 return glm::ivec3(v);
-            },
-                                                          [](const glm::vec2& v, int z)
+            }), luaFactory<glm::ivec3>([](const glm::vec2& v, int z)
             {
                 return glm::ivec3(v, z);
-            },
-                                                          [](const glm::vec3& v)
+            }), luaFactory<glm::ivec3>([](const glm::vec3& v)
             {
                 return glm::ivec3(v);
-            },
-                                                          [](const glm::vec4& v)
+            }), luaFactory<glm::ivec3>([](const glm::vec4& v)
             {
                 return glm::ivec3(v);
-            },
-                                                          [](const sol::table& tab)
+            }), luaFactory<glm::ivec3>([](const LuaTableArg<glm::ivec3>& tab)
             {
-                return LuaGlm::tableGet<glm::ivec3>(tab);
-            }),
-                                                      "x", &glm::ivec3::x,
-                                                      "y", &glm::ivec3::y,
-                                                      "z", &glm::ivec3::z);
+                return tab.value;
+            }));
+luaAdd(ivec3, "x", &glm::ivec3::x);
+luaAdd(ivec3, "y", &glm::ivec3::y);
+luaAdd(ivec3, "z", &glm::ivec3::z);
             configLuaGlmIntVec(ivec3);
 
-            auto ivec2 = lua.new_usertype<glm::ivec2>("Ivec2",
-                                                      sol::factories(
-                                                          [](int v)
+            auto ivec2 = luabridge::getGlobalNamespace(L).beginClass<glm::ivec2>("Ivec2", luaClassOptions);
+ivec2.addConstructor(luaFactory<glm::ivec2>([](int v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](int x, int y)
+            }), luaFactory<glm::ivec2>([](int x, int y)
             {
                 return glm::ivec2(x, y);
-            },
-                                                          [](const glm::ivec3& v)
+            }), luaFactory<glm::ivec2>([](const glm::ivec3& v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](const glm::ivec4& v)
+            }), luaFactory<glm::ivec2>([](const glm::ivec4& v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](const glm::uvec2& v)
+            }), luaFactory<glm::ivec2>([](const glm::uvec2& v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](const glm::uvec3& v)
+            }), luaFactory<glm::ivec2>([](const glm::uvec3& v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](const glm::uvec4& v)
+            }), luaFactory<glm::ivec2>([](const glm::uvec4& v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](const glm::vec2& v)
+            }), luaFactory<glm::ivec2>([](const glm::vec2& v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](const glm::vec3& v)
+            }), luaFactory<glm::ivec2>([](const glm::vec3& v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](const glm::vec4& v)
+            }), luaFactory<glm::ivec2>([](const glm::vec4& v)
             {
                 return glm::ivec2(v);
-            },
-                                                          [](const sol::table& tab)
+            }), luaFactory<glm::ivec2>([](const LuaTableArg<glm::ivec2>& tab)
             {
-                return LuaGlm::tableGet<glm::ivec2>(tab);
-            }),
-                                                      "x", &glm::ivec2::x,
-                                                      "y", &glm::ivec2::y);
+                return tab.value;
+            }));
+luaAdd(ivec2, "x", &glm::ivec2::x);
+luaAdd(ivec2, "y", &glm::ivec2::y);
             configLuaGlmIntVec(ivec2);
         });
     }

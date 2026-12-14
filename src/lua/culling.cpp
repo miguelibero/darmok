@@ -8,17 +8,24 @@
 
 namespace darmok
 {
-    void LuaOcclusionCuller::bind(sol::state_view& lua)
+    void LuaOcclusionCuller::bind(lua_State* L)
     {
-        lua.new_usertype<OcclusionCuller>("OcclusionCuller", sol::no_constructor,
-                                          "type_id", sol::property(&entt::type_hash<OcclusionCuller>::value),
-                                          "add_camera_component", &LuaOcclusionCuller::addCameraComponent,
-                                          "get_camera_component", &LuaOcclusionCuller::getCameraComponent);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<OcclusionCuller>("OcclusionCuller", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<OcclusionCuller>::value();
+        });
+        cls.addProperty("type_id", [](const OcclusionCuller& /*self*/)
+        {
+            return entt::type_hash<OcclusionCuller>::value();
+        });
+        luaAdd(cls, "add_camera_component", &LuaOcclusionCuller::addCameraComponent);
+        luaAdd(cls, "get_camera_component", &LuaOcclusionCuller::getCameraComponent);
     }
 
-    std::reference_wrapper<OcclusionCuller> LuaOcclusionCuller::addCameraComponent(Camera& cam)
+    OcclusionCuller* LuaOcclusionCuller::addCameraComponent(Camera& cam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<OcclusionCuller>());
+        return &LuaUtils::unwrapExpected(cam.addComponent<OcclusionCuller>()).get();
     }
 
     OptionalRef<OcclusionCuller>::std_t LuaOcclusionCuller::getCameraComponent(Camera& cam)
@@ -26,17 +33,24 @@ namespace darmok
         return cam.getComponent<OcclusionCuller>();
     }
 
-    void LuaFrustumCuller::bind(sol::state_view& lua)
+    void LuaFrustumCuller::bind(lua_State* L)
     {
-        lua.new_usertype<FrustumCuller>("FrustumCuller", sol::no_constructor,
-                                        "type_id", sol::property(&entt::type_hash<FrustumCuller>::value),
-                                        "add_camera_component", &LuaFrustumCuller::addCameraComponent,
-                                        "get_camera_component", &LuaFrustumCuller::getCameraComponent);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<FrustumCuller>("FrustumCuller", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<FrustumCuller>::value();
+        });
+        cls.addProperty("type_id", [](const FrustumCuller& /*self*/)
+        {
+            return entt::type_hash<FrustumCuller>::value();
+        });
+        luaAdd(cls, "add_camera_component", &LuaFrustumCuller::addCameraComponent);
+        luaAdd(cls, "get_camera_component", &LuaFrustumCuller::getCameraComponent);
     }
 
-    std::reference_wrapper<FrustumCuller> LuaFrustumCuller::addCameraComponent(Camera& cam)
+    FrustumCuller* LuaFrustumCuller::addCameraComponent(Camera& cam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<FrustumCuller>());
+        return &LuaUtils::unwrapExpected(cam.addComponent<FrustumCuller>()).get();
     }
 
     OptionalRef<FrustumCuller>::std_t LuaFrustumCuller::getCameraComponent(Camera& cam)
@@ -44,22 +58,29 @@ namespace darmok
         return cam.getComponent<FrustumCuller>();
     }
 
-    void LuaCullingDebugRenderer::bind(sol::state_view& lua)
+    void LuaCullingDebugRenderer::bind(lua_State* L)
     {
-        lua.new_usertype<CullingDebugRenderer>("CullingDebugRenderer", sol::no_constructor,
-                                               "type_id", sol::property(&entt::type_hash<CullingDebugRenderer>::value),
-                                               "add_camera_component", sol::overload(&LuaCullingDebugRenderer::addCameraComponent1, &LuaCullingDebugRenderer::addCameraComponent2),
-                                               "get_camera_component", &LuaCullingDebugRenderer::getCameraComponent);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<CullingDebugRenderer>("CullingDebugRenderer", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<CullingDebugRenderer>::value();
+        });
+        cls.addProperty("type_id", [](const CullingDebugRenderer& /*self*/)
+        {
+            return entt::type_hash<CullingDebugRenderer>::value();
+        });
+        luaAdd(cls, "add_camera_component", &LuaCullingDebugRenderer::addCameraComponent1, &LuaCullingDebugRenderer::addCameraComponent2);
+        luaAdd(cls, "get_camera_component", &LuaCullingDebugRenderer::getCameraComponent);
     }
 
-    std::reference_wrapper<CullingDebugRenderer> LuaCullingDebugRenderer::addCameraComponent1(Camera& cam)
+    CullingDebugRenderer* LuaCullingDebugRenderer::addCameraComponent1(Camera& cam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<CullingDebugRenderer>());
+        return &LuaUtils::unwrapExpected(cam.addComponent<CullingDebugRenderer>()).get();
     }
 
-    std::reference_wrapper<CullingDebugRenderer> LuaCullingDebugRenderer::addCameraComponent2(Camera& cam, Camera& mainCam)
+    CullingDebugRenderer* LuaCullingDebugRenderer::addCameraComponent2(Camera& cam, Camera& mainCam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<CullingDebugRenderer>(mainCam));
+        return &LuaUtils::unwrapExpected(cam.addComponent<CullingDebugRenderer>(mainCam)).get();
     }
 
     OptionalRef<CullingDebugRenderer>::std_t LuaCullingDebugRenderer::getCameraComponent(Camera& cam)

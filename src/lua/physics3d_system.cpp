@@ -17,12 +17,12 @@
 
 namespace darmok::physics3d
 {
-    LuaCollisionListener::LuaCollisionListener(const sol::table& table) noexcept
-        : _table(table)
+    LuaCollisionListener::LuaCollisionListener(const LuaRef& table) noexcept
+        : _table(LuaUtils::mainRef(table))
     {
     }
 
-    sol::object LuaCollisionListener::getReal() const
+    LuaRef LuaCollisionListener::getReal() const
     {
         return _table;
     }
@@ -46,8 +46,8 @@ namespace darmok::physics3d
         return _exitDef.tryRun(_table, body1, body2);
     }
 
-    LuaCollisionListenerFilter::LuaCollisionListenerFilter(sol::table table) noexcept
-        : _table(std::move(table)), _type(entt::type_hash<LuaCollisionListener>::value())
+    LuaCollisionListenerFilter::LuaCollisionListenerFilter(const LuaRef& table) noexcept
+        : _table(table), _type(entt::type_hash<LuaCollisionListener>::value())
     {
     }
 
@@ -56,7 +56,7 @@ namespace darmok::physics3d
         return listener.getCollisionListenerType() == _type && static_cast<const LuaCollisionListener&>(listener).getReal() == _table;
     }
 
-    LuaPhysicsUpdater::LuaPhysicsUpdater(const sol::object& obj) noexcept
+    LuaPhysicsUpdater::LuaPhysicsUpdater(const LuaRef& obj) noexcept
         : _delegate{obj, "fixed_update", "running fixed updater"}
     {
     }
@@ -71,8 +71,8 @@ namespace darmok::physics3d
         return _delegate.tryRun(fixedDeltaTime);
     }
 
-    LuaPhysicsUpdaterFilter::LuaPhysicsUpdaterFilter(sol::object obj) noexcept
-        : _object(std::move(obj)), _type(entt::type_hash<LuaPhysicsUpdater>::value())
+    LuaPhysicsUpdaterFilter::LuaPhysicsUpdaterFilter(const LuaRef& obj) noexcept
+        : _object(obj), _type(entt::type_hash<LuaPhysicsUpdater>::value())
     {
     }
 
@@ -81,7 +81,7 @@ namespace darmok::physics3d
         return updater.getPhysicsUpdaterType() == _type && static_cast<const LuaPhysicsUpdater&>(updater).getDelegate() == _object;
     }
 
-    PhysicsSystem& LuaPhysicsSystem::addUpdater(PhysicsSystem& system, const sol::object& obj)
+    PhysicsSystem& LuaPhysicsSystem::addUpdater(PhysicsSystem& system, const LuaRef& obj)
     {
         auto updater = std::make_unique<LuaPhysicsUpdater>(obj);
         if(updater->getDelegate())
@@ -91,27 +91,28 @@ namespace darmok::physics3d
         return system;
     }
 
-    bool LuaPhysicsSystem::removeUpdater(PhysicsSystem& system, const sol::object& obj)
+    bool LuaPhysicsSystem::removeUpdater(PhysicsSystem& system, const LuaRef& obj)
     {
         return system.removeUpdaters(LuaPhysicsUpdaterFilter(obj)) > 0;
     }
 
-    PhysicsSystem& LuaPhysicsSystem::addListener(PhysicsSystem& system, const sol::table& table)
+    PhysicsSystem& LuaPhysicsSystem::addListener(PhysicsSystem& system, const LuaRef& table)
     {
         return system.addListener(std::make_unique<LuaCollisionListener>(table));
     }
 
-    bool LuaPhysicsSystem::removeListener(PhysicsSystem& system, const sol::table& table)
+    bool LuaPhysicsSystem::removeListener(PhysicsSystem& system, const LuaRef& table)
     {
         return system.removeListeners(LuaCollisionListenerFilter(table)) > 0;
     }
 
-    OptionalRef<Transform>::std_t LuaPhysicsSystem::getRootTransform(PhysicsSystem& system)
+    Transform* LuaPhysicsSystem::getRootTransform(const PhysicsSystem& system)
     {
-        return system.getRootTransform();
+        // the non const version returns a mutable transform
+        return const_cast<PhysicsSystem&>(system).getRootTransform().ptr();
     }
 
-    void LuaPhysicsSystem::setRootTransform(PhysicsSystem& system, OptionalRef<Transform>::std_t root)
+    void LuaPhysicsSystem::setRootTransform(PhysicsSystem& system, Transform* root)
     {
         system.setRootTransform(root);
     }
@@ -151,65 +152,81 @@ namespace darmok::physics3d
         system.activateBodies(bbox, layers);
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent1(Scene& scene)
+    PhysicsSystem& LuaPhysicsSystem::addSceneComponent1(Scene& scene)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>());
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent2(Scene& scene, const Definition& def)
+    PhysicsSystem& LuaPhysicsSystem::addSceneComponent2(Scene& scene, const Definition& def)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>(def));
     }
 
-    std::reference_wrapper<PhysicsSystem> LuaPhysicsSystem::addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc)
+    PhysicsSystem& LuaPhysicsSystem::addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc)
     {
         return LuaUtils::unwrapExpected(scene.addSceneComponent<PhysicsSystem>(def, alloc));
     }
 
-    OptionalRef<PhysicsSystem>::std_t LuaPhysicsSystem::getSceneComponent(Scene& scene)
+    PhysicsSystem* LuaPhysicsSystem::getSceneComponent(Scene& scene)
     {
-        return scene.getSceneComponent<PhysicsSystem>();
+        return scene.getSceneComponent<PhysicsSystem>().ptr();
     }
 
-    void LuaPhysicsSystem::bind(sol::state_view& lua)
+    void LuaPhysicsSystem::bind(lua_State* L)
     {
-        auto def = lua.new_usertype<Definition>("Physics3dSystemDefinition",
-                                                sol::factories(
-                                                    []
         {
-            return PhysicsSystem::createDefinition();
-        }));
-        LuaProtobufBinding{std::move(def)}
-            .protobufProperty<darmok::protobuf::Vec3>("gravity");
+            auto def = luabridge::getGlobalNamespace(L).beginClass<Definition>("Physics3dSystemDefinition", luaClassOptions);
+            def.addConstructor(luaFactory<Definition>([]
+            {
+                return PhysicsSystem::createDefinition();
+            }));
+            LuaProtobufBinding{std::move(def)}
+                .protobufProperty<darmok::protobuf::Vec3>("gravity");
+        }
 
-        lua.new_usertype<Collision>("Physics3DCollision", sol::no_constructor,
-                                    "normal", &Collision::normal,
-                                    "contacts", &Collision::contacts,
-                                    sol::meta_function::to_string, &Collision::toString);
+        {
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<Collision>("Physics3DCollision", luaClassOptions);
+            cls.addProperty("normal", [](const Collision& c) { return c.normal; });
+            cls.addProperty("contacts", [](const Collision& c) { return c.contacts; });
+            cls.addFunction("__tostring", &Collision::toString);
+        }
 
-        lua.new_usertype<RaycastHit>("Physics3DRaycastHit", sol::no_constructor,
-                                     "body", &RaycastHit::body,
-                                     "distance", &RaycastHit::distance,
-                                     "factor", &RaycastHit::factor,
-                                     "point", &RaycastHit::point,
-                                     sol::meta_function::to_string, &RaycastHit::toString);
+        {
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<RaycastHit>("Physics3DRaycastHit", luaClassOptions);
+            cls.addProperty("body", [](const RaycastHit& hit) -> PhysicsBody*
+            {
+                return &hit.body.get();
+            });
+            cls.addProperty("distance", [](const RaycastHit& h) { return h.distance; });
+            cls.addProperty("factor", [](const RaycastHit& h) { return h.factor; });
+            cls.addProperty("point", [](const RaycastHit& h) { return h.point; });
+            cls.addFunction("__tostring", &RaycastHit::toString);
+        }
 
-        lua.new_usertype<PhysicsSystem>("Physics3dSystem", sol::no_constructor,
-                                        "type_id", sol::property(&entt::type_hash<PhysicsSystem>::value),
-                                        "paused", sol::property(&PhysicsSystem::isPaused, &PhysicsSystem::setPaused),
-                                        "is_valid_entity", &LuaPhysicsSystem::isValidEntity,
-                                        "add_updater", &LuaPhysicsSystem::addUpdater,
-                                        "remove_updater", &LuaPhysicsSystem::removeUpdater,
-                                        "add_listener", &LuaPhysicsSystem::addListener,
-                                        "remove_listener", &LuaPhysicsSystem::removeListener,
-                                        "root_transform", sol::property(&LuaPhysicsSystem::getRootTransform, &LuaPhysicsSystem::setRootTransform),
-                                        "gravity", sol::property(&PhysicsSystem::getGravity),
-                                        "raycast", sol::overload(&LuaPhysicsSystem::raycast1, &LuaPhysicsSystem::raycast2),
-                                        "raycast_all", sol::overload(&LuaPhysicsSystem::raycastAll1, &LuaPhysicsSystem::raycastAll2),
-                                        "activate_bodies", sol::overload(&LuaPhysicsSystem::activateBodies1, &LuaPhysicsSystem::activateBodies2),
-                                        "get_scene_component", &LuaPhysicsSystem::getSceneComponent,
-                                        "add_scene_component", sol::overload(&LuaPhysicsSystem::addSceneComponent1, &LuaPhysicsSystem::addSceneComponent2 /*,
-                                                                                                                    &LuaPhysicsSystem::addSceneComponent3*/
-                                                                             ));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<PhysicsSystem>("Physics3dSystem", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<PhysicsSystem>::value();
+        });
+        cls.addProperty("type_id", [](const PhysicsSystem& /*system*/)
+        {
+            return entt::type_hash<PhysicsSystem>::value();
+        });
+        cls.addProperty("paused", &PhysicsSystem::isPaused, [](PhysicsSystem& system, bool paused)
+        {
+            system.setPaused(paused);
+        });
+        luaAdd(cls, "is_valid_entity", &LuaPhysicsSystem::isValidEntity);
+        luaAdd(cls, "add_updater", &LuaPhysicsSystem::addUpdater);
+        luaAdd(cls, "remove_updater", &LuaPhysicsSystem::removeUpdater);
+        luaAdd(cls, "add_listener", &LuaPhysicsSystem::addListener);
+        luaAdd(cls, "remove_listener", &LuaPhysicsSystem::removeListener);
+        cls.addProperty("root_transform", &LuaPhysicsSystem::getRootTransform, &LuaPhysicsSystem::setRootTransform);
+        cls.addProperty("gravity", &PhysicsSystem::getGravity);
+        luaAdd(cls, "raycast", &LuaPhysicsSystem::raycast1, &LuaPhysicsSystem::raycast2);
+        luaAdd(cls, "raycast_all", &LuaPhysicsSystem::raycastAll1, &LuaPhysicsSystem::raycastAll2);
+        luaAdd(cls, "activate_bodies", &LuaPhysicsSystem::activateBodies1, &LuaPhysicsSystem::activateBodies2);
+        luaAdd(cls, "get_scene_component", &LuaPhysicsSystem::getSceneComponent);
+        luaAdd(cls, "add_scene_component", &LuaPhysicsSystem::addSceneComponent1, &LuaPhysicsSystem::addSceneComponent2);
     }
 } // namespace darmok::physics3d

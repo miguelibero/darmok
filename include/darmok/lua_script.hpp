@@ -1,9 +1,10 @@
 #pragma once
 
 #include <darmok/expected.hpp>
+#include <darmok/lua.hpp>
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/scene.hpp>
-#include <sol/sol.hpp>
+#include <optional>
 
 namespace darmok
 {
@@ -18,7 +19,7 @@ namespace darmok
         LuaScript(std::string_view content = {}) noexcept;
         ~LuaScript() noexcept;
 
-        expected<void, std::string> init(sol::state_view& lua, const LuaEntity& entity) noexcept;
+        expected<void, std::string> init(lua_State* L, const LuaEntity& entity) noexcept;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<void, std::string> update(float deltaTime) noexcept;
@@ -27,7 +28,7 @@ namespace darmok
 
       private:
         std::string _content;
-        sol::object _obj;
+        std::optional<luabridge::LuaRef> _obj;
         std::unique_ptr<LuaDelegate> _update;
         std::unique_ptr<LuaEntity> _entity;
 
@@ -40,7 +41,7 @@ namespace darmok
         using Definition = protobuf::LuaScriptRunner;
 
         LuaScriptRunner() noexcept;
-        LuaScriptRunner(const sol::state_view& lua) noexcept;
+        LuaScriptRunner(lua_State* L) noexcept;
         expected<void, std::string> init(Scene& scene, App& app) noexcept override;
         expected<void, std::string> load(const Definition& def) noexcept;
         expected<void, std::string> shutdown() noexcept override;
@@ -49,8 +50,8 @@ namespace darmok
         static Definition createDefinition() noexcept;
 
       private:
-        std::optional<sol::state_view> _luaView;
-        std::optional<sol::state> _lua;
+        lua_State* _luaView = nullptr;
+        LuaStatePtr _lua;
         std::weak_ptr<Scene> _scenePtr;
         OptionalRef<Scene> _scene;
         std::vector<Entity> _entities;

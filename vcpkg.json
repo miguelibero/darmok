@@ -63,7 +63,7 @@
     "spirv-cross",
     "luajit",
     "luasocket",
-    "sol2",
+    "luabridge3",
     "nlohmann-json",
     "pugixml",
     "freetype",

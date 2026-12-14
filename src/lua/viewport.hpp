@@ -14,12 +14,12 @@ namespace darmok
     {
         using alternatives = std::tuple<glm::uvec4, glm::uvec2>;
 
-        static void run(Viewport& val, const sol::table& table);
+        static void run(Viewport& val, const LuaRef& table);
     };
 
     class LuaViewport final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
     };
 } // namespace darmok

@@ -17,7 +17,7 @@ namespace darmok
     class LuaFrameBuffer final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
     };
 
     class RenderChain;
@@ -25,10 +25,10 @@ namespace darmok
     class LuaRenderChain final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static OptionalRef<FrameBuffer>::std_t getInput(RenderChain& chain);
+        static const FrameBuffer* getInput(const RenderChain& chain);
     };
 
     class ScreenSpaceRenderPass;
@@ -37,12 +37,12 @@ namespace darmok
     class LuaScreenSpaceRenderPass final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep1(RenderChain& chain, const std::shared_ptr<Program>& prog);
-        static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep2(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name);
-        static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep3(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name, int priority);
-        static std::reference_wrapper<ScreenSpaceRenderPass> addChainStep4(RenderChain& chain, const std::shared_ptr<Program>& prog, int priority);
+        static ScreenSpaceRenderPass* addChainStep1(RenderChain& chain, const std::shared_ptr<Program>& prog);
+        static ScreenSpaceRenderPass* addChainStep2(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name);
+        static ScreenSpaceRenderPass* addChainStep3(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name, int priority);
+        static ScreenSpaceRenderPass* addChainStep4(RenderChain& chain, const std::shared_ptr<Program>& prog, int priority);
     };
 } // namespace darmok

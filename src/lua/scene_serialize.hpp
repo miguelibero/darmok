@@ -29,10 +29,10 @@ namespace darmok
         using Scene = protobuf::Scene;
 
         LuaEntityDefinition(EntityId entity, const std::weak_ptr<Scene>& scene);
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
         [[nodiscard]] const EntityId& getReal() const;
-        std::shared_ptr<Scene> getScene();
+        std::shared_ptr<Scene> getScene() const;
 
         template <typename T>
         std::shared_ptr<T> getComponent() noexcept
@@ -48,12 +48,12 @@ namespace darmok
       private:
         EntityId _entity;
         std::weak_ptr<Scene> _scene;
-        std::vector<LuaEntityDefinition> getChildren();
-        std::vector<google::protobuf::Any*> getComponents();
-        google::protobuf::Any* getAnyComponent(const sol::object& type);
+        std::vector<LuaEntityDefinition> getChildren() const;
+        std::vector<google::protobuf::Any*> getComponents() const;
+        google::protobuf::Any* getAnyComponent(const LuaRef& type);
 
-        bool forEachChild(const sol::protected_function& callback);
-        bool forEachParent(const sol::protected_function& callback);
+        bool forEachChild(const LuaRef& callback);
+        bool forEachParent(const LuaRef& callback);
     };
 
     class LuaSceneDefinition final
@@ -63,7 +63,7 @@ namespace darmok
 
         LuaSceneDefinition(const std::shared_ptr<Scene>& scene);
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
         [[nodiscard]] const std::shared_ptr<Scene>& getReal() const;
 
@@ -78,14 +78,14 @@ namespace darmok
         std::shared_ptr<Scene> _scene;
 
         using AssetMap = std::unordered_map<std::string, google::protobuf::Any*>;
-        LuaEntityDefinition getRootEntity();
-        std::vector<LuaEntityDefinition> getRootEntities();
-        std::vector<LuaEntityDefinition> getEntities();
-        std::unordered_map<EntityId, google::protobuf::Any*> getAnyTypeComponents(const sol::object& type);
+        LuaEntityDefinition getRootEntity() const;
+        std::vector<LuaEntityDefinition> getRootEntities() const;
+        std::vector<LuaEntityDefinition> getEntities() const;
+        std::unordered_map<EntityId, google::protobuf::Any*> getAnyTypeComponents(const LuaRef& type);
         std::optional<LuaEntityDefinition> getAnyEntity(const google::protobuf::Any& anyComp);
         std::optional<std::string> getAnyAssetPath(const google::protobuf::Any& anyAsset);
-        std::vector<std::string> getAssetPaths(const sol::object& type);
-        AssetMap getAnyTypeAssets(const sol::object& type);
+        std::vector<std::string> getAssetPaths(const LuaRef& type);
+        AssetMap getAnyTypeAssets(const LuaRef& type);
         AssetMap getAnyChildAssets(const std::filesystem::path& parentPath);
         google::protobuf::Any* getAnyAsset(const std::filesystem::path& path);
     };
@@ -94,18 +94,18 @@ namespace darmok
     {
       public:
         LuaSceneLoader(App& app);
-        LuaSceneLoader(sol::this_state ts);
+        LuaSceneLoader(lua_State* L);
         ~LuaSceneLoader();
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         std::optional<LuaEntity> run(const LuaSceneDefinition& sceneDef, const std::shared_ptr<Scene>& scene);
-        IComponentLoadContext& getComponentLoadContext(const protobuf::Scene& sceneDef);
+        IComponentLoadContext& getComponentLoadContext() const;
         void setParent(const LuaEntity& entity);
-        void addComponentListener(const sol::object& type, const sol::protected_function& func);
+        void addComponentListener(const LuaRef& type, const LuaRef& func);
         void clearComponentListeners();
-        AssetPack& getAssetPack();
+        AssetPack& getAssetPack() const;
         LuaEntityDefinition getEntityDefinition(const LuaEntity& entity);
 
         std::unique_ptr<SceneLoader> _loader;

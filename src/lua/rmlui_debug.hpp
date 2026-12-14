@@ -2,8 +2,8 @@
 
 #ifdef _DEBUG
 
+#include "lua/lua.hpp"
 #include <darmok/optional_ref.hpp>
-#include <sol/sol.hpp>
 
 namespace darmok
 {
@@ -18,14 +18,14 @@ namespace darmok
     class LuaRmluiDebuggerComponent final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         using Definition = protobuf::RmluiDebuggerComponent;
 
-        static std::reference_wrapper<RmluiDebuggerComponent> addAppComponent1(App& app);
-        static std::reference_wrapper<RmluiDebuggerComponent> addAppComponent2(App& app, const Definition& def);
-        static OptionalRef<RmluiDebuggerComponent>::std_t getAppComponent(App& app);
+        static RmluiDebuggerComponent* addAppComponent1(App& app);
+        static RmluiDebuggerComponent* addAppComponent2(App& app, const Definition& def);
+        static RmluiDebuggerComponent* getAppComponent(App& app);
     };
 } // namespace darmok
 

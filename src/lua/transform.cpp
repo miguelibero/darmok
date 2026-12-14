@@ -19,12 +19,12 @@
 
 namespace darmok
 {
-    OptionalRef<Transform>::std_t LuaTransform::getParent(Transform& trans)
+    Transform* LuaTransform::getParent(const Transform& trans)
     {
-        return trans.getParent();
+        return trans.getParent().ptr();
     }
 
-    void LuaTransform::setParent(Transform& trans, OptionalRef<Transform>::std_t parent)
+    void LuaTransform::setParent(Transform& trans, Transform* parent)
     {
         trans.setParent(parent);
     }
@@ -114,61 +114,73 @@ namespace darmok
         return entity.addComponent<Transform>(pos);
     }
 
-    OptionalRef<Transform>::std_t LuaTransform::getEntityComponent(LuaEntity& entity)
+    Transform* LuaTransform::getEntityComponent(LuaEntity& entity)
     {
-        return entity.getComponent<Transform>();
+        return entity.getComponent<Transform>().ptr();
     }
 
-    std::optional<LuaEntity> LuaTransform::getEntity(const Transform& trans, std::shared_ptr<Scene>& scene)
+    std::optional<LuaEntity> LuaTransform::getEntity(const Transform& trans, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, trans);
     }
 
-    void LuaTransform::bind(sol::state_view& lua)
+    void LuaTransform::bind(lua_State* L)
     {
-        auto def = lua.new_usertype<Transform::Definition>("TransformDefinition",
-                                                           sol::factories([]
         {
-            return Transform::createDefinition();
-        }),
-                                                           "get_entity_component", [](LuaEntityDefinition& entity)
+            auto def = luabridge::getGlobalNamespace(L).beginClass<Transform::Definition>("TransformDefinition", luaClassOptions);
+            def.addConstructor(luaFactory<Transform::Definition>([]
+            {
+                return Transform::createDefinition();
+            }));
+            luaAdd(def, "get_entity_component", [](LuaEntityDefinition& entity)
+            {
+                return entity.getComponent<Transform::Definition>();
+            });
+            LuaProtobufBinding{std::move(def)}
+                .protobufProperty<protobuf::Vec3>("position")
+                .protobufProperty<protobuf::Quat>("rotation")
+                .protobufProperty<protobuf::Vec3>("scale");
+        }
+
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Transform>("Transform", luaClassOptions);
+        cls.addStaticProperty("type_id", []
         {
-            return entity.getComponent<Transform::Definition>();
+            return entt::type_hash<Transform>::value();
         });
-        LuaProtobufBinding{std::move(def)}
-            .protobufProperty<protobuf::Vec3>("position")
-            .protobufProperty<protobuf::Quat>("rotation")
-            .protobufProperty<protobuf::Vec3>("scale");
+        cls.addProperty("type_id", [](const Transform& /*trans*/)
+        {
+            return entt::type_hash<Transform>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaTransform::addEntityComponent1, &LuaTransform::addEntityComponent2);
+        luaAdd(cls, "get_entity_component", &LuaTransform::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaTransform::getEntity);
+        cls.addFunction("reset", &Transform::reset);
 
-        lua.new_usertype<Transform>("Transform", sol::no_constructor,
-                                    "type_id", sol::property(&entt::type_hash<Transform>::value),
-                                    "add_entity_component", sol::overload(&LuaTransform::addEntityComponent1, &LuaTransform::addEntityComponent2),
-                                    "get_entity_component", &LuaTransform::getEntityComponent,
-                                    "get_entity", &LuaTransform::getEntity,
-                                    "reset", &Transform::reset,
-
-                                    "name", sol::property(&Transform::getName, &Transform::setName),
-                                    "position", sol::property(&Transform::getPosition, &LuaTransform::setPosition),
-                                    "world_position", sol::property(&Transform::getWorldPosition),
-                                    "world_rotation", sol::property(&Transform::getWorldRotation),
-                                    "rotation", sol::property(&Transform::getRotation, &LuaTransform::setRotation),
-                                    "euler_angles", sol::property(&Transform::getEulerAngles, &LuaTransform::setEulerAngles),
-                                    "forward", sol::property(&Transform::getForward),
-                                    "right", sol::property(&Transform::getRight),
-                                    "up", sol::property(&Transform::getUp),
-                                    "scale", sol::property(&Transform::getScale, &LuaTransform::setScale),
-                                    "matrix", sol::property(&Transform::getLocalMatrix, &LuaTransform::setLocalMatrix),
-                                    "world_matrix", sol::property(&Transform::getWorldMatrix),
-                                    "world_inverse", sol::property(&Transform::getWorldInverse),
-                                    "local_to_world_matrix", sol::property(&Transform::getWorldMatrix),
-                                    "world_to_local_matrix", sol::property(&Transform::getWorldInverse),
-                                    "parent", sol::property(&LuaTransform::getParent, &LuaTransform::setParent),
-                                    "rotate", sol::overload(&LuaTransform::rotate1, &LuaTransform::rotate2),
-                                    "rotate_around", &LuaTransform::rotateAround,
-                                    "look_dir", sol::overload(&LuaTransform::lookDir1, &LuaTransform::lookDir2),
-                                    "look_at", sol::overload(&LuaTransform::lookAt1, &LuaTransform::lookAt2),
-                                    "world_to_local_point", &LuaTransform::worldToLocalPoint,
-                                    "local_to_world_point", &LuaTransform::localToWorldPoint,
-                                    sol::meta_function::to_string, &Transform::toString);
+        cls.addProperty("name", &Transform::getName, [](Transform& trans, const std::string& name)
+        {
+            trans.setName(name);
+        });
+        cls.addProperty("position", &Transform::getPosition, &LuaTransform::setPosition);
+        cls.addProperty("world_position", &Transform::getWorldPosition);
+        cls.addProperty("world_rotation", &Transform::getWorldRotation);
+        cls.addProperty("rotation", &Transform::getRotation, &LuaTransform::setRotation);
+        cls.addProperty("euler_angles", &Transform::getEulerAngles, &LuaTransform::setEulerAngles);
+        cls.addProperty("forward", &Transform::getForward);
+        cls.addProperty("right", &Transform::getRight);
+        cls.addProperty("up", &Transform::getUp);
+        cls.addProperty("scale", &Transform::getScale, &LuaTransform::setScale);
+        cls.addProperty("matrix", &Transform::getLocalMatrix, &LuaTransform::setLocalMatrix);
+        cls.addProperty("world_matrix", &Transform::getWorldMatrix);
+        cls.addProperty("world_inverse", &Transform::getWorldInverse);
+        cls.addProperty("local_to_world_matrix", &Transform::getWorldMatrix);
+        cls.addProperty("world_to_local_matrix", &Transform::getWorldInverse);
+        cls.addProperty("parent", &LuaTransform::getParent, &LuaTransform::setParent);
+        luaAdd(cls, "rotate", &LuaTransform::rotate1, &LuaTransform::rotate2);
+        luaAdd(cls, "rotate_around", &LuaTransform::rotateAround);
+        luaAdd(cls, "look_dir", &LuaTransform::lookDir1, &LuaTransform::lookDir2);
+        luaAdd(cls, "look_at", &LuaTransform::lookAt1, &LuaTransform::lookAt2);
+        luaAdd(cls, "world_to_local_point", &LuaTransform::worldToLocalPoint);
+        luaAdd(cls, "local_to_world_point", &LuaTransform::localToWorldPoint);
+        cls.addFunction("__tostring", &Transform::toString);
     }
 } // namespace darmok

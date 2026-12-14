@@ -815,7 +815,7 @@ if(DARMOK_BUILD_MINIAUDIO)
   endif()
 endif()
 
-# lua sol2, all the lua dependent code lives in a separate library
+# lua luabridge3, all the lua dependent code lives in a separate library
 if(DARMOK_BUILD_LUA)
   set(LUA_LIB_NAME "darmok-lua-lib")
   set(LUA_HEADERS
@@ -895,10 +895,10 @@ if(DARMOK_BUILD_LUA)
     $<$<CONFIG:Debug>:LUA_CPATH=${LUA_CPATH_DEFINE}>
   )
 
-  find_package(sol2 CONFIG REQUIRED)
-  set(SOL_DEFINES SOL_LUA_VERSION=505 LUA_USE_APICHECK SOL_ALL_SAFETIES_ON=1)
-  target_compile_definitions(${LUA_LIB_NAME} PUBLIC ${SOL_DEFINES})
-  target_link_libraries(${LUA_LIB_NAME} PRIVATE sol2::sol2)
+  # luabridge3 is header only and has no cmake config
+  find_path(LUABRIDGE_INCLUDE_DIR LuaBridge/LuaBridge.h PATH_SUFFIXES luabridge3 REQUIRED)
+  target_include_directories(${LUA_LIB_NAME} SYSTEM PUBLIC $<BUILD_INTERFACE:${LUABRIDGE_INCLUDE_DIR}>)
+  target_compile_definitions(${LUA_LIB_NAME} PUBLIC LUA_USE_APICHECK)
 
   # the lua bindings use the headers of the optional darmok dependencies
   if(DARMOK_BUILD_ASSIMP)

@@ -25,7 +25,7 @@ namespace darmok
     class LuaRenderable final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         OptionalRef<Renderable> _renderable;

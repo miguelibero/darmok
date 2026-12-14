@@ -24,14 +24,14 @@ namespace darmok::physics3d
     class LuaPhysicsDebugRenderer final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         using Definition = protobuf::PhysicsDebugRenderer;
 
-        static std::reference_wrapper<PhysicsDebugRenderer> addCameraComponent1(Camera& cam);
-        static std::reference_wrapper<PhysicsDebugRenderer> addCameraComponent2(Camera& cam, const Definition& def);
-        static OptionalRef<PhysicsDebugRenderer>::std_t getCameraComponent(Camera& cam);
+        static PhysicsDebugRenderer& addCameraComponent1(Camera& cam);
+        static PhysicsDebugRenderer& addCameraComponent2(Camera& cam, const Definition& def);
+        static PhysicsDebugRenderer* getCameraComponent(Camera& cam);
     };
 } // namespace darmok::physics3d
 

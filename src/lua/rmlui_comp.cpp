@@ -1,4 +1,3 @@
-#include "lua/camera.hpp"
 #include "lua/rmlui.hpp"
 #include "lua/scene.hpp"
 #include "lua/utils.hpp"
@@ -16,32 +15,39 @@
 
 namespace darmok
 {
-    std::reference_wrapper<RmluiSceneComponent> LuaRmluiSceneComponent::addSceneComponent(Scene& scene)
+    RmluiSceneComponent* LuaRmluiSceneComponent::addSceneComponent(Scene& scene)
     {
-        return LuaUtils::unwrapExpected(scene.addSceneComponent<RmluiSceneComponent>());
+        return &LuaUtils::unwrapExpected(scene.addSceneComponent<RmluiSceneComponent>()).get();
     }
 
-    OptionalRef<RmluiSceneComponent>::std_t LuaRmluiSceneComponent::getSceneComponent(Scene& scene)
+    RmluiSceneComponent* LuaRmluiSceneComponent::getSceneComponent(Scene& scene)
     {
-        return scene.getSceneComponent<RmluiSceneComponent>();
+        return scene.getSceneComponent<RmluiSceneComponent>().ptr();
     }
 
-    void LuaRmluiSceneComponent::bind(sol::state_view& lua)
+    void LuaRmluiSceneComponent::bind(lua_State* L)
     {
-        lua.new_usertype<RmluiSceneComponent>("RmluiSceneComponent", sol::no_constructor,
-                                              "type_id", sol::property(&entt::type_hash<RmluiSceneComponent>::value),
-                                              "add_scene_component", &LuaRmluiSceneComponent::addSceneComponent,
-                                              "get_scene_component", &LuaRmluiSceneComponent::getSceneComponent);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<RmluiSceneComponent>("RmluiSceneComponent", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<RmluiSceneComponent>::value();
+        });
+        cls.addProperty("type_id", [](const RmluiSceneComponent& /*comp*/)
+        {
+            return entt::type_hash<RmluiSceneComponent>::value();
+        });
+        luaAdd(cls, "add_scene_component", &LuaRmluiSceneComponent::addSceneComponent);
+        luaAdd(cls, "get_scene_component", &LuaRmluiSceneComponent::getSceneComponent);
     }
 
-    std::reference_wrapper<RmluiRenderer> LuaRmluiRenderer::addCameraComponent(Camera& cam)
+    RmluiRenderer* LuaRmluiRenderer::addCameraComponent(Camera& cam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<RmluiRenderer>());
+        return &LuaUtils::unwrapExpected(cam.addComponent<RmluiRenderer>()).get();
     }
 
-    OptionalRef<RmluiRenderer>::std_t LuaRmluiRenderer::getCameraComponent(Camera& cam)
+    RmluiRenderer* LuaRmluiRenderer::getCameraComponent(Camera& cam)
     {
-        return cam.getComponent<RmluiRenderer>();
+        return cam.getComponent<RmluiRenderer>().ptr();
     }
 
     void LuaRmluiRenderer::loadFont1(const std::string& path)
@@ -54,18 +60,25 @@ namespace darmok
         Rml::LoadFontFace(path, fallback);
     }
 
-    void LuaRmluiRenderer::bind(sol::state_view& lua)
+    void LuaRmluiRenderer::bind(lua_State* L)
     {
-        LuaRmluiCanvas::bind(lua);
-        LuaRmluiEvent::bind(lua);
-        LuaRmluiElement::bind(lua);
-        LuaRmluiElementDocument::bind(lua);
-        LuaRmluiSceneComponent::bind(lua);
+        LuaRmluiCanvas::bind(L);
+        LuaRmluiEvent::bind(L);
+        LuaRmluiElement::bind(L);
+        LuaRmluiElementDocument::bind(L);
+        LuaRmluiSceneComponent::bind(L);
 
-        lua.new_usertype<LuaRmluiRenderer>("RmluiRenderer", sol::no_constructor,
-                                           "type_id", sol::property(&entt::type_hash<LuaRmluiRenderer>::value),
-                                           "add_camera_component", &LuaRmluiRenderer::addCameraComponent,
-                                           "get_camera_component", &LuaRmluiRenderer::getCameraComponent,
-                                           "load_font", sol::overload(&LuaRmluiRenderer::loadFont1, &LuaRmluiRenderer::loadFont2));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<RmluiRenderer>("RmluiRenderer", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<RmluiRenderer>::value();
+        });
+        cls.addProperty("type_id", [](const RmluiRenderer& /*renderer*/)
+        {
+            return entt::type_hash<RmluiRenderer>::value();
+        });
+        luaAdd(cls, "add_camera_component", &LuaRmluiRenderer::addCameraComponent);
+        luaAdd(cls, "get_camera_component", &LuaRmluiRenderer::getCameraComponent);
+        luaAdd(cls, "load_font", &LuaRmluiRenderer::loadFont1, &LuaRmluiRenderer::loadFont2);
     }
 } // namespace darmok

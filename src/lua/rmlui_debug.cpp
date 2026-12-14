@@ -13,30 +13,30 @@
 
 namespace darmok
 {
-    std::reference_wrapper<RmluiDebuggerComponent> LuaRmluiDebuggerComponent::addAppComponent1(App& app)
+    RmluiDebuggerComponent* LuaRmluiDebuggerComponent::addAppComponent1(App& app)
     {
-        return LuaUtils::unwrapExpected(app.addComponent<RmluiDebuggerComponent>());
+        return &LuaUtils::unwrapExpected(app.addComponent<RmluiDebuggerComponent>()).get();
     }
 
-    std::reference_wrapper<RmluiDebuggerComponent> LuaRmluiDebuggerComponent::addAppComponent2(App& app, const Definition& def)
+    RmluiDebuggerComponent* LuaRmluiDebuggerComponent::addAppComponent2(App& app, const Definition& def)
     {
-        return LuaUtils::unwrapExpected(app.addComponent<RmluiDebuggerComponent>(def));
+        return &LuaUtils::unwrapExpected(app.addComponent<RmluiDebuggerComponent>(def)).get();
     }
 
-    OptionalRef<RmluiDebuggerComponent>::std_t LuaRmluiDebuggerComponent::getAppComponent(App& app)
+    RmluiDebuggerComponent* LuaRmluiDebuggerComponent::getAppComponent(App& app)
     {
-        return app.getComponent<RmluiDebuggerComponent>();
+        return app.getComponent<RmluiDebuggerComponent>().ptr();
     }
 
-    void LuaRmluiDebuggerComponent::bind(sol::state_view& lua)
+    void LuaRmluiDebuggerComponent::bind(lua_State* L)
     {
-        LuaProtobufBinding<RmluiDebuggerComponent::Definition>(lua, "RmluiDebuggerComponentDefinition");
+        LuaProtobufBinding<RmluiDebuggerComponent::Definition>(L, "RmluiDebuggerComponentDefinition");
 
-        lua.new_usertype<RmluiDebuggerComponent>("RmluiDebuggerComponent", sol::no_constructor,
-                                                 "toggle", &RmluiDebuggerComponent::toggle,
-                                                 "enabled", sol::property(&RmluiDebuggerComponent::isEnabled),
-                                                 "get_app_component", &LuaRmluiDebuggerComponent::getAppComponent,
-                                                 "add_app_component", sol::overload(&LuaRmluiDebuggerComponent::addAppComponent1, &LuaRmluiDebuggerComponent::addAppComponent2));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<RmluiDebuggerComponent>("RmluiDebuggerComponent", luaClassOptions);
+        cls.addFunction("toggle", &RmluiDebuggerComponent::toggle);
+        cls.addProperty("enabled", &RmluiDebuggerComponent::isEnabled);
+        luaAdd(cls, "get_app_component", &LuaRmluiDebuggerComponent::getAppComponent);
+        luaAdd(cls, "add_app_component", &LuaRmluiDebuggerComponent::addAppComponent1, &LuaRmluiDebuggerComponent::addAppComponent2);
     }
 } // namespace darmok
 

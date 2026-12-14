@@ -16,11 +16,11 @@ namespace darmok
     class LuaFreelookController final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         using Definition = protobuf::FreelookController;
-        static std::reference_wrapper<FreelookController> addSceneComponent1(Scene& scene, Camera& cam);
-        static std::reference_wrapper<FreelookController> addSceneComponent2(Scene& scene, Camera& cam, const Definition& def);
+        static FreelookController* addSceneComponent1(Scene& scene, Camera& cam);
+        static FreelookController* addSceneComponent2(Scene& scene, Camera& cam, const Definition& def);
     };
 } // namespace darmok

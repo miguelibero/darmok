@@ -6,7 +6,10 @@
 #include "lua/utils.hpp"
 
 #include <darmok/app.hpp>
+#include <darmok/lua.hpp>
 #include <darmok/optional_ref.hpp>
+
+#include <bgfx/bgfx.h>
 
 #include <filesystem>
 #include <optional>
@@ -19,14 +22,22 @@ namespace bx
     class CommandLine;
 }
 
+namespace luabridge
+{
+    template <>
+    struct Stack<bgfx::RendererType::Enum> : Enum<bgfx::RendererType::Enum>
+    {
+    };
+} // namespace luabridge
+
 namespace darmok
 {
-    sol::state createLuaState(App& app);
+    LuaStatePtr createLuaState(App& app);
 
     class LuaAppUpdater final : public ITypeAppUpdater<LuaAppUpdater>
     {
       public:
-        LuaAppUpdater(const sol::object& obj) noexcept;
+        LuaAppUpdater(const LuaRef& obj) noexcept;
         [[nodiscard]] const LuaDelegate& getDelegate() const;
 
         expected<void, std::string> update(float deltaTime) noexcept override;
@@ -38,46 +49,35 @@ namespace darmok
     class LuaAppUpdaterFilter final : public IAppUpdaterFilter
     {
       public:
-        LuaAppUpdaterFilter(sol::object obj) noexcept;
+        LuaAppUpdaterFilter(LuaRef obj) noexcept;
         bool operator()(const IAppUpdater& updater) const noexcept override;
 
       private:
-        sol::object _object;
+        LuaRef _object;
         entt::id_type _type;
     };
 
     class LuaApp final
     {
       public:
-        static void bind(sol::state_view& lua);
-        static App& addUpdater(App& app, const sol::object& updater);
+        static void bind(lua_State* L);
+        static App& addUpdater(App& app, const LuaRef& updater);
 
       private:
-        static bool removeUpdater(App& app, const sol::object& updater);
+        static bool removeUpdater(App& app, const LuaRef& updater);
 
-        static bool removeComponent(App& app, const sol::object& type);
-        static bool hasComponent(const App& app, const sol::object& type);
-        static void addLuaComponent(App& app, const sol::table& table);
-        static sol::object getLuaComponent(App& app, const sol::object& type);
+        static bool removeComponent(App& app, const LuaRef& type);
+        static bool hasComponent(const App& app, const LuaRef& type);
+        static void addLuaComponent(App& app, const LuaRef& table);
+        static LuaRef getLuaComponent(App& app, const LuaRef& type, lua_State* L);
 
-        static LuaCoroutine startCoroutine(App& app, const sol::function& func);
+        static LuaCoroutine startCoroutine(App& app, const LuaRef& func);
         static bool stopCoroutine(App& app, const LuaCoroutine& coroutine);
 
         static bool getDebug();
 
         static void setDebugFlag(App& app, uint32_t flag);
         static void setResetFlag(App& app, uint32_t flag);
-    };
-
-    class LuaError final : std::exception
-    {
-      public:
-        LuaError(std::string_view msg, const sol::error& error);
-        [[nodiscard]] const char* what() const noexcept override;
-
-      private:
-        sol::error error;
-        std::string _msg;
     };
 
     class LuaAppDelegateImpl final
@@ -98,7 +98,7 @@ namespace darmok
         };
 
         App& _app;
-        std::unique_ptr<sol::state> _lua;
+        LuaStatePtr _lua;
         std::filesystem::path _mainLuaPath;
 
         struct DbgText final
@@ -120,8 +120,8 @@ namespace darmok
     class LuaAppComponent final : public ITypeAppComponent<LuaAppComponent>
     {
       public:
-        LuaAppComponent(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const;
+        LuaAppComponent(const LuaRef& table) noexcept;
+        [[nodiscard]] LuaRef getReal() const;
 
         expected<void, std::string> init(App& app) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
@@ -129,7 +129,7 @@ namespace darmok
         expected<void, std::string> update(float deltaTime) noexcept override;
 
       private:
-        sol::main_table _table;
+        LuaTable _table;
 
         static const LuaTableDelegateDefinition _initDef;
         static const LuaTableDelegateDefinition _shutdownDef;

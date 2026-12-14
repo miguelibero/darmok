@@ -7,8 +7,25 @@
 #include <darmok/optional_ref.hpp>
 #include <darmok/physics3d.hpp>
 
+#include <LuaBridge/Variant.h>
+#include <LuaBridge/Vector.h>
+
 #include <optional>
 #include <vector>
+
+namespace luabridge
+{
+    // enums are exposed as integers (see the lua tables with the values)
+    template <>
+    struct Stack<darmok::physics3d::GroundState> : Enum<darmok::physics3d::GroundState>
+    {
+    };
+
+    template <>
+    struct Stack<darmok::physics3d::PhysicsBody::MotionType> : Enum<darmok::physics3d::PhysicsBody::MotionType>
+    {
+    };
+} // namespace luabridge
 
 namespace darmok
 {
@@ -27,15 +44,15 @@ namespace darmok::physics3d
     class LuaCollisionListener final : public ITypeCollisionListener<LuaCollisionListener>
     {
       public:
-        LuaCollisionListener(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const;
+        LuaCollisionListener(const LuaRef& table) noexcept;
+        [[nodiscard]] LuaRef getReal() const;
 
         expected<void, std::string> onCollisionEnter(PhysicsBody& body1, PhysicsBody& body2, const Collision& collision) noexcept override;
         expected<void, std::string> onCollisionStay(PhysicsBody& body1, PhysicsBody& body2, const Collision& collision) noexcept override;
         expected<void, std::string> onCollisionExit(PhysicsBody& body1, PhysicsBody& body2) noexcept override;
 
       private:
-        sol::main_table _table;
+        LuaRef _table;
         static const LuaTableDelegateDefinition _enterDef;
         static const LuaTableDelegateDefinition _stayDef;
         static const LuaTableDelegateDefinition _exitDef;
@@ -44,18 +61,18 @@ namespace darmok::physics3d
     class LuaCollisionListenerFilter final : public ICollisionListenerFilter
     {
       public:
-        LuaCollisionListenerFilter(sol::table table) noexcept;
+        LuaCollisionListenerFilter(const LuaRef& table) noexcept;
         bool operator()(const ICollisionListener& listener) const noexcept override;
 
       private:
-        sol::table _table;
+        LuaRef _table;
         entt::id_type _type;
     };
 
     class LuaPhysicsUpdater final : public ITypePhysicsUpdater<LuaPhysicsUpdater>
     {
       public:
-        LuaPhysicsUpdater(const sol::object& obj) noexcept;
+        LuaPhysicsUpdater(const LuaRef& obj) noexcept;
         [[nodiscard]] const LuaDelegate& getDelegate() const;
 
         expected<void, std::string> fixedUpdate(float fixedDeltaTime) noexcept override;
@@ -67,11 +84,11 @@ namespace darmok::physics3d
     class LuaPhysicsUpdaterFilter final : public IPhysicsUpdaterFilter
     {
       public:
-        LuaPhysicsUpdaterFilter(sol::object obj) noexcept;
+        LuaPhysicsUpdaterFilter(const LuaRef& obj) noexcept;
         bool operator()(const IPhysicsUpdater& updater) const noexcept override;
 
       private:
-        sol::object _object;
+        LuaRef _object;
         entt::id_type _type;
     };
 
@@ -80,17 +97,17 @@ namespace darmok::physics3d
       public:
         using Definition = PhysicsSystem::Definition;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static PhysicsSystem& addUpdater(PhysicsSystem& system, const sol::object& obj);
-        static bool removeUpdater(PhysicsSystem& system, const sol::object& obj);
+        static PhysicsSystem& addUpdater(PhysicsSystem& system, const LuaRef& obj);
+        static bool removeUpdater(PhysicsSystem& system, const LuaRef& obj);
 
-        static PhysicsSystem& addListener(PhysicsSystem& system, const sol::table& table);
-        static bool removeListener(PhysicsSystem& system, const sol::table& table);
+        static PhysicsSystem& addListener(PhysicsSystem& system, const LuaRef& table);
+        static bool removeListener(PhysicsSystem& system, const LuaRef& table);
 
-        static OptionalRef<Transform>::std_t getRootTransform(PhysicsSystem& system);
-        static void setRootTransform(PhysicsSystem& system, OptionalRef<Transform>::std_t root);
+        static Transform* getRootTransform(const PhysicsSystem& system);
+        static void setRootTransform(PhysicsSystem& system, Transform* root);
 
         static bool isValidEntity(PhysicsSystem& system, LuaEntity& entity);
 
@@ -102,10 +119,10 @@ namespace darmok::physics3d
         static void activateBodies1(PhysicsSystem& system, const BoundingBox& bbox);
         static void activateBodies2(PhysicsSystem& system, const BoundingBox& bbox, LayerMask layers);
 
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent1(Scene& scene);
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent2(Scene& scene, const Definition& def);
-        static std::reference_wrapper<PhysicsSystem> addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc);
-        static OptionalRef<PhysicsSystem>::std_t getSceneComponent(Scene& scene);
+        static PhysicsSystem& addSceneComponent1(Scene& scene);
+        static PhysicsSystem& addSceneComponent2(Scene& scene, const Definition& def);
+        static PhysicsSystem& addSceneComponent3(Scene& scene, const Definition& def, bx::AllocatorI& alloc);
+        static PhysicsSystem* getSceneComponent(Scene& scene);
     };
 
     class LuaPhysicsBody final
@@ -116,10 +133,10 @@ namespace darmok::physics3d
         using Definition = PhysicsBody::Definition;
         using CharacterDefinition = PhysicsBody::CharacterDefinition;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static OptionalRef<PhysicsSystem>::std_t getSystem(PhysicsBody& body);
+        static PhysicsSystem* getSystem(const PhysicsBody& body);
         static void setPosition(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos);
         static void setRotation(PhysicsBody& body, const LuaTableArg<glm::quat>& rot);
         static void setLinearVelocity(PhysicsBody& body, const LuaTableArg<glm::vec3>& velocity);
@@ -132,15 +149,15 @@ namespace darmok::physics3d
         static PhysicsBody& movePosition1(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos);
         static PhysicsBody& movePosition2(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos, float deltaTime);
 
-        static PhysicsBody& addListener(PhysicsBody& body, const sol::table& table);
-        static bool removeListener(PhysicsBody& body, const sol::table& table);
+        static PhysicsBody& addListener(PhysicsBody& body, const LuaRef& table);
+        static bool removeListener(PhysicsBody& body, const LuaRef& table);
 
         static PhysicsBody& addEntityComponent1(LuaEntity& entity, const PhysicsShape& shape);
         static PhysicsBody& addEntityComponent2(LuaEntity& entity, const PhysicsShape& shape, MotionType motion);
         static PhysicsBody& addEntityComponent3(LuaEntity& entity, const PhysicsShape& shape, MotionType motion, bool trigger);
         static PhysicsBody& addEntityComponent4(LuaEntity& entity, const Definition& def);
         static PhysicsBody& addEntityComponent5(LuaEntity& entity, const CharacterDefinition& def);
-        static OptionalRef<PhysicsBody>::std_t getEntityComponent(LuaEntity& entity);
+        static PhysicsBody* getEntityComponent(LuaEntity& entity);
         static std::optional<LuaEntity> getEntity(const PhysicsBody& body, const std::shared_ptr<Scene>& scene);
     };
 } // namespace darmok::physics3d

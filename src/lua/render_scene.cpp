@@ -51,26 +51,44 @@ namespace darmok
         return LuaScene::getEntity(scene, renderable);
     }
 
-    void LuaRenderable::bind(sol::state_view& lua)
+    void LuaRenderable::bind(lua_State* L)
     {
-        auto def = lua.new_usertype<Renderable::Definition>("RenderableDefinition",
-                                                            sol::factories([]
         {
-            return Renderable::createDefinition();
-        }),
-                                                            "get_entity_component", [](LuaEntityDefinition& entity)
-        {
-            return entity.getComponent<Renderable::Definition>();
-        });
-        LuaProtobufBinding{std::move(def)};
+            auto def = luabridge::getGlobalNamespace(L).beginClass<Renderable::Definition>("RenderableDefinition", luaClassOptions);
+            def.addConstructor(luaFactory<Renderable::Definition>([]
+            {
+                return Renderable::createDefinition();
+            }));
+            luaAdd(def, "get_entity_component", [](LuaEntityDefinition& entity)
+            {
+                return entity.getComponent<Renderable::Definition>();
+            });
+            LuaProtobufBinding{std::move(def)};
+        }
 
-        lua.new_usertype<Renderable>("Renderable", sol::no_constructor,
-                                     "type_id", sol::property(&entt::type_hash<Renderable>::value),
-                                     "add_entity_component", sol::overload(&LuaRenderable::addEntityComponent1, &LuaRenderable::addEntityComponent2, &LuaRenderable::addEntityComponent3, &LuaRenderable::addEntityComponent4, &LuaRenderable::addEntityComponent5),
-                                     "get_entity_component", &LuaRenderable::getEntityComponent,
-                                     "get_entity", &LuaRenderable::getEntity,
-                                     "mesh", sol::property(&Renderable::getMesh, &Renderable::setMesh),
-                                     "material", sol::property(&Renderable::getMaterial, &Renderable::setMaterial),
-                                     "enabled", sol::property(&Renderable::isEnabled, &Renderable::setEnabled));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Renderable>("Renderable", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<Renderable>::value();
+        });
+        cls.addProperty("type_id", [](const Renderable& /*self*/)
+        {
+            return entt::type_hash<Renderable>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaRenderable::addEntityComponent1, &LuaRenderable::addEntityComponent2, &LuaRenderable::addEntityComponent3, &LuaRenderable::addEntityComponent4, &LuaRenderable::addEntityComponent5);
+        luaAdd(cls, "get_entity_component", &LuaRenderable::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaRenderable::getEntity);
+        cls.addProperty("mesh", &Renderable::getMesh, [](Renderable& renderable, const std::shared_ptr<Mesh>& mesh)
+        {
+            renderable.setMesh(mesh);
+        });
+        cls.addProperty("material", &Renderable::getMaterial, [](Renderable& renderable, const std::shared_ptr<Material>& material)
+        {
+            renderable.setMaterial(material);
+        });
+        cls.addProperty("enabled", &Renderable::isEnabled, [](Renderable& renderable, bool enabled)
+        {
+            renderable.setEnabled(enabled);
+        });
     }
 } // namespace darmok

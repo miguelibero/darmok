@@ -2,7 +2,10 @@
 #include "lua/glm.hpp"
 #include "lua/utils.hpp"
 #include <darmok/optional_ref.hpp>
+#include <darmok/program.hpp>
 #include <darmok/render_chain.hpp>
+#include <darmok/texture.hpp>
+#include <darmok/uniform.hpp>
 #include <functional>
 #include <glm/ext/vector_uint2.hpp>
 #include <memory>
@@ -11,63 +14,94 @@
 
 namespace darmok
 {
-    void LuaFrameBuffer::bind(sol::state_view& lua)
+    void LuaFrameBuffer::bind(lua_State* L)
     {
-        lua.new_usertype<FrameBuffer>("FrameBuffer",
-                                      sol::factories(
-                                          [](const LuaTableBroadcastArg<glm::uvec2>& size)
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<FrameBuffer>("FrameBuffer", luaClassOptions);
+        cls.addConstructorFrom<std::shared_ptr<FrameBuffer>>([](const LuaTableBroadcastArg<glm::uvec2>& size)
         {
             auto fb = LuaUtils::unwrapExpected(FrameBuffer::load(size));
             return std::make_shared<FrameBuffer>(std::move(fb));
-        }),
-                                      "texture", sol::property(&FrameBuffer::getTexture),
-                                      "size", sol::property(&FrameBuffer::getSize),
-                                      "depth_texture", sol::property(&FrameBuffer::getDepthTexture));
+        });
+        cls.addProperty("texture", &FrameBuffer::getTexture);
+        cls.addProperty("size", &FrameBuffer::getSize);
+        cls.addProperty("depth_texture", &FrameBuffer::getDepthTexture);
     }
 
-    OptionalRef<FrameBuffer>::std_t LuaRenderChain::getInput(RenderChain& chain)
+    const FrameBuffer* LuaRenderChain::getInput(const RenderChain& chain)
     {
-        return chain.getInput();
+        return chain.getInput().ptr();
     }
 
-    void LuaRenderChain::bind(sol::state_view& lua)
+    void LuaRenderChain::bind(lua_State* L)
     {
-        LuaFrameBuffer::bind(lua);
-        LuaScreenSpaceRenderPass::bind(lua);
-        lua.new_usertype<RenderChain>("RenderChain", sol::no_constructor,
-                                      "output", sol::property(&RenderChain::getOutput, [](RenderChain& chain, const std::shared_ptr<FrameBuffer>& fb)
+        LuaFrameBuffer::bind(L);
+        LuaScreenSpaceRenderPass::bind(L);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<RenderChain>("RenderChain", luaClassOptions);
+        cls.addProperty("output", &RenderChain::getOutput, [](RenderChain& chain, const std::shared_ptr<FrameBuffer>& fb)
         {
             LuaUtils::unwrapExpected(chain.setOutput(fb));
-        }),
-                                      "input", sol::property(&LuaRenderChain::getInput), "remove_step", &RenderChain::removeStep);
+        });
+        cls.addProperty("input", &LuaRenderChain::getInput);
+        luaAdd(cls, "remove_step", [](RenderChain& chain, const IRenderChainStep& step)
+        {
+            return LuaUtils::unwrapExpected(chain.removeStep(step));
+        });
     }
 
-    std::reference_wrapper<ScreenSpaceRenderPass> LuaScreenSpaceRenderPass::addChainStep1(RenderChain& chain, const std::shared_ptr<Program>& prog)
+    ScreenSpaceRenderPass* LuaScreenSpaceRenderPass::addChainStep1(RenderChain& chain, const std::shared_ptr<Program>& prog)
     {
-        return LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog));
+        return &LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog)).get();
     }
 
-    std::reference_wrapper<ScreenSpaceRenderPass> LuaScreenSpaceRenderPass::addChainStep2(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name)
+    ScreenSpaceRenderPass* LuaScreenSpaceRenderPass::addChainStep2(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name)
     {
-        return LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog, name));
+        return &LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog, name)).get();
     }
 
-    std::reference_wrapper<ScreenSpaceRenderPass> LuaScreenSpaceRenderPass::addChainStep3(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name, int priority)
+    ScreenSpaceRenderPass* LuaScreenSpaceRenderPass::addChainStep3(RenderChain& chain, const std::shared_ptr<Program>& prog, const std::string& name, int priority)
     {
-        return LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog, name, priority));
+        return &LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog, name, priority)).get();
     }
 
-    std::reference_wrapper<ScreenSpaceRenderPass> LuaScreenSpaceRenderPass::addChainStep4(RenderChain& chain, const std::shared_ptr<Program>& prog, int priority)
+    ScreenSpaceRenderPass* LuaScreenSpaceRenderPass::addChainStep4(RenderChain& chain, const std::shared_ptr<Program>& prog, int priority)
     {
-        return LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog, "", priority));
+        return &LuaUtils::unwrapExpected(chain.addStep<ScreenSpaceRenderPass>(prog, "", priority)).get();
     }
 
-    void LuaScreenSpaceRenderPass::bind(sol::state_view& lua)
+    void LuaScreenSpaceRenderPass::bind(lua_State* L)
     {
-        lua.new_usertype<ScreenSpaceRenderPass>("ScreenSpaceRenderPass", sol::no_constructor,
-                                                "add_chain_step", sol::overload(LuaScreenSpaceRenderPass::addChainStep1, LuaScreenSpaceRenderPass::addChainStep2, LuaScreenSpaceRenderPass::addChainStep3, LuaScreenSpaceRenderPass::addChainStep4),
-                                                "set_texture", &ScreenSpaceRenderPass::setTexture,
-                                                "set_uniform", &ScreenSpaceRenderPass::setUniform,
-                                                sol::base_classes, sol::bases<IRenderChainStep>());
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<ScreenSpaceRenderPass>("ScreenSpaceRenderPass", luaClassOptions);
+        luaAdd(cls, "add_chain_step", LuaScreenSpaceRenderPass::addChainStep1, LuaScreenSpaceRenderPass::addChainStep2, LuaScreenSpaceRenderPass::addChainStep3, LuaScreenSpaceRenderPass::addChainStep4);
+        cls.addFunction("set_texture", &ScreenSpaceRenderPass::setTexture);
+        cls.addFunction("set_uniform", [](ScreenSpaceRenderPass& pass, const std::string& name, const LuaRef& value) -> ScreenSpaceRenderPass&
+        {
+            if(value.isNil())
+            {
+                pass.setUniform(name, std::nullopt);
+                return pass;
+            }
+            if(auto vec = value.cast<glm::vec4>())
+            {
+                std::optional<UniformValue> uniform;
+                uniform.emplace(UniformValue::Variant{*vec});
+                pass.setUniform(name, std::move(uniform));
+                return pass;
+            }
+            if(auto mat = value.cast<glm::mat4>())
+            {
+                std::optional<UniformValue> uniform;
+                uniform.emplace(UniformValue::Variant{*mat});
+                pass.setUniform(name, std::move(uniform));
+                return pass;
+            }
+            if(auto mat = value.cast<glm::mat3>())
+            {
+                std::optional<UniformValue> uniform;
+                uniform.emplace(UniformValue::Variant{*mat});
+                pass.setUniform(name, std::move(uniform));
+                return pass;
+            }
+            throw LuaError{"invalid uniform value, expected vec4, mat3, mat4 or nil"};
+        });
     }
 } // namespace darmok

@@ -2,7 +2,6 @@
 #include <darmok/stream.hpp>
 
 #include "detail/rmlui.hpp"
-#include "lua/camera.hpp"
 #include "lua/glm.hpp"
 #include "lua/scene.hpp"
 #include "lua/utils.hpp"
@@ -37,27 +36,77 @@
 
 namespace darmok
 {
-    LuaRmluiCanvasDelegate::LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua) noexcept
-        : _canvas(canvas), _lua(lua), _env(lua, sol::create, _lua.globals())
+    namespace
     {
-        _env["canvas"] = this;
-        _env["entity"] = entity;
+        // runs a lua chunk with the environment
+        expected<LuaRef, std::string> runScript(const LuaRef& env, std::string_view code, const std::string& chunkName)
+        {
+            auto* L = env.state();
+            auto const base = lua_gettop(L);
+            if(luaL_loadbuffer(L, code.data(), code.size(), chunkName.c_str()) != LUA_OK)
+            {
+                std::string err = lua_tostring(L, -1) ? lua_tostring(L, -1) : "unknown error";
+                lua_settop(L, base);
+                return unexpected<std::string>{err};
+            }
+            env.push(L);
+            lua_setupvalue(L, -2, 1);
+            auto const handler = LuaUtils::createErrorHandler(L);
+            handler.push(L);
+            lua_insert(L, base + 1);
+            if(lua_pcall(L, 0, 1, base + 1) != LUA_OK)
+            {
+                std::string err = lua_tostring(L, -1) ? lua_tostring(L, -1) : "unknown error";
+                lua_settop(L, base);
+                return unexpected<std::string>{err};
+            }
+            auto result = LuaRef::fromStack(L);
+            lua_settop(L, base);
+            return result;
+        }
+
+        void checkScriptResult(const expected<LuaRef, std::string>& result, const std::string& desc)
+        {
+            if(!result)
+            {
+                throw LuaError{LuaUtils::prefixError(result.error(), desc)};
+            }
+        }
+    } // namespace
+
+    LuaRmluiCanvasDelegate::LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, lua_State* L) noexcept
+        : _lua{L}, _env{L}, _canvas(canvas)
+    {
+        StreamUtils::tryLog([&]
+        {
+            auto globals = luabridge::getGlobal(L, "_G");
+            _env = LuaUtils::mainRef(LuaRmluiUtils::createEnvironment(L, globals));
+            _env["canvas"] = &canvas;
+            _env["entity"] = entity;
+        });
     }
 
     LuaRmluiCanvasDelegate::~LuaRmluiCanvasDelegate()
     {
-        sol::safe_function const shutdown = _env["shutdown"];
-        if(shutdown)
+        StreamUtils::tryLog([&]
         {
-            auto const result = shutdown();
-            if(!result.valid())
+            if(!_env.isTable())
             {
-                LuaUtils::logError("running shutdown", result);
+                return;
             }
-        }
+            LuaRef const shutdown = _env["shutdown"];
+            if(shutdown.isFunction())
+            {
+                auto const result = LuaUtils::callFunction(shutdown, "running shutdown");
+                if(!result)
+                {
+                    LuaUtils::logError("running shutdown", LuaError{result.error()});
+                }
+            }
+        });
     }
 
-    sol::environment& LuaRmluiCanvasDelegate::getEnvironment()
+    const LuaRef& LuaRmluiCanvasDelegate::getEnvironment() const noexcept
     {
         return _env;
     }
@@ -65,12 +114,17 @@ namespace darmok
     void LuaRmluiCanvasDelegate::update(float deltaTime)
     {
         static const std::string updateFunc = "update";
-        if(sol::safe_function const update = _env[updateFunc])
+        if(!_env.isTable())
         {
-            auto const result = update(deltaTime);
-            if(LuaUtils::checkResult<bool>(result, "running rmlui canvas update"))
+            return;
+        }
+        LuaRef const update = _env[updateFunc];
+        if(update.isFunction())
+        {
+            auto const result = LuaUtils::callFunction(update, "running rmlui canvas update", deltaTime);
+            if(LuaUtils::checkResult<bool>(result))
             {
-                _lua[updateFunc] = nullptr;
+                _env[updateFunc] = LuaRef{_lua};
             }
         }
     }
@@ -79,54 +133,57 @@ namespace darmok
     {
         StreamUtils::tryLog([&]
         {
-            sol::environment env(_lua, sol::create, _env);
-            env["event"] = std::ref(ev);
-            env["element"] = std::ref(element);
+            auto env = LuaRmluiUtils::createEnvironment(_env.state(), _env);
+            env["event"] = &ev;
+            env["element"] = &element;
             env["document"] = element.GetOwnerDocument();
 
-            auto const result = _lua.safe_script(value, env, sol::script_pass_on_error);
+            auto const result = runScript(env, value, value);
             auto const logDesc = "running rmlui event " + ev.GetType() + " on element " + element.GetAddress();
-            LuaUtils::checkResult(result, logDesc);
+            checkScriptResult(result, logDesc);
         });
     }
 
     bool LuaRmluiCanvasDelegate::loadRmluiScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine) noexcept
     {
-        _env["document"] = std::ref(doc);
-
-        std::string buffer = "--";
-        buffer += sourcePath;
-        auto logDesc = "running rmlui script " + std::string(sourcePath);
-        if(sourceLine >= 0)
+        StreamUtils::tryLog([&]
         {
-            auto const sourceLineStr = std::to_string(sourceLine);
-            buffer += ":" + sourceLineStr;
-            logDesc += ":" + sourceLineStr;
-        }
+            _env["document"] = &doc;
 
-        buffer += "\n" + std::string(content);
-        auto const result = _lua.safe_script(buffer, _env, sol::script_pass_on_error);
-        LuaUtils::checkResult(result, logDesc);
+            std::string buffer = "--";
+            buffer += sourcePath;
+            auto logDesc = "running rmlui script " + std::string(sourcePath);
+            if(sourceLine >= 0)
+            {
+                auto const sourceLineStr = std::to_string(sourceLine);
+                buffer += ":" + sourceLineStr;
+                logDesc += ":" + sourceLineStr;
+            }
+
+            buffer += "\n" + std::string(content);
+            auto const result = runScript(_env, buffer, std::string{sourcePath});
+            checkScriptResult(result, logDesc);
+        });
 
         return true;
     }
 
-    OptionalRef<Camera>::std_t LuaRmluiCanvas::getCamera(const RmluiCanvas& canvas)
+    Camera* LuaRmluiCanvas::getCamera(const RmluiCanvas& canvas)
     {
-        return canvas.getCamera();
+        return canvas.getCamera().ptr();
     }
 
-    void LuaRmluiCanvas::setCamera(RmluiCanvas& canvas, OptionalRef<Camera>::std_t cam)
+    void LuaRmluiCanvas::setCamera(RmluiCanvas& canvas, Camera* cam)
     {
-        canvas.setCamera(cam ? &cam->get() : nullptr);
+        canvas.setCamera(cam);
     }
 
-    OptionalRef<Camera>::std_t LuaRmluiCanvas::getCurrentCamera(const RmluiCanvas& canvas)
+    Camera* LuaRmluiCanvas::getCurrentCamera(const RmluiCanvas& canvas)
     {
-        return canvas.getCurrentCamera();
+        return canvas.getCurrentCamera().ptr();
     }
 
-    sol::environment LuaRmluiCanvas::getEnvironment(const RmluiCanvas& canvas)
+    LuaRef LuaRmluiCanvas::getEnvironment(const RmluiCanvas& canvas, lua_State* L)
     {
         static const entt::id_type type = entt::type_hash<LuaRmluiCanvasDelegate>::value();
         if(auto const dlg = canvas.getDelegate())
@@ -136,7 +193,7 @@ namespace darmok
                 return static_cast<LuaRmluiCanvasDelegate&>(*dlg).getEnvironment();
             }
         }
-        return {};
+        return LuaRef{L};
     }
 
     std::optional<glm::uvec2> LuaRmluiCanvas::getSize(const RmluiCanvas& canvas)
@@ -148,7 +205,7 @@ namespace darmok
     {
         if(size)
         {
-            canvas.setSize(size);
+            canvas.setSize(glm::uvec2{size->value});
         }
         else
         {
@@ -171,9 +228,9 @@ namespace darmok
         canvas.setViewportMousePosition(position);
     }
 
-    RmluiCanvas& LuaRmluiCanvas::applyViewportMousePositionDelta(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& delta)
+    RmluiCanvas* LuaRmluiCanvas::applyViewportMousePositionDelta(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& delta)
     {
-        return canvas.applyViewportMousePositionDelta(delta);
+        return &canvas.applyViewportMousePositionDelta(delta);
     }
 
     bool LuaRmluiCanvas::update(RmluiCanvas& canvas)
@@ -181,28 +238,20 @@ namespace darmok
         return canvas.getContext().Update();
     }
 
-    OptionalRef<Rml::ElementDocument>::std_t LuaRmluiCanvas::loadDocument(RmluiCanvas& canvas, const std::string& name)
+    Rml::ElementDocument* LuaRmluiCanvas::loadDocument(RmluiCanvas& canvas, const std::string& name)
     {
-        if(auto* doc = canvas.getContext().LoadDocument(name))
-        {
-            return *doc;
-        }
-        return std::nullopt;
+        return canvas.getContext().LoadDocument(name);
     }
 
-    OptionalRef<Rml::ElementDocument>::std_t LuaRmluiCanvas::getDocument(RmluiCanvas& canvas, const std::string& name)
+    Rml::ElementDocument* LuaRmluiCanvas::getDocument(RmluiCanvas& canvas, const std::string& name)
     {
-        if(auto* doc = canvas.getContext().GetDocument(name))
-        {
-            return *doc;
-        }
-        return std::nullopt;
+        return canvas.getContext().GetDocument(name);
     }
 
-    RmluiCanvas& LuaRmluiCanvas::unloadAllDocuments(RmluiCanvas& canvas)
+    RmluiCanvas* LuaRmluiCanvas::unloadAllDocuments(RmluiCanvas& canvas)
     {
         canvas.getContext().UnloadAllDocuments();
-        return canvas;
+        return &canvas;
     }
 
     size_t LuaRmluiCanvas::getNumDocuments(const RmluiCanvas& canvas)
@@ -210,53 +259,57 @@ namespace darmok
         return canvas.getContext().GetNumDocuments();
     }
 
-    RmluiCanvas& LuaRmluiCanvas::unloadDocument(RmluiCanvas& canvas, OptionalRef<Rml::ElementDocument>::std_t doc)
+    RmluiCanvas* LuaRmluiCanvas::unloadDocument(RmluiCanvas& canvas, Rml::ElementDocument* doc)
     {
-        if(doc)
+        if(doc != nullptr)
         {
-            canvas.getContext().UnloadDocument(&doc.value().get());
+            canvas.getContext().UnloadDocument(doc);
         }
-        return canvas;
+        return &canvas;
     }
 
-    void LuaRmluiCanvas::configureCanvas(RmluiCanvas& canvas, LuaEntity& entity, const sol::state_view& lua)
+    void LuaRmluiCanvas::configureCanvas(RmluiCanvas& canvas, LuaEntity& entity, lua_State* L)
     {
-        canvas.setDelegate(std::make_unique<LuaRmluiCanvasDelegate>(canvas, entity, lua));
+        canvas.setDelegate(std::make_unique<LuaRmluiCanvasDelegate>(canvas, entity, L));
     }
 
-    RmluiCanvas& LuaRmluiCanvas::addEntityComponent1(LuaEntity& entity, const std::string& name, sol::this_state ts)
+    RmluiCanvas* LuaRmluiCanvas::addEntityComponent1(LuaEntity& entity, const std::string& name, lua_State* L)
     {
         auto& canvas = entity.addComponent<RmluiCanvas>(name);
-        configureCanvas(canvas, entity, ts);
-        return canvas;
+        configureCanvas(canvas, entity, L);
+        return &canvas;
     }
 
-    RmluiCanvas& LuaRmluiCanvas::addEntityComponent2(LuaEntity& entity, const std::string& name, const LuaTableArg<glm::uvec2>& size, sol::this_state ts)
+    RmluiCanvas* LuaRmluiCanvas::addEntityComponent2(LuaEntity& entity, const std::string& name, const LuaTableArg<glm::uvec2>& size, lua_State* L)
     {
         auto& canvas = entity.addComponent<RmluiCanvas>(name, size);
-        configureCanvas(canvas, entity, ts);
-        return canvas;
+        configureCanvas(canvas, entity, L);
+        return &canvas;
     }
 
-    OptionalRef<RmluiCanvas>::std_t LuaRmluiCanvas::getEntityComponent(LuaEntity& entity)
+    RmluiCanvas* LuaRmluiCanvas::getEntityComponent(LuaEntity& entity)
     {
-        return entity.getComponent<RmluiCanvas>();
+        return entity.getComponent<RmluiCanvas>().ptr();
     }
 
-    std::optional<LuaEntity> LuaRmluiCanvas::getEntity(const RmluiCanvas& canvas, std::shared_ptr<Scene>& scene)
+    std::optional<LuaEntity> LuaRmluiCanvas::getEntity(const RmluiCanvas& canvas, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, canvas);
     }
 
-    Rml::DataModelConstructor LuaRmluiCanvas::recreateDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table)
+    Rml::DataModelConstructor LuaRmluiCanvas::recreateDataModel(RmluiCanvas& canvas, const std::string& name, const LuaRef& table)
     {
         removeDataModel(canvas, name);
-        return createDataModel(canvas, name, std::move(table));
+        return createDataModel(canvas, name, table);
     }
 
-    Rml::DataModelConstructor LuaRmluiCanvas::createDataModel(RmluiCanvas& canvas, const std::string& name, sol::table table)
+    Rml::DataModelConstructor LuaRmluiCanvas::createDataModel(RmluiCanvas& canvas, const std::string& name, const LuaRef& table)
     {
-        auto* lua = table.lua_state();
+        if(!table.isTable())
+        {
+            throw LuaError{"data model needs a table"};
+        }
+        auto* L = table.state();
 
         auto construct = canvas.createDataModel(name);
         auto scalarDefPtr = Rml::MakeUnique<LuaRmluiVariableDefinition>(table, Rml::DataVariableType::Scalar);
@@ -270,37 +323,41 @@ namespace darmok
         typeReg->RegisterDefinition(Rml::FamilyId(2), std::move(structDefPtr));
         typeReg->RegisterDefinition(Rml::FamilyId(3), std::move(arrayDefPtr));
 
-        for(auto& [key, val] : table)
+        for(auto const& [key, val] : luabridge::pairs(table))
         {
-            auto strkey = key.as<std::string>();
-            auto const type = val.get_type();
-            if(type == sol::type::function)
+            auto strkey = LuaRmluiUtils::keyToString(key);
+            if(val.isFunction())
             {
-                auto const func = val.as<sol::protected_function>();
+                LuaRef const func = LuaUtils::mainRef(val);
 
-                construct.BindEventCallback(strkey, [func, lua](Rml::DataModelHandle handle, Rml::Event& ev, const Rml::VariantList& variants)
+                construct.BindEventCallback(strkey, [func](Rml::DataModelHandle handle, Rml::Event& ev, const Rml::VariantList& variants)
                 {
-                    std::vector<sol::object> args{
-                        sol::make_object(lua, handle),
-                        sol::make_object(lua, std::ref(ev)),
-                    };
-                    LuaRmluiUtils::getVariantList(lua, args, variants);
-                    func(sol::as_args(args));
+                    StreamUtils::tryLog([&]
+                    {
+                        auto* L = func.state();
+                        std::vector<LuaRef> args{
+                            LuaRef{L, handle},
+                            LuaRef{L, &ev},
+                        };
+                        LuaRmluiUtils::getVariantList(L, args, variants);
+                        LuaRmluiUtils::callFunction(func, args);
+                    });
                 });
             }
             else
             {
-                OptionalRef<LuaRmluiVariableDefinition> def = scalarDef;
-                if(type == sol::type::table)
+                auto* def = scalarDef;
+                if(val.isTable())
                 {
                     def = LuaUtils::isArray(val) ? arrayDef : structDef;
                 }
                 auto* ptr = def->getKeyPointer({strkey});
-                construct.BindCustomDataVariable(strkey, Rml::DataVariable(def.ptr(), ptr));
+                construct.BindCustomDataVariable(strkey, Rml::DataVariable(def, ptr));
             }
         }
 
-        table["handle"] = construct.GetModelHandle();
+        LuaRef tab = table;
+        tab["handle"] = construct.GetModelHandle();
         return construct;
     }
 
@@ -314,84 +371,108 @@ namespace darmok
         return canvas.removeDataModel(name);
     }
 
-    RmluiCanvas& LuaRmluiCanvas::addEventListener(RmluiCanvas& canvas, const std::string& ev, const sol::object& obj)
+    RmluiCanvas* LuaRmluiCanvas::addEventListener(RmluiCanvas& canvas, const std::string& ev, const LuaRef& obj)
     {
         canvas.getContext().AddEventListener(ev, new LuaRmluiEventListener(obj));
-        return canvas;
+        return &canvas;
     }
 
-    bool LuaRmluiCanvas::removeEventListener(RmluiCanvas& /*canvas*/, const std::string& /*ev*/, const sol::object& /*obj*/)
+    bool LuaRmluiCanvas::removeEventListener(RmluiCanvas& /*canvas*/, const std::string& /*ev*/, const LuaRef& /*obj*/)
     {
         // TODO: find a way of doing this
         return false;
     }
 
-    void LuaRmluiCanvas::bind(sol::state_view& lua)
+    void LuaRmluiCanvas::bind(lua_State* L)
     {
-        lua.new_enum<Rml::ScrollBehavior>("RmluiScrollBehavior", {
-                                                                     {"Auto", Rml::ScrollBehavior::Auto},
-                                                                     {"Smooth", Rml::ScrollBehavior::Smooth},
-                                                                     {"Instant", Rml::ScrollBehavior::Instant},
-                                                                 });
-
-        lua.new_enum<RmluiCanvasMousePositionMode>("RmluiCanvasMousePositionMode", {
-                                                                                       {"Absolute", RmluiCanvasMousePositionMode::Absolute},
-                                                                                       {"Relative", RmluiCanvasMousePositionMode::Relative},
-                                                                                       {"Disabled", RmluiCanvasMousePositionMode::Disabled},
-                                                                                   });
-
-        lua.new_usertype<Rml::DataModelHandle>("RmluiDataModelHandle", sol::no_constructor,
-                                               "is_dirty", &Rml::DataModelHandle::IsVariableDirty,
-                                               "set_dirty", sol::overload(&Rml::DataModelHandle::DirtyVariable, &Rml::DataModelHandle::DirtyAllVariables));
-
-        lua.new_usertype<Rml::DataModelConstructor>("RmluiDataModelConstructor", sol::no_constructor,
-                                                    "register_transform", [](Rml::DataModelConstructor& constuctor, const std::string& name, const sol::protected_function& func)
-        {
-            constuctor.RegisterTransformFunc(name, [func](const Rml::VariantList& variants)
-            {
-                std::vector<sol::object> args;
-                LuaRmluiUtils::getVariantList(func.lua_state(), args, variants);
-                sol::object const obj = func(sol::as_args(args));
-                Rml::Variant r;
-                LuaRmluiUtils::setVariant(r, obj);
-                return r;
-            });
-            return constuctor;
+        LuaRmluiUtils::newEnum<RmluiCanvasMousePositionMode>(L, "RmluiCanvasMousePositionMode", {
+            {"Absolute", RmluiCanvasMousePositionMode::Absolute},
+            {"Relative", RmluiCanvasMousePositionMode::Relative},
+            {"Disabled", RmluiCanvasMousePositionMode::Disabled},
         });
 
-        lua.new_usertype<RmluiCanvas>("RmluiCanvas", sol::no_constructor,
-                                      "type_id", sol::property(&entt::type_hash<RmluiCanvas>::value),
-                                      "add_entity_component", sol::overload(&LuaRmluiCanvas::addEntityComponent1, &LuaRmluiCanvas::addEntityComponent2),
-                                      "get_entity_component", &LuaRmluiCanvas::getEntityComponent,
-                                      "get_entity", &LuaRmluiCanvas::getEntity,
-                                      "name", sol::property(&RmluiCanvas::getName),
-                                      "environment", sol::property(&LuaRmluiCanvas::getEnvironment),
-                                      "camera", sol::property(&LuaRmluiCanvas::getCamera, &LuaRmluiCanvas::setCamera),
-                                      "current_camera", sol::property(&LuaRmluiCanvas::getCurrentCamera),
-                                      "size", sol::property(&LuaRmluiCanvas::getSize, &RmluiCanvas::setSize),
-                                      "visible", sol::property(&RmluiCanvas::isVisible, &RmluiCanvas::setVisible),
-                                      "current_size", sol::property(&RmluiCanvas::getCurrentSize),
-                                      "offset", sol::property(&RmluiCanvas::getOffset, &LuaRmluiCanvas::setOffset),
-                                      "input_enabled", sol::property(&RmluiCanvas::isInputEnabled, &RmluiCanvas::setInputEnabled),
-                                      "default_texture_flags", sol::property(&RmluiCanvas::getDefaultTextureFlags, &RmluiCanvas::setDefaultTextureFlags),
-                                      "get_texture_flags", &RmluiCanvas::getTextureFlags,
-                                      "set_texture_flags", &RmluiCanvas::setTextureFlags,
-                                      "mouse_position", sol::property(&RmluiCanvas::getMousePosition, &LuaRmluiCanvas::setMousePosition),
-                                      "mouse_position_mode", sol::property(&RmluiCanvas::getMousePositionMode, &RmluiCanvas::setMousePositionMode),
-                                      "viewport_mouse_position", sol::property(&RmluiCanvas::getViewportMousePosition, &LuaRmluiCanvas::setViewportMousePosition),
-                                      "apply_viewport_mouse_position_delta", &LuaRmluiCanvas::applyViewportMousePositionDelta,
-                                      "set_scroll_behavior", &RmluiCanvas::setScrollBehavior,
-                                      "update", &LuaRmluiCanvas::update,
-                                      "load_document", &LuaRmluiCanvas::loadDocument,
-                                      "get_document", &LuaRmluiCanvas::getDocument,
-                                      "unload_all_documents", &LuaRmluiCanvas::unloadAllDocuments,
-                                      "unload_document", &LuaRmluiCanvas::unloadDocument,
-                                      "num_documents", sol::property(&LuaRmluiCanvas::getNumDocuments),
-                                      "create_data_model", &LuaRmluiCanvas::createDataModel,
-                                      "recreate_data_model", &LuaRmluiCanvas::recreateDataModel,
-                                      "get_data_model", &LuaRmluiCanvas::getDataModel,
-                                      "remove_data_model", &LuaRmluiCanvas::removeDataModel,
-                                      "add_event_listener", &LuaRmluiCanvas::addEventListener,
-                                      "remove_event_listener", &LuaRmluiCanvas::removeEventListener);
+        {
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<Rml::DataModelHandle>("RmluiDataModelHandle", luaClassOptions);
+            cls.addFunction("is_dirty", &Rml::DataModelHandle::IsVariableDirty);
+            cls.addFunction("set_dirty", &Rml::DataModelHandle::DirtyVariable, &Rml::DataModelHandle::DirtyAllVariables);
+        }
+
+        {
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<Rml::DataModelConstructor>("RmluiDataModelConstructor", luaClassOptions);
+            luaAdd(cls, "register_transform", [](Rml::DataModelConstructor& constructor, const std::string& name, const LuaRef& func)
+            {
+                LuaRef const mainFunc = LuaUtils::mainRef(func);
+                constructor.RegisterTransformFunc(name, [mainFunc](const Rml::VariantList& variants)
+                {
+                    Rml::Variant r;
+                    StreamUtils::tryLog([&]
+                    {
+                        std::vector<LuaRef> args;
+                        LuaRmluiUtils::getVariantList(mainFunc.state(), args, variants);
+                        auto const obj = LuaRmluiUtils::callFunction(mainFunc, args);
+                        LuaRmluiUtils::setVariant(r, obj);
+                    });
+                    return r;
+                });
+                return constructor;
+            });
+        }
+
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<RmluiCanvas>("RmluiCanvas", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<RmluiCanvas>::value();
+        });
+        cls.addProperty("type_id", [](const RmluiCanvas& /*canvas*/)
+        {
+            return entt::type_hash<RmluiCanvas>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaRmluiCanvas::addEntityComponent1, &LuaRmluiCanvas::addEntityComponent2);
+        luaAdd(cls, "get_entity_component", &LuaRmluiCanvas::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaRmluiCanvas::getEntity);
+        cls.addProperty("name", &RmluiCanvas::getName);
+        cls.addProperty("environment", &LuaRmluiCanvas::getEnvironment);
+        cls.addProperty("camera", &LuaRmluiCanvas::getCamera, &LuaRmluiCanvas::setCamera);
+        cls.addProperty("current_camera", &LuaRmluiCanvas::getCurrentCamera);
+        cls.addProperty("size", &LuaRmluiCanvas::getSize, &LuaRmluiCanvas::setSize);
+        cls.addProperty("visible", &RmluiCanvas::isVisible, [](RmluiCanvas& canvas, bool visible)
+        {
+            canvas.setVisible(visible);
+        });
+        cls.addProperty("current_size", &RmluiCanvas::getCurrentSize);
+        cls.addProperty("offset", &RmluiCanvas::getOffset, &LuaRmluiCanvas::setOffset);
+        cls.addProperty("input_enabled", &RmluiCanvas::isInputEnabled, [](RmluiCanvas& canvas, bool enabled)
+        {
+            canvas.setInputEnabled(enabled);
+        });
+        cls.addProperty("default_texture_flags", &RmluiCanvas::getDefaultTextureFlags, [](RmluiCanvas& canvas, uint64_t flags)
+        {
+            canvas.setDefaultTextureFlags(flags);
+        });
+        cls.addFunction("get_texture_flags", &RmluiCanvas::getTextureFlags);
+        luaAdd(cls, "set_texture_flags", [](RmluiCanvas& canvas, const std::string& source, uint64_t flags)
+        {
+            return &canvas.setTextureFlags(source, flags);
+        });
+        cls.addProperty("mouse_position", &RmluiCanvas::getMousePosition, &LuaRmluiCanvas::setMousePosition);
+        cls.addProperty("mouse_position_mode", &RmluiCanvas::getMousePositionMode, [](RmluiCanvas& canvas, RmluiCanvasMousePositionMode mode)
+        {
+            canvas.setMousePositionMode(mode);
+        });
+        cls.addProperty("viewport_mouse_position", &RmluiCanvas::getViewportMousePosition, &LuaRmluiCanvas::setViewportMousePosition);
+        luaAdd(cls, "apply_viewport_mouse_position_delta", &LuaRmluiCanvas::applyViewportMousePositionDelta);
+        cls.addFunction("set_scroll_behavior", &RmluiCanvas::setScrollBehavior);
+        luaAdd(cls, "update", &LuaRmluiCanvas::update);
+        luaAdd(cls, "load_document", &LuaRmluiCanvas::loadDocument);
+        luaAdd(cls, "get_document", &LuaRmluiCanvas::getDocument);
+        luaAdd(cls, "unload_all_documents", &LuaRmluiCanvas::unloadAllDocuments);
+        luaAdd(cls, "unload_document", &LuaRmluiCanvas::unloadDocument);
+        cls.addProperty("num_documents", &LuaRmluiCanvas::getNumDocuments);
+        luaAdd(cls, "create_data_model", &LuaRmluiCanvas::createDataModel);
+        luaAdd(cls, "recreate_data_model", &LuaRmluiCanvas::recreateDataModel);
+        luaAdd(cls, "get_data_model", &LuaRmluiCanvas::getDataModel);
+        luaAdd(cls, "remove_data_model", &LuaRmluiCanvas::removeDataModel);
+        luaAdd(cls, "add_event_listener", &LuaRmluiCanvas::addEventListener);
+        luaAdd(cls, "remove_event_listener", &LuaRmluiCanvas::removeEventListener);
     }
 } // namespace darmok

@@ -20,6 +20,15 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+namespace luabridge
+{
+    // easing types are exposed as integers (see the EasingType lua table)
+    template <>
+    struct Stack<darmok::EasingType> : Enum<darmok::EasingType>
+    {
+    };
+} // namespace luabridge
+
 namespace darmok
 {
     class BX_NO_VTABLE ILuaYieldInstruction
@@ -29,7 +38,7 @@ namespace darmok
         virtual void update(float deltaTime) {};
         [[nodiscard]] virtual bool finished() const = 0;
         // values given back to lua when the coroutine resumes, so yield() can return them
-        virtual std::vector<sol::object> resumeValues(sol::state_view /*lua*/)
+        virtual std::vector<LuaRef> resumeValues(lua_State* /*L*/)
         {
             return {};
         }
@@ -59,11 +68,11 @@ namespace darmok
             return !_future.valid() || _future.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
         }
 
-        std::vector<sol::object> resumeValues(sol::state_view lua) override
+        std::vector<LuaRef> resumeValues(lua_State* L) override
         {
-            auto const error = [&lua](const std::string& msg) -> std::vector<sol::object>
+            auto const error = [L](const std::string& msg) -> std::vector<LuaRef>
             {
-                return {sol::make_object(lua, sol::lua_nil), sol::make_object(lua, msg)};
+                return {LuaRef{L}, LuaRef{L, msg}};
             };
             if(!_future.valid())
             {
@@ -81,7 +90,7 @@ namespace darmok
                 {
                     return error(result.error());
                 }
-                return {sol::make_object(lua, result.value())};
+                return {LuaRef{L, result.value()}};
             }
             catch(const std::exception& ex)
             {
@@ -121,7 +130,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         float _secs;
@@ -136,7 +145,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -151,7 +160,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -166,7 +175,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -186,7 +195,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -208,7 +217,7 @@ namespace darmok
         void update(float deltaTime) noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         std::reference_wrapper<Transform> _trans;
@@ -228,7 +237,7 @@ namespace darmok
         ~LuaPlayAnimation() noexcept override;
         [[nodiscard]] bool finished() const noexcept override;
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         OptionalRef<SkeletalAnimator> _animator;
@@ -238,13 +247,23 @@ namespace darmok
         void onAnimatorStateFinished(SkeletalAnimator& animator, std::string_view state) noexcept override;
     };
 
-    // https://github.com/ThePhD/sol2/issues/1061
+    // a lua function running in its own lua thread
     struct LuaBundledCoroutine final
     {
-        sol::coroutine coroutine;
-        sol::thread thread;
+        LuaBundledCoroutine(const LuaRef& func) noexcept;
 
-        LuaBundledCoroutine(const sol::main_function& func) noexcept;
+        // true until the function returns or fails
+        [[nodiscard]] bool runnable() const noexcept;
+        // resumes the thread with the arguments, the result is the first value yielded or returned
+        expected<LuaRef, std::string> resume(const std::vector<LuaRef>& args, std::string_view prefix = {}) noexcept;
+        [[nodiscard]] lua_State* getMainState() const noexcept;
+
+      private:
+        // the thread has to be kept alive by the reference
+        LuaRef _thread;
+        LuaRef _func;
+        lua_State* _state;
+        bool _finished = false;
     };
 
     // shared between the runner, the running task and the LuaCoroutine handles
@@ -276,10 +295,10 @@ namespace darmok
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> update(float deltaTime) noexcept override;
 
-        LuaCoroutine startCoroutine(const sol::function& func);
+        LuaCoroutine startCoroutine(const LuaRef& func);
         bool stopCoroutine(const LuaCoroutine& coroutine);
 
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         using Result = FrameCoroutine::Result;
@@ -289,6 +308,6 @@ namespace darmok
 
         static Task<Result> run(std::stop_token stop, FrameCoroutine& updater, std::shared_ptr<LuaCoroutineState> state);
         void removeUpdater(LuaCoroutineState& state);
-        static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const sol::object& obj);
+        static std::shared_ptr<ILuaYieldInstruction> readYieldInstruction(const LuaRef& obj);
     };
 } // namespace darmok

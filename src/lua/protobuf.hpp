@@ -6,6 +6,8 @@
 #include <darmok/protobuf.hpp>
 #include <darmok/stream.hpp>
 
+#include <LuaBridge/Vector.h>
+
 namespace darmok
 {
     template <typename T>
@@ -13,7 +15,9 @@ namespace darmok
     class LuaProtobufBinding final
     {
       private:
-        sol::usertype<T> _userType;
+        // the class registration stays open (on the lua stack) while the binding is alive,
+        // bindings must be destroyed in reverse creation order (which is what happens with scoped variables)
+        LuaClass<T> _class;
         using Message = google::protobuf::Message;
 
         static std::string_view getProtobufName(std::string_view name) noexcept
@@ -32,27 +36,27 @@ namespace darmok
         {
             if(field.is_repeated())
             {
-                setProperty(field.name(), sol::property(
-                                              [&field](const Message& msg)
+                setProperty(field.name(),
+                            [&field](const T& msg)
                 {
                     return Converter{field}.getVector(msg);
                 },
-                                              [&field](Message& msg, const std::vector<V>& val)
+                            [&field](T& msg, const std::vector<V>& val)
                 {
                     Converter{field}.setVector(msg, val);
-                }));
+                });
             }
             else
             {
-                setProperty(field.name(), sol::property(
-                                              [&field](const Message& msg) -> V
+                setProperty(field.name(),
+                            [&field](const T& msg) -> V
                 {
                     return Converter{field}.get(msg);
                 },
-                                              [&field](Message& msg, const V& val)
+                            [&field](T& msg, const V& val)
                 {
                     Converter{field}.set(msg, val);
-                }));
+                });
             }
         }
 
@@ -87,13 +91,14 @@ namespace darmok
             }
         }
 
-        // sol can throw while registering, log the error instead of terminating
-        template <typename K, typename V>
-        void setProperty(K&& key, V&& value) noexcept
+        // luabridge can throw while registering, log the error instead of terminating
+        template <typename... Fs>
+        void setProperty(std::string_view name, Fs&&... funcs) noexcept
         {
             try
             {
-                _userType[std::forward<K>(key)] = std::forward<V>(value);
+                auto const key = std::string{name};
+                _class.addProperty(key.c_str(), std::forward<Fs>(funcs)...);
             }
             catch(const std::exception& ex)
             {
@@ -102,12 +107,27 @@ namespace darmok
         }
 
       public:
-        LuaProtobufBinding(sol::usertype<T>&& userType, bool autoRegister = true) noexcept
-            : _userType{std::move(userType)}
+        LuaProtobufBinding(LuaClass<T>&& cls, bool autoRegister = true) noexcept
+            : _class{std::move(cls)}
         {
             if(autoRegister)
             {
-                setProperty("type_id", sol::property(&protobuf::getTypeId<T>));
+                // available both in the class and in the instances
+                setProperty("type_id", [](const T&) -> IdType
+                {
+                    return protobuf::getTypeId<T>();
+                });
+                try
+                {
+                    _class.addStaticProperty("type_id", []() -> IdType
+                    {
+                        return protobuf::getTypeId<T>();
+                    });
+                }
+                catch(const std::exception& ex)
+                {
+                    StreamUtils::log(std::string{"could not bind lua property: "} + ex.what(), true);
+                }
                 auto desc = T::descriptor();
                 for(int i = 0; i < desc->field_count(); ++i)
                 {
@@ -121,9 +141,24 @@ namespace darmok
             }
         }
 
-        LuaProtobufBinding(sol::state_view& lua, std::string_view name = {}, bool autoRegister = true)
-            : LuaProtobufBinding(lua.new_usertype<T>(getProtobufName(name), sol::default_constructor), autoRegister)
+        LuaProtobufBinding(lua_State* L, std::string_view name = {}, bool autoRegister = true)
+            : LuaProtobufBinding(beginClass(L, name), autoRegister)
         {
+        }
+
+        // starts the class registration, with a default constructor
+        static LuaClass<T> beginClass(lua_State* L, std::string_view name = {})
+        {
+            auto const cname = std::string{getProtobufName(name)};
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<T>(cname.c_str(), luaClassOptions);
+            cls.template addConstructor<void()>();
+            return cls;
+        }
+
+        // access to the class to add more registrations
+        LuaClass<T>& cls() noexcept
+        {
+            return _class;
         }
 
         LuaProtobufBinding& basicProperty(std::string_view name) noexcept
@@ -148,17 +183,17 @@ namespace darmok
                 return *this;
             }
 
-            setProperty(name, sol::property(
-                                  [field](T& msg)
+            setProperty(name,
+                        [field](T& msg) -> P*
             {
                 auto sub = msg.GetReflection()->MutableMessage(&msg, field);
                 return static_cast<P*>(sub);
             },
-                                  [field](T& msg, const P& val)
+                        [field](T& msg, const P& val)
             {
                 auto sub = msg.GetReflection()->MutableMessage(&msg, field);
                 sub->CopyFrom(val);
-            }));
+            });
 
             return *this;
         }
@@ -174,17 +209,17 @@ namespace darmok
                 return *this;
             }
 
-            setProperty(name, sol::property(
-                                  [field, convertTo = std::move(convertTo)](T& msg) -> V
+            setProperty(name,
+                        [field, convertTo = std::move(convertTo)](T& msg) -> V
             {
                 auto sub = msg.GetReflection()->MutableMessage(&msg, field);
                 return convertTo(static_cast<P&>(*sub));
             },
-                                  [field, convertFrom = std::move(convertFrom)](T& msg, const V& val)
+                        [field, convertFrom = std::move(convertFrom)](T& msg, const V& val)
             {
                 auto sub = msg.GetReflection()->MutableMessage(&msg, field);
                 sub->CopyFrom(convertFrom(val));
-            }));
+            });
 
             return *this;
         }

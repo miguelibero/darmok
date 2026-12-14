@@ -17,16 +17,16 @@ namespace darmok
     class LuaTransform final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         static Transform& addEntityComponent1(LuaEntity& entity);
         static Transform& addEntityComponent2(LuaEntity& entity, const LuaTableArg<glm::vec3>& pos);
-        static OptionalRef<Transform>::std_t getEntityComponent(LuaEntity& entity);
-        static std::optional<LuaEntity> getEntity(const Transform& trans, std::shared_ptr<Scene>& scene);
+        static Transform* getEntityComponent(LuaEntity& entity);
+        static std::optional<LuaEntity> getEntity(const Transform& trans, const std::shared_ptr<Scene>& scene);
 
-        static OptionalRef<Transform>::std_t getParent(Transform& trans);
-        static void setParent(Transform& trans, OptionalRef<Transform>::std_t parent);
+        static Transform* getParent(const Transform& trans);
+        static void setParent(Transform& trans, Transform* parent);
 
         static glm::vec3 worldToLocalPoint(const Transform& trans, const LuaTableArg<glm::vec3>& v);
         static glm::vec3 localToWorldPoint(const Transform& trans, const LuaTableArg<glm::vec3>& v);

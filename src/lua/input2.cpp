@@ -12,7 +12,7 @@
 
 namespace darmok
 {
-    LuaInputEventListener::LuaInputEventListener(const sol::object& dlg) noexcept
+    LuaInputEventListener::LuaInputEventListener(const LuaRef& dlg) noexcept
         : _delegate{dlg, "on_input_event", "input event listener: "}
     {
     }
@@ -27,8 +27,8 @@ namespace darmok
         return _delegate;
     }
 
-    LuaInputEventListenerFilter::LuaInputEventListenerFilter(const sol::object& obj, std::optional<std::string> tag) noexcept
-        : _obj(obj), _type(entt::type_hash<LuaInputEventListener>::value()), _tag(std::move(tag))
+    LuaInputEventListenerFilter::LuaInputEventListenerFilter(const LuaRef& obj, std::optional<std::string> tag) noexcept
+        : _obj(LuaUtils::mainRef(obj)), _type(entt::type_hash<LuaInputEventListener>::value()), _tag(std::move(tag))
     {
     }
 
@@ -50,12 +50,12 @@ namespace darmok
         return input.getGamepad(num);
     }
 
-    void LuaInput::addListener(Input& input, const std::string& tag, const sol::object& evObj, const sol::object& listenerObj)
+    void LuaInput::addListener(Input& input, const std::string& tag, const LuaRef& evObj, const LuaRef& listenerObj)
     {
         auto const evs = readEvents(evObj);
         if(evs.empty())
         {
-            throw sol::error{"could not parse events"};
+            throw LuaError{"could not parse events"};
         }
         auto listener = std::make_unique<LuaInputEventListener>(listenerObj);
         if(listener->getDelegate())
@@ -64,17 +64,17 @@ namespace darmok
         }
     }
 
-    bool LuaInput::removeListener1(Input& input, const std::string& tag, const sol::object& listener)
+    bool LuaInput::removeListener1(Input& input, const std::string& tag, const LuaAnyArg& listener)
     {
-        return input.removeListeners(LuaInputEventListenerFilter(listener, tag)) > 0;
+        return input.removeListeners(LuaInputEventListenerFilter(listener.ref, tag)) > 0;
     }
 
-    bool LuaInput::removeListener2(Input& input, const sol::object& listener)
+    bool LuaInput::removeListener2(Input& input, const LuaAnyArg& listener)
     {
-        return input.removeListeners(LuaInputEventListenerFilter(listener)) > 0;
+        return input.removeListeners(LuaInputEventListenerFilter(listener.ref)) > 0;
     }
 
-    bool LuaInput::checkEvent(const Input& input, const sol::object& val)
+    bool LuaInput::checkEvent(const Input& input, const LuaRef& val)
     {
         auto ev = readEvent(val);
         if(!ev)
@@ -84,12 +84,12 @@ namespace darmok
         return input.checkEvent(*ev);
     }
 
-    bool LuaInput::checkEvents(const Input& input, const sol::table& evs)
+    bool LuaInput::checkEvents(const Input& input, const LuaTableRefArg& evs)
     {
-        auto const size = evs.size();
+        auto const size = evs.ref.length();
         for(auto i = 1; std::cmp_less_equal(i, size); ++i)
         {
-            if(checkEvent(input, evs[i]))
+            if(checkEvent(input, LuaRef{evs.ref[i]}))
             {
                 return true;
             }
@@ -97,23 +97,23 @@ namespace darmok
         return false;
     }
 
-    float LuaInput::getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj)
+    float LuaInput::getAxis(const Input& input, const LuaRef& negObj, const LuaRef& posObj)
     {
         auto const neg = readDirs(negObj);
         auto const pos = readDirs(posObj);
         return input.getAxis(neg, pos);
     }
 
-    InputEvents LuaInput::readEvents(const sol::object& val)
+    InputEvents LuaInput::readEvents(const LuaRef& val)
     {
         InputEvents evs;
-        if(val.get_type() == sol::type::table)
+        if(val.isTable())
         {
-            auto tab = val.as<sol::table>();
-            auto const size = tab.size();
+            auto const& tab = val;
+            auto const size = tab.length();
             for(auto i = 1; std::cmp_less_equal(i, size); ++i)
             {
-                auto ev = readEvent(tab[i]);
+                auto ev = readEvent(LuaRef{tab[i]});
                 if(ev)
                 {
                     evs.push_back(*ev);
@@ -131,11 +131,11 @@ namespace darmok
         return evs;
     }
 
-    std::optional<InputEvent> LuaInput::readEvent(const sol::object& val)
+    std::optional<InputEvent> LuaInput::readEvent(const LuaRef& val)
     {
-        if(val.is<std::string>())
+        if(val.isString())
         {
-            if(auto ev = Input::readEvent(val.as<std::string>()))
+            if(auto ev = Input::readEvent(val.unsafe_cast<std::string>()))
             {
                 return *ev;
             }
@@ -167,20 +167,20 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<InputDirType> LuaInput::readDirType(const sol::object& val)
+    std::optional<InputDirType> LuaInput::readDirType(const LuaRef& val)
     {
-        if(val.is<std::string>())
+        if(val.isString())
         {
-            return Input::readDirType(val.as<std::string>());
+            return Input::readDirType(val.unsafe_cast<std::string>());
         }
         return std::nullopt;
     }
 
-    std::optional<InputDir> LuaInput::readDir(const sol::object& val)
+    std::optional<InputDir> LuaInput::readDir(const LuaRef& val)
     {
-        if(val.is<std::string>())
+        if(val.isString())
         {
-            if(auto dir = Input::readDir(val.as<std::string>()))
+            if(auto dir = Input::readDir(val.unsafe_cast<std::string>()))
             {
                 return *dir;
             }
@@ -206,16 +206,16 @@ namespace darmok
         return std::nullopt;
     }
 
-    InputDirs LuaInput::readDirs(const sol::object& val)
+    InputDirs LuaInput::readDirs(const LuaRef& val)
     {
         InputDirs dirs;
-        if(val.get_type() == sol::type::table)
+        if(val.isTable())
         {
-            auto tab = val.as<sol::table>();
-            auto const size = tab.size();
+            auto const& tab = val;
+            auto const size = tab.length();
             for(auto i = 1; std::cmp_less_equal(i, size); ++i)
             {
-                auto dir = readDir(tab[i]);
+                auto dir = readDir(LuaRef{tab[i]});
                 if(dir)
                 {
                     dirs.push_back(*dir);
@@ -233,23 +233,29 @@ namespace darmok
         return dirs;
     }
 
-    void LuaInput::bind(sol::state_view& lua)
+    void LuaInput::bind(lua_State* L)
     {
-        LuaKeyboard::bind(lua);
-        LuaMouse::bind(lua);
-        LuaGamepad::bind(lua);
+        LuaKeyboard::bind(L);
+        LuaMouse::bind(L);
+        LuaGamepad::bind(L);
 
-        LuaUtils::newEnum<InputDirType>(lua, "InputDirType", true, "Dir");
+        LuaUtils::newEnum<InputDirType>(L, "InputDirType", true, "Dir");
 
-        lua.new_usertype<Input>("Input", sol::no_constructor,
-                                "keyboard", sol::property(sol::resolve<Keyboard&()>(&Input::getKeyboard)),
-                                "mouse", sol::property(sol::resolve<Mouse&()>(&Input::getMouse)),
-                                // "gamepads",	sol::property(sol::resolve<Gamepads&()>(&Input::getGamepads)),
-                                "get_gamepad", &LuaInput::getGamepad,
-                                "get_axis", &LuaInput::getAxis,
-                                "check_event", &LuaInput::checkEvent,
-                                "check_events", &LuaInput::checkEvents,
-                                "add_listener", &LuaInput::addListener,
-                                "remove_listener", sol::overload(&LuaInput::removeListener1, &LuaInput::removeListener2));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Input>("Input", luaClassOptions);
+        cls.addProperty("keyboard", [](Input& input)
+        {
+            return &input.getKeyboard();
+        });
+        cls.addProperty("mouse", [](Input& input)
+        {
+            return &input.getMouse();
+        });
+        // "gamepads" is not exposed
+        luaAdd(cls, "get_gamepad", &LuaInput::getGamepad);
+        luaAdd(cls, "get_axis", &LuaInput::getAxis);
+        luaAdd(cls, "check_event", &LuaInput::checkEvent);
+        luaAdd(cls, "check_events", &LuaInput::checkEvents);
+        luaAdd(cls, "add_listener", &LuaInput::addListener);
+        luaAdd(cls, "remove_listener", &LuaInput::removeListener1, &LuaInput::removeListener2);
     }
 } // namespace darmok

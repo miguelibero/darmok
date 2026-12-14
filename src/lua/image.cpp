@@ -3,13 +3,13 @@
 
 namespace darmok
 {
-    void LuaImage::bind(sol::state_view& lua)
+    void LuaImage::bind(lua_State* L)
     {
-        lua.new_usertype<Image>("Image", sol::no_constructor,
-                                "size", sol::property(&Image::getSize),
-                                "depth", sol::property(&Image::getDepth),
-                                "is_cubemap", sol::property(&Image::isCubeMap),
-                                "mip_count", sol::property(&Image::getMipCount),
-                                "layer_count", sol::property(&Image::getLayerCount));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Image>("Image", luaClassOptions);
+        cls.addProperty("size", &Image::getSize);
+        cls.addProperty("depth", &Image::getDepth);
+        cls.addProperty("is_cubemap", &Image::isCubeMap);
+        cls.addProperty("mip_count", &Image::getMipCount);
+        cls.addProperty("layer_count", &Image::getLayerCount);
     }
 } // namespace darmok

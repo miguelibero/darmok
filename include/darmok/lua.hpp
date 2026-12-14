@@ -2,11 +2,32 @@
 
 #include <darmok/app.hpp>
 #include <darmok/export.h>
+extern "C"
+{
+#include <lauxlib.h>
+#include <lua.h>
+#include <lualib.h>
+}
 #include <memory>
-#include <sol/sol.hpp>
+
+#include <LuaBridge/LuaBridge.h>
 
 namespace darmok
 {
+    struct LuaStateDeleter final
+    {
+        void operator()(lua_State* L) const noexcept
+        {
+            if(L != nullptr)
+            {
+                lua_close(L);
+            }
+        }
+    };
+
+    // owns a lua state
+    using LuaStatePtr = std::unique_ptr<lua_State, LuaStateDeleter>;
+
     class LuaAppDelegateImpl;
 
     class DARMOK_EXPORT LuaAppDelegate final : public IAppDelegate

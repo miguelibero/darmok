@@ -153,57 +153,70 @@ namespace darmok
         return LuaScene::getEntity(scene, cam);
     }
 
-    void LuaCamera::setCullingFilter(Camera& cam, const sol::object& filter)
+    void LuaCamera::setCullingFilter(Camera& cam, const LuaRef& filter)
     {
         cam.setCullingFilter(LuaEntityFilter::create(filter));
     }
 
-    void LuaCamera::bind(sol::state_view& lua)
+    void LuaCamera::bind(lua_State* L)
     {
-        LuaViewport::bind(lua);
-        LuaForwardRenderer::bind(lua);
-        LuaLightingRenderComponent::bind(lua);
-        LuaOcclusionCuller::bind(lua);
-        LuaFrustumCuller::bind(lua);
-        LuaCullingDebugRenderer::bind(lua);
+        LuaViewport::bind(L);
+        LuaForwardRenderer::bind(L);
+        LuaLightingRenderComponent::bind(L);
+        LuaOcclusionCuller::bind(L);
+        LuaFrustumCuller::bind(L);
+        LuaCullingDebugRenderer::bind(L);
 
 #ifdef PHYSICS_DEBUG_RENDER
-        physics3d::LuaPhysicsDebugRenderer::bind(lua);
+        physics3d::LuaPhysicsDebugRenderer::bind(L);
 #endif
 
 #ifdef DARMOK_OZZ
-        LuaSkeletalAnimationRenderComponent::bind(lua);
+        LuaSkeletalAnimationRenderComponent::bind(L);
 #endif
 
-        lua.new_usertype<Camera>("Camera", sol::no_constructor,
-                                 "type_id", sol::property(&entt::type_hash<Camera>::value),
-                                 "add_entity_component", &LuaCamera::addEntityComponent,
-                                 "get_entity_component", &LuaCamera::getEntityComponent,
-                                 "get_entity", &LuaCamera::getEntity,
-                                 "set_perspective", sol::overload(&LuaCamera::setPerspective1, &LuaCamera::setPerspective2),
-                                 "set_ortho", sol::overload(&LuaCamera::setOrtho1, &LuaCamera::setOrtho2),
-                                 "name", sol::property(&Camera::getName),
-                                 "enabled", sol::property(&Camera::isEnabled, &Camera::setEnabled),
-                                 "projection_matrix", sol::property(&Camera::getProjectionMatrix),
-                                 "projection_inverse", sol::property(&Camera::getProjectionInverse),
-                                 //"base_viewport", sol::property(&LuaCamera::getBaseViewport, &LuaCamera::setBaseViewport),
-                                 //"viewport", sol::property(&LuaCamera::getViewport, &LuaCamera::setViewport),
-                                 "combined_viewport", sol::property(&Camera::getCombinedViewport),
-                                 "transform", sol::property(&LuaCamera::getTransform),
-                                 "view_matrix", sol::property(&Camera::getViewMatrix),
-                                 "view_inverse", sol::property(&Camera::getViewInverse),
-                                 "view_projection_matrix", sol::property(&Camera::getViewProjectionMatrix),
-                                 "view_projection_inverse", sol::property(&Camera::getViewProjectionInverse),
-                                 "screen_point_to_ray", sol::overload(&LuaCamera::screenPointToRay1, &LuaCamera::screenPointToRay2),
-                                 "viewport_point_to_ray", &LuaCamera::viewportPointToRay,
-                                 "world_to_screen_point", &LuaCamera::worldToScreenPoint,
-                                 "world_to_viewport_point", &LuaCamera::worldToViewportPoint,
-                                 "screen_to_world_point", &LuaCamera::screenToWorldPoint,
-                                 "viewport_to_world_point", &LuaCamera::viewportToWorldPoint,
-                                 "viewport_to_screen_point", &LuaCamera::viewportToScreenPoint,
-                                 "screen_to_viewport_point", &LuaCamera::screenToViewportPoint,
-                                 "is_world_point_visible", &LuaCamera::isWorldPointVisible,
-                                 "render_chain", sol::property(sol::resolve<RenderChain&()>(&Camera::getRenderChain)),
-                                 "culling_filter", sol::property(&Camera::getCullingFilter, &LuaCamera::setCullingFilter));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Camera>("Camera", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<Camera>::value();
+        });
+        cls.addProperty("type_id", [](const Camera& /*self*/)
+        {
+            return entt::type_hash<Camera>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaCamera::addEntityComponent);
+        luaAdd(cls, "get_entity_component", &LuaCamera::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaCamera::getEntity);
+        luaAdd(cls, "set_perspective", &LuaCamera::setPerspective1, &LuaCamera::setPerspective2);
+        luaAdd(cls, "set_ortho", &LuaCamera::setOrtho1, &LuaCamera::setOrtho2);
+        cls.addProperty("name", &Camera::getName);
+        cls.addProperty("enabled", &Camera::isEnabled, [](Camera& cam, bool enabled)
+        {
+            cam.setEnabled(enabled);
+        });
+        cls.addProperty("projection_matrix", &Camera::getProjectionMatrix);
+        cls.addProperty("projection_inverse", &Camera::getProjectionInverse);
+        // cls.addProperty("base_viewport", &LuaCamera::getBaseViewport, &LuaCamera::setBaseViewport);
+        // cls.addProperty("viewport", &LuaCamera::getViewport, &LuaCamera::setViewport);
+        cls.addProperty("combined_viewport", &Camera::getCombinedViewport);
+        cls.addProperty("transform", &LuaCamera::getTransform);
+        cls.addProperty("view_matrix", &Camera::getViewMatrix);
+        cls.addProperty("view_inverse", &Camera::getViewInverse);
+        cls.addProperty("view_projection_matrix", &Camera::getViewProjectionMatrix);
+        cls.addProperty("view_projection_inverse", &Camera::getViewProjectionInverse);
+        luaAdd(cls, "screen_point_to_ray", &LuaCamera::screenPointToRay1, &LuaCamera::screenPointToRay2);
+        luaAdd(cls, "viewport_point_to_ray", &LuaCamera::viewportPointToRay);
+        luaAdd(cls, "world_to_screen_point", &LuaCamera::worldToScreenPoint);
+        luaAdd(cls, "world_to_viewport_point", &LuaCamera::worldToViewportPoint);
+        luaAdd(cls, "screen_to_world_point", &LuaCamera::screenToWorldPoint);
+        luaAdd(cls, "viewport_to_world_point", &LuaCamera::viewportToWorldPoint);
+        luaAdd(cls, "viewport_to_screen_point", &LuaCamera::viewportToScreenPoint);
+        luaAdd(cls, "screen_to_viewport_point", &LuaCamera::screenToViewportPoint);
+        luaAdd(cls, "is_world_point_visible", &LuaCamera::isWorldPointVisible);
+        cls.addProperty("render_chain", [](Camera& cam)
+        {
+            return &cam.getRenderChain();
+        });
+        cls.addProperty("culling_filter", &Camera::getCullingFilter, &LuaCamera::setCullingFilter);
     }
 } // namespace darmok

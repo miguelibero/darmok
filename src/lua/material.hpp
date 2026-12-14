@@ -14,7 +14,7 @@ namespace darmok
     class LuaMaterial final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         using MaterialTextureType = protobuf::MaterialTexture::Type;

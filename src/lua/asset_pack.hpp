@@ -2,7 +2,7 @@
 
 #include "lua/lua.hpp"
 
-#include <filesystem>
+#include <string>
 
 namespace darmok
 {
@@ -11,10 +11,10 @@ namespace darmok
     class LuaAssetPack final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static void reloadAsset(AssetPack& assetPack, const std::filesystem::path& path);
-        static void removeAsset(AssetPack& assetPack, const std::filesystem::path& path);
+        static void reloadAsset(AssetPack& assetPack, const std::string& path);
+        static void removeAsset(AssetPack& assetPack, const std::string& path);
     };
 } // namespace darmok

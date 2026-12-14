@@ -7,30 +7,28 @@
 
 namespace darmok
 {
-    void LuaAssetPack::bind(sol::state_view& lua)
+    void LuaAssetPack::bind(lua_State* L)
     {
-        lua.new_usertype<AssetPack>(
-            "AssetPack", sol::no_constructor,
-            sol::base_classes, sol::bases<IAssetContext>(),
-            "reload_asset", &LuaAssetPack::reloadAsset,
-            "remove_asset", &LuaAssetPack::removeAsset);
+        auto cls = luabridge::getGlobalNamespace(L).deriveClass<AssetPack, IAssetContext>("AssetPack", luaClassOptions);
+        luaAdd(cls, "reload_asset", &LuaAssetPack::reloadAsset);
+        luaAdd(cls, "remove_asset", &LuaAssetPack::removeAsset);
     }
 
-    void LuaAssetPack::reloadAsset(AssetPack& assetPack, const std::filesystem::path& path)
+    void LuaAssetPack::reloadAsset(AssetPack& assetPack, const std::string& path)
     {
-        auto result = assetPack.reloadAsset(path);
+        auto result = assetPack.reloadAsset(std::filesystem::path{path});
         if(!result)
         {
-            throw sol::error{"reloading asset pack asset: " + result.error()};
+            throw LuaError{"reloading asset pack asset: " + result.error()};
         }
     }
 
-    void LuaAssetPack::removeAsset(AssetPack& assetPack, const std::filesystem::path& path)
+    void LuaAssetPack::removeAsset(AssetPack& assetPack, const std::string& path)
     {
-        auto result = assetPack.removeAsset(path);
+        auto result = assetPack.removeAsset(std::filesystem::path{path});
         if(!result)
         {
-            throw sol::error{"removing asset pack asset: " + result.error()};
+            throw LuaError{"removing asset pack asset: " + result.error()};
         }
     }
 } // namespace darmok

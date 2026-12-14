@@ -12,12 +12,12 @@
 
 namespace darmok
 {
-    LuaWindowListener::LuaWindowListener(const sol::table& table) noexcept
-        : _table(table)
+    LuaWindowListener::LuaWindowListener(const LuaRef& table) noexcept
+        : _table(LuaUtils::mainRef(table))
     {
     }
 
-    sol::object LuaWindowListener::getReal() const
+    const LuaRef& LuaWindowListener::getReal() const noexcept
     {
         return _table;
     }
@@ -53,8 +53,8 @@ namespace darmok
     const LuaTableDelegateDefinition LuaWindowListener::_videoModeDelegate{"on_window_video_mode", "running window video mode listener"};
     const LuaTableDelegateDefinition LuaWindowListener::_cursorModeDelegate{"on_window_cursor_mode", "running window cursor mode listener"};
 
-    LuaWindowListenerFilter::LuaWindowListenerFilter(const sol::table& table) noexcept
-        : _table(table), _type(entt::type_hash<LuaWindowListener>::value())
+    LuaWindowListenerFilter::LuaWindowListenerFilter(const LuaRef& table) noexcept
+        : _table(LuaUtils::mainRef(table)), _type(entt::type_hash<LuaWindowListener>::value())
     {
     }
 
@@ -73,72 +73,71 @@ namespace darmok
         return win.windowToScreenPoint(point);
     }
 
-    void LuaWindow::addListener(Window& win, const sol::table& table)
+    void LuaWindow::addListener(Window& win, const LuaRef& table)
     {
         win.addListener(std::make_unique<LuaWindowListener>(table));
     }
 
-    bool LuaWindow::removeListener(Window& win, const sol::table& table)
+    bool LuaWindow::removeListener(Window& win, const LuaRef& table)
     {
         return win.removeListeners(LuaWindowListenerFilter(table)) > 0;
     }
 
-    void LuaWindow::bind(sol::state_view& lua)
+    void LuaWindow::bind(lua_State* L)
     {
-        lua.new_enum<WindowScreenMode>("WindowScreenMode", {
-                                                               {"Normal", WindowScreenMode::Normal},
-                                                               {"Fullscreen", WindowScreenMode::Fullscreen},
-                                                               {"WindowedFullscreen", WindowScreenMode::WindowedFullscreen},
-                                                           });
+        LuaUtils::newEnum<WindowScreenMode>(L, "WindowScreenMode");
+        LuaUtils::newEnum<WindowCursorMode>(L, "WindowCursorMode");
 
-        lua.new_enum<WindowCursorMode>("WindowCursorMode", {
-                                                               {"Normal", WindowCursorMode::Normal},
-                                                               {"Disabled", WindowCursorMode::Disabled},
-                                                               {"Hidden", WindowCursorMode::Hidden},
-                                                           });
-
-        lua.new_usertype<VideoMode>("VideoMode",
-                                    sol::factories(
-                                        []
         {
-            return VideoMode();
-        },
-                                        [](const LuaTableArg<glm::uvec2>& size)
-        {
-            return VideoMode{.size = size};
-        },
-                                        [](WindowScreenMode mode)
-        {
-            return VideoMode{.screenMode = mode};
-        },
-                                        [](WindowScreenMode mode, const LuaTableArg<glm::uvec2>& size)
-        {
-            return VideoMode{.screenMode = mode, .size = size};
-        }),
-                                    "size", &VideoMode::size,
-                                    "depth", &VideoMode::depth,
-                                    "refreshRate", &VideoMode::refreshRate,
-                                    "monitor", &VideoMode::monitor);
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<VideoMode>("VideoMode", luaClassOptions);
+            cls.addConstructor(
+                luaFactory<VideoMode>([]
+            {
+                return VideoMode();
+            }),
+                luaFactory<VideoMode>([](const LuaTableArg<glm::uvec2>& size)
+            {
+                return VideoMode{.size = size};
+            }),
+                luaFactory<VideoMode>([](WindowScreenMode mode)
+            {
+                return VideoMode{.screenMode = mode};
+            }),
+                luaFactory<VideoMode>([](WindowScreenMode mode, const LuaTableArg<glm::uvec2>& size)
+            {
+                return VideoMode{.screenMode = mode, .size = size};
+            }));
+            cls.addProperty("size", &VideoMode::size, &VideoMode::size);
+            cls.addProperty("depth", &VideoMode::depth, &VideoMode::depth);
+            cls.addProperty("refreshRate", &VideoMode::refreshRate, &VideoMode::refreshRate);
+            cls.addProperty("monitor", &VideoMode::monitor, &VideoMode::monitor);
+        }
 
-        lua.new_usertype<MonitorInfo>("MonitorInfo", sol::default_constructor,
-                                      "name", &MonitorInfo::name,
-                                      "workarea", &MonitorInfo::workarea);
+        {
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<MonitorInfo>("MonitorInfo", luaClassOptions);
+            cls.addConstructor<void()>();
+            cls.addProperty("name", &MonitorInfo::name, &MonitorInfo::name);
+            cls.addProperty("workarea", &MonitorInfo::workarea, &MonitorInfo::workarea);
+        }
 
-        lua.new_usertype<VideoModeInfo>("VideoModeInfo", sol::default_constructor,
-                                        "modes", &VideoModeInfo::modes,
-                                        "monitors", &VideoModeInfo::monitors);
+        {
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<VideoModeInfo>("VideoModeInfo", luaClassOptions);
+            cls.addConstructor<void()>();
+            cls.addProperty("modes", &VideoModeInfo::modes, &VideoModeInfo::modes);
+            cls.addProperty("monitors", &VideoModeInfo::monitors, &VideoModeInfo::monitors);
+        }
 
-        lua.new_usertype<Window>("Window", sol::no_constructor,
-                                 "size", sol::property(&Window::getSize),
-                                 "pixel_size", sol::property(&Window::getPixelSize),
-                                 "framebuffer_scale", sol::property(&Window::getFramebufferScale),
-                                 "video_mode", sol::property(&Window::getVideoMode, &Window::requestVideoMode),
-                                 "video_mode_info", sol::property(&Window::getVideoModeInfo),
-                                 "cursor_mode", sol::property(&Window::getCursorMode, &Window::requestCursorMode),
-                                 "screen_to_window_point", &LuaWindow::screenToWindowPoint,
-                                 "window_to_screen_point", &LuaWindow::windowToScreenPoint,
-                                 "add_listener", &LuaWindow::addListener,
-                                 "remove_listener", &LuaWindow::removeListener);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Window>("Window", luaClassOptions);
+        cls.addProperty("size", &Window::getSize);
+        cls.addProperty("pixel_size", &Window::getPixelSize);
+        cls.addProperty("framebuffer_scale", &Window::getFramebufferScale);
+        cls.addProperty("video_mode", &Window::getVideoMode, &Window::requestVideoMode);
+        cls.addProperty("video_mode_info", &Window::getVideoModeInfo);
+        cls.addProperty("cursor_mode", &Window::getCursorMode, &Window::requestCursorMode);
+        luaAdd(cls, "screen_to_window_point", &LuaWindow::screenToWindowPoint);
+        luaAdd(cls, "window_to_screen_point", &LuaWindow::windowToScreenPoint);
+        luaAdd(cls, "add_listener", &LuaWindow::addListener);
+        luaAdd(cls, "remove_listener", &LuaWindow::removeListener);
     }
 
 } // namespace darmok

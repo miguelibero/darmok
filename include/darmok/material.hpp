@@ -120,7 +120,7 @@ namespace darmok
         void reset() noexcept;
     };
 
-    struct DARMOK_EXPORT Material final
+    struct DARMOK_EXPORT Material final : public std::enable_shared_from_this<Material>
     {
         using TextureType = protobuf::MaterialTexture::Type;
         using PrimitiveType = protobuf::Material::PrimitiveType;

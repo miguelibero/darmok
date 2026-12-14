@@ -28,218 +28,190 @@
 namespace darmok
 {
     template <glm::length_t L, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmFloatVec(sol::usertype<glm::vec<L, glm::f32, Q>>& usertype) noexcept
+    static void configLuaGlmFloatVec(LuaClass<glm::vec<L, glm::f32, Q>>& cls) noexcept
     {
         StreamUtils::tryLog([&]
         {
             using vec = glm::vec<L, glm::f32, Q>;
             using val = glm::f32;
-            LuaGlm::configVec(usertype);
-            usertype["norm"] = sol::resolve<vec(const vec&)>(glm::normalize);
-            usertype["radians"] = sol::resolve<vec(const vec&)>(glm::radians);
-            usertype["degrees"] = sol::resolve<vec(const vec&)>(glm::degrees);
-            usertype["clamp"] = sol::overload(
-                sol::resolve<vec(const vec&, const vec&, const vec&)>(glm::clamp),
-                sol::resolve<vec(const vec&, val, val)>(glm::clamp));
-            usertype["almost_zero"] = sol::overload(
-                [](const vec& v)
+            LuaGlm::configVec(cls);
+            luaAdd(cls, "norm", luaResolve<vec(const vec&)>(glm::normalize));
+            luaAdd(cls, "radians", luaResolve<vec(const vec&)>(glm::radians));
+            luaAdd(cls, "degrees", luaResolve<vec(const vec&)>(glm::degrees));
+            luaAdd(cls, "clamp", luaResolve<vec(const vec&, const vec&, const vec&)>(glm::clamp), luaResolve<vec(const vec&, val, val)>(glm::clamp));
+            luaAdd(cls, "almost_zero", [](const vec& v)
             {
                 return Math::almostZero(v);
-            },
-                [](const vec& v, int factor)
+            }, [](const vec& v, int factor)
             {
                 return Math::almostZero(v, factor);
             });
-            usertype["dot"] = &glm::dot<L, val, Q>;
-            usertype["lerp"] = &Math::lerp<vec>;
-            usertype["length"] = sol::resolve<val(const vec&)>(&glm::length);
-            usertype["length2"] = sol::resolve<val(const vec&)>(&glm::length2);
-            usertype["abs"] = sol::resolve<vec(const vec&)>(&glm::abs);
+            luaAdd(cls, "dot", &glm::dot<L, val, Q>);
+            luaAdd(cls, "lerp", &Math::lerp<vec>);
+            luaAdd(cls, "length", luaResolve<val(const vec&)>(&glm::length));
+            luaAdd(cls, "length2", luaResolve<val(const vec&)>(&glm::length2));
+            luaAdd(cls, "abs", luaResolve<vec(const vec&)>(&glm::abs));
         });
     }
 
-    void LuaMath::bindGlmVec(sol::state_view& lua)
+    void LuaMath::bindGlmVec(lua_State* L)
     {
         StreamUtils::tryLog([&]
         {
-            auto vec4 = lua.new_usertype<glm::vec4>("Vec4",
-                                                    sol::factories(
-                                                        [](float v)
+            auto vec4 = luabridge::getGlobalNamespace(L).beginClass<glm::vec4>("Vec4", luaClassOptions);
+vec4.addConstructor(luaFactory<glm::vec4>([](float v)
             {
                 return glm::vec4(v);
-            },
-                                                        [](float x, float y, float z, float w)
+            }), luaFactory<glm::vec4>([](float x, float y, float z, float w)
             {
                 return glm::vec4(x, y, z, w);
-            },
-                                                        [](const glm::ivec2& v, float z, float w)
+            }), luaFactory<glm::vec4>([](const glm::ivec2& v, float z, float w)
             {
                 return glm::vec4(v, z, w);
-            },
-                                                        [](const glm::ivec3& v, float w)
+            }), luaFactory<glm::vec4>([](const glm::ivec3& v, float w)
             {
                 return glm::vec4(v, w);
-            },
-                                                        [](const glm::ivec4& v)
+            }), luaFactory<glm::vec4>([](const glm::ivec4& v)
             {
                 return glm::vec4(v);
-            },
-                                                        [](const glm::uvec2& v, float z, float w)
+            }), luaFactory<glm::vec4>([](const glm::uvec2& v, float z, float w)
             {
                 return glm::vec4(v, z, w);
-            },
-                                                        [](const glm::uvec3& v, float w)
+            }), luaFactory<glm::vec4>([](const glm::uvec3& v, float w)
             {
                 return glm::vec4(v, w);
-            },
-                                                        [](const glm::uvec4& v)
+            }), luaFactory<glm::vec4>([](const glm::uvec4& v)
             {
                 return glm::vec4(v);
-            },
-                                                        [](const glm::vec2& v, float z, float w)
+            }), luaFactory<glm::vec4>([](const glm::vec2& v, float z, float w)
             {
                 return glm::vec4(v, z, w);
-            },
-                                                        [](const glm::vec3& v, float w)
+            }), luaFactory<glm::vec4>([](const glm::vec3& v, float w)
             {
                 return glm::vec4(v, w);
-            },
-                                                        [](const sol::table& tab)
+            }), luaFactory<glm::vec4>([](const LuaTableArg<glm::vec4>& tab)
             {
-                return LuaGlm::tableGet<glm::vec4>(tab);
-            }),
-                                                    "x", &glm::vec4::x,
-                                                    "y", &glm::vec4::y,
-                                                    "z", &glm::vec4::z,
-                                                    "w", &glm::vec4::w,
-                                                    "rotate", sol::resolve<glm::vec4(const glm::vec4&, const glm::f32&, const glm::vec3&)>(glm::rotate),
-                                                    "rotate_x", sol::resolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateX),
-                                                    "rotate_y", sol::resolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateY),
-                                                    "rotate_z", sol::resolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateZ));
+                return tab.value;
+            }));
+luaAdd(vec4, "x", &glm::vec4::x);
+luaAdd(vec4, "y", &glm::vec4::y);
+luaAdd(vec4, "z", &glm::vec4::z);
+luaAdd(vec4, "w", &glm::vec4::w);
+luaAdd(vec4, "rotate", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&, const glm::vec3&)>(glm::rotate));
+luaAdd(vec4, "rotate_x", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateX));
+luaAdd(vec4, "rotate_y", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateY));
+luaAdd(vec4, "rotate_z", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateZ));
             configLuaGlmFloatVec(vec4);
-            vec4[sol::meta_function::multiplication] = sol::overload(
-                sol::resolve<glm::vec4(const glm::vec4&, const glm::vec4&)>(glm::operator*),
-                sol::resolve<glm::vec4(const glm::vec4&, float)>(glm::operator*),
-                sol::resolve<glm::vec4(const glm::vec4&, const glm::quat&)>(glm::operator*));
+            luaAdd(vec4, "__mul", luaResolve<glm::vec4(const glm::vec4&, const glm::vec4&)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, float)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, const glm::quat&)>(glm::operator*));
 
-            auto vec3 = lua.new_usertype<glm::vec3>("Vec3",
-                                                    sol::factories(
-                                                        [](float v)
+            auto vec3 = luabridge::getGlobalNamespace(L).beginClass<glm::vec3>("Vec3", luaClassOptions);
+vec3.addConstructor(luaFactory<glm::vec3>([](float v)
             {
                 return glm::vec3(v);
-            },
-                                                        [](float x, float y, float z)
+            }), luaFactory<glm::vec3>([](float x, float y, float z)
             {
                 return glm::vec3(x, y, z);
-            },
-                                                        [](const glm::ivec2& v, float z)
+            }), luaFactory<glm::vec3>([](const glm::ivec2& v, float z)
             {
                 return glm::vec3(v, z);
-            },
-                                                        [](const glm::ivec3& v)
+            }), luaFactory<glm::vec3>([](const glm::ivec3& v)
             {
                 return glm::vec3(v);
-            },
-                                                        [](const glm::ivec4& v)
+            }), luaFactory<glm::vec3>([](const glm::ivec4& v)
             {
                 return glm::vec3(v);
-            },
-                                                        [](const glm::uvec2& v, float z)
+            }), luaFactory<glm::vec3>([](const glm::uvec2& v, float z)
             {
                 return glm::vec3(v, z);
-            },
-                                                        [](const glm::uvec3& v)
+            }), luaFactory<glm::vec3>([](const glm::uvec3& v)
             {
                 return glm::vec3(v);
-            },
-                                                        [](const glm::uvec4& v)
+            }), luaFactory<glm::vec3>([](const glm::uvec4& v)
             {
                 return glm::vec3(v);
-            },
-                                                        [](const glm::vec2& v, float z)
+            }), luaFactory<glm::vec3>([](const glm::vec2& v, float z)
             {
                 return glm::vec3(v, z);
-            },
-                                                        [](const glm::vec4& v)
+            }), luaFactory<glm::vec3>([](const glm::vec4& v)
             {
                 return glm::vec3(v);
-            },
-                                                        [](const sol::table& tab)
+            }), luaFactory<glm::vec3>([](const LuaTableArg<glm::vec3>& tab)
             {
-                return LuaGlm::tableGet<glm::vec3>(tab);
-            }),
-                                                    "x", &glm::vec3::x,
-                                                    "y", &glm::vec3::y,
-                                                    "z", &glm::vec3::z,
-                                                    "left", sol::var(glm::vec3(-1, 0, 0)),
-                                                    "right", sol::var(glm::vec3(1, 0, 0)),
-                                                    "up", sol::var(glm::vec3(0, 1, 0)),
-                                                    "down", sol::var(glm::vec3(0, -1, 0)),
-                                                    "forward", sol::var(glm::vec3(0, 0, 1)),
-                                                    "backward", sol::var(glm::vec3(0, 0, -1)),
-                                                    "cross", sol::resolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::cross),
-                                                    "project", sol::resolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::project),
-                                                    "unproject", sol::resolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::unProject),
-                                                    "rotate", sol::resolve<glm::vec3(const glm::vec3&, const float&, const glm::vec3&)>(glm::rotate),
-                                                    "rotate_x", sol::resolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateX),
-                                                    "rotate_y", sol::resolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateY),
-                                                    "rotate_z", sol::resolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateZ),
-                                                    "move_towards", &Math::moveTowards,
-                                                    "rotate_towards", sol::resolve<glm::vec3(const glm::vec3&, const glm::vec3&, float, float)>(&Math::rotateTowards));
+                return tab.value;
+            }));
+luaAdd(vec3, "x", &glm::vec3::x);
+luaAdd(vec3, "y", &glm::vec3::y);
+luaAdd(vec3, "z", &glm::vec3::z);
+luaAddStaticValue(vec3, "left", glm::vec3(-1, 0, 0));
+luaAddStaticValue(vec3, "right", glm::vec3(1, 0, 0));
+luaAddStaticValue(vec3, "up", glm::vec3(0, 1, 0));
+luaAddStaticValue(vec3, "down", glm::vec3(0, -1, 0));
+luaAddStaticValue(vec3, "forward", glm::vec3(0, 0, 1));
+luaAddStaticValue(vec3, "backward", glm::vec3(0, 0, -1));
+luaAdd(vec3, "cross", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::cross));
+luaAdd(vec3, "project", luaResolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::project));
+luaAdd(vec3, "unproject", luaResolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::unProject));
+luaAdd(vec3, "rotate", luaResolve<glm::vec3(const glm::vec3&, const float&, const glm::vec3&)>(glm::rotate));
+luaAdd(vec3, "rotate_x", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateX));
+luaAdd(vec3, "rotate_y", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateY));
+luaAdd(vec3, "rotate_z", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateZ));
+luaAdd(vec3, "move_towards", &Math::moveTowards);
+luaAdd(vec3, "rotate_towards", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&, float, float)>(&Math::rotateTowards));
             configLuaGlmFloatVec(vec3);
-            vec3[sol::meta_function::multiplication] = sol::overload(
-                sol::resolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::operator*),
-                sol::resolve<glm::vec3(const glm::vec3&, float)>(glm::operator*),
-                [](const glm::vec3& vec, const glm::quat& quat) -> glm::vec3
+            luaAdd(vec3, "__mul", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::operator*), luaResolve<glm::vec3(const glm::vec3&, float)>(glm::operator*), [](const glm::vec3& vec, const glm::quat& quat) -> glm::vec3
             {
                 return vec * quat;
             });
 
-            auto vec2 = lua.new_usertype<glm::vec2>("Vec2", sol::factories([](float v)
+            auto vec2 = luabridge::getGlobalNamespace(L).beginClass<glm::vec2>("Vec2", luaClassOptions);
+vec2.addConstructor(luaFactory<glm::vec2>([](float v)
             {
                 return glm::vec2(v);
-            }, [](float x, float y)
+            }), luaFactory<glm::vec2>([](float x, float y)
             {
                 return glm::vec2(x, y);
-            }, [](const glm::ivec2& v)
+            }), luaFactory<glm::vec2>([](const glm::ivec2& v)
             {
                 return glm::vec2(v);
-            }, [](const glm::ivec3& v)
+            }), luaFactory<glm::vec2>([](const glm::ivec3& v)
             {
                 return glm::vec2(v);
-            }, [](const glm::ivec4& v)
+            }), luaFactory<glm::vec2>([](const glm::ivec4& v)
             {
                 return glm::vec2(v);
-            }, [](const glm::uvec2& v)
+            }), luaFactory<glm::vec2>([](const glm::uvec2& v)
             {
                 return glm::vec2(v);
-            }, [](const glm::uvec3& v)
+            }), luaFactory<glm::vec2>([](const glm::uvec3& v)
             {
                 return glm::vec2(v);
-            }, [](const glm::uvec4& v)
+            }), luaFactory<glm::vec2>([](const glm::uvec4& v)
             {
                 return glm::vec2(v);
-            }, [](const glm::vec3& v)
+            }), luaFactory<glm::vec2>([](const glm::vec3& v)
             {
                 return glm::vec2(v);
-            }, [](const glm::vec4& v)
+            }), luaFactory<glm::vec2>([](const glm::vec4& v)
             {
                 return glm::vec2(v);
-            }, [](const sol::table& tab)
+            }), luaFactory<glm::vec2>([](const LuaTableArg<glm::vec2>& tab)
             {
-                return LuaGlm::tableGet<glm::vec2>(tab);
-            }),
-                                                    "x", &glm::vec2::x, "y", &glm::vec2::y, "rotate", [](const glm::vec2& v, float angle)
+                return tab.value;
+            }));
+luaAdd(vec2, "x", &glm::vec2::x);
+luaAdd(vec2, "y", &glm::vec2::y);
+luaAdd(vec2, "rotate", [](const glm::vec2& v, float angle)
             {
                 return glm::rotate(v, angle);
-            }, "angle", sol::property([](const glm::vec2& v)
+            });
+vec2.addProperty("angle", [](const glm::vec2& v)
             {
                 return std::atan2(v.y, v.x);
-            }),
-                                                    "vert_angle", sol::property([](const glm::vec2& v)
+            });
+vec2.addProperty("vert_angle", [](const glm::vec2& v)
             {
                 return std::atan2(v.x, v.y);
-            }));
+            });
             configLuaGlmFloatVec(vec2);
         });
     }

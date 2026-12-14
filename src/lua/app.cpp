@@ -64,16 +64,22 @@
 
 namespace darmok
 {
-    static void luaPrint(sol::variadic_args args) noexcept
+    static int luaPrint(lua_State* L) noexcept
     {
-        auto const strArgs = args | std::views::transform([](const auto& arg)
+        std::vector<std::string> strArgs;
+        auto const n = lua_gettop(L);
+        for(int i = 1; i <= n; ++i)
         {
-            return arg.template as<std::string>();
-        }) | std::ranges::to<std::vector<std::string>>();
+            size_t len = 0;
+            const char* str = luaL_tolstring(L, i, &len);
+            strArgs.emplace_back(str, len);
+            lua_pop(L, 1);
+        }
         StreamUtils::log(StringUtils::join(", ", strArgs) + "\n");
+        return 0;
     }
 
-    static void addLuaPackagePath(sol::state_view lua, const std::string& path, bool binary = false) noexcept
+    static void addLuaPackagePath(lua_State* L, const std::string& path, bool binary = false) noexcept
     {
         StreamUtils::tryLog([&]
         {
@@ -81,7 +87,12 @@ namespace darmok
             std::string fpath{path};
             std::ranges::replace(fpath, ',', sep);
             const auto* key = binary ? "cpath" : "path";
-            std::string current = lua["package"][key];
+            LuaRef package = luabridge::getGlobal(L, "package");
+            std::string current;
+            if(auto const val = LuaRef{package[key]}.cast<std::string>())
+            {
+                current = *val;
+            }
 
             for(auto const& sub : StringUtils::split(sep, fpath))
             {
@@ -103,71 +114,108 @@ namespace darmok
                 }
                 current += (!current.empty() ? ";" : "") + std::filesystem::absolute(spath).string();
             }
-            lua["package"][key] = current;
+            package[key] = current;
         });
     }
 
-    sol::state createLuaState(App& app)
+    // loads a lua library from a static string, like require would do
+    static void addStaticLib(lua_State* L, const DataView& content, const char* name, bool createGlobal = false)
     {
-        sol::state lua;
+        auto const view = content.stringView();
+        if(luaL_loadbuffer(L, view.data(), view.size(), name) != LUA_OK)
+        {
+            std::string const err = lua_tostring(L, -1);
+            lua_pop(L, 1);
+            throw LuaError{err};
+        }
+        lua_pushstring(L, name);
+        if(lua_pcall(L, 1, 1, 0) != LUA_OK)
+        {
+            std::string const err = lua_tostring(L, -1);
+            lua_pop(L, 1);
+            throw LuaError{err};
+        }
+        // package.loaded[name] = result
+        luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
+        lua_pushvalue(L, -2);
+        lua_setfield(L, -2, name);
+        lua_pop(L, 1);
+        if(createGlobal)
+        {
+            lua_setglobal(L, name);
+        }
+        else
+        {
+            lua_pop(L, 1);
+        }
+    }
 
-        lua.open_libraries(
-            sol::lib::base, sol::lib::package, sol::lib::io,
-            sol::lib::table, sol::lib::string, sol::lib::coroutine,
-            sol::lib::math, sol::lib::os
+    LuaStatePtr createLuaState(App& app)
+    {
+        LuaStatePtr state{luaL_newstate()};
+        if(!state)
+        {
+            throw LuaError{"could not create lua state"};
+        }
+        auto* L = state.get();
 
+        luaL_requiref(L, LUA_GNAME, luaopen_base, 1);
+        luaL_requiref(L, LUA_LOADLIBNAME, luaopen_package, 1);
+        luaL_requiref(L, LUA_IOLIBNAME, luaopen_io, 1);
+        luaL_requiref(L, LUA_TABLIBNAME, luaopen_table, 1);
+        luaL_requiref(L, LUA_STRLIBNAME, luaopen_string, 1);
+        luaL_requiref(L, LUA_COLIBNAME, luaopen_coroutine, 1);
+        luaL_requiref(L, LUA_MATHLIBNAME, luaopen_math, 1);
+        luaL_requiref(L, LUA_OSLIBNAME, luaopen_os, 1);
 #ifdef DARMOK_LUAJIT
-            ,
-            sol::lib::ffi, sol::lib::jit, sol::lib::bit32
+        luaL_requiref(L, LUA_FFILIBNAME, luaopen_ffi, 1);
+        luaL_requiref(L, LUA_JITLIBNAME, luaopen_jit, 1);
+        luaL_requiref(L, LUA_BITLIBNAME, luaopen_bit, 1);
 #endif
 #ifndef _NDEBUG
-            ,
-            sol::lib::debug
+        luaL_requiref(L, LUA_DBLIBNAME, luaopen_debug, 1);
 #endif
-        );
+        lua_settop(L, 0);
 
-        auto const addStaticLib = [&lua](auto& lib, const std::string& name, bool create_global = false)
-        {
-            auto const content = DataView::fromStatic(lib).stringView();
-            lua.require_script(name, content, create_global);
-        };
+        luabridge::enableExceptions(L);
 
-        LuaMath::bind(lua);
-        LuaShape::bind(lua);
-        LuaScene::bind(lua);
-        LuaApp::bind(lua);
+        LuaMath::bind(L);
+        LuaShape::bind(L);
+        LuaScene::bind(L);
+        LuaApp::bind(L);
 
 #ifdef DARMOK_RMLUI
-        LuaRmluiRenderer::bind(lua);
+        LuaRmluiRenderer::bind(L);
 #ifdef RMLUI_DEBUGGER
-        LuaRmluiDebuggerComponent::bind(lua);
+        LuaRmluiDebuggerComponent::bind(L);
 #endif
 #endif
 
-        addStaticLib(lua_darmok_lib_table, "darmok/table");
-        addStaticLib(lua_darmok_lib_string, "darmok/string");
-        addStaticLib(lua_darmok_lib_middleclass, "darmok/middleclass", true);
-        addStaticLib(lua_darmok_lib_class, "darmok/class");
-        addStaticLib(lua_darmok_lib_base, "darmok/base");
-        addStaticLib(lua_darmok_lib_bit, "darmok/bit", true);
+        addStaticLib(L, DataView::fromStatic(lua_darmok_lib_table), "darmok/table");
+        addStaticLib(L, DataView::fromStatic(lua_darmok_lib_string), "darmok/string");
+        addStaticLib(L, DataView::fromStatic(lua_darmok_lib_middleclass), "darmok/middleclass", true);
+        addStaticLib(L, DataView::fromStatic(lua_darmok_lib_class), "darmok/class");
+        addStaticLib(L, DataView::fromStatic(lua_darmok_lib_base), "darmok/base");
+        addStaticLib(L, DataView::fromStatic(lua_darmok_lib_bit), "darmok/bit", true);
 
-        lua.set_function("print", luaPrint);
-        lua["app"] = std::ref(app);
+        lua_pushcfunction(L, luaPrint);
+        lua_setglobal(L, "print");
+        luabridge::setGlobal(L, &app, "app");
 
 #define XSTR(V) #V
 #define STR(V) XSTR(V)
 #ifdef LUA_PATH
-        addLuaPackagePath(lua, STR(LUA_PATH));
+        addLuaPackagePath(L, STR(LUA_PATH));
 #endif
 
 #ifdef LUA_CPATH
-        addLuaPackagePath(lua, STR(LUA_CPATH), true);
+        addLuaPackagePath(L, STR(LUA_CPATH), true);
 #endif
 
-        return lua;
+        return state;
     }
 
-    LuaAppUpdater::LuaAppUpdater(const sol::object& obj) noexcept
+    LuaAppUpdater::LuaAppUpdater(const LuaRef& obj) noexcept
         : _delegate{obj, "update"}
     {
     }
@@ -182,7 +230,7 @@ namespace darmok
         return _delegate;
     }
 
-    LuaAppUpdaterFilter::LuaAppUpdaterFilter(sol::object obj) noexcept
+    LuaAppUpdaterFilter::LuaAppUpdaterFilter(LuaRef obj) noexcept
         : _object{std::move(obj)}, _type{entt::type_hash<LuaAppUpdater>::value()}
     {
     }
@@ -192,9 +240,9 @@ namespace darmok
         return updater.getAppUpdaterType() == _type && static_cast<const LuaAppUpdater&>(updater).getDelegate() == _object;
     }
 
-    App& LuaApp::addUpdater(App& app, const sol::object& updater)
+    App& LuaApp::addUpdater(App& app, const LuaRef& updater)
     {
-        auto ptr = std::make_unique<LuaAppUpdater>(updater);
+        auto ptr = std::make_unique<LuaAppUpdater>(LuaUtils::mainRef(updater));
         if(ptr->getDelegate())
         {
             app.addUpdater(std::move(ptr));
@@ -202,12 +250,12 @@ namespace darmok
         return app;
     }
 
-    bool LuaApp::removeUpdater(App& app, const sol::object& updater)
+    bool LuaApp::removeUpdater(App& app, const LuaRef& updater)
     {
         return app.removeUpdaters(LuaAppUpdaterFilter(updater)) > 0;
     }
 
-    LuaCoroutine LuaApp::startCoroutine(App& app, const sol::function& func)
+    LuaCoroutine LuaApp::startCoroutine(App& app, const LuaRef& func)
     {
         auto const runner = LuaUtils::unwrapExpected(app.getOrAddComponent<LuaCoroutineRunner>());
         return runner.get().startCoroutine(func);
@@ -222,7 +270,7 @@ namespace darmok
         return false;
     }
 
-    bool LuaApp::removeComponent(App& app, const sol::object& type)
+    bool LuaApp::removeComponent(App& app, const LuaRef& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -231,7 +279,7 @@ namespace darmok
         return false;
     }
 
-    bool LuaApp::hasComponent(const App& app, const sol::object& type)
+    bool LuaApp::hasComponent(const App& app, const LuaRef& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -240,12 +288,12 @@ namespace darmok
         return false;
     }
 
-    void LuaApp::addLuaComponent(App& app, const sol::table& table)
+    void LuaApp::addLuaComponent(App& app, const LuaRef& table)
     {
-        LuaUtils::unwrapExpected(app.addComponent(std::make_unique<LuaAppComponent>(table)));
+        LuaUtils::unwrapExpected(app.addComponent(std::make_unique<LuaAppComponent>(LuaUtils::mainRef(table))));
     }
 
-    sol::object LuaApp::getLuaComponent(App& app, const sol::object& type)
+    LuaRef LuaApp::getLuaComponent(App& app, const LuaRef& type, lua_State* L)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -255,7 +303,7 @@ namespace darmok
                 return luaComp.getReal();
             }
         }
-        return sol::nil;
+        return LuaRef{L};
     }
 
     bool LuaApp::getDebug()
@@ -277,77 +325,94 @@ namespace darmok
         app.setResetFlag(flag);
     }
 
-    void LuaApp::bind(sol::state_view& lua)
+    void LuaApp::bind(lua_State* L)
     {
-        LuaAssetContext::bind(lua);
-        LuaWindow::bind(lua);
-        LuaInput::bind(lua);
-        LuaAudioSystem::bind(lua);
-        LuaCoroutineRunner::bind(lua);
-        LuaRenderChain::bind(lua);
+        LuaAssetContext::bind(L);
+        LuaWindow::bind(L);
+        LuaInput::bind(L);
+        LuaAudioSystem::bind(L);
+        LuaCoroutineRunner::bind(L);
+        LuaRenderChain::bind(L);
 
-        lua.create_named_table("DebugFlag",
-                               "NONE", BGFX_DEBUG_NONE,
-                               "WIREFRAME", BGFX_DEBUG_WIREFRAME,
-                               "IFH", BGFX_DEBUG_IFH,
-                               "STATS", BGFX_DEBUG_STATS,
-                               "TEXT", BGFX_DEBUG_TEXT,
-                               "PROFILER", BGFX_DEBUG_PROFILER);
+        luabridge::getGlobalNamespace(L)
+            .beginNamespace("DebugFlag")
+            .addVariable("NONE", uint32_t{BGFX_DEBUG_NONE})
+            .addVariable("WIREFRAME", uint32_t{BGFX_DEBUG_WIREFRAME})
+            .addVariable("IFH", uint32_t{BGFX_DEBUG_IFH})
+            .addVariable("STATS", uint32_t{BGFX_DEBUG_STATS})
+            .addVariable("TEXT", uint32_t{BGFX_DEBUG_TEXT})
+            .addVariable("PROFILER", uint32_t{BGFX_DEBUG_PROFILER})
+            .endNamespace();
 
-        lua.create_named_table("ResetFlag",
-                               "NONE", BGFX_RESET_NONE,
-                               "FULLSCREEN", BGFX_RESET_FULLSCREEN,
-                               "VSYNC", BGFX_RESET_VSYNC,
-                               "MAXANISOTROPY", BGFX_RESET_MAXANISOTROPY,
-                               "CAPTURE", BGFX_RESET_CAPTURE,
-                               "FLUSH_AFTER_RENDER", BGFX_RESET_FLUSH_AFTER_RENDER,
-                               "FLIP_AFTER_RENDER", BGFX_RESET_FLIP_AFTER_RENDER,
-                               "SRGB_BACKBUFFER", BGFX_RESET_SRGB_BACKBUFFER,
-                               "HDR10", BGFX_RESET_HDR10,
-                               "HIDPI", BGFX_RESET_HIDPI,
-                               "DEPTH_CLAMP", BGFX_RESET_DEPTH_CLAMP,
-                               "SUSPEND", BGFX_RESET_SUSPEND,
-                               "TRANSPARENT_BACKBUFFER", BGFX_RESET_TRANSPARENT_BACKBUFFER);
+        luabridge::getGlobalNamespace(L)
+            .beginNamespace("ResetFlag")
+            .addVariable("NONE", uint32_t{BGFX_RESET_NONE})
+            .addVariable("FULLSCREEN", uint32_t{BGFX_RESET_FULLSCREEN})
+            .addVariable("VSYNC", uint32_t{BGFX_RESET_VSYNC})
+            .addVariable("MAXANISOTROPY", uint32_t{BGFX_RESET_MAXANISOTROPY})
+            .addVariable("CAPTURE", uint32_t{BGFX_RESET_CAPTURE})
+            .addVariable("FLUSH_AFTER_RENDER", uint32_t{BGFX_RESET_FLUSH_AFTER_RENDER})
+            .addVariable("FLIP_AFTER_RENDER", uint32_t{BGFX_RESET_FLIP_AFTER_RENDER})
+            .addVariable("SRGB_BACKBUFFER", uint32_t{BGFX_RESET_SRGB_BACKBUFFER})
+            .addVariable("HDR10", uint32_t{BGFX_RESET_HDR10})
+            .addVariable("HIDPI", uint32_t{BGFX_RESET_HIDPI})
+            .addVariable("DEPTH_CLAMP", uint32_t{BGFX_RESET_DEPTH_CLAMP})
+            .addVariable("SUSPEND", uint32_t{BGFX_RESET_SUSPEND})
+            .addVariable("TRANSPARENT_BACKBUFFER", uint32_t{BGFX_RESET_TRANSPARENT_BACKBUFFER})
+            .endNamespace();
 
-        LuaUtils::newEnum<bgfx::RendererType::Enum>(lua, "RendererType");
+        LuaUtils::newEnum<bgfx::RendererType::Enum>(L, "RendererType");
 
-        lua.new_usertype<App>("App", sol::no_constructor,
-                              "assets", sol::property(sol::resolve<AssetContext&()>(&App::getAssets)),
-                              "window", sol::property(sol::resolve<Window&()>(&App::getWindow)),
-                              "input", sol::property(sol::resolve<Input&()>(&App::getInput)),
-                              "audio", sol::property(sol::resolve<AudioSystem&()>(&App::getAudio)),
-                              "debug", sol::property(&LuaApp::getDebug),
-                              "paused", sol::property(&App::isPaused, &App::setPaused),
-                              "add_updater", &LuaApp::addUpdater,
-                              "remove_updater", &LuaApp::removeUpdater,
-                              "start_coroutine", &LuaApp::startCoroutine,
-                              "stop_coroutine", &LuaApp::stopCoroutine,
-                              "has_component", &LuaApp::hasComponent,
-                              "remove_component", &LuaApp::removeComponent,
-                              "add_lua_component", &LuaApp::addLuaComponent,
-                              "get_lua_component", &LuaApp::getLuaComponent,
-                              "get_debug_flag", &App::getDebugFlag,
-                              "toggle_debug_flag", &App::toggleDebugFlag,
-                              "set_debug_flag", sol::overload(&App::setDebugFlag, &LuaApp::setDebugFlag),
-                              "get_reset_flag", &App::getResetFlag,
-                              "toggle_reset_flag", &App::toggleResetFlag,
-                              "set_reset_flag", sol::overload(&App::setResetFlag, &LuaApp::setResetFlag),
-                              "renderer_type", sol::property([](App& app, bgfx::RendererType::Enum renderer)
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<App>("App", luaClassOptions);
+        cls.addProperty("assets", [](App& app)
+        {
+            return &app.getAssets();
+        });
+        cls.addProperty("window", [](App& app)
+        {
+            return &app.getWindow();
+        });
+        cls.addProperty("input", [](App& app)
+        {
+            return &app.getInput();
+        });
+        cls.addProperty("audio", [](App& app)
+        {
+            return &app.getAudio();
+        });
+        cls.addProperty("debug", [](const App& /*app*/)
+        {
+            return LuaApp::getDebug();
+        });
+        cls.addProperty("paused", &App::isPaused, &App::setPaused);
+        luaAdd(cls, "add_updater", [](App& app, const LuaRef& updater)
+        {
+            return &LuaApp::addUpdater(app, updater);
+        });
+        luaAdd(cls, "remove_updater", &LuaApp::removeUpdater);
+        luaAdd(cls, "start_coroutine", &LuaApp::startCoroutine);
+        luaAdd(cls, "stop_coroutine", &LuaApp::stopCoroutine);
+        luaAdd(cls, "has_component", &LuaApp::hasComponent);
+        luaAdd(cls, "remove_component", &LuaApp::removeComponent);
+        luaAdd(cls, "add_lua_component", &LuaApp::addLuaComponent);
+        luaAdd(cls, "get_lua_component", &LuaApp::getLuaComponent);
+        cls.addFunction("get_debug_flag", &App::getDebugFlag);
+        cls.addFunction("toggle_debug_flag", &App::toggleDebugFlag);
+        cls.addFunction("set_debug_flag", &App::setDebugFlag, &LuaApp::setDebugFlag);
+        cls.addFunction("get_reset_flag", &App::getResetFlag);
+        cls.addFunction("toggle_reset_flag", &App::toggleResetFlag);
+        cls.addFunction("set_reset_flag", &App::setResetFlag, &LuaApp::setResetFlag);
+        // the property can only be written in the original binding, reading returns the current renderer
+        cls.addProperty(
+            "renderer_type", [](const App& /*app*/)
+        {
+            return bgfx::getRendererType();
+        },
+            [](App& app, bgfx::RendererType::Enum renderer)
         {
             LuaUtils::unwrapExpected(app.setRendererType(renderer));
-        }),
-                              "quit", &App::quit);
-    }
-
-    LuaError::LuaError(std::string_view msg, const sol::error& error)
-        : _msg{msg}, error{error}
-    {
-        LuaUtils::logError(msg, error);
-    }
-
-    const char* LuaError::what() const noexcept
-    {
-        return _msg.c_str();
+        });
+        cls.addFunction("quit", &App::quit);
     }
 
     LuaAppDelegate::LuaAppDelegate(App& app) noexcept
@@ -438,31 +503,43 @@ namespace darmok
         {
             auto const mainDir = mainPath.parent_path().string();
 
-            _lua = std::make_unique<sol::state>(createLuaState(_app));
-            auto& lua = *_lua;
+            _lua = createLuaState(_app);
+            auto* L = _lua.get();
 
-            lua.set_function("debug_screen_text", [this](const LuaTableArg<glm::uvec2>& pos, const std::string& msg)
+            luabridge::getGlobalNamespace(L).addFunction("debug_screen_text", [this](const LuaTableArg<glm::uvec2>& pos, const std::string& msg)
             {
                 luaDebugScreenText(pos, msg);
             });
 
             if(!mainDir.empty())
             {
-                addLuaPackagePath(lua, mainDir);
+                addLuaPackagePath(L, mainDir);
             }
 
-            auto const result = lua.safe_script_file(mainPath.string(), sol::script_pass_on_error);
-            if(!result.valid())
+            auto const handler = LuaUtils::createErrorHandler(L);
+            auto const top = lua_gettop(L);
+            if(handler.isFunction())
             {
-                sol::error const err = result;
-                return unexpected<std::string>{err.what()};
+                handler.push(L);
             }
-            sol::object const obj = result;
-            if(obj.is<int32_t>())
+            else
             {
-                return obj.as<int32_t>();
+                lua_pushnil(L);
             }
-            return 0;
+            auto const handlerIndex = lua_gettop(L);
+            if(luaL_loadfile(L, mainPath.string().c_str()) != LUA_OK || lua_pcall(L, 0, 1, handler.isFunction() ? handlerIndex : 0) != LUA_OK)
+            {
+                std::string const err = lua_tostring(L, -1) ? lua_tostring(L, -1) : "unknown error";
+                lua_settop(L, top);
+                return unexpected<std::string>{err};
+            }
+            int32_t resultCode = 0;
+            if(lua_isnumber(L, -1))
+            {
+                resultCode = static_cast<int32_t>(lua_tointeger(L, -1));
+            }
+            lua_settop(L, top);
+            return resultCode;
         });
     }
 
@@ -521,16 +598,17 @@ namespace darmok
                     return unexpected<std::string>{result.error()};
                 }
             }
-            auto& lua = *_lua;
-            if(sol::protected_function const init = lua["init"])
+            auto* L = _lua.get();
+            LuaRef const init = luabridge::getGlobal(L, "init");
+            if(init.isFunction())
             {
-                auto result = LuaUtils::wrapResult<void>(init());
+                auto result = LuaUtils::callFunction<void>(init, "init");
                 if(!result)
                 {
                     return result;
                 }
             }
-            LuaApp::addUpdater(_app, lua["update"]);
+            LuaApp::addUpdater(_app, luabridge::getGlobal(L, "update"));
             return {};
         });
     }
@@ -579,12 +657,12 @@ namespace darmok
             {
                 return unexpected<std::string>{"lua not loaded"};
             }
-            sol::protected_function const shutdown = (*_lua)["shutdown"];
-            if(!shutdown)
+            LuaRef const shutdown = luabridge::getGlobal(_lua.get(), "shutdown");
+            if(!shutdown.isFunction())
             {
                 return {};
             }
-            return LuaUtils::wrapResult<void>(shutdown());
+            return LuaUtils::callFunction<void>(shutdown, "shutdown");
         });
     }
 
@@ -594,12 +672,12 @@ namespace darmok
         return {};
     }
 
-    LuaAppComponent::LuaAppComponent(const sol::table& table) noexcept
+    LuaAppComponent::LuaAppComponent(const LuaRef& table) noexcept
         : _table{table}
     {
     }
 
-    sol::object LuaAppComponent::getReal() const
+    LuaRef LuaAppComponent::getReal() const
     {
         return _table;
     }

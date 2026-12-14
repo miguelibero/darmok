@@ -7,23 +7,55 @@
 #include <darmok/input.hpp>
 #include <darmok/optional_ref.hpp>
 
+#include <LuaBridge/UnorderedMap.h>
+#include <LuaBridge/UnorderedSet.h>
+
 #include <array>
 #include <optional>
 #include <vector>
+
+namespace luabridge
+{
+    // input enums are exposed as integers when passed to lua (the lua tables hold their names)
+    template <>
+    struct Stack<darmok::KeyboardKey> : Enum<darmok::KeyboardKey>
+    {
+    };
+
+    template <>
+    struct Stack<darmok::KeyboardModifier> : Enum<darmok::KeyboardModifier>
+    {
+    };
+
+    template <>
+    struct Stack<darmok::MouseButton> : Enum<darmok::MouseButton>
+    {
+    };
+
+    template <>
+    struct Stack<darmok::GamepadButton> : Enum<darmok::GamepadButton>
+    {
+    };
+
+    template <>
+    struct Stack<darmok::GamepadStick> : Enum<darmok::GamepadStick>
+    {
+    };
+} // namespace luabridge
 
 namespace darmok
 {
     class LuaKeyboardListener final : public ITypeKeyboardListener<LuaKeyboardListener>
     {
       public:
-        LuaKeyboardListener(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const;
+        LuaKeyboardListener(const LuaRef& table) noexcept;
+        [[nodiscard]] const LuaRef& getReal() const noexcept;
 
         expected<void, std::string> onKeyboardKey(KeyboardKey key, const KeyboardModifiers& modifiers, bool down) noexcept override;
         expected<void, std::string> onKeyboardChar(char32_t chr) noexcept override;
 
       private:
-        sol::main_table _table;
+        LuaRef _table;
         static const LuaTableDelegateDefinition _keyDelegate;
         static const LuaTableDelegateDefinition _charDelegate;
     };
@@ -31,42 +63,43 @@ namespace darmok
     class LuaKeyboardListenerFilter final : public IKeyboardListenerFilter
     {
       public:
-        LuaKeyboardListenerFilter(const sol::table& table) noexcept;
+        LuaKeyboardListenerFilter(const LuaRef& table) noexcept;
         bool operator()(const IKeyboardListener& listener) const noexcept override;
 
       private:
-        sol::main_table _table;
+        LuaRef _table;
         entt::id_type _type;
     };
 
     class LuaKeyboard final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
-        static std::optional<KeyboardKey> readKey(const sol::object& val);
-        static std::optional<KeyboardModifier> readModifier(const sol::object& val);
-        static std::optional<KeyboardInputEvent> readEvent(const sol::object& val);
+        static std::optional<KeyboardKey> readKey(const LuaRef& val);
+        static std::optional<KeyboardModifier> readModifier(const LuaRef& val);
+        static std::optional<KeyboardInputEvent> readEvent(const LuaRef& val);
 
       private:
-        static void addListener(Keyboard& kb, const sol::table& table);
-        static bool removeListener(Keyboard& kb, const sol::table& table);
+        static void addListener(Keyboard& kb, const LuaRef& table);
+        static bool removeListener(Keyboard& kb, const LuaRef& table);
 
+        static bool getKey(const Keyboard& kb, const LuaRef& key);
         static std::string getUpdateChars(const Keyboard& kb);
     };
 
     class LuaMouseListener final : public ITypeMouseListener<LuaMouseListener>
     {
       public:
-        LuaMouseListener(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const;
+        LuaMouseListener(const LuaRef& table) noexcept;
+        [[nodiscard]] const LuaRef& getReal() const noexcept;
 
         expected<void, std::string> onMousePositionChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept override;
         expected<void, std::string> onMouseScrollChange(const glm::vec2& delta, const glm::vec2& absolute) noexcept override;
         expected<void, std::string> onMouseButton(MouseButton button, bool down) noexcept override;
 
       private:
-        sol::main_table _table;
+        LuaRef _table;
         static const LuaTableDelegateDefinition _posDelegate;
         static const LuaTableDelegateDefinition _scrollDelegate;
         static const LuaTableDelegateDefinition _buttonDelegate;
@@ -75,45 +108,46 @@ namespace darmok
     class LuaMouseListenerFilter final : public IMouseListenerFilter
     {
       public:
-        LuaMouseListenerFilter(const sol::table& table) noexcept;
+        LuaMouseListenerFilter(const LuaRef& table) noexcept;
         bool operator()(const IMouseListener& listener) const noexcept override;
 
       private:
-        sol::main_table _table;
+        LuaRef _table;
         entt::id_type _type;
     };
 
     class LuaMouse final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
-        static std::optional<MouseButton> readButton(const sol::object& val);
-        static std::optional<MouseInputEvent> readEvent(const sol::object& val);
-        static std::optional<MouseInputDir> readDir(const sol::object& val);
-        static std::optional<MouseAnalog> readAnalog(const sol::object& val);
+        static std::optional<MouseButton> readButton(const LuaRef& val);
+        static std::optional<MouseInputEvent> readEvent(const LuaRef& val);
+        static std::optional<MouseInputDir> readDir(const LuaRef& val);
+        static std::optional<MouseAnalog> readAnalog(const LuaRef& val);
 
       private:
+        static bool getButton(const Mouse& mouse, const LuaRef& button);
         static bool getLeftButton(const Mouse& mouse);
         static bool getMiddleButton(const Mouse& mouse);
         static bool getRightButton(const Mouse& mouse);
 
-        static void addListener(Mouse& mouse, const sol::table& table);
-        static bool removeListener(Mouse& mouse, const sol::table& table);
+        static void addListener(Mouse& mouse, const LuaRef& table);
+        static bool removeListener(Mouse& mouse, const LuaRef& table);
     };
 
     class LuaGamepadListener final : public ITypeGamepadListener<LuaGamepadListener>
     {
       public:
-        LuaGamepadListener(const sol::table& table) noexcept;
-        [[nodiscard]] sol::object getReal() const;
+        LuaGamepadListener(const LuaRef& table) noexcept;
+        [[nodiscard]] const LuaRef& getReal() const noexcept;
 
         expected<void, std::string> onGamepadStickChange(uint8_t num, GamepadStick stick, const glm::vec3& delta, const glm::vec3& absolute) noexcept override;
         expected<void, std::string> onGamepadButton(uint8_t num, GamepadButton button, bool down) noexcept override;
         expected<void, std::string> onGamepadConnect(uint8_t num, bool connected) noexcept override;
 
       private:
-        sol::main_table _table;
+        LuaRef _table;
         static const LuaTableDelegateDefinition _stickDelegate;
         static const LuaTableDelegateDefinition _buttonDelegate;
         static const LuaTableDelegateDefinition _connectDelegate;
@@ -122,29 +156,30 @@ namespace darmok
     class LuaGamepadListenerFilter final : public IGamepadListenerFilter
     {
       public:
-        LuaGamepadListenerFilter(const sol::table& table) noexcept;
+        LuaGamepadListenerFilter(const LuaRef& table) noexcept;
         bool operator()(const IGamepadListener& listener) const noexcept override;
 
       private:
-        sol::main_table _table;
+        LuaRef _table;
         entt::id_type _type;
     };
 
     class LuaGamepad final : IGamepadListener
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
-        static std::optional<GamepadInputEvent> readButtonEvent(const sol::object& val);
-        static std::optional<GamepadStickInputEvent> readStickEvent(const sol::object& val);
-        static std::optional<GamepadButton> readButton(const sol::object& val);
-        static std::optional<GamepadStick> readStick(const sol::object& val);
-        static std::optional<GamepadInputDir> readDir(const sol::object& val);
+        static std::optional<GamepadInputEvent> readButtonEvent(const LuaRef& val);
+        static std::optional<GamepadStickInputEvent> readStickEvent(const LuaRef& val);
+        static std::optional<GamepadButton> readButton(const LuaRef& val);
+        static std::optional<GamepadStick> readStick(const LuaRef& val);
+        static std::optional<GamepadInputDir> readDir(const LuaRef& val);
 
       private:
-        static void addListener(Gamepad& gamepad, const sol::table& table);
-        static bool removeListener(Gamepad& gamepad, const sol::table& table);
+        static void addListener(Gamepad& gamepad, const LuaRef& table);
+        static bool removeListener(Gamepad& gamepad, const LuaRef& table);
 
+        static bool getButton(const Gamepad& gamepad, const LuaRef& button);
         static const glm::vec3& getLeftStick(const Gamepad& gamepad);
         static const glm::vec3& getRightStick(const Gamepad& gamepad);
     };
@@ -152,7 +187,7 @@ namespace darmok
     class LuaInputEventListener final : public ITypeInputEventListener<LuaInputEventListener>
     {
       public:
-        LuaInputEventListener(const sol::object& dlg) noexcept;
+        LuaInputEventListener(const LuaRef& dlg) noexcept;
         [[nodiscard]] const LuaDelegate& getDelegate() const;
 
         expected<void, std::string> onInputEvent(const std::string& tag) noexcept override;
@@ -164,11 +199,11 @@ namespace darmok
     class LuaInputEventListenerFilter final : public IInputEventListenerFilter
     {
       public:
-        LuaInputEventListenerFilter(const sol::object& obj, std::optional<std::string> tag = std::nullopt) noexcept;
+        LuaInputEventListenerFilter(const LuaRef& obj, std::optional<std::string> tag = std::nullopt) noexcept;
         bool operator()(const std::string& tag, const IInputEventListener& listener) const noexcept override;
 
       private:
-        sol::main_object _obj;
+        LuaRef _obj;
         entt::id_type _type;
         std::optional<std::string> _tag;
     };
@@ -176,23 +211,23 @@ namespace darmok
     class LuaInput final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
-        static std::optional<InputDirType> readDirType(const sol::object& val);
+        static std::optional<InputDirType> readDirType(const LuaRef& val);
 
       private:
-        static void addListener(Input& input, const std::string& tag, const sol::object& ev, const sol::object& listener);
-        static bool removeListener1(Input& input, const std::string& tag, const sol::object& listener);
-        static bool removeListener2(Input& input, const sol::object& listener);
+        static void addListener(Input& input, const std::string& tag, const LuaRef& ev, const LuaRef& listener);
+        static bool removeListener1(Input& input, const std::string& tag, const LuaAnyArg& listener);
+        static bool removeListener2(Input& input, const LuaAnyArg& listener);
         static OptionalRef<Gamepad>::std_t getGamepad(Input& input, uint8_t num = 0);
 
-        static bool checkEvent(const Input& input, const sol::object& val);
-        static bool checkEvents(const Input& input, const sol::table& evs);
-        static float getAxis(const Input& input, const sol::object& negObj, const sol::object& posObj);
+        static bool checkEvent(const Input& input, const LuaRef& val);
+        static bool checkEvents(const Input& input, const LuaTableRefArg& evs);
+        static float getAxis(const Input& input, const LuaRef& negObj, const LuaRef& posObj);
 
-        static std::optional<InputEvent> readEvent(const sol::object& val);
-        static InputEvents readEvents(const sol::object& val);
-        static std::optional<InputDir> readDir(const sol::object& val);
-        static InputDirs readDirs(const sol::object& val);
+        static std::optional<InputEvent> readEvent(const LuaRef& val);
+        static InputEvents readEvents(const LuaRef& val);
+        static std::optional<InputDir> readDir(const LuaRef& val);
+        static InputDirs readDirs(const LuaRef& val);
     };
 } // namespace darmok

@@ -19,13 +19,18 @@ namespace darmok
 
     namespace LuaUtils
     {
-        App& getApp(const sol::state_view& state);
-        bool isArray(const sol::table& table) noexcept;
-        void logError(std::string_view desc, const sol::error& err) noexcept;
-        void setupErrorHandler(sol::state_view lua, sol::function& func) noexcept;
-        std::optional<entt::id_type> getTypeId(const sol::object& type) noexcept;
+        App& getApp(lua_State* L);
+        bool isArray(const LuaRef& table) noexcept;
+        void logError(std::string_view desc, const std::exception& err) noexcept;
+        // creates a function that appends a traceback to the error message, to be used with callWithHandler
+        LuaRef createErrorHandler(lua_State* L) noexcept;
+        std::optional<entt::id_type> getTypeId(const LuaRef& type) noexcept;
         int deny(lua_State* L) noexcept;
+        // returns a reference that belongs to the main lua thread, references created inside
+        // lua coroutines are bound to the coroutine thread, which can be collected before the reference is released
+        LuaRef mainRef(const LuaRef& ref) noexcept;
         std::string prefixError(std::string_view error, std::string_view prefix) noexcept;
+        std::string errorMessage(const std::error_code& ec) noexcept;
 
         template <typename T>
         T unwrapExpected(expected<T, std::string> v, std::string_view prefix = {})
@@ -34,63 +39,67 @@ namespace darmok
             {
                 return std::move(*v);
             }
-            throw sol::error{prefixError(v.error(), prefix)};
+            throw LuaError{prefixError(v.error(), prefix)};
         }
 
         template <>
         void unwrapExpected(expected<void, std::string> v, std::string_view prefix);
 
-        template <typename T = sol::object>
-        expected<T, std::string> wrapObject(const sol::object& v, std::string_view prefix = {})
+        template <typename T = LuaRef>
+        expected<T, std::string> wrapObject(const LuaRef& v, std::string_view prefix = {})
         {
-            if(!v.is<T>())
+            auto result = v.cast<T>();
+            if(!result)
             {
                 return unexpected{prefixError("unexpected type", prefix)};
             }
-            return v.as<T>();
+            return std::move(*result);
         }
 
         template <>
-        expected<void, std::string> wrapObject(const sol::object& v, std::string_view prefix);
+        expected<void, std::string> wrapObject(const LuaRef& v, std::string_view prefix);
 
         template <>
-        expected<sol::object, std::string> wrapObject(const sol::object& v, std::string_view prefix);
+        expected<LuaRef, std::string> wrapObject(const LuaRef& v, std::string_view prefix);
 
-        template <typename T = sol::object>
-        expected<T, std::string> wrapResult(const sol::protected_function_result& v, std::string_view prefix = {})
+        // calls the function catching the lua errors, the result is the first returned value
+        template <typename T = LuaRef, typename... Args>
+        expected<T, std::string> callFunction(const LuaRef& func, std::string_view prefix, Args&&... args)
         {
-            if(!v.valid())
+            return catchExceptions([&] -> expected<T, std::string>
             {
-                sol::error const err = v;
-                return unexpected{prefixError(err.what(), prefix)};
-            }
-            return wrapObject<T>(v, prefix);
+                auto result = luabridge::callWithHandler<LuaRef, LuaRef>(func, std::ignore, std::forward<Args>(args)...);
+                if(!result)
+                {
+                    return unexpected{prefixError(errorMessage(result.error()), prefix)};
+                }
+                return wrapObject<T>(*result, prefix);
+            });
         }
 
         template <typename T = bool>
-        T checkResult(const sol::protected_function_result& v, std::string_view prefix = {}, const T& def = {})
+        T checkResult(const expected<LuaRef, std::string>& v, const T& def = {})
         {
-            if(!v.valid())
+            if(!v)
             {
-                sol::error const err = v;
-                throw sol::error{prefixError(err.what(), prefix)};
+                throw LuaError{v.error()};
             }
-            sol::object const obj = v;
-            if(obj.is<T>())
+            auto result = v->template cast<T>();
+            if(result)
             {
-                return obj.as<T>();
+                return *result;
             }
             return def;
         }
 
         template <typename T>
-        void newEnum(sol::state_view lua, std::string_view name = {}, bool stringValues = false, std::string_view replaceKeyPart = {})
+        void newEnum(lua_State* L, std::string_view name = {}, bool stringValues = false, std::string_view replaceKeyPart = {})
         {
             if(name.empty())
             {
                 name = magic_enum::enum_type_name<T>();
             }
-            auto metatable = lua.create_table_with();
+            auto metatable = luabridge::newTable(L);
             auto const prefix = std::string{name} + ".";
             for(auto& [val, valueName] : StringUtils::getEnumValues<T>())
             {
@@ -98,17 +107,21 @@ namespace darmok
                 StringUtils::replace(key, replaceKeyPart, {});
                 if(stringValues)
                 {
-                    metatable.set(key, prefix + key);
+                    metatable[key] = prefix + key;
                 }
                 else
                 {
-                    metatable.set(key, val);
+                    metatable[key] = val;
                 }
             }
-            auto table = lua.create_named_table(name);
-            metatable[sol::meta_function::new_index] = deny;
-            metatable[sol::meta_function::index] = metatable;
-            table[sol::metatable_key] = metatable;
+            auto table = luabridge::newTable(L);
+            metatable["__newindex"] = static_cast<lua_CFunction>(&deny);
+            metatable["__index"] = metatable;
+            table.push();
+            metatable.push();
+            lua_setmetatable(L, -2);
+            lua_pop(L, 1);
+            luabridge::setGlobal(L, table, std::string{name}.c_str());
         }
     }; // namespace LuaUtils
 
@@ -118,20 +131,19 @@ namespace darmok
         LuaTableDelegateDefinition(std::string key, std::string desc = {}) noexcept;
 
         template <typename... Args>
-        sol::object operator()(const sol::table& table, Args&&... args) const
+        LuaRef operator()(const LuaRef& table, Args&&... args) const
         {
-            auto result = tryGet<sol::object>(table, std::forward<Args>(args)...);
+            auto result = tryGet<LuaRef>(table, std::forward<Args>(args)...);
             return LuaUtils::unwrapExpected(std::move(result));
         }
 
-        [[nodiscard]] bool valid(const sol::table& table) const noexcept
+        [[nodiscard]] bool valid(const LuaRef& table) const noexcept
         {
-            auto const elm = table[_key];
-            return elm.get_type() == sol::type::function;
+            return table[_key].isFunction();
         }
 
         template <typename... Args>
-        [[nodiscard]] expected<void, std::string> tryRun(const sol::table& table, Args&&... args) const noexcept
+        [[nodiscard]] expected<void, std::string> tryRun(const LuaRef& table, Args&&... args) const noexcept
         {
             if(!valid(table))
             {
@@ -141,18 +153,16 @@ namespace darmok
         }
 
         template <typename T, typename... Args>
-        [[nodiscard]] expected<T, std::string> tryGet(const sol::table& table, Args&&... args) const noexcept
+        [[nodiscard]] expected<T, std::string> tryGet(const LuaRef& table, Args&&... args) const noexcept
         {
             return catchExceptions([&] -> expected<T, std::string>
             {
-                auto const elm = table[_key];
-                if(elm.get_type() != sol::type::function)
+                LuaRef const elm = table[_key];
+                if(!elm.isFunction())
                 {
                     return LuaUtils::wrapObject<T>(elm, _desc);
                 }
-                sol::protected_function const func = elm;
-                auto const result = func(table, std::forward<Args>(args)...);
-                return LuaUtils::wrapResult<T>(std::move(result), _desc);
+                return LuaUtils::callFunction<T>(elm, _desc, table, std::forward<Args>(args)...);
             });
         }
 
@@ -173,37 +183,28 @@ namespace darmok
     class LuaDelegate final
     {
       public:
-        LuaDelegate(const sol::object& obj, std::string tableKey, std::string desc = {}) noexcept;
+        LuaDelegate(const LuaRef& obj, std::string tableKey, std::string desc = {}) noexcept;
         operator bool() const noexcept;
 
-        bool operator==(const sol::object& obj) const noexcept;
-        bool operator!=(const sol::object& obj) const noexcept;
+        bool operator==(const LuaRef& obj) const noexcept;
+        bool operator!=(const LuaRef& obj) const noexcept;
         bool operator==(const LuaDelegate& dlg) const noexcept;
         bool operator!=(const LuaDelegate& dlg) const noexcept;
 
         template <typename... Args>
-        sol::object operator()(Args&&... args) const
+        LuaRef operator()(Args&&... args) const
         {
-            auto result = tryGet<sol::object>(std::forward<Args>(args)...);
+            auto result = tryGet<LuaRef>(std::forward<Args>(args)...);
             return LuaUtils::unwrapExpected(std::move(result));
         }
 
         [[nodiscard]] bool valid() const noexcept
         {
-            auto const type = _obj.get_type();
-            if(type == sol::type::function)
+            if(_obj.isFunction())
             {
                 return true;
             }
-            if(type == sol::type::table)
-            {
-                auto table = _obj.as<sol::table>();
-                if(sol::protected_function const func = table[_tableKey])
-                {
-                    return true;
-                }
-            }
-            return false;
+            return _obj.isTable() && _obj[_tableKey].isFunction();
         }
 
         template <typename... Args>
@@ -221,20 +222,16 @@ namespace darmok
         {
             return catchExceptions([&] -> expected<T, std::string>
             {
-                auto const type = _obj.get_type();
-                if(type == sol::type::function)
+                if(_obj.isFunction())
                 {
-                    auto const func = _obj.as<sol::protected_function>();
-                    auto const result = func(std::forward<Args>(args)...);
-                    return LuaUtils::wrapResult<T>(std::move(result), _desc);
+                    return LuaUtils::callFunction<T>(_obj, _desc, std::forward<Args>(args)...);
                 }
-                if(type == sol::type::table)
+                if(_obj.isTable())
                 {
-                    auto table = _obj.as<sol::table>();
-                    if(sol::protected_function const func = table[_tableKey])
+                    LuaRef const func = _obj[_tableKey];
+                    if(func.isFunction())
                     {
-                        auto const result = func(table, std::forward<Args>(args)...);
-                        return LuaUtils::wrapResult<T>(std::move(result), _desc);
+                        return LuaUtils::callFunction<T>(func, _desc, _obj, std::forward<Args>(args)...);
                     }
                     return unexpected<std::string>{"function not found in table"};
                 }
@@ -244,7 +241,7 @@ namespace darmok
         }
 
       private:
-        sol::main_object _obj;
+        LuaObject _obj;
         std::string _tableKey;
         std::string _desc;
     };
@@ -259,7 +256,7 @@ namespace darmok
         {
             return []<typename... A>(std::tuple<A...>*, lua_State* L, int index)
             {
-                return (sol::stack::check<A>(L, index, sol::no_panic) || ...);
+                return (luabridge::Stack<A>::isInstance(L, index) || ...);
             }(static_cast<typename LuaTableInit<T>::alternatives*>(nullptr), L, index);
         }
         else
@@ -278,9 +275,13 @@ namespace darmok
             {
                 auto tryGet = [&]<typename V>(std::type_identity<V>)
                 {
-                    if(!result && sol::stack::check<V>(L, index, sol::no_panic))
+                    if(!result && luabridge::Stack<V>::isInstance(L, index))
                     {
-                        result = T(sol::stack::get<V>(L, index));
+                        auto val = luabridge::Stack<V>::get(L, index);
+                        if(val)
+                        {
+                            result = T(*val);
+                        }
                     }
                 };
                 (tryGet(std::type_identity<A>{}), ...);
@@ -289,6 +290,7 @@ namespace darmok
         return result;
     }
 
+    // argument that can be passed from lua as a userdata of the type or as a table that initializes it
     template <typename T, bool Broadcast = false>
     struct LuaTableArg final
     {
@@ -302,46 +304,61 @@ namespace darmok
 
     template <typename T>
     using LuaTableBroadcastArg = LuaTableArg<T, true>;
-
-    template <typename T, bool Broadcast, typename Handler>
-    bool sol_lua_check(sol::types<LuaTableArg<T, Broadcast>>, lua_State* L, int index, Handler&& handler, sol::stack::record& tracking)
-    {
-        tracking.use(1);
-        if(sol::stack::check<T>(L, index, sol::no_panic) || luaCheckTableAlternatives<T>(L, index))
-        {
-            return true;
-        }
-        auto const type = sol::type_of(L, index);
-        if(type == sol::type::table || (Broadcast && type == sol::type::number))
-        {
-            return true;
-        }
-        handler(L, index, sol::type::table, type, "expected a userdata of the matching type or a table");
-        return false;
-    }
-
-    template <typename T, bool Broadcast>
-    LuaTableArg<T, Broadcast> sol_lua_get(sol::types<LuaTableArg<T, Broadcast>>, lua_State* L, int index, sol::stack::record& tracking)
-    {
-        tracking.use(1);
-        auto const type = sol::type_of(L, index);
-        if(type == sol::type::table)
-        {
-            LuaTableArg<T, Broadcast> arg{};
-            LuaTableInit<T>::run(arg.value, sol::stack::get<sol::table>(L, index));
-            return arg;
-        }
-        if constexpr(Broadcast)
-        {
-            if(type == sol::type::number)
-            {
-                return {T(sol::stack::get<typename T::value_type>(L, index))};
-            }
-        }
-        if(auto alt = luaGetTableAlternatives<T>(L, index))
-        {
-            return {std::move(*alt)};
-        }
-        return {sol::stack::get<T>(L, index)};
-    }
 } // namespace darmok
+
+namespace luabridge
+{
+    template <typename T, bool Broadcast>
+    struct Stack<darmok::LuaTableArg<T, Broadcast>>
+    {
+        using Arg = darmok::LuaTableArg<T, Broadcast>;
+
+        [[nodiscard]] static Result push(lua_State* L, const Arg& arg)
+        {
+            return Stack<T>::push(L, arg.value);
+        }
+
+        [[nodiscard]] static TypeResult<Arg> get(lua_State* L, int index)
+        {
+            auto const type = lua_type(L, index);
+            if(type == LUA_TTABLE && !Stack<T>::isInstance(L, index))
+            {
+                Arg arg{};
+                darmok::LuaTableInit<T>::run(arg.value, LuaRef::fromStack(L, index));
+                return arg;
+            }
+            if constexpr(Broadcast)
+            {
+                if(type == LUA_TNUMBER)
+                {
+                    auto val = Stack<typename T::value_type>::get(L, index);
+                    if(!val)
+                    {
+                        return val.error();
+                    }
+                    return Arg{T(*val)};
+                }
+            }
+            if(auto alt = darmok::luaGetTableAlternatives<T>(L, index))
+            {
+                return Arg{std::move(*alt)};
+            }
+            auto val = Stack<T>::get(L, index);
+            if(!val)
+            {
+                return val.error();
+            }
+            return Arg{std::move(*val)};
+        }
+
+        [[nodiscard]] static bool isInstance(lua_State* L, int index)
+        {
+            if(Stack<T>::isInstance(L, index) || darmok::luaCheckTableAlternatives<T>(L, index))
+            {
+                return true;
+            }
+            auto const type = lua_type(L, index);
+            return type == LUA_TTABLE || (Broadcast && type == LUA_TNUMBER);
+        }
+    };
+} // namespace luabridge

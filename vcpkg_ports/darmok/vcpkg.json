@@ -32,7 +32,7 @@
     "glm",
     "joltphysics",
     "lua",
-    "sol2",
+    "luabridge3",
     "nlohmann-json",
     "pugixml",
     "tweeny"

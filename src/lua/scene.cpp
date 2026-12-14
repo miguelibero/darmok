@@ -41,7 +41,7 @@
 
 namespace darmok
 {
-    LuaEntityComponent::LuaEntityComponent(const sol::table& table) noexcept
+    LuaEntityComponent::LuaEntityComponent(const LuaRef& table) noexcept
         : _table{table}
     {
     }
@@ -51,7 +51,7 @@ namespace darmok
         return *LuaUtils::getTypeId(_table);
     }
 
-    sol::object LuaEntityComponent::getReal() const
+    LuaRef LuaEntityComponent::getReal() const
     {
         return _table;
     }
@@ -61,7 +61,7 @@ namespace darmok
     {
         if(_entity == entt::null)
         {
-            throw sol::error{"cannot create null entity"};
+            throw LuaError{"cannot create null entity"};
         }
     }
 
@@ -94,7 +94,7 @@ namespace darmok
         {
             return scene;
         }
-        throw sol::error{"scene expired"};
+        throw LuaError{"scene expired"};
     }
 
     bool LuaEntity::operator==(const LuaEntity& other) const noexcept
@@ -123,7 +123,7 @@ namespace darmok
         return _entity;
     }
 
-    bool LuaEntity::removeComponent(const sol::object& type)
+    bool LuaEntity::removeComponent(const LuaRef& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -135,7 +135,7 @@ namespace darmok
         return false;
     }
 
-    bool LuaEntity::hasComponent(const sol::object& type) const
+    bool LuaEntity::hasComponent(const LuaRef& type) const
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -147,13 +147,13 @@ namespace darmok
         return false;
     }
 
-    void LuaEntity::addLuaComponent(const sol::table& comp)
+    void LuaEntity::addLuaComponent(const LuaRef& comp)
     {
         auto const typeId = LuaUtils::getTypeId(comp).value();
         getScene()->addCustomComponent<LuaEntityComponent>(_entity, typeId, comp);
     }
 
-    sol::object LuaEntity::getLuaComponent(const sol::object& type)
+    LuaRef LuaEntity::getLuaComponent(const LuaRef& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -166,10 +166,10 @@ namespace darmok
                 }
             }
         }
-        return sol::nil;
+        return LuaRef{type.state()};
     }
 
-    bool LuaEntity::forEachChild(const sol::protected_function& callback)
+    bool LuaEntity::forEachChild(const LuaRef& callback)
     {
         auto scene = _scene.lock();
         if(!scene)
@@ -178,12 +178,12 @@ namespace darmok
         }
         return scene->forEachChild(_entity, [callback, scene](auto entity, auto& trans) -> bool
         {
-            auto const result = callback(LuaEntity(entity, scene), trans);
-            return LuaUtils::checkResult<bool>(result, "for each entity child");
+            auto const result = LuaUtils::callFunction(callback, "for each entity child", LuaEntity(entity, scene), &trans);
+            return LuaUtils::checkResult<bool>(result);
         });
     }
 
-    bool LuaEntity::forEachParent(const sol::protected_function& callback)
+    bool LuaEntity::forEachParent(const LuaRef& callback)
     {
         auto scene = _scene.lock();
         if(!scene)
@@ -192,25 +192,25 @@ namespace darmok
         }
         return scene->forEachParent(_entity, [callback, scene](auto entity, auto& trans) -> bool
         {
-            auto const result = callback(LuaEntity(entity, scene), trans);
-            return LuaUtils::checkResult<bool>(result, "for each entity parent");
+            auto const result = LuaUtils::callFunction(callback, "for each entity parent", LuaEntity(entity, scene), &trans);
+            return LuaUtils::checkResult<bool>(result);
         });
     }
 
-    void LuaEntity::bind(sol::state_view& lua)
+    void LuaEntity::bind(lua_State* L)
     {
-        lua.new_usertype<LuaEntity>("Entity", sol::no_constructor,
-                                    "scene", sol::property(&LuaEntity::getScene),
-                                    "remove_component", &LuaEntity::removeComponent,
-                                    "has_component", &LuaEntity::hasComponent,
-                                    "add_lua_component", &LuaEntity::addLuaComponent,
-                                    "get_lua_component", &LuaEntity::getLuaComponent,
-                                    "for_each_child", &LuaEntity::forEachChild,
-                                    "for_each_parent", &LuaEntity::forEachParent,
-                                    sol::meta_function::to_string, &LuaEntity::toString);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<LuaEntity>("Entity", luaClassOptions);
+        cls.addProperty("scene", &LuaEntity::getScene);
+        cls.addFunction("remove_component", &LuaEntity::removeComponent);
+        cls.addFunction("has_component", &LuaEntity::hasComponent);
+        cls.addFunction("add_lua_component", &LuaEntity::addLuaComponent);
+        cls.addFunction("get_lua_component", &LuaEntity::getLuaComponent);
+        cls.addFunction("for_each_child", &LuaEntity::forEachChild);
+        cls.addFunction("for_each_parent", &LuaEntity::forEachParent);
+        cls.addFunction("__tostring", &LuaEntity::toString);
     }
 
-    bool LuaScene::removeSceneComponent(Scene& scene, const sol::object& type)
+    bool LuaScene::removeSceneComponent(Scene& scene, const LuaRef& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -219,7 +219,7 @@ namespace darmok
         return false;
     }
 
-    bool LuaScene::hasSceneComponent(const Scene& scene, const sol::object& type)
+    bool LuaScene::hasSceneComponent(const Scene& scene, const LuaRef& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -228,13 +228,14 @@ namespace darmok
         return false;
     }
 
-    void LuaScene::addLuaSceneComponent(const std::shared_ptr<Scene>& scene, const sol::table& table)
+    void LuaScene::addLuaSceneComponent(Scene& sceneRef, const LuaRef& table)
     {
+        auto scene = sceneRef.shared_from_this();
         auto comp = std::make_unique<LuaSceneComponent>(table, scene);
         LuaUtils::unwrapExpected(scene->addSceneComponent(std::move(comp)), "adding scene component");
     }
 
-    sol::object LuaScene::getLuaSceneComponent(Scene& scene, const sol::object& type)
+    LuaRef LuaScene::getLuaSceneComponent(Scene& scene, const LuaRef& type)
     {
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -244,31 +245,35 @@ namespace darmok
                 return luaComp.getReal();
             }
         }
-        return sol::nil;
+        return LuaRef{type.state()};
     }
 
-    LuaEntity LuaScene::createEntity1(const std::shared_ptr<Scene>& scene)
+    LuaEntity LuaScene::createEntity1(Scene& sceneRef)
     {
+        auto scene = sceneRef.shared_from_this();
         return {scene->createEntity(), scene};
     }
 
-    LuaEntity LuaScene::createEntity2(const std::shared_ptr<Scene>& scene, LuaEntity& parent)
+    LuaEntity LuaScene::createEntity2(Scene& sceneRef, LuaEntity& parent)
     {
+        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
         scene->addComponent<Transform>(entity).setParent(parentTrans);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity3(const std::shared_ptr<Scene>& scene, Transform& parent)
+    LuaEntity LuaScene::createEntity3(Scene& sceneRef, Transform& parent)
     {
+        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         scene->addComponent<Transform>(entity).setParent(parent);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity4(Scene& sceneRef, LuaEntity& parent, const LuaTableArg<glm::vec3>& position)
     {
+        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
         auto& trans = scene->addComponent<Transform>(entity, position);
@@ -276,16 +281,18 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity5(Scene& sceneRef, Transform& parent, const LuaTableArg<glm::vec3>& position)
     {
+        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         auto& trans = scene->addComponent<Transform>(entity, position);
         trans.setParent(parent);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity6(Scene& sceneRef, const LuaTableArg<glm::vec3>& position)
     {
+        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         scene->addComponent<Transform>(entity, position);
         return {entity, scene};
@@ -296,19 +303,36 @@ namespace darmok
         scene.destroyEntity(entity.getReal());
     }
 
-    std::optional<LuaEntity> LuaScene::getEntity(const std::shared_ptr<Scene>& scene, const sol::object& comp)
+    namespace
     {
-        // TODO: check why this does not work
-        if(comp.get_type() != sol::type::userdata)
+        // luabridge does not expose the pointer held by a userdata
+        struct LuaUserdataAccess final : luabridge::detail::Userdata
+        {
+            static void* getPointer(luabridge::detail::Userdata* ud) noexcept
+            {
+                return static_cast<LuaUserdataAccess*>(ud)->luabridge::detail::Userdata::getPointer();
+            }
+        };
+    } // namespace
+
+    std::optional<LuaEntity> LuaScene::getEntity(Scene& sceneRef, const LuaRef& comp)
+    {
+        auto scene = sceneRef.shared_from_this();
+        if(!comp.isUserdata())
         {
             return std::nullopt;
         }
-        auto typeId = LuaUtils::getTypeId(comp);
-        if(!typeId)
+        LuaRef const typeIdRef = comp["type_id"];
+        if(!typeIdRef.isNumber())
         {
             return std::nullopt;
         }
-        auto const entity = scene->getEntity(typeId.value(), comp.as<void*>());
+        auto const typeId = typeIdRef.unsafe_cast<entt::id_type>();
+        auto* L = comp.state();
+        comp.push();
+        void* ptr = LuaUserdataAccess::getPointer(static_cast<luabridge::detail::Userdata*>(lua_touserdata(L, -1)));
+        lua_pop(L, 1);
+        auto const entity = scene->getEntity(typeId, ptr);
         if(entity == entt::null)
         {
             return std::nullopt;
@@ -329,73 +353,83 @@ namespace darmok
         }
         else
         {
-            scene.setViewport(sol::nullopt);
+            scene.setViewport(std::nullopt);
         }
     }
 
-    void LuaScene::setUpdateFilter(Scene& scene, const sol::object& filter)
+    void LuaScene::setUpdateFilter(Scene& scene, const LuaRef& filter)
     {
         scene.setUpdateFilter(LuaEntityFilter::create(filter));
     }
 
-    bool LuaScene::forEachEntity(const std::shared_ptr<Scene>& scene, const sol::protected_function& callback)
+    bool LuaScene::forEachEntity(Scene& sceneRef, const LuaRef& callback)
     {
+        auto scene = sceneRef.shared_from_this();
         return scene->forEachEntity([callback, scene](auto entity) -> bool
         {
-            auto const result = callback(LuaEntity(entity, scene));
-            return LuaUtils::checkResult<bool>(result, "for each entity");
+            auto const result = LuaUtils::callFunction(callback, "for each entity", LuaEntity(entity, scene));
+            return LuaUtils::checkResult<bool>(result);
         });
     }
 
-    void LuaScene::bind(sol::state_view& lua)
+    void LuaScene::bind(lua_State* L)
     {
-        LuaEntityFilter::bind(lua);
-        LuaSceneAppComponent::bind(lua);
-        LuaSceneLoader::bind(lua);
-        LuaSceneDefinition::bind(lua);
-        LuaTransform::bind(lua);
-        LuaCamera::bind(lua);
-        LuaEntity::bind(lua);
-        LuaRenderable::bind(lua);
-        LuaFreelookController::bind(lua);
+        LuaEntityFilter::bind(L);
+        LuaSceneAppComponent::bind(L);
+        LuaSceneLoader::bind(L);
+        LuaSceneDefinition::bind(L);
+        LuaTransform::bind(L);
+        LuaCamera::bind(L);
+        LuaEntity::bind(L);
+        LuaRenderable::bind(L);
+        LuaFreelookController::bind(L);
 
 #ifdef DARMOK_OZZ
-        LuaSkeletalAnimator::bind(lua);
-        LuaRenderableSkeleton::bind(lua);
-        LuaSkinnable::bind(lua);
-        LuaSkeletalAnimationSceneComponent::bind(lua);
+        LuaSkeletalAnimator::bind(L);
+        LuaRenderableSkeleton::bind(L);
+        LuaSkinnable::bind(L);
+        LuaSkeletalAnimationSceneComponent::bind(L);
 #endif
 
 #ifdef DARMOK_JOLT
-        physics3d::LuaPhysicsSystem::bind(lua);
-        physics3d::LuaPhysicsBody::bind(lua);
-        physics3d::LuaCharacterController::bind(lua);
+        physics3d::LuaPhysicsSystem::bind(L);
+        physics3d::LuaPhysicsBody::bind(L);
+        physics3d::LuaCharacterController::bind(L);
 #endif
 
-        lua.new_usertype<Scene>("Scene", sol::no_constructor,
-                                "create_entity", sol::overload(&LuaScene::createEntity1, &LuaScene::createEntity2, &LuaScene::createEntity3, &LuaScene::createEntity4, &LuaScene::createEntity5, &LuaScene::createEntity6),
-                                "destroy_entity", &LuaScene::destroyEntity,
-                                "get_entity", sol::resolve<std::optional<LuaEntity>(const std::shared_ptr<Scene>&, const sol::object&)>(&LuaScene::getEntity),
-                                sol::meta_function::to_string, &Scene::toString,
-                                "has_component", &LuaScene::hasSceneComponent,
-                                "remove_component", &LuaScene::removeSceneComponent,
-                                "add_lua_component", &LuaScene::addLuaSceneComponent,
-                                "get_lua_component", &LuaScene::getLuaSceneComponent,
-                                "for_each_entity", &LuaScene::forEachEntity,
-                                "viewport", sol::property(&LuaScene::getViewport, &LuaScene::setViewport),
-                                "current_viewport", sol::property(&Scene::getCurrentViewport),
-                                "render_chain", sol::property(sol::resolve<RenderChain&()>(&Scene::getRenderChain)),
-                                "name", sol::property(&Scene::getName, &Scene::setName),
-                                "paused", sol::property(&Scene::isPaused, &Scene::setPaused),
-                                "update_filter", sol::property(&Scene::getUpdateFilter, &LuaScene::setUpdateFilter));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Scene>("Scene", luaClassOptions);
+        luaAdd(cls, "create_entity", &LuaScene::createEntity1, &LuaScene::createEntity2, &LuaScene::createEntity3, &LuaScene::createEntity4, &LuaScene::createEntity5, &LuaScene::createEntity6);
+        luaAdd(cls, "destroy_entity", &LuaScene::destroyEntity);
+        luaAdd(cls, "get_entity", luaResolve<std::optional<LuaEntity>(Scene&, const LuaRef&)>(&LuaScene::getEntity));
+        cls.addFunction("__tostring", &Scene::toString);
+        luaAdd(cls, "has_component", &LuaScene::hasSceneComponent);
+        luaAdd(cls, "remove_component", &LuaScene::removeSceneComponent);
+        luaAdd(cls, "add_lua_component", &LuaScene::addLuaSceneComponent);
+        luaAdd(cls, "get_lua_component", &LuaScene::getLuaSceneComponent);
+        luaAdd(cls, "for_each_entity", &LuaScene::forEachEntity);
+        cls.addProperty("viewport", &LuaScene::getViewport, &LuaScene::setViewport);
+        cls.addProperty("current_viewport", &Scene::getCurrentViewport);
+        cls.addProperty("render_chain", [](Scene& scene) -> RenderChain&
+        {
+            return scene.getRenderChain();
+        });
+        cls.addProperty("name", &Scene::getName, [](Scene& scene, const std::string& name)
+        {
+            scene.setName(name);
+        });
+        cls.addProperty("paused", &Scene::isPaused, [](Scene& scene, bool paused)
+        {
+            scene.setPaused(paused);
+        });
+        cls.addProperty("update_filter", &Scene::getUpdateFilter, &LuaScene::setUpdateFilter);
     }
 
-    LuaSceneComponent::LuaSceneComponent(const sol::table& table, const std::weak_ptr<Scene>& scene) noexcept
-        : _table(table), _scene(scene)
+    LuaSceneComponent::LuaSceneComponent(const LuaRef& table, const std::weak_ptr<Scene>& scene) noexcept
+        : _table{table}, _scene{scene}
     {
     }
 
-    sol::object LuaSceneComponent::getReal() const
+    LuaRef LuaSceneComponent::getReal() const
     {
         return _table;
     }
@@ -434,19 +468,19 @@ namespace darmok
         return _updateDef.tryRun(_table, deltaTime);
     }
 
-    std::reference_wrapper<SceneAppComponent> LuaSceneAppComponent::addAppComponent1(App& app)
+    SceneAppComponent& LuaSceneAppComponent::addAppComponent1(App& app)
     {
         return LuaUtils::unwrapExpected(app.addComponent<SceneAppComponent>());
     }
 
-    std::reference_wrapper<SceneAppComponent> LuaSceneAppComponent::addAppComponent2(App& app, const std::shared_ptr<Scene>& scene)
+    SceneAppComponent& LuaSceneAppComponent::addAppComponent2(App& app, const std::shared_ptr<Scene>& scene)
     {
         return LuaUtils::unwrapExpected(app.addComponent<SceneAppComponent>(scene));
     }
 
-    OptionalRef<SceneAppComponent>::std_t LuaSceneAppComponent::getAppComponent(App& app)
+    SceneAppComponent* LuaSceneAppComponent::getAppComponent(App& app)
     {
-        return app.getComponent<SceneAppComponent>();
+        return app.getComponent<SceneAppComponent>().ptr();
     }
 
     std::shared_ptr<Scene> LuaSceneAppComponent::getScene1(const SceneAppComponent& comp)
@@ -479,17 +513,26 @@ namespace darmok
         LuaUtils::unwrapExpected(comp.addScene(scene), "setting scene");
     }
 
-    void LuaSceneAppComponent::bind(sol::state_view& lua)
+    void LuaSceneAppComponent::bind(lua_State* L)
     {
-        lua.new_usertype<SceneAppComponent>("SceneAppComponent",
-                                            sol::no_constructor,
-                                            "type_id", sol::property(&entt::type_hash<SceneAppComponent>::value),
-                                            "add_app_component", sol::overload(&LuaSceneAppComponent::addAppComponent1, &LuaSceneAppComponent::addAppComponent2),
-                                            "get_app_component", &LuaSceneAppComponent::getAppComponent,
-                                            "scene", sol::property(&LuaSceneAppComponent::getScene1, &LuaSceneAppComponent::setScene1),
-                                            "get_scene", sol::overload(&LuaSceneAppComponent::getScene1, &LuaSceneAppComponent::getScene2),
-                                            "set_scene", sol::overload(&LuaSceneAppComponent::setScene1, &LuaSceneAppComponent::setScene2),
-                                            "add_scene", sol::overload(&LuaSceneAppComponent::addScene1, &LuaSceneAppComponent::addScene2),
-                                            "paused", sol::property(&SceneAppComponent::isPaused, &SceneAppComponent::setPaused));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<SceneAppComponent>("SceneAppComponent", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<SceneAppComponent>::value();
+        });
+        cls.addProperty("type_id", [](const SceneAppComponent& /*comp*/)
+        {
+            return entt::type_hash<SceneAppComponent>::value();
+        });
+        luaAdd(cls, "add_app_component", &LuaSceneAppComponent::addAppComponent1, &LuaSceneAppComponent::addAppComponent2);
+        luaAdd(cls, "get_app_component", &LuaSceneAppComponent::getAppComponent);
+        cls.addProperty("scene", &LuaSceneAppComponent::getScene1, &LuaSceneAppComponent::setScene1);
+        luaAdd(cls, "get_scene", &LuaSceneAppComponent::getScene1, &LuaSceneAppComponent::getScene2);
+        luaAdd(cls, "set_scene", &LuaSceneAppComponent::setScene1, &LuaSceneAppComponent::setScene2);
+        luaAdd(cls, "add_scene", &LuaSceneAppComponent::addScene1, &LuaSceneAppComponent::addScene2);
+        cls.addProperty("paused", &SceneAppComponent::isPaused, [](SceneAppComponent& comp, bool paused)
+        {
+            comp.setPaused(paused);
+        });
     }
 } // namespace darmok

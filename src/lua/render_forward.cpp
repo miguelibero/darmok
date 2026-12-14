@@ -8,9 +8,9 @@
 
 namespace darmok
 {
-    std::reference_wrapper<ForwardRenderer> LuaForwardRenderer::addCameraComponent(Camera& cam)
+    ForwardRenderer* LuaForwardRenderer::addCameraComponent(Camera& cam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<ForwardRenderer>());
+        return &LuaUtils::unwrapExpected(cam.addComponent<ForwardRenderer>()).get();
     }
 
     OptionalRef<ForwardRenderer>::std_t LuaForwardRenderer::getCameraComponent(Camera& cam)
@@ -18,11 +18,18 @@ namespace darmok
         return cam.getComponent<ForwardRenderer>();
     }
 
-    void LuaForwardRenderer::bind(sol::state_view& lua)
+    void LuaForwardRenderer::bind(lua_State* L)
     {
-        lua.new_usertype<ForwardRenderer>("ForwardRenderer", sol::no_constructor,
-                                          "type_id", sol::property(&entt::type_hash<ForwardRenderer>::value),
-                                          "add_camera_component", &LuaForwardRenderer::addCameraComponent,
-                                          "get_camera_component", &LuaForwardRenderer::getCameraComponent);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<ForwardRenderer>("ForwardRenderer", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<ForwardRenderer>::value();
+        });
+        cls.addProperty("type_id", [](const ForwardRenderer& /*self*/)
+        {
+            return entt::type_hash<ForwardRenderer>::value();
+        });
+        luaAdd(cls, "add_camera_component", &LuaForwardRenderer::addCameraComponent);
+        luaAdd(cls, "get_camera_component", &LuaForwardRenderer::getCameraComponent);
     }
 } // namespace darmok

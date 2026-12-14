@@ -8,25 +8,32 @@
 
 namespace darmok
 {
-    std::reference_wrapper<FreelookController> LuaFreelookController::LuaFreelookController::addSceneComponent1(Scene& scene, Camera& cam)
+    FreelookController* LuaFreelookController::LuaFreelookController::addSceneComponent1(Scene& scene, Camera& cam)
     {
-        return LuaUtils::unwrapExpected(scene.addSceneComponent<FreelookController>(cam));
+        return &LuaUtils::unwrapExpected(scene.addSceneComponent<FreelookController>(cam)).get();
     }
 
-    std::reference_wrapper<FreelookController> LuaFreelookController::addSceneComponent2(Scene& scene, Camera& cam, const Definition& def)
+    FreelookController* LuaFreelookController::addSceneComponent2(Scene& scene, Camera& cam, const Definition& def)
     {
-        return LuaUtils::unwrapExpected(scene.addSceneComponent<FreelookController>(cam, def));
+        return &LuaUtils::unwrapExpected(scene.addSceneComponent<FreelookController>(cam, def)).get();
     }
 
-    void LuaFreelookController::bind(sol::state_view& lua)
+    void LuaFreelookController::bind(lua_State* L)
     {
-        lua.new_usertype<FreelookController>("FreelookController", sol::no_constructor,
-                                             "type_id", sol::property(&entt::type_hash<FreelookController>::value),
-                                             "add_scene_component", sol::overload(&LuaFreelookController::addSceneComponent1, &LuaFreelookController::addSceneComponent2),
-                                             "enabled", sol::property(&FreelookController::isEnabled, [](FreelookController& self, bool enabled)
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<FreelookController>("FreelookController", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<FreelookController>::value();
+        });
+        cls.addProperty("type_id", [](const FreelookController& /*self*/)
+        {
+            return entt::type_hash<FreelookController>::value();
+        });
+        luaAdd(cls, "add_scene_component", &LuaFreelookController::addSceneComponent1, &LuaFreelookController::addSceneComponent2);
+        cls.addProperty("enabled", &FreelookController::isEnabled, [](FreelookController& self, bool enabled)
         {
             LuaUtils::unwrapExpected(self.setEnabled(enabled));
-        }));
+        });
     }
 
 } // namespace darmok

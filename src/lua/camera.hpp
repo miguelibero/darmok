@@ -25,7 +25,7 @@ namespace darmok
     class LuaCamera final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         static Camera& addEntityComponent(LuaEntity& entity);
@@ -55,6 +55,6 @@ namespace darmok
         static glm::vec3 screenToViewportPoint(const Camera& cam, const LuaTableArg<glm::vec3>& point);
         static bool isWorldPointVisible(const Camera& cam, const LuaTableArg<glm::vec3>& point);
 
-        static void setCullingFilter(Camera& cam, const sol::object& filter);
+        static void setCullingFilter(Camera& cam, const LuaRef& filter);
     };
 } // namespace darmok

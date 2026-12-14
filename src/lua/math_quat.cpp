@@ -18,55 +18,79 @@
 
 namespace darmok
 {
-    void LuaMath::bindGlmQuat(sol::state_view& lua)
+    void LuaMath::bindGlmQuat(lua_State* L)
     {
         StreamUtils::tryLog([&]
         {
-            lua.new_usertype<glm::quat>("Quat", sol::factories([]
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<glm::quat>("Quat", luaClassOptions);
+cls.addConstructor(luaFactory<glm::quat>([]
             {
                 return glm::identity<glm::quat>();
-            }, [](float w, float x, float y, float z)
+            }), luaFactory<glm::quat>([](float w, float x, float y, float z)
             {
                 return glm::quat(w, x, y, z);
-            }, [](const LuaTableArg<glm::vec3>& vec)
+            }), luaFactory<glm::quat>([](const LuaTableArg<glm::vec3>& vec)
             {
                 return glm::quat(vec);
-            }),
-                                        sol::meta_function::equal_to, sol::resolve<bool(const glm::quat&, const glm::quat&)>(glm::operator==), sol::meta_function::addition, sol::resolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator+), sol::meta_function::subtraction, sol::resolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator-), sol::meta_function::unary_minus, sol::resolve<glm::quat(const glm::quat&)>(glm::operator-), sol::meta_function::multiplication, sol::overload(sol::resolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator*), sol::resolve<glm::quat(const glm::quat&, const float&)>(glm::operator*), sol::resolve<glm::vec3(const glm::quat&, const glm::vec3&)>(glm::operator*), sol::resolve<glm::vec4(const glm::quat&, const glm::vec4&)>(glm::operator*), [](const glm::quat& quat, const glm::mat4& mat)
+            }));
+luaAdd(cls, "__eq", luaResolve<bool(const glm::quat&, const glm::quat&)>(glm::operator==));
+luaAdd(cls, "__add", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator+));
+luaAdd(cls, "__sub", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator-));
+luaAdd(cls, "__unm", luaResolve<glm::quat(const glm::quat&)>(glm::operator-));
+luaAdd(cls, "__mul", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator*), luaResolve<glm::quat(const glm::quat&, const float&)>(glm::operator*), luaResolve<glm::vec3(const glm::quat&, const glm::vec3&)>(glm::operator*), luaResolve<glm::vec4(const glm::quat&, const glm::vec4&)>(glm::operator*), [](const glm::quat& quat, const glm::mat4& mat)
             {
                 return glm::mat4_cast(quat) * mat;
-            }),
-                                        sol::meta_function::division, sol::resolve<glm::quat(const glm::quat&, const float&)>(glm::operator/), sol::meta_function::to_string, sol::resolve<std::string(const glm::quat&)>(glm::to_string), "x", &glm::quat::x, "y", &glm::quat::y, "z", &glm::quat::z, "w", &glm::quat::w, "yaw", sol::property([](const glm::quat& v)
+            });
+luaAdd(cls, "__div", luaResolve<glm::quat(const glm::quat&, const float&)>(glm::operator/));
+luaAdd(cls, "__tostring", luaResolve<std::string(const glm::quat&)>(glm::to_string));
+luaAdd(cls, "x", &glm::quat::x);
+luaAdd(cls, "y", &glm::quat::y);
+luaAdd(cls, "z", &glm::quat::z);
+luaAdd(cls, "w", &glm::quat::w);
+cls.addProperty("yaw", [](const glm::quat& v)
             {
                 return glm::yaw(v);
-            }),
-                                        "pitch", sol::property([](const glm::quat& v)
+            });
+cls.addProperty("pitch", [](const glm::quat& v)
             {
                 return glm::pitch(v);
-            }),
-                                        "roll", sol::property([](const glm::quat& v)
+            });
+cls.addProperty("roll", [](const glm::quat& v)
             {
                 return glm::roll(v);
-            }),
-                                        "zero", sol::var(glm::quat()), "euler", [](float x, float y, float z)
+            });
+luaAddStaticValue(cls, "zero", glm::quat());
+luaAdd(cls, "euler", [](float x, float y, float z)
             {
                 return glm::quat(glm::vec3(x, y, z));
-            }, "euler_deg", [](float x, float y, float z)
+            });
+luaAdd(cls, "euler_deg", [](float x, float y, float z)
             {
                 return glm::quat(glm::radians(glm::vec3(x, y, z)));
-            }, "norm", sol::resolve<glm::quat(const glm::quat&)>(glm::normalize), "slerp", sol::resolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&glm::slerp), "euler_angles", sol::resolve<glm::vec3(const glm::quat&)>(&glm::eulerAngles), "angle_axis", [](float angle, const LuaTableArg<glm::vec3>& axis)
+            });
+luaAdd(cls, "norm", luaResolve<glm::quat(const glm::quat&)>(glm::normalize));
+luaAdd(cls, "slerp", luaResolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&glm::slerp));
+luaAdd(cls, "euler_angles", luaResolve<glm::vec3(const glm::quat&)>(&glm::eulerAngles));
+luaAdd(cls, "angle_axis", [](float angle, const LuaTableArg<glm::vec3>& axis)
             {
                 return glm::angleAxis(angle, axis.value);
-            }, "rotate", sol::resolve<glm::quat(const glm::quat&, const float&, const glm::vec3&)>(&glm::rotateNormalizedAxis), "rotate_x", [](const glm::quat& quat, float f)
+            });
+luaAdd(cls, "rotate", luaResolve<glm::quat(const glm::quat&, const float&, const glm::vec3&)>(&glm::rotateNormalizedAxis));
+luaAdd(cls, "rotate_x", [](const glm::quat& quat, float f)
             {
                 return glm::rotateNormalizedAxis(quat, f, glm::vec3(1, 0, 0));
-            }, "rotate_y", [](const glm::quat& quat, float f)
+            });
+luaAdd(cls, "rotate_y", [](const glm::quat& quat, float f)
             {
                 return glm::rotateNormalizedAxis(quat, f, glm::vec3(0, 1, 0));
-            }, "rotate_z", [](const glm::quat& quat, float f)
+            });
+luaAdd(cls, "rotate_z", [](const glm::quat& quat, float f)
             {
                 return glm::rotateNormalizedAxis(quat, f, glm::vec3(0, 0, 1));
-            }, "dot", sol::resolve<float(const glm::quat&, const glm::quat&)>(&glm::dot), "distance", &Math::distance, "rotate_towards", sol::resolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&Math::rotateTowards));
+            });
+luaAdd(cls, "dot", luaResolve<float(const glm::quat&, const glm::quat&)>(&glm::dot));
+luaAdd(cls, "distance", &Math::distance);
+luaAdd(cls, "rotate_towards", luaResolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&Math::rotateTowards));
         });
     }
 } // namespace darmok

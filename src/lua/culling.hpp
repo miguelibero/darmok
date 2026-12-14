@@ -11,10 +11,10 @@ namespace darmok
     class LuaOcclusionCuller final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static std::reference_wrapper<OcclusionCuller> addCameraComponent(Camera& cam);
+        static OcclusionCuller* addCameraComponent(Camera& cam);
         static OptionalRef<OcclusionCuller>::std_t getCameraComponent(Camera& cam);
     };
 
@@ -23,10 +23,10 @@ namespace darmok
     class LuaFrustumCuller final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static std::reference_wrapper<FrustumCuller> addCameraComponent(Camera& cam);
+        static FrustumCuller* addCameraComponent(Camera& cam);
         static OptionalRef<FrustumCuller>::std_t getCameraComponent(Camera& cam);
     };
 
@@ -35,11 +35,11 @@ namespace darmok
     class LuaCullingDebugRenderer final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static std::reference_wrapper<CullingDebugRenderer> addCameraComponent1(Camera& cam);
-        static std::reference_wrapper<CullingDebugRenderer> addCameraComponent2(Camera& cam, Camera& mainCam);
+        static CullingDebugRenderer* addCameraComponent1(Camera& cam);
+        static CullingDebugRenderer* addCameraComponent2(Camera& cam, Camera& mainCam);
         static OptionalRef<CullingDebugRenderer>::std_t getCameraComponent(Camera& cam);
     };
 } // namespace darmok

@@ -6,6 +6,17 @@
 #include <darmok/color_fwd.hpp>
 #include <darmok/optional_ref.hpp>
 
+#include <darmok/light.hpp>
+
+namespace luabridge
+{
+    // shadow types are exposed as integers (see the ShadowType lua table)
+    template <>
+    struct Stack<darmok::ShadowType> : Enum<darmok::ShadowType>
+    {
+    };
+} // namespace luabridge
+
 namespace darmok
 {
     class LuaEntity;
@@ -16,7 +27,7 @@ namespace darmok
     class LuaPointLight final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         static void setColor(PointLight& light, const LuaTableArg<Color3>& color);
@@ -32,7 +43,7 @@ namespace darmok
     class LuaSpotLight final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         static void setColor(SpotLight& light, const LuaTableArg<Color3>& color);
@@ -48,7 +59,7 @@ namespace darmok
     class LuaDirectionalLight final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         static void setColor(DirectionalLight& light, const LuaTableArg<Color3>& color);
@@ -64,7 +75,7 @@ namespace darmok
     class LuaAmbientLight final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         static void setColor(AmbientLight& light, const LuaTableArg<Color3>& color);
@@ -81,10 +92,10 @@ namespace darmok
     class LuaLightingRenderComponent final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
-        static std::reference_wrapper<LightingRenderComponent> addCameraComponent(Camera& cam);
+        static LightingRenderComponent* addCameraComponent(Camera& cam);
         static OptionalRef<LightingRenderComponent>::std_t getCameraComponent(Camera& cam);
     };
 } // namespace darmok

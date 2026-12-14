@@ -21,31 +21,52 @@
 #include <optional>
 #include <string>
 
+namespace luabridge
+{
+    // the playback state is exposed as an integer
+    template <>
+    struct Stack<darmok::SkeletalAnimatorPlaybackState> : Enum<darmok::SkeletalAnimatorPlaybackState>
+    {
+    };
+} // namespace luabridge
+
 namespace darmok
 {
-    void LuaSkeleton::bind(sol::state_view& lua)
+    void LuaSkeleton::bind(lua_State* L)
     {
-        lua.new_usertype<Skeleton>("Skeleton", sol::no_constructor,
-                                   sol::meta_function::to_string, &Skeleton::toString);
-        lua.new_usertype<SkeletalAnimation>("SkeletalAnimation", sol::no_constructor,
-                                            "name", sol::property(&SkeletalAnimation::getName),
-                                            "duration", sol::property(&SkeletalAnimation::getDuration),
-                                            sol::meta_function::to_string, &SkeletalAnimation::toString);
+        {
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<Skeleton>("Skeleton", luaClassOptions);
+            cls.addFunction("__tostring", &Skeleton::toString);
+        }
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<SkeletalAnimation>("SkeletalAnimation", luaClassOptions);
+        cls.addProperty("name", &SkeletalAnimation::getName);
+        cls.addProperty("duration", &SkeletalAnimation::getDuration);
+        cls.addFunction("__tostring", &SkeletalAnimation::toString);
     }
 
-    void LuaSkinnable::bind(sol::state_view& lua)
+    void LuaSkinnable::bind(lua_State* L)
     {
-        lua.new_usertype<Skinnable>("Skinnable", sol::no_constructor,
-                                    "type_id", sol::property(&entt::type_hash<Skinnable>::value),
-                                    "add_entity_component", &LuaSkinnable::addEntityComponent,
-                                    "get_entity_component", &LuaSkinnable::getEntityComponent,
-                                    "get_entity", &LuaSkinnable::getEntity,
-                                    "armature", sol::property(&Skinnable::getArmature, &Skinnable::setArmature));
+        // armatures are only created from c++, but they are referenced from lua
+        luabridge::getGlobalNamespace(L).beginClass<Armature>("Armature", luaClassOptions);
+
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Skinnable>("Skinnable", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<Skinnable>::value();
+        });
+        cls.addProperty("type_id", [](const Skinnable& /*self*/)
+        {
+            return entt::type_hash<Skinnable>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaSkinnable::addEntityComponent);
+        luaAdd(cls, "get_entity_component", &LuaSkinnable::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaSkinnable::getEntity);
+        cls.addProperty("armature", &Skinnable::getArmature, &Skinnable::setArmature);
     }
 
-    Skinnable& LuaSkinnable::addEntityComponent(LuaEntity& entity, const std::shared_ptr<Armature>& armature)
+    Skinnable* LuaSkinnable::addEntityComponent(LuaEntity& entity, const std::shared_ptr<Armature>& armature)
     {
-        return entity.addComponent<Skinnable>(armature);
+        return &entity.addComponent<Skinnable>(armature);
     }
 
     OptionalRef<Skinnable>::std_t LuaSkinnable::getEntityComponent(LuaEntity& entity)
@@ -58,16 +79,20 @@ namespace darmok
         return LuaScene::getEntity(scene, skinnable);
     }
 
-    SkeletalAnimator& LuaSkeletalAnimator::addEntityComponent(LuaEntity& entity, const std::shared_ptr<Skeleton>& skel, const sol::table& anims, const Definition& def)
+    SkeletalAnimator* LuaSkeletalAnimator::addEntityComponent(LuaEntity& entity, const std::shared_ptr<Skeleton>& skel, const LuaRef& anims, const Definition& def)
     {
         SkeletalAnimator::AnimationMap animsMap;
-        for(auto& [key, val] : anims)
+        for(auto const& [key, val] : luabridge::pairs(anims))
         {
-            auto const name = key.as<std::string>();
-            auto const anim = val.as<std::shared_ptr<SkeletalAnimation>>();
-            animsMap[name] = anim;
+            auto const name = key.cast<std::string>();
+            auto const anim = val.cast<std::shared_ptr<SkeletalAnimation>>();
+            if(!name || !anim)
+            {
+                throw LuaError{"animations should be a table of names to skeletal animations"};
+            }
+            animsMap[*name] = *anim;
         }
-        return entity.addComponent<SkeletalAnimator>(skel, animsMap, def);
+        return &entity.addComponent<SkeletalAnimator>(skel, animsMap, def);
     }
 
     OptionalRef<SkeletalAnimator>::std_t LuaSkeletalAnimator::getEntityComponent(LuaEntity& entity)
@@ -75,7 +100,7 @@ namespace darmok
         return entity.getComponent<SkeletalAnimator>();
     }
 
-    std::optional<LuaEntity> LuaSkeletalAnimator::getEntity(const SkeletalAnimator& animator, std::shared_ptr<Scene>& scene)
+    std::optional<LuaEntity> LuaSkeletalAnimator::getEntity(const SkeletalAnimator& animator, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, animator);
     }
@@ -114,61 +139,78 @@ namespace darmok
         animator.setBlendPosition(pos);
     }
 
-    void LuaSkeletalAnimator::bind(sol::state_view& lua)
+    void LuaSkeletalAnimator::bind(lua_State* L)
     {
-        LuaProtobufBinding<protobuf::ArmatureJoint>{lua, "ArmatureJointDefinition"}
+        LuaProtobufBinding<protobuf::ArmatureJoint>{L, "ArmatureJointDefinition"}
             .protobufProperty<protobuf::Mat4>("inverse_bind_pose");
 
-        LuaProtobufBinding<Armature::Definition>{lua, "ArmatureDefinition"}
+        LuaProtobufBinding<Armature::Definition>{L, "ArmatureDefinition"}
             .protobufProperty<protobuf::ArmatureJoint>("joints");
 
-        LuaProtobufBinding<SkeletalAnimator::Definition>{lua, "SkeletalAnimatorDefinition"}
+        LuaProtobufBinding<SkeletalAnimator::Definition>{L, "SkeletalAnimatorDefinition"}
             .protobufProperty<protobuf::SkeletalAnimatorState>("states")
             .protobufProperty<protobuf::SkeletalAnimatorTransition>("transitions");
 
-        LuaProtobufBinding<protobuf::SkeletalAnimatorTween>{lua, "SkeletalAnimatorTweenDefinition"};
+        LuaProtobufBinding<protobuf::SkeletalAnimatorTween>{L, "SkeletalAnimatorTweenDefinition"};
 
-        LuaProtobufBinding<protobuf::SkeletalAnimatorAnimation>{lua, "SkeletalAnimatorAnimation"}
+        LuaProtobufBinding<protobuf::SkeletalAnimatorAnimation>{L, "SkeletalAnimatorAnimation"}
             .protobufProperty<protobuf::Vec2>("blend_position");
 
-        LuaProtobufBinding<protobuf::SkeletalAnimatorState>{lua, "SkeletalAnimatorStateDefinition"}
+        LuaProtobufBinding<protobuf::SkeletalAnimatorState>{L, "SkeletalAnimatorStateDefinition"}
             .protobufProperty<protobuf::SkeletalAnimatorAnimation>("animations")
             .protobufProperty<protobuf::SkeletalAnimatorTween>("tween");
 
-        LuaProtobufBinding<protobuf::SkeletalAnimatorTransition>{lua, "SkeletalAnimatorTransitionDefinition"}
+        LuaProtobufBinding<protobuf::SkeletalAnimatorTransition>{L, "SkeletalAnimatorTransitionDefinition"}
             .protobufProperty<protobuf::SkeletalAnimatorTween>("tween");
 
-        lua.new_usertype<SkeletalAnimator>("SkeletalAnimator", sol::no_constructor,
-                                           "type_id", sol::property(&entt::type_hash<SkeletalAnimator>::value),
-                                           "add_entity_component", sol::overload(&LuaSkeletalAnimator::addEntityComponent),
-                                           "get_entity_component", &LuaSkeletalAnimator::getEntityComponent,
-                                           "get_entity", &LuaSkeletalAnimator::getEntity,
-                                           "play", sol::overload(&LuaSkeletalAnimator::play1, &LuaSkeletalAnimator::play2),
-                                           "stop", &SkeletalAnimator::stop,
-                                           "pause", &SkeletalAnimator::pause,
-                                           "playback_state", sol::property(&SkeletalAnimator::getPlaybackState),
-                                           "playback_speed", sol::property(&SkeletalAnimator::getPlaybackSpeed, &SkeletalAnimator::setPlaybackSpeed),
-                                           "blend_position", sol::property(&LuaSkeletalAnimator::setBlendPosition),
-                                           "current_state", sol::property(&LuaSkeletalAnimator::getCurrentState),
-                                           "current_state_name", sol::property(&LuaSkeletalAnimator::getCurrentStateName),
-                                           "current_transition", sol::property(&LuaSkeletalAnimator::getCurrentTransition),
-                                           "get_state_duration", &SkeletalAnimator::getStateDuration);
+        // the current state and transition are only returned from the animator
+        luabridge::getGlobalNamespace(L).beginClass<ISkeletalAnimatorState>("SkeletalAnimatorState", luaClassOptions);
+        luabridge::getGlobalNamespace(L).beginClass<ISkeletalAnimatorTransition>("SkeletalAnimatorTransition", luaClassOptions);
+
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<SkeletalAnimator>("SkeletalAnimator", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<SkeletalAnimator>::value();
+        });
+        cls.addProperty("type_id", [](const SkeletalAnimator& /*self*/)
+        {
+            return entt::type_hash<SkeletalAnimator>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaSkeletalAnimator::addEntityComponent);
+        luaAdd(cls, "get_entity_component", &LuaSkeletalAnimator::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaSkeletalAnimator::getEntity);
+        luaAdd(cls, "play", &LuaSkeletalAnimator::play1, &LuaSkeletalAnimator::play2);
+        cls.addFunction("stop", &SkeletalAnimator::stop);
+        cls.addFunction("pause", &SkeletalAnimator::pause);
+        cls.addProperty("playback_state", [](SkeletalAnimator& animator)
+        {
+            return animator.getPlaybackState();
+        });
+        cls.addProperty("playback_speed", &SkeletalAnimator::getPlaybackSpeed, [](SkeletalAnimator& animator, float speed)
+        {
+            animator.setPlaybackSpeed(speed);
+        });
+        cls.addProperty("blend_position", &SkeletalAnimator::getBlendPosition, &LuaSkeletalAnimator::setBlendPosition);
+        cls.addProperty("current_state", &LuaSkeletalAnimator::getCurrentState);
+        cls.addProperty("current_state_name", &LuaSkeletalAnimator::getCurrentStateName);
+        cls.addProperty("current_transition", &LuaSkeletalAnimator::getCurrentTransition);
+        cls.addFunction("get_state_duration", &SkeletalAnimator::getStateDuration);
     }
 
-    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent1(LuaEntity& entity)
+    RenderableSkeleton* LuaRenderableSkeleton::addEntityComponent1(LuaEntity& entity)
     {
         return addEntityComponent2(entity, nullptr);
     }
 
-    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat)
+    RenderableSkeleton* LuaRenderableSkeleton::addEntityComponent2(LuaEntity& entity, const std::shared_ptr<Material>& mat)
     {
         auto boneMesh = std::make_shared<Mesh>(LuaUtils::unwrapExpected(RenderableSkeleton::createBoneMesh()));
-        return entity.addComponent<RenderableSkeleton>(boneMesh, mat);
+        return &entity.addComponent<RenderableSkeleton>(boneMesh, mat);
     }
 
-    RenderableSkeleton& LuaRenderableSkeleton::addEntityComponent3(LuaEntity& entity, const std::shared_ptr<Mesh>& boneMesh, const std::shared_ptr<Material>& mat)
+    RenderableSkeleton* LuaRenderableSkeleton::addEntityComponent3(LuaEntity& entity, const std::shared_ptr<Mesh>& boneMesh, const std::shared_ptr<Material>& mat)
     {
-        return entity.addComponent<RenderableSkeleton>(boneMesh, mat);
+        return &entity.addComponent<RenderableSkeleton>(boneMesh, mat);
     }
 
     OptionalRef<RenderableSkeleton>::std_t LuaRenderableSkeleton::getEntityComponent(LuaEntity& entity)
@@ -176,23 +218,30 @@ namespace darmok
         return entity.getComponent<RenderableSkeleton>();
     }
 
-    std::optional<LuaEntity> LuaRenderableSkeleton::getEntity(const RenderableSkeleton& skel, std::shared_ptr<Scene>& scene)
+    std::optional<LuaEntity> LuaRenderableSkeleton::getEntity(const RenderableSkeleton& skel, const std::shared_ptr<Scene>& scene)
     {
         return LuaScene::getEntity(scene, skel);
     }
 
-    void LuaRenderableSkeleton::bind(sol::state_view& lua)
+    void LuaRenderableSkeleton::bind(lua_State* L)
     {
-        lua.new_usertype<RenderableSkeleton>("RenderableSkeleton", sol::no_constructor,
-                                             "type_id", sol::property(&entt::type_hash<RenderableSkeleton>::value),
-                                             "add_entity_component", sol::overload(&LuaRenderableSkeleton::addEntityComponent1, &LuaRenderableSkeleton::addEntityComponent2, &LuaRenderableSkeleton::addEntityComponent3),
-                                             "get_entity_component", &LuaRenderableSkeleton::getEntityComponent,
-                                             "get_entity", &LuaRenderableSkeleton::getEntity);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<RenderableSkeleton>("RenderableSkeleton", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<RenderableSkeleton>::value();
+        });
+        cls.addProperty("type_id", [](const RenderableSkeleton& /*self*/)
+        {
+            return entt::type_hash<RenderableSkeleton>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaRenderableSkeleton::addEntityComponent1, &LuaRenderableSkeleton::addEntityComponent2, &LuaRenderableSkeleton::addEntityComponent3);
+        luaAdd(cls, "get_entity_component", &LuaRenderableSkeleton::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaRenderableSkeleton::getEntity);
     }
 
-    std::reference_wrapper<SkeletalAnimationSceneComponent> LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene)
+    SkeletalAnimationSceneComponent* LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene)
     {
-        return LuaUtils::unwrapExpected(scene.addSceneComponent<SkeletalAnimationSceneComponent>());
+        return &LuaUtils::unwrapExpected(scene.addSceneComponent<SkeletalAnimationSceneComponent>()).get();
     }
 
     OptionalRef<SkeletalAnimationSceneComponent>::std_t LuaSkeletalAnimationSceneComponent::getSceneComponent(Scene& scene)
@@ -200,17 +249,24 @@ namespace darmok
         return scene.getSceneComponent<SkeletalAnimationSceneComponent>();
     }
 
-    void LuaSkeletalAnimationSceneComponent::bind(sol::state_view& lua)
+    void LuaSkeletalAnimationSceneComponent::bind(lua_State* L)
     {
-        lua.new_usertype<SkeletalAnimationSceneComponent>("SkeletalAnimationSceneComponent", sol::no_constructor,
-                                                          "type_id", sol::property(&entt::type_hash<SkeletalAnimationSceneComponent>::value),
-                                                          "add_scene_component", &LuaSkeletalAnimationSceneComponent::addSceneComponent,
-                                                          "get_scene_component", &LuaSkeletalAnimationSceneComponent::getSceneComponent);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<SkeletalAnimationSceneComponent>("SkeletalAnimationSceneComponent", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<SkeletalAnimationSceneComponent>::value();
+        });
+        cls.addProperty("type_id", [](const SkeletalAnimationSceneComponent& /*self*/)
+        {
+            return entt::type_hash<SkeletalAnimationSceneComponent>::value();
+        });
+        luaAdd(cls, "add_scene_component", &LuaSkeletalAnimationSceneComponent::addSceneComponent);
+        luaAdd(cls, "get_scene_component", &LuaSkeletalAnimationSceneComponent::getSceneComponent);
     }
 
-    std::reference_wrapper<SkeletalAnimationRenderComponent> LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam)
+    SkeletalAnimationRenderComponent* LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<SkeletalAnimationRenderComponent>());
+        return &LuaUtils::unwrapExpected(cam.addComponent<SkeletalAnimationRenderComponent>()).get();
     }
 
     OptionalRef<SkeletalAnimationRenderComponent>::std_t LuaSkeletalAnimationRenderComponent::getCameraComponent(Camera& cam)
@@ -218,11 +274,18 @@ namespace darmok
         return cam.getComponent<SkeletalAnimationRenderComponent>();
     }
 
-    void LuaSkeletalAnimationRenderComponent::bind(sol::state_view& lua)
+    void LuaSkeletalAnimationRenderComponent::bind(lua_State* L)
     {
-        lua.new_usertype<SkeletalAnimationRenderComponent>("SkeletalAnimationRenderComponent", sol::no_constructor,
-                                                           "type_id", sol::property(&entt::type_hash<SkeletalAnimationRenderComponent>::value),
-                                                           "add_camera_component", &LuaSkeletalAnimationRenderComponent::addCameraComponent,
-                                                           "get_camera_component", &LuaSkeletalAnimationRenderComponent::getCameraComponent);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<SkeletalAnimationRenderComponent>("SkeletalAnimationRenderComponent", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<SkeletalAnimationRenderComponent>::value();
+        });
+        cls.addProperty("type_id", [](const SkeletalAnimationRenderComponent& /*self*/)
+        {
+            return entt::type_hash<SkeletalAnimationRenderComponent>::value();
+        });
+        luaAdd(cls, "add_camera_component", &LuaSkeletalAnimationRenderComponent::addCameraComponent);
+        luaAdd(cls, "get_camera_component", &LuaSkeletalAnimationRenderComponent::getCameraComponent);
     }
 } // namespace darmok

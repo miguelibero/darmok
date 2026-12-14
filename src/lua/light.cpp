@@ -39,32 +39,70 @@ namespace darmok
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaPointLight::bind(sol::state_view& lua)
+    void LuaPointLight::bind(lua_State* L)
     {
-        lua.new_usertype<PointLight>("PointLight", sol::no_constructor,
-                                     "type_id", sol::property(&entt::type_hash<PointLight>::value),
-                                     "add_entity_component", sol::overload(&LuaPointLight::addEntityComponent1, &LuaPointLight::addEntityComponent2),
-                                     "get_entity_component", &LuaPointLight::getEntityComponent,
-                                     "get_entity", &LuaPointLight::getEntity,
-                                     "intensity", sol::property(&PointLight::getIntensity, &PointLight::setIntensity),
-                                     "range", sol::property(&PointLight::getRange, &PointLight::setRange),
-                                     "color", sol::property(&PointLight::getColor, &LuaPointLight::setColor),
-                                     "shadow_type", sol::property(&PointLight::getShadowType, &PointLight::setShadowType));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<PointLight>("PointLight", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<PointLight>::value();
+        });
+        cls.addProperty("type_id", [](const PointLight& /*self*/)
+        {
+            return entt::type_hash<PointLight>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaPointLight::addEntityComponent1, &LuaPointLight::addEntityComponent2);
+        luaAdd(cls, "get_entity_component", &LuaPointLight::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaPointLight::getEntity);
+        cls.addProperty("intensity", &PointLight::getIntensity, [](PointLight& self, float v)
+        {
+            self.setIntensity(v);
+        });
+        cls.addProperty("range", &PointLight::getRange, [](PointLight& self, float v)
+        {
+            self.setRange(v);
+        });
+        cls.addProperty("color", &PointLight::getColor, &LuaPointLight::setColor);
+        cls.addProperty("shadow_type", &PointLight::getShadowType, [](PointLight& self, ShadowType v)
+        {
+            self.setShadowType(v);
+        });
     }
 
-    void LuaSpotLight::bind(sol::state_view& lua)
+    void LuaSpotLight::bind(lua_State* L)
     {
-        lua.new_usertype<SpotLight>("SpotLight", sol::no_constructor,
-                                    "type_id", sol::property(&entt::type_hash<SpotLight>::value),
-                                    "add_entity_component", sol::overload(&LuaSpotLight::addEntityComponent1, &LuaSpotLight::addEntityComponent2),
-                                    "get_entity_component", &LuaSpotLight::getEntityComponent,
-                                    "get_entity", &LuaSpotLight::getEntity,
-                                    "intensity", sol::property(&SpotLight::getIntensity, &SpotLight::setIntensity),
-                                    "range", sol::property(&SpotLight::getRange, &SpotLight::setRange),
-                                    "color", sol::property(&SpotLight::getColor, &SpotLight::setColor),
-                                    "cone_angle", sol::property(&SpotLight::getConeAngle, &SpotLight::setConeAngle),
-                                    "inner_cone_angle", sol::property(&SpotLight::getInnerConeAngle, &SpotLight::setInnerConeAngle),
-                                    "shadow_type", sol::property(&SpotLight::getShadowType, &SpotLight::setShadowType));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<SpotLight>("SpotLight", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<SpotLight>::value();
+        });
+        cls.addProperty("type_id", [](const SpotLight& /*self*/)
+        {
+            return entt::type_hash<SpotLight>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaSpotLight::addEntityComponent1, &LuaSpotLight::addEntityComponent2);
+        luaAdd(cls, "get_entity_component", &LuaSpotLight::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaSpotLight::getEntity);
+        cls.addProperty("intensity", &SpotLight::getIntensity, [](SpotLight& self, float v)
+        {
+            self.setIntensity(v);
+        });
+        cls.addProperty("range", &SpotLight::getRange, [](SpotLight& self, float v)
+        {
+            self.setRange(v);
+        });
+        cls.addProperty("color", &SpotLight::getColor, &LuaSpotLight::setColor);
+        cls.addProperty("cone_angle", &SpotLight::getConeAngle, [](SpotLight& self, float v)
+        {
+            self.setConeAngle(v);
+        });
+        cls.addProperty("inner_cone_angle", &SpotLight::getInnerConeAngle, [](SpotLight& self, float v)
+        {
+            self.setInnerConeAngle(v);
+        });
+        cls.addProperty("shadow_type", &SpotLight::getShadowType, [](SpotLight& self, ShadowType v)
+        {
+            self.setShadowType(v);
+        });
     }
 
     void LuaSpotLight::setColor(SpotLight& light, const LuaTableArg<Color3>& color)
@@ -117,17 +155,29 @@ namespace darmok
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaDirectionalLight::bind(sol::state_view& lua)
+    void LuaDirectionalLight::bind(lua_State* L)
     {
-        lua.new_usertype<DirectionalLight>("DirectionalLight", sol::no_constructor,
-                                           "type_id", sol::property(&entt::type_hash<DirectionalLight>::value),
-                                           "add_entity_component", sol::overload(&LuaDirectionalLight::addEntityComponent1, &LuaDirectionalLight::addEntityComponent2),
-                                           "get_entity_component", &LuaDirectionalLight::getEntityComponent,
-                                           "get_entity", &LuaDirectionalLight::getEntity,
-
-                                           "intensity", sol::property(&DirectionalLight::getIntensity, &DirectionalLight::setIntensity),
-                                           "color", sol::property(&DirectionalLight::getColor, &LuaDirectionalLight::setColor),
-                                           "shadow_type", sol::property(&DirectionalLight::getShadowType, &DirectionalLight::setShadowType));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<DirectionalLight>("DirectionalLight", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<DirectionalLight>::value();
+        });
+        cls.addProperty("type_id", [](const DirectionalLight& /*self*/)
+        {
+            return entt::type_hash<DirectionalLight>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaDirectionalLight::addEntityComponent1, &LuaDirectionalLight::addEntityComponent2);
+        luaAdd(cls, "get_entity_component", &LuaDirectionalLight::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaDirectionalLight::getEntity);
+        cls.addProperty("intensity", &DirectionalLight::getIntensity, [](DirectionalLight& self, float v)
+        {
+            self.setIntensity(v);
+        });
+        cls.addProperty("color", &DirectionalLight::getColor, &LuaDirectionalLight::setColor);
+        cls.addProperty("shadow_type", &DirectionalLight::getShadowType, [](DirectionalLight& self, ShadowType v)
+        {
+            self.setShadowType(v);
+        });
     }
 
     void LuaAmbientLight::setColor(AmbientLight& light, const LuaTableArg<Color3>& color)
@@ -155,21 +205,30 @@ namespace darmok
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaAmbientLight::bind(sol::state_view& lua)
+    void LuaAmbientLight::bind(lua_State* L)
     {
-        lua.new_usertype<AmbientLight>("AmbientLight", sol::no_constructor,
-                                       "type_id", sol::property(&entt::type_hash<AmbientLight>::value),
-                                       "add_entity_component", sol::overload(&LuaAmbientLight::addEntityComponent1, &LuaAmbientLight::addEntityComponent2),
-                                       "get_entity_component", &LuaAmbientLight::getEntityComponent,
-                                       "get_entity", &LuaAmbientLight::getEntity,
-
-                                       "intensity", sol::property(&AmbientLight::getIntensity, &AmbientLight::setIntensity),
-                                       "color", sol::property(&AmbientLight::getColor, &LuaAmbientLight::setColor));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<AmbientLight>("AmbientLight", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<AmbientLight>::value();
+        });
+        cls.addProperty("type_id", [](const AmbientLight& /*self*/)
+        {
+            return entt::type_hash<AmbientLight>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaAmbientLight::addEntityComponent1, &LuaAmbientLight::addEntityComponent2);
+        luaAdd(cls, "get_entity_component", &LuaAmbientLight::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaAmbientLight::getEntity);
+        cls.addProperty("intensity", &AmbientLight::getIntensity, [](AmbientLight& self, float v)
+        {
+            self.setIntensity(v);
+        });
+        cls.addProperty("color", &AmbientLight::getColor, &LuaAmbientLight::setColor);
     }
 
-    std::reference_wrapper<LightingRenderComponent> LuaLightingRenderComponent::addCameraComponent(Camera& cam)
+    LightingRenderComponent* LuaLightingRenderComponent::addCameraComponent(Camera& cam)
     {
-        return LuaUtils::unwrapExpected(cam.addComponent<LightingRenderComponent>());
+        return &LuaUtils::unwrapExpected(cam.addComponent<LightingRenderComponent>()).get();
     }
 
     OptionalRef<LightingRenderComponent>::std_t LuaLightingRenderComponent::getCameraComponent(Camera& cam)
@@ -177,18 +236,25 @@ namespace darmok
         return cam.getComponent<LightingRenderComponent>();
     }
 
-    void LuaLightingRenderComponent::bind(sol::state_view& lua)
+    void LuaLightingRenderComponent::bind(lua_State* L)
     {
-        LuaAmbientLight::bind(lua);
-        LuaDirectionalLight::bind(lua);
-        LuaPointLight::bind(lua);
-        LuaSpotLight::bind(lua);
+        LuaAmbientLight::bind(L);
+        LuaDirectionalLight::bind(L);
+        LuaPointLight::bind(L);
+        LuaSpotLight::bind(L);
 
-        LuaUtils::newEnum<LightDefinition::ShadowType>(lua, "ShadowType");
+        LuaUtils::newEnum<LightDefinition::ShadowType>(L, "ShadowType");
 
-        lua.new_usertype<LightingRenderComponent>("LightingRenderComponent", sol::no_constructor,
-                                                  "type_id", sol::property(&entt::type_hash<LightingRenderComponent>::value),
-                                                  "add_camera_component", &LuaLightingRenderComponent::addCameraComponent,
-                                                  "get_camera_component", &LuaLightingRenderComponent::getCameraComponent);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<LightingRenderComponent>("LightingRenderComponent", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<LightingRenderComponent>::value();
+        });
+        cls.addProperty("type_id", [](const LightingRenderComponent& /*self*/)
+        {
+            return entt::type_hash<LightingRenderComponent>::value();
+        });
+        luaAdd(cls, "add_camera_component", &LuaLightingRenderComponent::addCameraComponent);
+        luaAdd(cls, "get_camera_component", &LuaLightingRenderComponent::getCameraComponent);
     }
 } // namespace darmok

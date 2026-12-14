@@ -20,41 +20,50 @@ namespace darmok
     struct LuaGlm final
     {
         template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
-        static void configVec(sol::usertype<glm::vec<L, T, Q>>& usertype) noexcept
+        static void configVec(LuaClass<glm::vec<L, T, Q>>& cls) noexcept
         {
             StreamUtils::tryLog([&]
             {
                 using vec = glm::vec<L, T, Q>;
                 using val = T;
-                configUsertype(usertype);
-                usertype["zero"] = sol::var(vec(0));
-                usertype["one"] = sol::var(vec(1));
-                usertype["max"] = sol::resolve<val(const vec&)>(&glm::compMax);
-                usertype["min"] = sol::resolve<val(const vec&)>(&glm::compMin);
+                configUsertype(cls);
+                luaAddStaticValue(cls, "zero", vec(0));
+                luaAddStaticValue(cls, "one", vec(1));
+                luaAddFunction(cls, "max", luaResolve<val(const vec&)>(&glm::compMax));
+                luaAddFunction(cls, "min", luaResolve<val(const vec&)>(&glm::compMin));
             });
         }
 
         template <typename T>
-        static void configUsertype(sol::usertype<T>& usertype) noexcept
+        static void configUsertype(LuaClass<T>& cls) noexcept
         {
             StreamUtils::tryLog([&]
             {
-                using cls = T;
-                using val = T::value_type;
-                usertype[sol::meta_function::equal_to] = sol::resolve<bool(const cls&, const cls&)>(glm::operator==);
-                usertype[sol::meta_function::addition] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator+), sol::resolve<cls(const cls&, val)>(glm::operator+));
-                usertype[sol::meta_function::subtraction] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator-), sol::resolve<cls(const cls&, val)>(glm::operator-));
-                usertype[sol::meta_function::unary_minus] = sol::resolve<cls(const cls&)>(glm::operator-);
-                usertype[sol::meta_function::multiplication] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator*), sol::resolve<cls(const cls&, val)>(glm::operator*));
-                usertype[sol::meta_function::division] = sol::overload(sol::resolve<cls(const cls&, const cls&)>(glm::operator/), sol::resolve<cls(const cls&, val)>(glm::operator/));
-                usertype[sol::meta_function::to_string] = sol::resolve<std::string(const cls&)>(glm::to_string);
+                using val = typename T::value_type;
+                cls.addFunction("__eq", luaResolve<bool(const T&, const T&)>(glm::operator==));
+                cls.addFunction("__add", luaResolve<T(const T&, const T&)>(glm::operator+), luaResolve<T(const T&, val)>(glm::operator+));
+                cls.addFunction("__sub", luaResolve<T(const T&, const T&)>(glm::operator-), luaResolve<T(const T&, val)>(glm::operator-));
+                cls.addFunction("__unm", luaResolve<T(const T&)>(glm::operator-));
+                cls.addFunction("__mul", luaResolve<T(const T&, const T&)>(glm::operator*), luaResolve<T(const T&, val)>(glm::operator*));
+                cls.addFunction("__div", luaResolve<T(const T&, const T&)>(glm::operator/), luaResolve<T(const T&, val)>(glm::operator/));
+                cls.addFunction("__tostring", luaResolve<std::string(const T&)>(glm::to_string));
             });
         }
 
-        template <typename T>
-        static void tableInit(std::optional<T>& opt, const sol::table& table)
+        static bool isEmpty(const LuaRef& table) noexcept
         {
-            if(table.empty())
+            auto* L = table.state();
+            table.push();
+            lua_pushnil(L);
+            bool const empty = lua_next(L, -2) == 0;
+            lua_pop(L, empty ? 1 : 3);
+            return empty;
+        }
+
+        template <typename T>
+        static void tableInit(std::optional<T>& opt, const LuaRef& table)
+        {
+            if(isEmpty(table))
             {
                 opt.reset();
                 return;
@@ -72,37 +81,37 @@ namespace darmok
         }
 
         template <glm::length_t L, typename T, glm::qualifier Q = glm::defaultp>
-        static void tableInit(glm::vec<L, T, Q>& vec, const sol::table& table)
+        static void tableInit(glm::vec<L, T, Q>& vec, const LuaRef& table)
         {
-            size_t const count = table.size();
+            auto const count = table.length();
             for(glm::length_t i = 0; std::cmp_less(i, count) && i < L; ++i)
             {
-                vec[i] = table[i + 1];
+                vec[i] = table[i + 1].template unsafe_cast<T>();
             }
         }
 
         template <typename T, glm::qualifier Q = glm::defaultp>
-        static void tableInit(glm::qua<T, Q>& qua, const sol::table& table)
+        static void tableInit(glm::qua<T, Q>& qua, const LuaRef& table)
         {
-            size_t const count = table.size();
+            auto const count = table.length();
             for(glm::length_t i = 0; std::cmp_less(i, count) && i < qua.length(); ++i)
             {
-                qua[i] = table[i + 1];
+                qua[i] = table[i + 1].template unsafe_cast<T>();
             }
         }
 
         template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q = glm::defaultp>
-        static void tableInit(glm::mat<L1, L2, T, Q>& mat, const sol::table& table)
+        static void tableInit(glm::mat<L1, L2, T, Q>& mat, const LuaRef& table)
         {
-            size_t const count = table.size();
+            auto const count = table.length();
             for(glm::length_t i = 0; std::cmp_less(i, count) && i < L1; ++i)
             {
-                tableInit(mat[i], table[i + 1]);
+                tableInit(mat[i], LuaRef{table[i + 1]});
             }
         }
 
         template <typename T>
-        static T tableGet(const sol::table& table) noexcept
+        static T tableGet(const LuaRef& table) noexcept
         {
             T val{};
             tableInit(val, table);
@@ -113,7 +122,7 @@ namespace darmok
     template <glm::length_t L, typename T, glm::qualifier Q>
     struct LuaTableInit<glm::vec<L, T, Q>>
     {
-        static void run(glm::vec<L, T, Q>& val, const sol::table& table)
+        static void run(glm::vec<L, T, Q>& val, const LuaRef& table)
         {
             LuaGlm::tableInit(val, table);
         }
@@ -122,7 +131,7 @@ namespace darmok
     template <typename T, glm::qualifier Q>
     struct LuaTableInit<glm::qua<T, Q>>
     {
-        static void run(glm::qua<T, Q>& val, const sol::table& table)
+        static void run(glm::qua<T, Q>& val, const LuaRef& table)
         {
             LuaGlm::tableInit(val, table);
         }
@@ -131,7 +140,7 @@ namespace darmok
     template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q>
     struct LuaTableInit<glm::mat<L1, L2, T, Q>>
     {
-        static void run(glm::mat<L1, L2, T, Q>& val, const sol::table& table)
+        static void run(glm::mat<L1, L2, T, Q>& val, const LuaRef& table)
         {
             LuaGlm::tableInit(val, table);
         }

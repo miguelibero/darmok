@@ -3,7 +3,7 @@
 
 namespace darmok
 {
-    void LuaText::bind(sol::state_view& lua)
+    void LuaText::bind(lua_State* /*L*/)
     {
     }
 } // namespace darmok

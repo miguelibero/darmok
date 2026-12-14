@@ -6,18 +6,18 @@ namespace darmok
 {
     struct LuaShape final
     {
-        static void bind(sol::state_view& lua);
-        static void bindRectangle(sol::state_view& lua);
-        static void bindCube(sol::state_view& lua);
-        static void bindSphere(sol::state_view& lua);
-        static void bindTriangle(sol::state_view& lua);
-        static void bindPolygon(sol::state_view& lua);
-        static void bindPlane(sol::state_view& lua);
-        static void bindCapsule(sol::state_view& lua);
-        static void bindRay(sol::state_view& lua);
-        static void bindLine(sol::state_view& lua);
-        static void bindBoundingBox(sol::state_view& lua);
-        static void bindFrustum(sol::state_view& lua);
-        static void bindGrid(sol::state_view& lua);
+        static void bind(lua_State* L);
+        static void bindRectangle(lua_State* L);
+        static void bindCube(lua_State* L);
+        static void bindSphere(lua_State* L);
+        static void bindTriangle(lua_State* L);
+        static void bindPolygon(lua_State* L);
+        static void bindPlane(lua_State* L);
+        static void bindCapsule(lua_State* L);
+        static void bindRay(lua_State* L);
+        static void bindLine(lua_State* L);
+        static void bindBoundingBox(lua_State* L);
+        static void bindFrustum(lua_State* L);
+        static void bindGrid(lua_State* L);
     };
 } // namespace darmok

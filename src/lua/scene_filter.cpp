@@ -5,11 +5,11 @@
 namespace darmok
 {
 
-    EntityFilter LuaEntityFilter::operatorOr(const EntityFilter& filter, const sol::object& type) noexcept
+    EntityFilter LuaEntityFilter::operatorOr(const EntityFilter& filter, const LuaRef& type) noexcept
     {
-        if(type.is<EntityFilter>())
+        if(type.isInstance<EntityFilter>())
         {
-            return filter | type.as<EntityFilter>();
+            return filter | type.unsafe_cast<EntityFilter>();
         }
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -18,11 +18,11 @@ namespace darmok
         return filter;
     }
 
-    EntityFilter LuaEntityFilter::operatorAnd(const EntityFilter& filter, const sol::object& type) noexcept
+    EntityFilter LuaEntityFilter::operatorAnd(const EntityFilter& filter, const LuaRef& type) noexcept
     {
-        if(type.is<EntityFilter>())
+        if(type.isInstance<EntityFilter>())
         {
-            return filter & type.as<EntityFilter>();
+            return filter & type.unsafe_cast<EntityFilter>();
         }
         if(auto typeId = LuaUtils::getTypeId(type))
         {
@@ -36,29 +36,25 @@ namespace darmok
         return EntityFilter({filter}, EntityFilterOperation::Not);
     }
 
-    EntityFilter LuaEntityFilter::create(const sol::object& value)
+    EntityFilter LuaEntityFilter::create(const LuaRef& value)
     {
-        if(value.is<EntityFilter>())
+        if(value.isInstance<EntityFilter>())
         {
-            return value.as<EntityFilter>();
+            return value.unsafe_cast<EntityFilter>();
         }
-        auto const type = value.get_type();
-        if(type == sol::type::nil)
+        if(value.isNil())
         {
             return EntityFilter();
         }
-        if(type == sol::type::table)
+        if(value.isTable() && LuaUtils::isArray(value))
         {
-            sol::table const tab = value;
-            if(LuaUtils::isArray(tab))
+            EntityFilter filter;
+            auto const size = value.length();
+            for(int i = 1; i <= size; ++i)
             {
-                EntityFilter filter;
-                for(auto [key, val] : tab)
-                {
-                    filter |= create(val);
-                }
-                return filter;
+                filter |= create(LuaRef{value[i]});
             }
+            return filter;
         }
         if(auto typeId = LuaUtils::getTypeId(value))
         {
@@ -67,17 +63,22 @@ namespace darmok
         return {};
     }
 
-    void LuaEntityFilter::bind(sol::state_view& lua)
+    void LuaEntityFilter::bind(lua_State* L)
     {
-        lua.new_usertype<EntityFilter>("EntityFilter",
-                                       sol::factories(&LuaEntityFilter::create),
-                                       sol::call_constructor, &LuaEntityFilter::create,
-                                       sol::meta_function::bitwise_and, &LuaEntityFilter::operatorAnd,
-                                       sol::meta_function::bitwise_or, &LuaEntityFilter::operatorOr,
-                                       sol::meta_function::bitwise_not, &LuaEntityFilter::operatorNot,
-                                       "filterAnd", &LuaEntityFilter::operatorAnd,
-                                       "filterOr", &LuaEntityFilter::operatorOr,
-                                       "filterNot", &LuaEntityFilter::operatorNot,
-                                       sol::meta_function::to_string, &EntityFilter::toString);
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<EntityFilter>("EntityFilter", luaClassOptions);
+        cls.addConstructor(luaFactory<EntityFilter>([]
+        {
+            return EntityFilter();
+        }), luaFactory<EntityFilter>([](const LuaAnyArg& value)
+        {
+            return LuaEntityFilter::create(value);
+        }));
+        cls.addFunction("__band", &LuaEntityFilter::operatorAnd);
+        cls.addFunction("__bor", &LuaEntityFilter::operatorOr);
+        cls.addFunction("__bnot", &LuaEntityFilter::operatorNot);
+        luaAdd(cls, "filterAnd", &LuaEntityFilter::operatorAnd);
+        luaAdd(cls, "filterOr", &LuaEntityFilter::operatorOr);
+        luaAdd(cls, "filterNot", &LuaEntityFilter::operatorNot);
+        cls.addFunction("__tostring", &EntityFilter::toString);
     }
 } // namespace darmok

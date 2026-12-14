@@ -45,22 +45,38 @@ end
         return {};
     }
 
-    expected<void, std::string> LuaScript::init(sol::state_view& lua, const LuaEntity& entity) noexcept
+    expected<void, std::string> LuaScript::init(lua_State* L, const LuaEntity& entity) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
         {
-            sol::environment env{lua, sol::create, lua.globals()};
+            // environment that falls back to the globals
+            auto env = luabridge::newTable(L);
+            auto meta = luabridge::newTable(L);
+            meta["__index"] = luabridge::getGlobal(L, "_G");
+            env.push(L);
+            meta.push(L);
+            lua_setmetatable(L, -2);
+            lua_pop(L, 1);
             env["entity"] = entity;
-            auto const luaResult = lua.safe_script(_content, env, sol::script_pass_on_error);
-            if(!luaResult.valid())
+
+            if(luaL_loadbuffer(L, _content.data(), _content.size(), _content.c_str()) != LUA_OK)
             {
-                sol::error const err = luaResult;
-                return unexpected<std::string>{err.what()};
+                std::string const err = lua_tostring(L, -1);
+                lua_pop(L, 1);
+                return unexpected<std::string>{err};
             }
-            _obj = luaResult;
-            if(_obj.get_type() == sol::type::lua_nil)
+            env.push(L);
+            lua_setupvalue(L, -2, 1);
+            if(lua_pcall(L, 0, 1, 0) != LUA_OK)
             {
-                _obj = env.as<sol::table>();
+                std::string const err = lua_tostring(L, -1) ? lua_tostring(L, -1) : "unknown error";
+                lua_pop(L, 1);
+                return unexpected<std::string>{err};
+            }
+            _obj = LuaRef::fromStack(L);
+            if(_obj->isNil())
+            {
+                _obj = env;
             }
             _entity = std::make_unique<LuaEntity>(entity);
             return doInit();
@@ -69,12 +85,16 @@ end
 
     expected<void, std::string> LuaScript::doInit() noexcept
     {
-        auto initResult = LuaDelegate{_obj, "init", "lua script init"}.tryRun();
+        if(!_obj)
+        {
+            return {};
+        }
+        auto initResult = LuaDelegate{*_obj, "init", "lua script init"}.tryRun();
         if(!initResult)
         {
             return initResult;
         }
-        _update = std::make_unique<LuaDelegate>(_obj, "update", "lua script update");
+        _update = std::make_unique<LuaDelegate>(*_obj, "update", "lua script update");
         return {};
     }
 
@@ -82,7 +102,11 @@ end
     {
         _update.reset();
         _entity.reset();
-        auto result = LuaDelegate{_obj, "shutdown", "lua script shutdown"}.tryRun();
+        if(!_obj)
+        {
+            return {};
+        }
+        auto result = LuaDelegate{*_obj, "shutdown", "lua script shutdown"}.tryRun();
         _obj.reset();
         return result;
     }
@@ -104,8 +128,8 @@ end
 
     LuaScriptRunner::LuaScriptRunner() noexcept = default;
 
-    LuaScriptRunner::LuaScriptRunner(const sol::state_view& lua) noexcept
-        : _luaView{lua}
+    LuaScriptRunner::LuaScriptRunner(lua_State* L) noexcept
+        : _luaView{L}
     {
     }
 
@@ -113,10 +137,10 @@ end
     {
         return catchExceptions([&] -> expected<void, std::string>
         {
-            if(!_luaView)
+            if(_luaView == nullptr)
             {
                 _lua = createLuaState(app);
-                _luaView = *_lua;
+                _luaView = _lua.get();
             }
             _scene = scene;
             auto appSceneResult = app.getOrAddComponent<SceneAppComponent>();
@@ -136,7 +160,7 @@ end
             for(auto const entity : _scene->getComponents<LuaScript>())
             {
                 auto const comp = _scene->getComponent<LuaScript>(entity);
-                auto result = comp->init(*_luaView, LuaEntity{entity, _scenePtr});
+                auto result = comp->init(_luaView, LuaEntity{entity, _scenePtr});
                 if(!result)
                 {
                     return result;
@@ -173,6 +197,7 @@ end
         }
         _entities.clear();
         _lua.reset();
+        _luaView = nullptr;
         return {};
     }
 
@@ -201,7 +226,7 @@ end
 
     expected<void, std::string> LuaScriptRunner::update(float deltaTime) noexcept
     {
-        if(!_scene || !_luaView)
+        if(!_scene || _luaView == nullptr)
         {
             return unexpected<std::string>{"runner not initialized"};
         }
@@ -210,7 +235,7 @@ end
             auto const comp = _scene->getComponent<LuaScript>(entity);
             if(!updatingEntity(entity))
             {
-                auto result = comp->init(*_luaView, LuaEntity{entity, _scenePtr});
+                auto result = comp->init(_luaView, LuaEntity{entity, _scenePtr});
                 if(!result)
                 {
                     return result;

@@ -10,15 +10,16 @@
 
 namespace darmok
 {
-    void LuaTableInit<Viewport>::run(Viewport& val, const sol::table& table)
+    void LuaTableInit<Viewport>::run(Viewport& val, const LuaRef& table)
     {
-        if(table.size() == 4)
+        auto const size = table.length();
+        if(size == 4)
         {
             glm::uvec4 vec;
             LuaGlm::tableInit(vec, table);
             val = vec;
         }
-        else if(table.size() == 2)
+        else if(size == 2)
         {
             glm::uvec2 vec;
             LuaGlm::tableInit(vec, table);
@@ -30,43 +31,41 @@ namespace darmok
         }
     }
 
-    void LuaViewport::bind(sol::state_view& lua)
+    void LuaViewport::bind(lua_State* L)
     {
-        lua.new_usertype<Viewport>("Viewport",
-                                   sol::factories(
-                                       []
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<Viewport>("Viewport", luaClassOptions);
+        cls.addConstructor(luaFactory<Viewport>([]
         {
             return Viewport();
-        },
-                                       [](const LuaTableArg<glm::uvec2>& size, const LuaTableArg<glm::uvec2>& origin)
+        }), luaFactory<Viewport>([](const LuaTableArg<glm::uvec2>& size, const LuaTableArg<glm::uvec2>& origin)
         {
             return Viewport(size, origin);
-        },
-                                       [](const LuaTableArg<glm::uvec2>& size)
+        }), luaFactory<Viewport>([](const LuaTableArg<glm::uvec2>& size)
         {
             return Viewport(size);
-        },
-                                       [](const LuaTableArg<glm::uvec4>& values)
+        }), luaFactory<Viewport>([](const LuaTableArg<glm::uvec4>& values)
         {
             return Viewport(values);
-        },
-                                       [](glm::uint x, glm::uint y, glm::uint w, glm::uint h)
+        }), luaFactory<Viewport>([](glm::uint x, glm::uint y, glm::uint w, glm::uint h)
         {
             return Viewport(x, y, w, h);
-        }),
-                                   "size", &Viewport::size,
-                                   "origin", &Viewport::origin,
-                                   "values", sol::property(&Viewport::getValues, &Viewport::setValues),
-                                   "viewport_to_screen_point", &Viewport::viewportToScreenPoint,
-                                   "screen_to_viewport_point", &Viewport::screenToViewportPoint,
-                                   "project", &Viewport::project,
-                                   "unproject", &Viewport::unproject,
-                                   "ortho", sol::overload([](const Viewport& vp, const LuaTableArg<glm::vec2>& center)
+        }));
+        luaAdd(cls, "size", &Viewport::size);
+        luaAdd(cls, "origin", &Viewport::origin);
+        cls.addProperty("values", &Viewport::getValues, [](Viewport& vp, const glm::ivec4& values)
+        {
+            vp.setValues(values);
+        });
+        cls.addFunction("viewport_to_screen_point", &Viewport::viewportToScreenPoint);
+        cls.addFunction("screen_to_viewport_point", &Viewport::screenToViewportPoint);
+        cls.addFunction("project", &Viewport::project);
+        cls.addFunction("unproject", &Viewport::unproject);
+        cls.addFunction("ortho", [](const Viewport& vp, const LuaTableArg<glm::vec2>& center)
         {
             return vp.ortho(center);
         }, [](const Viewport& vp, const LuaTableArg<glm::vec2>& center, float near, float far)
         {
             return vp.ortho(center, near, far);
-        }));
+        });
     }
 } // namespace darmok

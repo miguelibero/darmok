@@ -57,7 +57,7 @@ namespace darmok
     {
     };
 
-    class DARMOK_EXPORT Mesh final
+    class DARMOK_EXPORT Mesh final : public std::enable_shared_from_this<Mesh>
     {
       public:
         using Config = MeshConfig;

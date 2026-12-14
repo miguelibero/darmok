@@ -26,7 +26,7 @@ namespace darmok
     class SkeletonImpl;
     class IComponentLoadContext;
 
-    class DARMOK_EXPORT Skeleton final
+    class DARMOK_EXPORT Skeleton final : public std::enable_shared_from_this<Skeleton>
     {
       public:
         Skeleton(std::unique_ptr<SkeletonImpl> impl) noexcept;
@@ -41,7 +41,7 @@ namespace darmok
 
     class SkeletalAnimationImpl;
 
-    class DARMOK_EXPORT SkeletalAnimation final
+    class DARMOK_EXPORT SkeletalAnimation final : public std::enable_shared_from_this<SkeletalAnimation>
     {
       public:
         SkeletalAnimation(std::unique_ptr<SkeletalAnimationImpl> impl) noexcept;
@@ -386,7 +386,7 @@ namespace darmok
         glm::mat4 inverseBindPose;
     };
 
-    class DARMOK_EXPORT Armature final
+    class DARMOK_EXPORT Armature final : public std::enable_shared_from_this<Armature>
     {
       public:
         using Definition = protobuf::Armature;

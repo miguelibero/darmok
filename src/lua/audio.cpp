@@ -68,27 +68,22 @@ namespace darmok
         LuaUtils::unwrapExpected(audio.pauseMusic());
     }
 
-    void LuaAudioSystem::bind(sol::state_view& lua)
+    void LuaAudioSystem::bind(lua_State* L)
     {
-        lua.new_enum<MusicState>("MusicState", {
-                                                   {"Stopped", MusicState::Stopped},
-                                                   {"Playing", MusicState::Playing},
-                                                   {"Paused", MusicState::Paused},
-                                               });
+        LuaUtils::newEnum<MusicState>(L, "MusicState");
 
-        lua.new_usertype<Sound>("Sound", sol::no_constructor);
+        luabridge::getGlobalNamespace(L).beginClass<Sound>("Sound", luaClassOptions);
+        luabridge::getGlobalNamespace(L).beginClass<Music>("Music", luaClassOptions);
 
-        lua.new_usertype<Music>("Music", sol::no_constructor);
-
-        lua.new_usertype<AudioSystem>("AudioSystem", sol::no_constructor,
-                                      "play", sol::overload(&LuaAudioSystem::play1, &LuaAudioSystem::play2, &LuaAudioSystem::play3),
-                                      "sound_volume", sol::property(&LuaAudioSystem::getSoundVolume, &LuaAudioSystem::setSoundVolume),
-                                      "music_volume", sol::property(&LuaAudioSystem::getMusicVolume, &LuaAudioSystem::setMusicVolume),
-                                      "stop_music", &LuaAudioSystem::stopMusic,
-                                      "pause_music", &LuaAudioSystem::pauseMusic,
-                                      "music_state", sol::property(&AudioSystem::getMusicState),
-                                      "music_paused", sol::property(&LuaAudioSystem::getMusicPaused),
-                                      "music_playing", sol::property(&LuaAudioSystem::getMusicPlaying),
-                                      "music_stopped", sol::property(&LuaAudioSystem::getMusicStopped));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<AudioSystem>("AudioSystem", luaClassOptions);
+        luaAdd(cls, "play", &LuaAudioSystem::play1, &LuaAudioSystem::play2, &LuaAudioSystem::play3);
+        cls.addProperty("sound_volume", &LuaAudioSystem::getSoundVolume, &LuaAudioSystem::setSoundVolume);
+        cls.addProperty("music_volume", &LuaAudioSystem::getMusicVolume, &LuaAudioSystem::setMusicVolume);
+        luaAdd(cls, "stop_music", &LuaAudioSystem::stopMusic);
+        luaAdd(cls, "pause_music", &LuaAudioSystem::pauseMusic);
+        cls.addProperty("music_state", &AudioSystem::getMusicState);
+        cls.addProperty("music_paused", &LuaAudioSystem::getMusicPaused);
+        cls.addProperty("music_playing", &LuaAudioSystem::getMusicPlaying);
+        cls.addProperty("music_stopped", &LuaAudioSystem::getMusicStopped);
     }
 } // namespace darmok

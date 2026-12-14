@@ -21,8 +21,8 @@
 
 namespace darmok::physics3d
 {
-    LuaCharacterDelegate::LuaCharacterDelegate(const sol::table& table) noexcept
-        : _table(table)
+    LuaCharacterDelegate::LuaCharacterDelegate(const LuaRef& table) noexcept
+        : _table(LuaUtils::mainRef(table))
     {
     }
 
@@ -80,9 +80,9 @@ namespace darmok::physics3d
         return entity.addComponent<CharacterController>(shape);
     }
 
-    OptionalRef<CharacterController>::std_t LuaCharacterController::getEntityComponent(LuaEntity& entity)
+    CharacterController* LuaCharacterController::getEntityComponent(LuaEntity& entity)
     {
-        return entity.getComponent<CharacterController>();
+        return entity.getComponent<CharacterController>().ptr();
     }
 
     std::optional<LuaEntity> LuaCharacterController::getEntity(const CharacterController& ctrl, const std::shared_ptr<Scene>& scene)
@@ -90,37 +90,49 @@ namespace darmok::physics3d
         return LuaScene::getEntity(scene, ctrl);
     }
 
-    void LuaCharacterController::setDelegate(CharacterController& ctrl, const sol::table& table)
+    void LuaCharacterController::setDelegate(CharacterController& ctrl, const LuaRef& table)
     {
         ctrl.setDelegate(std::make_unique<LuaCharacterDelegate>(table));
     }
 
-    void LuaCharacterController::bind(sol::state_view& lua)
+    void LuaCharacterController::bind(lua_State* L)
     {
-        auto def = lua.new_usertype<Definition>("Physics3dCharacterControllerDefinition",
-                                                sol::factories(
-                                                    []
         {
-            return CharacterController::createDefinition();
-        }));
-        LuaProtobufBinding{std::move(def)}
-            .convertProtobufProperty<PhysicsShape, protobuf::PhysicsShape>("shape")
-            .convertProtobufProperty<glm::vec3, darmok::protobuf::Vec3>("up")
-            .convertProtobufProperty<Plane>("supporting_plane");
+            auto def = luabridge::getGlobalNamespace(L).beginClass<Definition>("Physics3dCharacterControllerDefinition", luaClassOptions);
+            def.addConstructor(luaFactory<Definition>([]
+            {
+                return CharacterController::createDefinition();
+            }));
+            LuaProtobufBinding{std::move(def)}
+                .convertProtobufProperty<PhysicsShape, protobuf::PhysicsShape>("shape")
+                .convertProtobufProperty<glm::vec3, darmok::protobuf::Vec3>("up")
+                .convertProtobufProperty<Plane>("supporting_plane");
+        }
 
-        lua.new_usertype<CharacterController>("Physics3dCharacterController", sol::no_constructor,
-                                              "type_id", sol::property(&entt::type_hash<CharacterController>::value),
-                                              "add_entity_component", sol::overload(&LuaCharacterController::addEntityComponent1, &LuaCharacterController::addEntityComponent2),
-                                              "get_entity_component", &LuaCharacterController::getEntityComponent,
-                                              "get_entity", &LuaCharacterController::getEntity,
-                                              "delegate", sol::property(&LuaCharacterController::setDelegate),
-                                              "grounded", sol::property(&CharacterController::isGrounded),
-                                              "ground_state", sol::property(&CharacterController::getGroundState),
-                                              "position", sol::property(&CharacterController::getPosition, &LuaCharacterController::setPosition),
-                                              "rotation", sol::property(&CharacterController::getRotation, &LuaCharacterController::setRotation),
-                                              "linear_velocity", sol::property(&CharacterController::getLinearVelocity, &LuaCharacterController::setLinearVelocity),
-                                              "ground_position", sol::property(&CharacterController::getGroundPosition),
-                                              "ground_normal", sol::property(&CharacterController::getGroundNormal),
-                                              "ground_velocity", sol::property(&CharacterController::getGroundVelocity));
+        auto cls = luabridge::getGlobalNamespace(L).beginClass<CharacterController>("Physics3dCharacterController", luaClassOptions);
+        cls.addStaticProperty("type_id", []
+        {
+            return entt::type_hash<CharacterController>::value();
+        });
+        cls.addProperty("type_id", [](const CharacterController& /*ctrl*/)
+        {
+            return entt::type_hash<CharacterController>::value();
+        });
+        luaAdd(cls, "add_entity_component", &LuaCharacterController::addEntityComponent1, &LuaCharacterController::addEntityComponent2);
+        luaAdd(cls, "get_entity_component", &LuaCharacterController::getEntityComponent);
+        luaAdd(cls, "get_entity", &LuaCharacterController::getEntity);
+        // write only in the sol version, reading it returns nil
+        cls.addProperty("delegate", [](const CharacterController& /*ctrl*/, lua_State* L)
+        {
+            return LuaRef{L};
+        }, &LuaCharacterController::setDelegate);
+        cls.addProperty("grounded", &CharacterController::isGrounded);
+        cls.addProperty("ground_state", &CharacterController::getGroundState);
+        cls.addProperty("position", &CharacterController::getPosition, &LuaCharacterController::setPosition);
+        cls.addProperty("rotation", &CharacterController::getRotation, &LuaCharacterController::setRotation);
+        cls.addProperty("linear_velocity", &CharacterController::getLinearVelocity, &LuaCharacterController::setLinearVelocity);
+        cls.addProperty("ground_position", &CharacterController::getGroundPosition);
+        cls.addProperty("ground_normal", &CharacterController::getGroundNormal);
+        cls.addProperty("ground_velocity", &CharacterController::getGroundVelocity);
     }
 } // namespace darmok::physics3d

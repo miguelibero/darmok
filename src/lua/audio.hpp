@@ -3,7 +3,16 @@
 #include "lua/glm.hpp"
 #include "lua/lua.hpp"
 #include <darmok/audio_fwd.hpp>
+#include <darmok/optional_ref.hpp>
 #include <memory>
+
+namespace luabridge
+{
+    template <>
+    struct Stack<darmok::MusicState> : Enum<darmok::MusicState>
+    {
+    };
+} // namespace luabridge
 
 namespace darmok
 {
@@ -14,7 +23,7 @@ namespace darmok
     class LuaAudioSystem final
     {
       public:
-        static void bind(sol::state_view& lua);
+        static void bind(lua_State* L);
 
       private:
         static void play1(AudioSystem& audio, const std::shared_ptr<Sound>& sound);

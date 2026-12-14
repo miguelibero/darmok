@@ -20,31 +20,31 @@ namespace darmok
 {
     namespace LuaUtils
     {
-        App& getApp(const sol::state_view& state)
+        App& getApp(lua_State* L)
         {
-            sol::object const luaApp = state["app"];
-            if(!luaApp.is<App>())
+            auto const luaApp = luabridge::getGlobal(L, "app");
+            auto app = luaApp.cast<App*>();
+            if(!app || !*app)
             {
-                throw sol::error{"missing app global"};
+                throw LuaError{"missing app global"};
             }
-            return luaApp.as<App>();
+            return **app;
         }
 
-        bool isArray(const sol::table& table) noexcept
+        bool isArray(const LuaRef& table) noexcept
         {
-            if(table.empty())
-            {
-                return true;
-            }
-            auto const key = (*table.cbegin()).first;
-            if(key.get_type() != sol::type::number)
+            if(!table.isTable())
             {
                 return false;
             }
-            return key.as<int>() == 1;
+            for(auto const& [key, value] : luabridge::pairs(table))
+            {
+                return key.isNumber() && key.unsafe_cast<int>() == 1;
+            }
+            return true;
         }
 
-        void logError(std::string_view desc, const sol::error& err) noexcept
+        void logError(std::string_view desc, const std::exception& err) noexcept
         {
             std::stringstream ss;
             ss << "recovered lua error " << desc << ":" << '\n';
@@ -53,9 +53,15 @@ namespace darmok
             StreamUtils::log(ss.str(), true);
         }
 
-        void setupErrorHandler(sol::state_view lua, sol::function& func) noexcept
+        LuaRef createErrorHandler(lua_State* L) noexcept
         {
-            func.set_error_handler(lua.safe_script("return function(err) return debug.traceback(err, 2) end"));
+            if(luaL_loadstring(L, "return function(err) return debug.traceback(err, 2) end") != LUA_OK
+               || lua_pcall(L, 0, 1, 0) != LUA_OK)
+            {
+                lua_pop(L, 1);
+                return LuaRef{L};
+            }
+            return LuaRef::fromStack(L);
         }
 
         static entt::id_type ptrTypeId(const void* ptr) noexcept
@@ -65,34 +71,54 @@ namespace darmok
             return static_cast<entt::id_type>(hash);
         }
 
-        std::optional<entt::id_type> getTypeId(const sol::object& type) noexcept
+        std::optional<entt::id_type> getTypeId(const LuaRef& type) noexcept
         {
-            auto const luaType = type.get_type();
-            if(luaType == sol::type::number)
+            if(type.isNumber())
             {
-                return type.template as<entt::id_type>();
+                return type.unsafe_cast<entt::id_type>();
             }
-            if(type.is<sol::table>())
+            if(type.isTable())
             {
-                auto table = type.as<sol::table>();
-                auto const cls = table["class"];
-                if(cls.get_type() == sol::type::table)
+                LuaRef table = type;
+                LuaRef const cls = table["class"];
+                if(cls.isTable())
                 {
                     table = cls;
                 }
-                auto const entry = table["type_id"];
-                auto const entryType = entry.get_type();
-                if(entryType == sol::type::number)
+                LuaRef const entry = table["type_id"];
+                if(entry.isNumber())
                 {
-                    return entry.get<entt::id_type>();
+                    return entry.unsafe_cast<entt::id_type>();
                 }
-                if(entry.is<sol::reference>())
+                auto* L = table.state();
+                if(entry.isTable() || entry.isFunction() || entry.isUserdata())
                 {
-                    return ptrTypeId(entry.get<sol::reference>().pointer());
+                    entry.push();
+                    auto const ptr = lua_topointer(L, -1);
+                    lua_pop(L, 1);
+                    return ptrTypeId(ptr);
                 }
-                return ptrTypeId(table.pointer());
+                table.push();
+                auto const ptr = lua_topointer(L, -1);
+                lua_pop(L, 1);
+                return ptrTypeId(ptr);
             }
             return std::nullopt;
+        }
+
+        LuaRef mainRef(const LuaRef& ref) noexcept
+        {
+            auto* L = ref.state();
+            lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_MAINTHREAD);
+            auto* main = lua_tothread(L, -1);
+            lua_pop(L, 1);
+            if(main == nullptr || main == L)
+            {
+                return ref;
+            }
+            ref.push(L);
+            lua_xmove(L, main, 1);
+            return LuaRef::fromStack(main);
         }
 
         int deny(lua_State* L) noexcept
@@ -109,6 +135,11 @@ namespace darmok
             return std::string{prefix} + ": " + std::string{error};
         }
 
+        std::string errorMessage(const std::error_code& ec) noexcept
+        {
+            return ec.message();
+        }
+
         template <>
         void unwrapExpected(expected<void, std::string> v, std::string_view prefix)
         {
@@ -118,21 +149,21 @@ namespace darmok
             }
             if(prefix.empty())
             {
-                throw sol::error{std::move(v).error()};
+                throw LuaError{std::move(v).error()};
             }
-            throw sol::error{std::string{prefix} + v.error()};
+            throw LuaError{std::string{prefix} + v.error()};
         }
 
         template <>
-        expected<void, std::string> wrapObject(const sol::object& /*v*/, std::string_view /*prefix*/)
+        expected<void, std::string> wrapObject(const LuaRef& /*v*/, std::string_view /*prefix*/)
         {
             return {};
         }
 
         template <>
-        expected<sol::object, std::string> wrapObject(const sol::object& v, std::string_view /*prefix*/)
+        expected<LuaRef, std::string> wrapObject(const LuaRef& v, std::string_view /*prefix*/)
         {
-            return v;
+            return expected<LuaRef, std::string>{std::in_place, v};
         }
     } // namespace LuaUtils
 
@@ -141,30 +172,29 @@ namespace darmok
     {
     }
 
-    LuaDelegate::LuaDelegate(const sol::object& obj, std::string tableKey, std::string desc) noexcept
+    LuaDelegate::LuaDelegate(const LuaRef& obj, std::string tableKey, std::string desc) noexcept
         : _obj{obj}, _tableKey{tableKey.empty() ? "__call" : std::move(tableKey)}, _desc{std::move(desc)}
     {
     }
 
     LuaDelegate::operator bool() const noexcept
     {
-        auto const type = _obj.get_type();
-        return type == sol::type::function || type == sol::type::table;
+        return _obj.isFunction() || _obj.isTable();
     }
 
-    bool LuaDelegate::operator==(const sol::object& obj) const noexcept
+    bool LuaDelegate::operator==(const LuaRef& obj) const noexcept
     {
-        return _obj == obj;
+        return _obj.rawequal(obj);
     }
 
-    bool LuaDelegate::operator!=(const sol::object& obj) const noexcept
+    bool LuaDelegate::operator!=(const LuaRef& obj) const noexcept
     {
         return !operator==(obj);
     }
 
     bool LuaDelegate::operator==(const LuaDelegate& dlg) const noexcept
     {
-        return _obj == dlg._obj && _tableKey == dlg._tableKey;
+        return _obj.rawequal(dlg._obj) && _tableKey == dlg._tableKey;
     }
 
     bool LuaDelegate::operator!=(const LuaDelegate& dlg) const noexcept
