@@ -76,7 +76,7 @@ namespace darmok
     using SceneComponentRefs = std::vector<std::reference_wrapper<ISceneComponent>>;
     using ConstSceneComponentRefs = std::vector<std::reference_wrapper<const ISceneComponent>>;
 
-    class DARMOK_EXPORT Scene final : public std::enable_shared_from_this<Scene>
+    class DARMOK_EXPORT Scene final
     {
       public:
         using Definition = protobuf::Scene;

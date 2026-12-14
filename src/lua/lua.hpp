@@ -113,6 +113,44 @@ namespace darmok
         {
         };
 
+        template <typename T>
+        struct LuaUnwrapShared
+        {
+            using Type = T;
+        };
+
+        template <typename T>
+        struct LuaUnwrapShared<std::shared_ptr<T>>
+        {
+            using Type = T;
+        };
+
+        template <typename T, typename F>
+        struct LuaSharedSelf
+        {
+            static F wrap(F func)
+            {
+                return func;
+            }
+        };
+
+        template <typename T, typename R, typename... A>
+        struct LuaSharedSelf<T, R (*)(const std::shared_ptr<T>&, A...)>
+        {
+            static auto wrap(R (*func)(const std::shared_ptr<T>&, A...))
+            {
+                return [func](T&, A... args, lua_State* L) -> R
+                {
+                    auto self = luabridge::Stack<std::shared_ptr<T>>::get(L, 1);
+                    if(!self)
+                    {
+                        throw std::runtime_error{self.error().message()};
+                    }
+                    return func(*self, std::forward<A>(args)...);
+                };
+            }
+        };
+
         template <typename T, typename F>
         constexpr bool luaIsMethod()
         {
@@ -123,7 +161,8 @@ namespace darmok
             else
             {
                 using First = typename LuaFuncTraits<F>::First;
-                return std::is_same_v<std::remove_cv_t<std::remove_pointer_t<std::remove_cvref_t<First>>>, T>;
+                using Base = std::remove_cv_t<std::remove_pointer_t<std::remove_cvref_t<First>>>;
+                return std::is_same_v<typename LuaUnwrapShared<Base>::Type, T>;
             }
         }
     } // namespace detail
@@ -138,7 +177,7 @@ namespace darmok
         cls.addStaticFunction(name, funcs...);
         if constexpr((detail::luaIsMethod<T, Fs>() && ...))
         {
-            cls.addFunction(name, funcs...);
+            cls.addFunction(name, detail::LuaSharedSelf<T, Fs>::wrap(funcs)...);
         }
         return cls;
     }
@@ -265,6 +304,45 @@ namespace luabridge
         private:
             std::shared_ptr<void> _owner;
         };
+
+        template <typename T, bool MakeObjectConst>
+        struct UserdataSharedHelper<std::shared_ptr<T>, MakeObjectConst>
+        {
+            using Type = std::remove_const_t<T>;
+
+            static Result push(lua_State* L, const std::shared_ptr<T>& value)
+            {
+                if(!value)
+                {
+                    lua_pushnil(L);
+                    return {};
+                }
+                auto* ud = new (lua_newuserdata_x<DarmokSharedUserdata>(L, sizeof(DarmokSharedUserdata)))
+                    DarmokSharedUserdata(value, const_cast<Type*>(value.get()));
+                if constexpr(MakeObjectConst)
+                {
+                    lua_rawgetp_x(L, LUA_REGISTRYINDEX, getConstRegistryKey<Type>());
+                }
+                else
+                {
+                    lua_rawgetp_x(L, LUA_REGISTRYINDEX, getClassRegistryKey<Type>());
+                }
+                if(!lua_istable(L, -1))
+                {
+                    lua_pop(L, 1);
+                    ud->~DarmokSharedUserdata();
+                    return makeErrorCode(ErrorCode::ClassNotRegistered);
+                }
+                lua_setmetatable(L, -2);
+                return {};
+            }
+
+            static Result push(lua_State* L, T* /*value*/)
+            {
+                lua_pushnil(L);
+                return makeErrorCode(ErrorCode::ClassNotRegistered);
+            }
+        };
     } // namespace detail
 
     // luabridge checks the class registry of `shared_ptr<T>` instead of `T` in Stack<shared_ptr<T>>::isInstance,
@@ -278,22 +356,7 @@ namespace luabridge
 
         [[nodiscard]] static Result push(lua_State* L, const std::shared_ptr<T>& value)
         {
-            if (!value)
-            {
-                lua_pushnil(L);
-                return {};
-            }
-            auto* ud = new (lua_newuserdata_x<detail::DarmokSharedUserdata>(L, sizeof(detail::DarmokSharedUserdata)))
-                detail::DarmokSharedUserdata(value, const_cast<Type*>(value.get()));
-            lua_rawgetp_x(L, LUA_REGISTRYINDEX, detail::getClassRegistryKey<Type>());
-            if (!lua_istable(L, -1))
-            {
-                lua_pop(L, 1);
-                ud->~DarmokSharedUserdata();
-                return makeErrorCode(ErrorCode::ClassNotRegistered);
-            }
-            lua_setmetatable(L, -2);
-            return {};
+            return detail::UserdataSharedHelper<std::shared_ptr<T>, false>::push(L, value);
         }
 
         [[nodiscard]] static ReturnType get(lua_State* L, int index)

@@ -228,9 +228,8 @@ namespace darmok
         return false;
     }
 
-    void LuaScene::addLuaSceneComponent(Scene& sceneRef, const LuaRef& table)
+    void LuaScene::addLuaSceneComponent(const std::shared_ptr<Scene>& scene, const LuaRef& table)
     {
-        auto scene = sceneRef.shared_from_this();
         auto comp = std::make_unique<LuaSceneComponent>(table, scene);
         LuaUtils::unwrapExpected(scene->addSceneComponent(std::move(comp)), "adding scene component");
     }
@@ -248,32 +247,28 @@ namespace darmok
         return LuaRef{type.state()};
     }
 
-    LuaEntity LuaScene::createEntity1(Scene& sceneRef)
+    LuaEntity LuaScene::createEntity1(const std::shared_ptr<Scene>& scene)
     {
-        auto scene = sceneRef.shared_from_this();
         return {scene->createEntity(), scene};
     }
 
-    LuaEntity LuaScene::createEntity2(Scene& sceneRef, LuaEntity& parent)
+    LuaEntity LuaScene::createEntity2(const std::shared_ptr<Scene>& scene, LuaEntity& parent)
     {
-        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
         scene->addComponent<Transform>(entity).setParent(parentTrans);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity3(Scene& sceneRef, Transform& parent)
+    LuaEntity LuaScene::createEntity3(const std::shared_ptr<Scene>& scene, Transform& parent)
     {
-        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         scene->addComponent<Transform>(entity).setParent(parent);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity4(Scene& sceneRef, LuaEntity& parent, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const LuaTableArg<glm::vec3>& position)
     {
-        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
         auto& trans = scene->addComponent<Transform>(entity, position);
@@ -281,18 +276,16 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity5(Scene& sceneRef, Transform& parent, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const LuaTableArg<glm::vec3>& position)
     {
-        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         auto& trans = scene->addComponent<Transform>(entity, position);
         trans.setParent(parent);
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity6(Scene& sceneRef, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const LuaTableArg<glm::vec3>& position)
     {
-        auto scene = sceneRef.shared_from_this();
         auto const entity = scene->createEntity();
         scene->addComponent<Transform>(entity, position);
         return {entity, scene};
@@ -315,9 +308,8 @@ namespace darmok
         };
     } // namespace
 
-    std::optional<LuaEntity> LuaScene::getEntity(Scene& sceneRef, const LuaRef& comp)
+    std::optional<LuaEntity> LuaScene::getEntity(const std::shared_ptr<Scene>& scene, const LuaRef& comp)
     {
-        auto scene = sceneRef.shared_from_this();
         if(!comp.isUserdata())
         {
             return std::nullopt;
@@ -362,9 +354,8 @@ namespace darmok
         scene.setUpdateFilter(LuaEntityFilter::create(filter));
     }
 
-    bool LuaScene::forEachEntity(Scene& sceneRef, const LuaRef& callback)
+    bool LuaScene::forEachEntity(const std::shared_ptr<Scene>& scene, const LuaRef& callback)
     {
-        auto scene = sceneRef.shared_from_this();
         return scene->forEachEntity([callback, scene](auto entity) -> bool
         {
             auto const result = LuaUtils::callFunction(callback, "for each entity", LuaEntity(entity, scene));
@@ -400,7 +391,7 @@ namespace darmok
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Scene>("Scene", luaClassOptions);
         luaAdd(cls, "create_entity", &LuaScene::createEntity1, &LuaScene::createEntity2, &LuaScene::createEntity3, &LuaScene::createEntity4, &LuaScene::createEntity5, &LuaScene::createEntity6);
         luaAdd(cls, "destroy_entity", &LuaScene::destroyEntity);
-        luaAdd(cls, "get_entity", luaResolve<std::optional<LuaEntity>(Scene&, const LuaRef&)>(&LuaScene::getEntity));
+        luaAdd(cls, "get_entity", luaResolve<std::optional<LuaEntity>(const std::shared_ptr<Scene>&, const LuaRef&)>(&LuaScene::getEntity));
         cls.addFunction("__tostring", &Scene::toString);
         luaAdd(cls, "has_component", &LuaScene::hasSceneComponent);
         luaAdd(cls, "remove_component", &LuaScene::removeSceneComponent);
