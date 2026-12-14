@@ -175,10 +175,7 @@ namespace darmok::physics3d
     {
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Definition>("Physics3dSystemDefinition", luaClassOptions);
-            def.addConstructor(luaFactory<Definition>([]
-            {
-                return PhysicsSystem::createDefinition();
-            }));
+            def.addConstructor(luaFactory<Definition>(&PhysicsSystem::createDefinition));
             LuaProtobufBinding{std::move(def)}
                 .protobufProperty<darmok::protobuf::Vec3>("gravity");
         }

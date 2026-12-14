@@ -99,10 +99,7 @@ namespace darmok::physics3d
     {
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Definition>("Physics3dCharacterControllerDefinition", luaClassOptions);
-            def.addConstructor(luaFactory<Definition>([]
-            {
-                return CharacterController::createDefinition();
-            }));
+            def.addConstructor(luaFactory<Definition>(&CharacterController::createDefinition));
             LuaProtobufBinding{std::move(def)}
                 .convertProtobufProperty<PhysicsShape, protobuf::PhysicsShape>("shape")
                 .convertProtobufProperty<glm::vec3, darmok::protobuf::Vec3>("up")

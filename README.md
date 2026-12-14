@@ -14,7 +14,8 @@ currently using:
 * [glm](https://github.com/g-truc/glm) for 3d math
 * [EnTT](https://github.com/skypjack/entt) as the entity component system
 * [assimp](https://github.com/assimp/assimp) for generic asset loading (not in runtime)
-* [sol2](https://github.com/ThePhD/sol2) modern C++ bindings for lua
+* [LuaBridge3](https://github.com/kunitoki/LuaBridge3) C++ bindings for lua
+* [luau](https://luau.org/) lua with a gradual type system
 * [nlohmann-json](https://github.com/nlohmann/json) for parsing json
 * [pugixml](https://pugixml.org/) for parsing xml
 * [imgui](https://github.com/ocornut/imgui) for editor UI

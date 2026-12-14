@@ -51,6 +51,11 @@ namespace darmok
         };
 
         template <typename R, typename... A>
+        struct LuaFactoryTraits<R (*)(A...) noexcept> : LuaFactoryTraits<R (*)(A...)>
+        {
+        };
+
+        template <typename R, typename... A>
         struct LuaFactoryTraits<R (*)(A...)>
         {
             template <typename T, typename Fn>

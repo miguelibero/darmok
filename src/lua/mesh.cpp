@@ -82,10 +82,7 @@ namespace darmok
 
         {
             auto src = luabridge::getGlobalNamespace(L).beginClass<Mesh::Source>("MeshSource", luaClassOptions);
-            src.addConstructor(luaFactory<Mesh::Source>([]
-            {
-                return Mesh::createSource();
-            }));
+            src.addConstructor(luaFactory<Mesh::Source>(&Mesh::createSource));
             luaAdd(src, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Mesh::Source>(path);
@@ -100,10 +97,7 @@ namespace darmok
 
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Mesh::Definition>("MeshDefinition", luaClassOptions);
-            def.addConstructor(luaFactory<Mesh::Definition>([]
-            {
-                return Mesh::createDefinition();
-            }));
+            def.addConstructor(luaFactory<Mesh::Definition>(&Mesh::createDefinition));
             luaAdd(def, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Mesh::Definition>(path);

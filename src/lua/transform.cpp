@@ -128,10 +128,7 @@ namespace darmok
     {
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Transform::Definition>("TransformDefinition", luaClassOptions);
-            def.addConstructor(luaFactory<Transform::Definition>([]
-            {
-                return Transform::createDefinition();
-            }));
+            def.addConstructor(luaFactory<Transform::Definition>(&Transform::createDefinition));
             luaAdd(def, "get_entity_component", [](LuaEntityDefinition& entity)
             {
                 return entity.getComponent<Transform::Definition>();

@@ -55,10 +55,7 @@ namespace darmok
     {
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Renderable::Definition>("RenderableDefinition", luaClassOptions);
-            def.addConstructor(luaFactory<Renderable::Definition>([]
-            {
-                return Renderable::createDefinition();
-            }));
+            def.addConstructor(luaFactory<Renderable::Definition>(&Renderable::createDefinition));
             luaAdd(def, "get_entity_component", [](LuaEntityDefinition& entity)
             {
                 return entity.getComponent<Renderable::Definition>();

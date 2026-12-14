@@ -95,10 +95,7 @@ namespace darmok
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<BoundingBox::Definition>("BoundingBoxDefinition", luaClassOptions);
-                def.addConstructor(luaFactory<BoundingBox::Definition>([]
-                {
-                    return BoundingBox::createDefinition();
-                }));
+                def.addConstructor(luaFactory<BoundingBox::Definition>(&BoundingBox::createDefinition));
                 luaAdd(def, "get_entity_component", [](LuaEntityDefinition& entity)
                 {
                     return entity.getComponent<BoundingBox::Definition>();

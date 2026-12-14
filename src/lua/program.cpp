@@ -68,10 +68,7 @@ namespace darmok
 
         {
             auto src = luabridge::getGlobalNamespace(L).beginClass<Program::Source>("ProgramSource", luaClassOptions);
-            src.addConstructor(luaFactory<Program::Source>([]
-            {
-                return Program::createSource();
-            }));
+            src.addConstructor(luaFactory<Program::Source>(&Program::createSource));
             luaAdd(src, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Program::Source>(path);
@@ -85,10 +82,7 @@ namespace darmok
 
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Program::Definition>("ProgramDefinition", luaClassOptions);
-            def.addConstructor(luaFactory<Program::Definition>([]
-            {
-                return Program::createDefinition();
-            }));
+            def.addConstructor(luaFactory<Program::Definition>(&Program::createDefinition));
             luaAdd(def, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Program::Definition>(path);

@@ -141,10 +141,7 @@ namespace darmok::physics3d
 
         {
             auto shapeDef = luabridge::getGlobalNamespace(L).beginClass<ShapeDefinition>("Physics3dShape", luaClassOptions);
-            shapeDef.addConstructor(luaFactory<ShapeDefinition>([]
-            {
-                return PhysicsBody::createShapeDefinition();
-            }));
+            shapeDef.addConstructor(luaFactory<ShapeDefinition>(&PhysicsBody::createShapeDefinition));
             LuaProtobufBinding{std::move(shapeDef)}
                 .convertProtobufProperty<Cube>("cube")
                 .convertProtobufProperty<Sphere>("sphere")
@@ -155,20 +152,14 @@ namespace darmok::physics3d
 
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Definition>("Physics3dBodyDefinition", luaClassOptions);
-            def.addConstructor(luaFactory<Definition>([]
-            {
-                return PhysicsBody::createDefinition();
-            }));
+            def.addConstructor(luaFactory<Definition>(&PhysicsBody::createDefinition));
             LuaProtobufBinding{std::move(def)}
                 .protobufProperty<ShapeDefinition>("shape");
         }
 
         {
             auto charDef = luabridge::getGlobalNamespace(L).beginClass<CharacterDefinition>("Physics3dCharacterDefinition", luaClassOptions);
-            charDef.addConstructor(luaFactory<CharacterDefinition>([]
-            {
-                return PhysicsBody::createCharacterDefinition();
-            }));
+            charDef.addConstructor(luaFactory<CharacterDefinition>(&PhysicsBody::createCharacterDefinition));
             LuaProtobufBinding{std::move(charDef)}
                 .convertProtobufProperty<PhysicsShape, protobuf::PhysicsShape>("shape")
                 .convertProtobufProperty<glm::vec3, darmok::protobuf::Vec3>("up")

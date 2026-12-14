@@ -121,10 +121,7 @@ namespace darmok
 
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Material::Definition>("MaterialDefinition", luaClassOptions);
-            def.addConstructor(luaFactory<Material::Definition>([]
-            {
-                return Material::createDefinition();
-            }));
+            def.addConstructor(luaFactory<Material::Definition>(&Material::createDefinition));
             luaAdd(def, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Material::Definition>(path);

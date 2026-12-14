@@ -36,10 +36,7 @@ namespace darmok
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Rectangle::Definition>("RectangleDefinition", luaClassOptions);
-                def.addConstructor(luaFactory<Rectangle::Definition>([]
-                {
-                    return Rectangle::createDefinition();
-                }));
+                def.addConstructor(luaFactory<Rectangle::Definition>(&Rectangle::createDefinition));
                 LuaProtobufBinding{std::move(def)}
                     .convertProtobufProperty<glm::vec2, protobuf::Vec2>("size")
                     .convertProtobufProperty<glm::vec2, protobuf::Vec2>("origin");
@@ -64,10 +61,7 @@ namespace darmok
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Cube::Definition>("CubeDefinition", luaClassOptions);
-                def.addConstructor(luaFactory<Cube::Definition>([]
-                {
-                    return Cube::createDefinition();
-                }));
+                def.addConstructor(luaFactory<Cube::Definition>(&Cube::createDefinition));
                 LuaProtobufBinding{std::move(def)}
                     .convertProtobufProperty<glm::vec3, protobuf::Vec3>("size")
                     .convertProtobufProperty<glm::vec3, protobuf::Vec3>("origin");
@@ -92,10 +86,7 @@ namespace darmok
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Sphere::Definition>("SphereDefinition", luaClassOptions);
-                def.addConstructor(luaFactory<Sphere::Definition>([]
-                {
-                    return Sphere::createDefinition();
-                }));
+                def.addConstructor(luaFactory<Sphere::Definition>(&Sphere::createDefinition));
                 LuaProtobufBinding{std::move(def)}
                     .convertProtobufProperty<glm::vec3, protobuf::Vec3>("origin");
             }
@@ -191,10 +182,7 @@ namespace darmok
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Capsule::Definition>("CapsuleDefinition", luaClassOptions);
-                def.addConstructor(luaFactory<Capsule::Definition>([]
-                {
-                    return Capsule::createDefinition();
-                }));
+                def.addConstructor(luaFactory<Capsule::Definition>(&Capsule::createDefinition));
                 LuaProtobufBinding{std::move(def)}
                     .convertProtobufProperty<glm::vec3, protobuf::Vec3>("origin");
             }
