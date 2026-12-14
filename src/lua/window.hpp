@@ -71,7 +71,7 @@ namespace darmok
         static void addListener(Window& win, const LuaRef& table);
         static bool removeListener(Window& win, const LuaRef& table);
 
-        static glm::vec2 screenToWindowPoint(const Window& win, const LuaTableArg<glm::vec2>& point);
-        static glm::vec2 windowToScreenPoint(const Window& win, const LuaTableArg<glm::vec2>& point);
+        static glm::vec2 screenToWindowPoint(const Window& win, const glm::vec2& point);
+        static glm::vec2 windowToScreenPoint(const Window& win, const glm::vec2& point);
     };
 } // namespace darmok

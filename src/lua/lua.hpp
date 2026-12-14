@@ -71,6 +71,15 @@ namespace darmok
         return detail::LuaFactoryTraits<Fn>::template make<T>(Fn{std::forward<F>(func)});
     }
 
+    template <typename T, typename... A>
+    auto luaConstructor()
+    {
+        return [](void* ptr, A... args)
+        {
+            return new(ptr) T(std::forward<A>(args)...);
+        };
+    }
+
     namespace detail
     {
         template <typename F>

@@ -41,7 +41,7 @@ namespace darmok
             .addFunction("radians", radians)
             .addFunction("rad2deg", degrees)
             .addFunction("deg2rad", radians)
-            .addFunction("ortho", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::ortho), [](const LuaTableArg<glm::vec2>& bottomLeft, const LuaTableArg<glm::vec2>& rightTop, float near, float far)
+            .addFunction("ortho", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::ortho), [](const glm::vec2& bottomLeft, const glm::vec2& rightTop, float near, float far)
         {
             return Math::ortho(bottomLeft, rightTop, near, far);
         }).endNamespace();

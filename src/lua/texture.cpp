@@ -94,24 +94,24 @@ namespace darmok
             auto tex = LuaUtils::unwrapExpected(Texture::load(config, flags));
             return std::make_shared<Texture>(std::move(tex));
         },
-            [](const LuaTableArg<glm::uvec2>& size)
+            [](const glm::uvec2& size)
         {
             auto tex = LuaUtils::unwrapExpected(Texture::load(createSizeConfig(size)));
             return std::make_shared<Texture>(std::move(tex));
         },
-            [](const LuaTableArg<glm::uvec2>& size, uint64_t flags)
+            [](const glm::uvec2& size, uint64_t flags)
         {
             auto tex = LuaUtils::unwrapExpected(Texture::load(createSizeConfig(size), flags));
             return std::make_shared<Texture>(std::move(tex));
         },
-            [](const LuaTableArg<glm::uvec2>& size, Texture::Format format)
+            [](const glm::uvec2& size, Texture::Format format)
         {
             auto config = createSizeConfig(size);
             config.set_format(format);
             auto tex = LuaUtils::unwrapExpected(Texture::load(config));
             return std::make_shared<Texture>(std::move(tex));
         },
-            [](const LuaTableArg<glm::uvec2>& size, Texture::Format format, uint64_t flags)
+            [](const glm::uvec2& size, Texture::Format format, uint64_t flags)
         {
             auto config = createSizeConfig(size);
             config.set_format(format);
@@ -134,7 +134,7 @@ namespace darmok
         cls.addFunction("__tostring", &Texture::toString);
     }
 
-    Texture::Config LuaTexture::createSizeConfig(const LuaTableArg<glm::uvec2>& size)
+    Texture::Config LuaTexture::createSizeConfig(const glm::uvec2& size)
     {
         Texture::Config config;
         *config.mutable_size() = convert<protobuf::Uvec2>(glm::uvec2(size));

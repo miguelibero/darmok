@@ -66,10 +66,7 @@ namespace darmok
     void LuaEntityFilter::bind(lua_State* L)
     {
         auto cls = luabridge::getGlobalNamespace(L).beginClass<EntityFilter>("EntityFilter", luaClassOptions);
-        cls.addConstructor(luaFactory<EntityFilter>([]
-        {
-            return EntityFilter();
-        }),
+        cls.addConstructor(luaConstructor<EntityFilter>(),
                            luaFactory<EntityFilter>([](const LuaAnyArg& value)
         {
             return LuaEntityFilter::create(value);

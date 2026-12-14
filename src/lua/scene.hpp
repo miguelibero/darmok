@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lua/glm.hpp"
 #include "lua/lua.hpp"
 #include "lua/transform.hpp"
 #include "lua/utils.hpp"
@@ -105,14 +106,14 @@ namespace darmok
         static LuaEntity createEntity1(const std::shared_ptr<Scene>& scene);
         static LuaEntity createEntity2(const std::shared_ptr<Scene>& scene, LuaEntity& parent);
         static LuaEntity createEntity3(const std::shared_ptr<Scene>& scene, Transform& parent);
-        static LuaEntity createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const LuaTableArg<glm::vec3>& position);
-        static LuaEntity createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const LuaTableArg<glm::vec3>& position);
-        static LuaEntity createEntity6(const std::shared_ptr<Scene>& scene, const LuaTableArg<glm::vec3>& position);
+        static LuaEntity createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const glm::vec3& position);
+        static LuaEntity createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const glm::vec3& position);
+        static LuaEntity createEntity6(const std::shared_ptr<Scene>& scene, const glm::vec3& position);
         static void destroyEntity(Scene& scene, const LuaEntity& entity);
         static std::optional<LuaEntity> getEntity(const std::shared_ptr<Scene>& scene, const LuaRef& comp);
 
         static std::optional<Viewport> getViewport(const Scene& scene);
-        static void setViewport(Scene& scene, std::optional<LuaTableArg<Viewport>> vp);
+        static void setViewport(Scene& scene, std::optional<Viewport> vp);
 
         static void setUpdateFilter(Scene& scene, const LuaRef& filter);
 

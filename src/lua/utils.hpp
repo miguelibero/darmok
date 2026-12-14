@@ -255,51 +255,7 @@ namespace darmok
     };
 
     template <typename T>
-    struct LuaTableInit;
-
-    template <typename T>
-    bool luaCheckTableAlternatives(lua_State* L, int index) noexcept
-    {
-        if constexpr(requires { typename LuaTableInit<T>::alternatives; })
-        {
-            return []<typename... A>(std::tuple<A...>*, lua_State* L, int index)
-            {
-                return (luabridge::Stack<A>::isInstance(L, index) || ...);
-            }(static_cast<typename LuaTableInit<T>::alternatives*>(nullptr), L, index);
-        }
-        else
-        {
-            return false;
-        }
-    }
-
-    template <typename T>
-    std::optional<T> luaGetTableAlternatives(lua_State* L, int index)
-    {
-        std::optional<T> result;
-        if constexpr(requires { typename LuaTableInit<T>::alternatives; })
-        {
-            []<typename... A>(std::tuple<A...>*, std::optional<T>& result, lua_State* L, int index)
-            {
-                auto tryGet = [&]<typename V>(std::type_identity<V>)
-                {
-                    if(!result && luabridge::Stack<V>::isInstance(L, index))
-                    {
-                        auto val = luabridge::Stack<V>::get(L, index);
-                        if(val)
-                        {
-                            result = T(*val);
-                        }
-                    }
-                };
-                (tryGet(std::type_identity<A>{}), ...);
-            }(static_cast<typename LuaTableInit<T>::alternatives*>(nullptr), result, L, index);
-        }
-        return result;
-    }
-
-    template <typename T, bool Broadcast = false>
-    struct LuaTableArg final
+    struct LuaTableBroadcastArg final
     {
         T value;
 
@@ -308,17 +264,14 @@ namespace darmok
             return value;
         }
     };
-
-    template <typename T>
-    using LuaTableBroadcastArg = LuaTableArg<T, true>;
 } // namespace darmok
 
 namespace luabridge
 {
-    template <typename T, bool Broadcast>
-    struct Stack<darmok::LuaTableArg<T, Broadcast>>
+    template <typename T>
+    struct Stack<darmok::LuaTableBroadcastArg<T>>
     {
-        using Arg = darmok::LuaTableArg<T, Broadcast>;
+        using Arg = darmok::LuaTableBroadcastArg<T>;
 
         [[nodiscard]] static Result push(lua_State* L, const Arg& arg)
         {
@@ -327,28 +280,14 @@ namespace luabridge
 
         [[nodiscard]] static TypeResult<Arg> get(lua_State* L, int index)
         {
-            auto const type = lua_type(L, index);
-            if(type == LUA_TTABLE && !Stack<T>::isInstance(L, index))
+            if(lua_type(L, index) == LUA_TNUMBER)
             {
-                Arg arg{};
-                darmok::LuaTableInit<T>::run(arg.value, LuaRef::fromStack(L, index));
-                return arg;
-            }
-            if constexpr(Broadcast)
-            {
-                if(type == LUA_TNUMBER)
+                auto val = Stack<typename T::value_type>::get(L, index);
+                if(!val)
                 {
-                    auto val = Stack<typename T::value_type>::get(L, index);
-                    if(!val)
-                    {
-                        return val.error();
-                    }
-                    return Arg{T(*val)};
+                    return val.error();
                 }
-            }
-            if(auto alt = darmok::luaGetTableAlternatives<T>(L, index))
-            {
-                return Arg{std::move(*alt)};
+                return Arg{T(*val)};
             }
             auto val = Stack<T>::get(L, index);
             if(!val)
@@ -360,12 +299,7 @@ namespace luabridge
 
         [[nodiscard]] static bool isInstance(lua_State* L, int index)
         {
-            if(Stack<T>::isInstance(L, index) || darmok::luaCheckTableAlternatives<T>(L, index))
-            {
-                return true;
-            }
-            auto const type = lua_type(L, index);
-            return type == LUA_TTABLE || (Broadcast && type == LUA_TNUMBER);
+            return lua_type(L, index) == LUA_TNUMBER || Stack<T>::isInstance(L, index);
         }
     };
 } // namespace luabridge

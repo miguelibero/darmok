@@ -14,7 +14,7 @@
 
 namespace darmok
 {
-    void LuaPointLight::setColor(PointLight& light, const LuaTableArg<Color3>& color)
+    void LuaPointLight::setColor(PointLight& light, const Color3& color)
     {
         light.setColor(color);
     }
@@ -105,7 +105,7 @@ namespace darmok
         });
     }
 
-    void LuaSpotLight::setColor(SpotLight& light, const LuaTableArg<Color3>& color)
+    void LuaSpotLight::setColor(SpotLight& light, const Color3& color)
     {
         light.setColor(color);
     }
@@ -130,7 +130,7 @@ namespace darmok
         return LuaScene::getEntity(scene, light);
     }
 
-    void LuaDirectionalLight::setColor(DirectionalLight& light, const LuaTableArg<Color3>& color)
+    void LuaDirectionalLight::setColor(DirectionalLight& light, const Color3& color)
     {
         light.setColor(color);
     }
@@ -180,7 +180,7 @@ namespace darmok
         });
     }
 
-    void LuaAmbientLight::setColor(AmbientLight& light, const LuaTableArg<Color3>& color)
+    void LuaAmbientLight::setColor(AmbientLight& light, const Color3& color)
     {
         light.setColor(color);
     }

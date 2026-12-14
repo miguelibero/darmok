@@ -267,7 +267,7 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity4(const std::shared_ptr<Scene>& scene, LuaEntity& parent, const glm::vec3& position)
     {
         auto const entity = scene->createEntity();
         auto& parentTrans = scene->getOrAddComponent<Transform>(parent.getReal());
@@ -276,7 +276,7 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity5(const std::shared_ptr<Scene>& scene, Transform& parent, const glm::vec3& position)
     {
         auto const entity = scene->createEntity();
         auto& trans = scene->addComponent<Transform>(entity, position);
@@ -284,7 +284,7 @@ namespace darmok
         return {entity, scene};
     }
 
-    LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const LuaTableArg<glm::vec3>& position)
+    LuaEntity LuaScene::createEntity6(const std::shared_ptr<Scene>& scene, const glm::vec3& position)
     {
         auto const entity = scene->createEntity();
         scene->addComponent<Transform>(entity, position);
@@ -336,11 +336,11 @@ namespace darmok
         return scene.getViewport();
     }
 
-    void LuaScene::setViewport(Scene& scene, std::optional<LuaTableArg<Viewport>> vp)
+    void LuaScene::setViewport(Scene& scene, std::optional<Viewport> vp)
     {
         if(vp)
         {
-            scene.setViewport(vp->value);
+            scene.setViewport(*vp);
         }
         else
         {

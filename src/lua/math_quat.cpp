@@ -27,14 +27,8 @@ namespace darmok
             {
                 return glm::identity<glm::quat>();
             }),
-                               luaFactory<glm::quat>([](float w, float x, float y, float z)
-            {
-                return glm::quat(w, x, y, z);
-            }),
-                               luaFactory<glm::quat>([](const LuaTableArg<glm::vec3>& vec)
-            {
-                return glm::quat(vec);
-            }));
+                               luaConstructor<glm::quat, float, float, float, float>(),
+                               luaConstructor<glm::quat, const glm::vec3&>());
             luaAdd(cls, "__eq", luaResolve<bool(const glm::quat&, const glm::quat&)>(glm::operator==));
             luaAdd(cls, "__add", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator+));
             luaAdd(cls, "__sub", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator-));
@@ -73,9 +67,9 @@ namespace darmok
             luaAdd(cls, "norm", luaResolve<glm::quat(const glm::quat&)>(glm::normalize));
             luaAdd(cls, "slerp", luaResolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&glm::slerp));
             luaAdd(cls, "euler_angles", luaResolve<glm::vec3(const glm::quat&)>(&glm::eulerAngles));
-            luaAdd(cls, "angle_axis", [](float angle, const LuaTableArg<glm::vec3>& axis)
+            luaAdd(cls, "angle_axis", [](float angle, const glm::vec3& axis)
             {
-                return glm::angleAxis(angle, axis.value);
+                return glm::angleAxis(angle, axis);
             });
             luaAdd(cls, "rotate", luaResolve<glm::quat(const glm::quat&, const float&, const glm::vec3&)>(&glm::rotateNormalizedAxis));
             luaAdd(cls, "rotate_x", [](const glm::quat& quat, float f)

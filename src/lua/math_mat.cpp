@@ -71,7 +71,7 @@ namespace darmok
                 auto const idx = getIndex(key);
                 if(idx && *idx >= 0 && *idx < static_cast<int>(mat::length()))
                 {
-                    m[*idx] = value.unsafe_cast<LuaTableArg<typename mat::col_type>>();
+                    m[*idx] = value.unsafe_cast<typename mat::col_type>();
                 }
                 return LuaRef{L};
             });

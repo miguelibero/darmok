@@ -9,12 +9,14 @@
 
 namespace darmok
 {
-    template <>
-    struct LuaTableInit<Viewport>
+    struct LuaViewportStack
     {
-        using alternatives = std::tuple<glm::uvec4, glm::uvec2>;
+        using IsUserdata = void;
+        using ReturnType = luabridge::TypeResult<Viewport>;
 
-        static void run(Viewport& val, const LuaRef& table);
+        [[nodiscard]] static luabridge::Result push(lua_State* L, const Viewport& value);
+        [[nodiscard]] static ReturnType get(lua_State* L, int index);
+        [[nodiscard]] static bool isInstance(lua_State* L, int index);
     };
 
     class LuaViewport final
@@ -23,3 +25,16 @@ namespace darmok
         static void bind(lua_State* L);
     };
 } // namespace darmok
+
+namespace luabridge
+{
+    template <>
+    struct Stack<darmok::Viewport> : darmok::LuaViewportStack
+    {
+    };
+
+    template <>
+    struct Stack<const darmok::Viewport&, std::enable_if_t<!StackConversion<darmok::Viewport>::enabled>> : darmok::LuaViewportStack
+    {
+    };
+} // namespace luabridge

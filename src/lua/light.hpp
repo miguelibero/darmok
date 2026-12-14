@@ -29,7 +29,7 @@ namespace darmok
         static void bind(lua_State* L);
 
       private:
-        static void setColor(PointLight& light, const LuaTableArg<Color3>& color);
+        static void setColor(PointLight& light, const Color3& color);
 
         static PointLight& addEntityComponent1(LuaEntity& entity);
         static PointLight& addEntityComponent2(LuaEntity& entity, float intensity);
@@ -45,7 +45,7 @@ namespace darmok
         static void bind(lua_State* L);
 
       private:
-        static void setColor(SpotLight& light, const LuaTableArg<Color3>& color);
+        static void setColor(SpotLight& light, const Color3& color);
 
         static SpotLight& addEntityComponent1(LuaEntity& entity);
         static SpotLight& addEntityComponent2(LuaEntity& entity, float intensity);
@@ -61,7 +61,7 @@ namespace darmok
         static void bind(lua_State* L);
 
       private:
-        static void setColor(DirectionalLight& light, const LuaTableArg<Color3>& color);
+        static void setColor(DirectionalLight& light, const Color3& color);
 
         static DirectionalLight& addEntityComponent1(LuaEntity& entity);
         static DirectionalLight& addEntityComponent2(LuaEntity& entity, float intensity);
@@ -77,7 +77,7 @@ namespace darmok
         static void bind(lua_State* L);
 
       private:
-        static void setColor(AmbientLight& light, const LuaTableArg<Color3>& color);
+        static void setColor(AmbientLight& light, const Color3& color);
 
         static AmbientLight& addEntityComponent1(LuaEntity& entity);
         static AmbientLight& addEntityComponent2(LuaEntity& entity, float intensity);

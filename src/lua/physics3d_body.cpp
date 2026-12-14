@@ -24,52 +24,52 @@ namespace darmok::physics3d
         return body.getSystem().ptr();
     }
 
-    void LuaPhysicsBody::setPosition(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos)
+    void LuaPhysicsBody::setPosition(PhysicsBody& body, const glm::vec3& pos)
     {
         body.setPosition(pos);
     }
 
-    void LuaPhysicsBody::setRotation(PhysicsBody& body, const LuaTableArg<glm::quat>& rot)
+    void LuaPhysicsBody::setRotation(PhysicsBody& body, const glm::quat& rot)
     {
         body.setRotation(rot);
     }
 
-    void LuaPhysicsBody::setLinearVelocity(PhysicsBody& body, const LuaTableArg<glm::vec3>& velocity)
+    void LuaPhysicsBody::setLinearVelocity(PhysicsBody& body, const glm::vec3& velocity)
     {
         body.setLinearVelocity(velocity);
     }
 
-    PhysicsBody& LuaPhysicsBody::addTorque(PhysicsBody& body, const LuaTableArg<glm::vec3>& torque)
+    PhysicsBody& LuaPhysicsBody::addTorque(PhysicsBody& body, const glm::vec3& torque)
     {
         return body.addTorque(torque);
     }
 
-    PhysicsBody& LuaPhysicsBody::addForce(PhysicsBody& body, const LuaTableArg<glm::vec3>& force)
+    PhysicsBody& LuaPhysicsBody::addForce(PhysicsBody& body, const glm::vec3& force)
     {
         return body.addForce(force);
     }
 
-    PhysicsBody& LuaPhysicsBody::addImpulse(PhysicsBody& body, const LuaTableArg<glm::vec3>& impulse)
+    PhysicsBody& LuaPhysicsBody::addImpulse(PhysicsBody& body, const glm::vec3& impulse)
     {
         return body.addImpulse(impulse);
     }
 
-    PhysicsBody& LuaPhysicsBody::move1(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos, const LuaTableArg<glm::quat>& rot)
+    PhysicsBody& LuaPhysicsBody::move1(PhysicsBody& body, const glm::vec3& pos, const glm::quat& rot)
     {
         return body.move(pos, rot);
     }
 
-    PhysicsBody& LuaPhysicsBody::move2(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos, const LuaTableArg<glm::quat>& rot, float deltaTime)
+    PhysicsBody& LuaPhysicsBody::move2(PhysicsBody& body, const glm::vec3& pos, const glm::quat& rot, float deltaTime)
     {
         return body.move(pos, rot, deltaTime);
     }
 
-    PhysicsBody& LuaPhysicsBody::movePosition1(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos)
+    PhysicsBody& LuaPhysicsBody::movePosition1(PhysicsBody& body, const glm::vec3& pos)
     {
         return body.movePosition(pos);
     }
 
-    PhysicsBody& LuaPhysicsBody::movePosition2(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos, float deltaTime)
+    PhysicsBody& LuaPhysicsBody::movePosition2(PhysicsBody& body, const glm::vec3& pos, float deltaTime)
     {
         return body.movePosition(pos, deltaTime);
     }

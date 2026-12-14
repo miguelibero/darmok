@@ -48,9 +48,9 @@ namespace darmok::physics3d
         static void bind(lua_State* L);
 
       private:
-        static void setLinearVelocity(CharacterController& ctrl, const LuaTableArg<glm::vec3>& velocity);
-        static void setPosition(CharacterController& ctrl, const LuaTableArg<glm::vec3>& pos);
-        static void setRotation(CharacterController& ctrl, const LuaTableArg<glm::quat>& rot);
+        static void setLinearVelocity(CharacterController& ctrl, const glm::vec3& velocity);
+        static void setPosition(CharacterController& ctrl, const glm::vec3& pos);
+        static void setRotation(CharacterController& ctrl, const glm::quat& rot);
 
         static void setDelegate(CharacterController& ctrl, const LuaRef& table);
 

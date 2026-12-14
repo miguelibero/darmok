@@ -27,7 +27,7 @@ namespace darmok
 
       private:
         static void play1(AudioSystem& audio, const std::shared_ptr<Sound>& sound);
-        static void play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const LuaTableArg<glm::vec3>& pos);
+        static void play2(AudioSystem& audio, const std::shared_ptr<Sound>& sound, const glm::vec3& pos);
         static void play3(AudioSystem& audio, const std::shared_ptr<Music>& music);
 
         static float getSoundVolume(const AudioSystem& audio);

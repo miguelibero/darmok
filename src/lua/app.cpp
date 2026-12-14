@@ -550,7 +550,7 @@ namespace darmok
             _lua = createLuaState(_app);
             auto* L = _lua.get();
 
-            luabridge::getGlobalNamespace(L).addFunction("debug_screen_text", [this](const LuaTableArg<glm::uvec2>& pos, const std::string& msg)
+            luabridge::getGlobalNamespace(L).addFunction("debug_screen_text", [this](const glm::uvec2& pos, const std::string& msg)
             {
                 luaDebugScreenText(pos, msg);
             });

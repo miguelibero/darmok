@@ -38,18 +38,12 @@ namespace darmok
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Ray>("Ray", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Ray>([]
+                luaConstructor<Ray>(),
+                luaConstructor<Ray, const glm::vec3&, const glm::vec3&>());
+            cls.addStaticFunction("from_positions", [](const glm::vec3& vsrc, const glm::vec3& vdst)
             {
-                return Ray{};
-            }),
-                luaFactory<Ray>([](const LuaTableArg<glm::vec3>& origin, const LuaTableArg<glm::vec3>& dir)
-            {
-                return Ray{origin, dir};
-            }));
-            cls.addStaticFunction("from_positions", [](const LuaTableArg<glm::vec3>& vsrc, const LuaTableArg<glm::vec3>& vdst)
-            {
-                auto const src = vsrc.value;
-                auto const dst = vdst.value;
+                auto const& src = vsrc;
+                auto const& dst = vdst;
                 return Ray{src, dst - src};
             });
             luaAdd(cls, "direction", &Ray::direction);
@@ -85,18 +79,9 @@ namespace darmok
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Line>("Line", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Line>([]
-            {
-                return Line{};
-            }),
-                luaFactory<Line>([](const Line::Points& points)
-            {
-                return Line{points};
-            }),
-                luaFactory<Line>([](const LuaTableArg<glm::vec3>& p1, const LuaTableArg<glm::vec3>& p2)
-            {
-                return Line{p1, p2};
-            }));
+                luaConstructor<Line>(),
+                luaConstructor<Line, const Line::Points&>(),
+                luaConstructor<Line, const glm::vec3&, const glm::vec3&>());
             luaAdd(cls, "points", &Line::points);
             cls.addFunction("to_ray", &Line::toRay);
             cls.addFunction("__mul", &Line::operator*);
@@ -129,50 +114,23 @@ namespace darmok
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<BoundingBox>("BoundingBox", luaClassOptions);
             cls.addConstructor(
-                luaFactory<BoundingBox>([]
-            {
-                return BoundingBox();
-            }),
-                luaFactory<BoundingBox>([](const Cube& cube)
-            {
-                return BoundingBox{cube};
-            }),
-                luaFactory<BoundingBox>([](const Sphere& sphere)
-            {
-                return BoundingBox{sphere};
-            }),
-                luaFactory<BoundingBox>([](const Capsule& capsule)
-            {
-                return BoundingBox{capsule};
-            }),
-                luaFactory<BoundingBox>([](const Polygon& poly)
-            {
-                return BoundingBox{poly};
-            }),
-                luaFactory<BoundingBox>([](const Triangle& tri)
-            {
-                return BoundingBox{tri};
-            }),
-                luaFactory<BoundingBox>([](const Frustum& frust)
-            {
-                return BoundingBox{frust};
-            }),
-                luaFactory<BoundingBox>([](const BoundingBox::Definition& def)
-            {
-                return BoundingBox{def};
-            }),
-                luaFactory<BoundingBox>([](const LuaTableArg<glm::vec3>& min, const LuaTableArg<glm::vec3>& max)
-            {
-                return BoundingBox{min, max};
-            }));
-            luaAdd(cls, "expand", [](BoundingBox& bb, const LuaTableArg<glm::vec3>& v)
+                luaConstructor<BoundingBox>(),
+                luaConstructor<BoundingBox, const Cube&>(),
+                luaConstructor<BoundingBox, const Sphere&>(),
+                luaConstructor<BoundingBox, const Capsule&>(),
+                luaConstructor<BoundingBox, const Polygon&>(),
+                luaConstructor<BoundingBox, const Triangle&>(),
+                luaConstructor<BoundingBox, const Frustum&>(),
+                luaConstructor<BoundingBox, const BoundingBox::Definition&>(),
+                luaConstructor<BoundingBox, const glm::vec3&, const glm::vec3&>());
+            luaAdd(cls, "expand", [](BoundingBox& bb, const glm::vec3& v)
             {
                 return &bb.expand(v);
             }, [](BoundingBox& bb, float v)
             {
                 return &bb.expand(glm::vec3(v));
             });
-            luaAdd(cls, "contract", [](BoundingBox& bb, const LuaTableArg<glm::vec3>& v)
+            luaAdd(cls, "contract", [](BoundingBox& bb, const glm::vec3& v)
             {
                 return &bb.contract(v);
             }, [](BoundingBox& bb, float v)
@@ -183,7 +141,7 @@ namespace darmok
             {
                 return &bb.snap(size);
             });
-            luaAdd(cls, "expand_to_position", [](BoundingBox& bb, const LuaTableArg<glm::vec3>& v)
+            luaAdd(cls, "expand_to_position", [](BoundingBox& bb, const glm::vec3& v)
             {
                 return &bb.expandToPosition(v);
             });
@@ -202,14 +160,8 @@ namespace darmok
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Frustum>("Frustum", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Frustum>([]
-            {
-                return Frustum();
-            }),
-                luaFactory<Frustum>([](const LuaTableArg<glm::mat4>& proj)
-            {
-                return Frustum(proj);
-            }));
+                luaConstructor<Frustum>(),
+                luaConstructor<Frustum, const glm::mat4&>());
             cls.addFunction("__tostring", &Frustum::toString);
             cls.addFunction("__mul", &Frustum::operator*);
             cls.addProperty("center", &Frustum::getCenter);
@@ -226,26 +178,11 @@ namespace darmok
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Grid>("Grid", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Grid>([]
-            {
-                return Grid();
-            }),
-                luaFactory<Grid>([](const LuaTableArg<glm::vec2>& sep)
-            {
-                return Grid(sep);
-            }),
-                luaFactory<Grid>([](const LuaTableArg<glm::vec2>& sep, const LuaTableArg<glm::uvec2>& amount)
-            {
-                return Grid(sep, amount);
-            }),
-                luaFactory<Grid>([](const LuaTableArg<glm::vec2>& sep, const LuaTableArg<glm::uvec2>& amount, const LuaTableArg<glm::vec3>& normal)
-            {
-                return Grid(sep, amount, normal);
-            }),
-                luaFactory<Grid>([](const LuaTableArg<glm::vec2>& sep, const LuaTableArg<glm::uvec2>& amount, const LuaTableArg<glm::vec3>& normal, const LuaTableArg<glm::vec3>& origin)
-            {
-                return Grid(sep, amount, normal, origin);
-            }));
+                luaConstructor<Grid>(),
+                luaConstructor<Grid, const glm::vec2&>(),
+                luaConstructor<Grid, const glm::vec2&, const glm::uvec2&>(),
+                luaConstructor<Grid, const glm::vec2&, const glm::uvec2&, const glm::vec3&>(),
+                luaConstructor<Grid, const glm::vec2&, const glm::uvec2&, const glm::vec3&, const glm::vec3&>());
             cls.addFunction("__tostring", &Grid::toString);
             cls.addProperty("along", &Grid::getAlong);
             luaAdd(cls, "origin", &Grid::origin);

@@ -50,7 +50,7 @@ namespace darmok
         return mat;
     }
 
-    std::shared_ptr<Material> LuaMaterial::create2(const LuaTableArg<Color>& color)
+    std::shared_ptr<Material> LuaMaterial::create2(const Color& color)
     {
         auto mat = std::make_shared<Material>();
         mat->baseColor = color;
@@ -97,17 +97,17 @@ namespace darmok
         return itr->second;
     }
 
-    void LuaMaterial::setUniform1(Material& mat, const std::string& name, const LuaTableArg<glm::vec4>& val)
+    void LuaMaterial::setUniform1(Material& mat, const std::string& name, const glm::vec4& val)
     {
         mat.uniformValues[name] = val;
     }
 
-    void LuaMaterial::setUniform2(Material& mat, const std::string& name, const LuaTableArg<glm::mat4>& val)
+    void LuaMaterial::setUniform2(Material& mat, const std::string& name, const glm::mat4& val)
     {
         mat.uniformValues[name] = val;
     }
 
-    void LuaMaterial::setUniform3(Material& mat, const std::string& name, const LuaTableArg<glm::mat3>& val)
+    void LuaMaterial::setUniform3(Material& mat, const std::string& name, const glm::mat3& val)
     {
         mat.uniformValues[name] = val;
     }

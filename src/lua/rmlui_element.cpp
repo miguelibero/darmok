@@ -155,19 +155,19 @@ namespace darmok
         return convert<glm::vec2>(elm.GetRelativeOffset());
     }
 
-    void LuaRmluiElement::setOffset1(Rml::Element& elm, const LuaTableArg<glm::vec2>& offset)
+    void LuaRmluiElement::setOffset1(Rml::Element& elm, const glm::vec2& offset)
     {
         auto const rmlOffset = convert<Rml::Vector2f>(glm::vec2(offset));
         elm.SetOffset(rmlOffset, nullptr);
     }
 
-    void LuaRmluiElement::setOffset2(Rml::Element& elm, const LuaTableArg<glm::vec2>& offset, Rml::Element& parent)
+    void LuaRmluiElement::setOffset2(Rml::Element& elm, const glm::vec2& offset, Rml::Element& parent)
     {
         auto const rmlOffset = convert<Rml::Vector2f>(glm::vec2(offset));
         elm.SetOffset(rmlOffset, &parent);
     }
 
-    void LuaRmluiElement::setOffset3(Rml::Element& elm, const LuaTableArg<glm::vec2>& offset, Rml::Element& parent, bool fixed)
+    void LuaRmluiElement::setOffset3(Rml::Element& elm, const glm::vec2& offset, Rml::Element& parent, bool fixed)
     {
         auto const rmlOffset = convert<Rml::Vector2f>(glm::vec2(offset));
         elm.SetOffset(rmlOffset, &parent, fixed);

@@ -248,14 +248,8 @@ namespace darmok
     {
         LuaEntityDefinition::bind(L);
         auto cls = luabridge::getGlobalNamespace(L).beginClass<LuaSceneLoader>("SceneLoader", luaClassOptions);
-        cls.addConstructor(luaFactory<LuaSceneLoader>([](App& app)
-        {
-            return LuaSceneLoader(app);
-        }),
-                           luaFactory<LuaSceneLoader>([](lua_State* L)
-        {
-            return LuaSceneLoader(L);
-        }));
+        cls.addConstructor(luaConstructor<LuaSceneLoader, App&>(),
+                           luaConstructor<LuaSceneLoader, lua_State*>());
         cls.addProperty("parent", [](const LuaSceneLoader&) -> LuaRef
         {
             throw LuaError{"parent is a write only property"};

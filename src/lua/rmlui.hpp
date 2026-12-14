@@ -146,9 +146,9 @@ namespace darmok
         static bool focus1(Rml::Element& elm);
         static bool focus2(Rml::Element& elm, bool visible);
         static glm::vec2 getOffset(Rml::Element& elm);
-        static void setOffset1(Rml::Element& elm, const LuaTableArg<glm::vec2>& offset);
-        static void setOffset2(Rml::Element& elm, const LuaTableArg<glm::vec2>& offset, Rml::Element& parent);
-        static void setOffset3(Rml::Element& elm, const LuaTableArg<glm::vec2>& offset, Rml::Element& parent, bool fixed);
+        static void setOffset1(Rml::Element& elm, const glm::vec2& offset);
+        static void setOffset2(Rml::Element& elm, const glm::vec2& offset, Rml::Element& parent);
+        static void setOffset3(Rml::Element& elm, const glm::vec2& offset, Rml::Element& parent, bool fixed);
         static glm::vec2 getSize(Rml::Element& elm);
         static void setSize(Rml::Element& elm, const glm::vec2& size);
         static bool getVisible(const Rml::Element& elm);
@@ -204,7 +204,7 @@ namespace darmok
       private:
         static void configureCanvas(RmluiCanvas& canvas, LuaEntity& entity, lua_State* L);
         static RmluiCanvas* addEntityComponent1(LuaEntity& entity, const std::string& name, lua_State* L);
-        static RmluiCanvas* addEntityComponent2(LuaEntity& entity, const std::string& name, const LuaTableArg<glm::uvec2>& size, lua_State* L);
+        static RmluiCanvas* addEntityComponent2(LuaEntity& entity, const std::string& name, const glm::uvec2& size, lua_State* L);
         static RmluiCanvas* getEntityComponent(LuaEntity& entity);
         static std::optional<LuaEntity> getEntity(const RmluiCanvas& canvas, const std::shared_ptr<Scene>& scene);
 
@@ -221,13 +221,13 @@ namespace darmok
         static Camera* getCurrentCamera(const RmluiCanvas& canvas);
         static LuaRef getEnvironment(const RmluiCanvas& canvas, lua_State* L);
         static std::optional<glm::uvec2> getSize(const RmluiCanvas& canvas);
-        static void setSize(RmluiCanvas& canvas, std::optional<LuaTableArg<glm::uvec2>> size);
-        static void setOffset(RmluiCanvas& canvas, const LuaTableArg<glm::vec3>& offset);
+        static void setSize(RmluiCanvas& canvas, std::optional<glm::uvec2> size);
+        static void setOffset(RmluiCanvas& canvas, const glm::vec3& offset);
 
-        static void setMousePosition(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& position);
+        static void setMousePosition(RmluiCanvas& canvas, const glm::vec2& position);
 
-        static void setViewportMousePosition(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& position);
-        static RmluiCanvas* applyViewportMousePositionDelta(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& delta);
+        static void setViewportMousePosition(RmluiCanvas& canvas, const glm::vec2& position);
+        static RmluiCanvas* applyViewportMousePositionDelta(RmluiCanvas& canvas, const glm::vec2& delta);
 
         static bool update(RmluiCanvas& canvas);
         static Rml::ElementDocument* loadDocument(RmluiCanvas& canvas, const std::string& name);

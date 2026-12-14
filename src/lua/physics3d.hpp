@@ -136,17 +136,17 @@ namespace darmok::physics3d
 
       private:
         static PhysicsSystem* getSystem(const PhysicsBody& body);
-        static void setPosition(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos);
-        static void setRotation(PhysicsBody& body, const LuaTableArg<glm::quat>& rot);
-        static void setLinearVelocity(PhysicsBody& body, const LuaTableArg<glm::vec3>& velocity);
+        static void setPosition(PhysicsBody& body, const glm::vec3& pos);
+        static void setRotation(PhysicsBody& body, const glm::quat& rot);
+        static void setLinearVelocity(PhysicsBody& body, const glm::vec3& velocity);
 
-        static PhysicsBody& addTorque(PhysicsBody& body, const LuaTableArg<glm::vec3>& torque);
-        static PhysicsBody& addForce(PhysicsBody& body, const LuaTableArg<glm::vec3>& force);
-        static PhysicsBody& addImpulse(PhysicsBody& body, const LuaTableArg<glm::vec3>& impulse);
-        static PhysicsBody& move1(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos, const LuaTableArg<glm::quat>& rot);
-        static PhysicsBody& move2(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos, const LuaTableArg<glm::quat>& rot, float deltaTime);
-        static PhysicsBody& movePosition1(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos);
-        static PhysicsBody& movePosition2(PhysicsBody& body, const LuaTableArg<glm::vec3>& pos, float deltaTime);
+        static PhysicsBody& addTorque(PhysicsBody& body, const glm::vec3& torque);
+        static PhysicsBody& addForce(PhysicsBody& body, const glm::vec3& force);
+        static PhysicsBody& addImpulse(PhysicsBody& body, const glm::vec3& impulse);
+        static PhysicsBody& move1(PhysicsBody& body, const glm::vec3& pos, const glm::quat& rot);
+        static PhysicsBody& move2(PhysicsBody& body, const glm::vec3& pos, const glm::quat& rot, float deltaTime);
+        static PhysicsBody& movePosition1(PhysicsBody& body, const glm::vec3& pos);
+        static PhysicsBody& movePosition2(PhysicsBody& body, const glm::vec3& pos, float deltaTime);
 
         static PhysicsBody& addListener(PhysicsBody& body, const LuaRef& table);
         static bool removeListener(PhysicsBody& body, const LuaRef& table);

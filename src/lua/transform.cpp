@@ -29,32 +29,32 @@ namespace darmok
         trans.setParent(parent);
     }
 
-    glm::vec3 LuaTransform::worldToLocalPoint(const Transform& trans, const LuaTableArg<glm::vec3>& v)
+    glm::vec3 LuaTransform::worldToLocalPoint(const Transform& trans, const glm::vec3& v)
     {
         return trans.worldToLocalPoint(v);
     }
 
-    glm::vec3 LuaTransform::localToWorldPoint(const Transform& trans, const LuaTableArg<glm::vec3>& v)
+    glm::vec3 LuaTransform::localToWorldPoint(const Transform& trans, const glm::vec3& v)
     {
         return trans.localToWorldPoint(v);
     }
 
-    void LuaTransform::setPosition(Transform& trans, const LuaTableArg<glm::vec3>& v)
+    void LuaTransform::setPosition(Transform& trans, const glm::vec3& v)
     {
         trans.setPosition(v);
     }
 
-    void LuaTransform::setEulerAngles(Transform& trans, const LuaTableArg<glm::vec3>& v)
+    void LuaTransform::setEulerAngles(Transform& trans, const glm::vec3& v)
     {
         trans.setEulerAngles(v);
     }
 
-    void LuaTransform::setRotation(Transform& trans, const LuaTableArg<glm::quat>& v)
+    void LuaTransform::setRotation(Transform& trans, const glm::quat& v)
     {
         trans.setRotation(v);
     }
 
-    void LuaTransform::setForward(Transform& trans, const LuaTableArg<glm::vec3>& v)
+    void LuaTransform::setForward(Transform& trans, const glm::vec3& v)
     {
         trans.setForward(v);
     }
@@ -64,27 +64,27 @@ namespace darmok
         trans.setScale(v);
     }
 
-    void LuaTransform::setLocalMatrix(Transform& trans, const LuaTableArg<glm::mat4>& v)
+    void LuaTransform::setLocalMatrix(Transform& trans, const glm::mat4& v)
     {
         trans.setLocalMatrix(v);
     }
 
-    Transform& LuaTransform::lookDir1(Transform& trans, const LuaTableArg<glm::vec3>& v)
+    Transform& LuaTransform::lookDir1(Transform& trans, const glm::vec3& v)
     {
         return trans.lookDir(v);
     }
 
-    Transform& LuaTransform::lookDir2(Transform& trans, const LuaTableArg<glm::vec3>& v, const LuaTableArg<glm::vec3>& up)
+    Transform& LuaTransform::lookDir2(Transform& trans, const glm::vec3& v, const glm::vec3& up)
     {
         return trans.lookDir(v, up);
     }
 
-    Transform& LuaTransform::lookAt1(Transform& trans, const LuaTableArg<glm::vec3>& v)
+    Transform& LuaTransform::lookAt1(Transform& trans, const glm::vec3& v)
     {
         return trans.lookAt(v);
     }
 
-    Transform& LuaTransform::lookAt2(Transform& trans, const LuaTableArg<glm::vec3>& v, const LuaTableArg<glm::vec3>& up)
+    Transform& LuaTransform::lookAt2(Transform& trans, const glm::vec3& v, const glm::vec3& up)
     {
         return trans.lookAt(v, up);
     }
@@ -94,12 +94,12 @@ namespace darmok
         return trans.rotate(glm::vec3(x, y, z));
     }
 
-    Transform& LuaTransform::rotate2(Transform& trans, const LuaTableArg<glm::vec3>& v)
+    Transform& LuaTransform::rotate2(Transform& trans, const glm::vec3& v)
     {
         return trans.rotate(v);
     }
 
-    Transform& LuaTransform::rotateAround(Transform& trans, const LuaTableArg<glm::vec3>& point, const LuaTableArg<glm::vec3>& axis, float angle)
+    Transform& LuaTransform::rotateAround(Transform& trans, const glm::vec3& point, const glm::vec3& axis, float angle)
     {
         return trans.rotateAround(point, axis, angle);
     }
@@ -109,7 +109,7 @@ namespace darmok
         return entity.addComponent<Transform>();
     }
 
-    Transform& LuaTransform::addEntityComponent2(LuaEntity& entity, const LuaTableArg<glm::vec3>& pos)
+    Transform& LuaTransform::addEntityComponent2(LuaEntity& entity, const glm::vec3& pos)
     {
         return entity.addComponent<Transform>(pos);
     }

@@ -110,7 +110,7 @@ namespace darmok
         luabridge::getGlobalNamespace(L)
             .deriveClass<LuaMoveTowards, ILuaYieldInstruction>("MoveTowards", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaMoveTowards>>(
-                [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float speed) -> std::shared_ptr<LuaMoveTowards>
+                [](Transform& trans, const glm::vec3& pos, float speed) -> std::shared_ptr<LuaMoveTowards>
         {
             return std::make_shared<LuaMoveTowards>(trans, pos, speed);
         });
@@ -138,7 +138,7 @@ namespace darmok
         luabridge::getGlobalNamespace(L)
             .deriveClass<LuaRotateTowards, ILuaYieldInstruction>("RotateTowards", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaRotateTowards>>(
-                [](Transform& trans, const LuaTableArg<glm::quat>& rot, float speed) -> std::shared_ptr<LuaRotateTowards>
+                [](Transform& trans, const glm::quat& rot, float speed) -> std::shared_ptr<LuaRotateTowards>
         {
             return std::make_shared<LuaRotateTowards>(trans, rot, speed);
         });
@@ -173,11 +173,11 @@ namespace darmok
         luabridge::getGlobalNamespace(L)
             .deriveClass<LuaEasePosition, ILuaYieldInstruction>("EasePosition", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaEasePosition>>(
-                [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration, EasingType easing) -> std::shared_ptr<LuaEasePosition>
+                [](Transform& trans, const glm::vec3& pos, float duration, EasingType easing) -> std::shared_ptr<LuaEasePosition>
         {
             return std::make_shared<LuaEasePosition>(trans, pos, duration, easing);
         },
-                [](Transform& trans, const LuaTableArg<glm::vec3>& pos, float duration) -> std::shared_ptr<LuaEasePosition>
+                [](Transform& trans, const glm::vec3& pos, float duration) -> std::shared_ptr<LuaEasePosition>
         {
             return std::make_shared<LuaEasePosition>(trans, pos, duration);
         });
@@ -227,19 +227,19 @@ namespace darmok
         luabridge::getGlobalNamespace(L)
             .deriveClass<LuaEaseRotation, ILuaYieldInstruction>("EaseRotation", luaClassOptions)
             .addConstructorFrom<std::shared_ptr<LuaEaseRotation>>(
-                [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration, EasingType easing) -> std::shared_ptr<LuaEaseRotation>
+                [](Transform& trans, const glm::quat& rot, float duration, EasingType easing) -> std::shared_ptr<LuaEaseRotation>
         {
             return std::make_shared<LuaEaseRotation>(trans, rot, duration, easing);
         },
-                [](Transform& trans, const LuaTableArg<glm::quat>& rot, float duration) -> std::shared_ptr<LuaEaseRotation>
+                [](Transform& trans, const glm::quat& rot, float duration) -> std::shared_ptr<LuaEaseRotation>
         {
             return std::make_shared<LuaEaseRotation>(trans, rot, duration);
         },
-                [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration, EasingType easing) -> std::shared_ptr<LuaEaseRotation>
+                [](Transform& trans, float angle, const glm::vec3& axis, float duration, EasingType easing) -> std::shared_ptr<LuaEaseRotation>
         {
             return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration, easing);
         },
-                [](Transform& trans, float angle, const LuaTableArg<glm::vec3>& axis, float duration) -> std::shared_ptr<LuaEaseRotation>
+                [](Transform& trans, float angle, const glm::vec3& axis, float duration) -> std::shared_ptr<LuaEaseRotation>
         {
             return std::make_shared<LuaEaseRotation>(trans, angle, axis, duration);
         });

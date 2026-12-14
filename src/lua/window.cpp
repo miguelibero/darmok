@@ -63,12 +63,12 @@ namespace darmok
         return listener.getWindowListenerType() == _type && static_cast<const LuaWindowListener&>(listener).getReal() == _table;
     }
 
-    glm::vec2 LuaWindow::screenToWindowPoint(const Window& win, const LuaTableArg<glm::vec2>& point)
+    glm::vec2 LuaWindow::screenToWindowPoint(const Window& win, const glm::vec2& point)
     {
         return win.screenToWindowPoint(point);
     }
 
-    glm::vec2 LuaWindow::windowToScreenPoint(const Window& win, const LuaTableArg<glm::vec2>& point)
+    glm::vec2 LuaWindow::windowToScreenPoint(const Window& win, const glm::vec2& point)
     {
         return win.windowToScreenPoint(point);
     }
@@ -91,11 +91,8 @@ namespace darmok
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<VideoMode>("VideoMode", luaClassOptions);
             cls.addConstructor(
-                luaFactory<VideoMode>([]
-            {
-                return VideoMode();
-            }),
-                luaFactory<VideoMode>([](const LuaTableArg<glm::uvec2>& size)
+                luaConstructor<VideoMode>(),
+                luaFactory<VideoMode>([](const glm::uvec2& size)
             {
                 return VideoMode{.size = size};
             }),
@@ -103,7 +100,7 @@ namespace darmok
             {
                 return VideoMode{.screenMode = mode};
             }),
-                luaFactory<VideoMode>([](WindowScreenMode mode, const LuaTableArg<glm::uvec2>& size)
+                luaFactory<VideoMode>([](WindowScreenMode mode, const glm::uvec2& size)
             {
                 return VideoMode{.screenMode = mode, .size = size};
             }));

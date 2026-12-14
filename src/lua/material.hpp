@@ -23,7 +23,7 @@ namespace darmok
         using MaterialShadingModel = protobuf::Material::ShadingModel;
 
         static std::shared_ptr<Material> create1(const std::shared_ptr<Texture>& tex);
-        static std::shared_ptr<Material> create2(const LuaTableArg<Color>& color);
+        static std::shared_ptr<Material> create2(const Color& color);
 
         static void setTexture1(Material& mat, const std::shared_ptr<Texture>& tex);
         static void setTexture2(Material& mat, MaterialTextureType type, const std::shared_ptr<Texture>& tex);
@@ -33,9 +33,9 @@ namespace darmok
         static std::shared_ptr<Texture> getTexture2(const Material& mat, MaterialTextureType type);
         static std::shared_ptr<Texture> getTexture3(const Material& mat, const std::string& name, uint8_t stage);
 
-        static void setUniform1(Material& mat, const std::string& name, const LuaTableArg<glm::vec4>& val);
-        static void setUniform2(Material& mat, const std::string& name, const LuaTableArg<glm::mat4>& val);
-        static void setUniform3(Material& mat, const std::string& name, const LuaTableArg<glm::mat3>& val);
+        static void setUniform1(Material& mat, const std::string& name, const glm::vec4& val);
+        static void setUniform2(Material& mat, const std::string& name, const glm::mat4& val);
+        static void setUniform3(Material& mat, const std::string& name, const glm::mat3& val);
     };
 
 } // namespace darmok

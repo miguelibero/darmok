@@ -119,30 +119,86 @@ namespace darmok
         }
     };
 
-    template <glm::length_t L, typename T, glm::qualifier Q>
-    struct LuaTableInit<glm::vec<L, T, Q>>
+    template <typename T>
+    struct LuaGlmStack
     {
-        static void run(glm::vec<L, T, Q>& val, const LuaRef& table)
-        {
-            LuaGlm::tableInit(val, table);
-        }
-    };
+        using IsUserdata = void;
+        using ReturnType = luabridge::TypeResult<T>;
 
-    template <typename T, glm::qualifier Q>
-    struct LuaTableInit<glm::qua<T, Q>>
-    {
-        static void run(glm::qua<T, Q>& val, const LuaRef& table)
+        [[nodiscard]] static luabridge::Result push(lua_State* L, const T& value)
         {
-            LuaGlm::tableInit(val, table);
+            return luabridge::detail::UserdataValue<T>::push(L, value);
         }
-    };
 
-    template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q>
-    struct LuaTableInit<glm::mat<L1, L2, T, Q>>
-    {
-        static void run(glm::mat<L1, L2, T, Q>& val, const LuaRef& table)
+        [[nodiscard]] static ReturnType get(lua_State* L, int index)
         {
-            LuaGlm::tableInit(val, table);
+            if(lua_istable(L, index))
+            {
+                return LuaGlm::tableGet<T>(LuaRef::fromStack(L, index));
+            }
+            auto result = luabridge::detail::Userdata::get<T>(L, index, true);
+            if(!result)
+            {
+                return result.error();
+            }
+            if(*result == nullptr)
+            {
+                return luabridge::makeErrorCode(luabridge::ErrorCode::InvalidTypeCast);
+            }
+            return **result;
+        }
+
+        [[nodiscard]] static bool isInstance(lua_State* L, int index)
+        {
+            return lua_istable(L, index) || luabridge::detail::Userdata::isInstance<T>(L, index);
         }
     };
 } // namespace darmok
+
+namespace luabridge
+{
+    template <typename T>
+    inline constexpr bool isLuaGlmType = false;
+
+    template <glm::length_t L, typename T, glm::qualifier Q>
+    inline constexpr bool isLuaGlmType<glm::vec<L, T, Q>> = true;
+
+    template <typename T, glm::qualifier Q>
+    inline constexpr bool isLuaGlmType<glm::qua<T, Q>> = true;
+
+    template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q>
+    inline constexpr bool isLuaGlmType<glm::mat<L1, L2, T, Q>> = true;
+
+    template <glm::length_t L, typename T, glm::qualifier Q>
+    struct Stack<glm::vec<L, T, Q>> : darmok::LuaGlmStack<glm::vec<L, T, Q>>
+    {
+    };
+
+    template <typename T, glm::qualifier Q>
+    struct Stack<glm::qua<T, Q>> : darmok::LuaGlmStack<glm::qua<T, Q>>
+    {
+    };
+
+    template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q>
+    struct Stack<glm::mat<L1, L2, T, Q>> : darmok::LuaGlmStack<glm::mat<L1, L2, T, Q>>
+    {
+    };
+
+    template <glm::length_t L, typename T, glm::qualifier Q>
+    struct Stack<const glm::vec<L, T, Q>&, std::enable_if_t<!std::is_array_v<const glm::vec<L, T, Q>&> && !StackConversion<glm::vec<L, T, Q>>::enabled>>
+        : darmok::LuaGlmStack<glm::vec<L, T, Q>>
+    {
+    };
+
+    template <typename T, glm::qualifier Q>
+    struct Stack<const glm::qua<T, Q>&, std::enable_if_t<!std::is_array_v<const glm::qua<T, Q>&> && !StackConversion<glm::qua<T, Q>>::enabled>>
+        : darmok::LuaGlmStack<glm::qua<T, Q>>
+    {
+    };
+
+    template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q>
+    struct Stack<const glm::mat<L1, L2, T, Q>&, std::enable_if_t<!std::is_array_v<const glm::mat<L1, L2, T, Q>&> && !StackConversion<glm::mat<L1, L2, T, Q>>::enabled>>
+        : darmok::LuaGlmStack<glm::mat<L1, L2, T, Q>>
+    {
+    };
+} // namespace luabridge

@@ -200,7 +200,7 @@ namespace darmok
         return canvas.getSize();
     }
 
-    void LuaRmluiCanvas::setSize(RmluiCanvas& canvas, std::optional<LuaTableArg<glm::uvec2>> size)
+    void LuaRmluiCanvas::setSize(RmluiCanvas& canvas, std::optional<glm::uvec2> size)
     {
         if(size)
         {
@@ -212,22 +212,22 @@ namespace darmok
         }
     }
 
-    void LuaRmluiCanvas::setOffset(RmluiCanvas& canvas, const LuaTableArg<glm::vec3>& offset)
+    void LuaRmluiCanvas::setOffset(RmluiCanvas& canvas, const glm::vec3& offset)
     {
         canvas.setOffset(offset);
     }
 
-    void LuaRmluiCanvas::setMousePosition(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& position)
+    void LuaRmluiCanvas::setMousePosition(RmluiCanvas& canvas, const glm::vec2& position)
     {
         canvas.setMousePosition(position);
     }
 
-    void LuaRmluiCanvas::setViewportMousePosition(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& position)
+    void LuaRmluiCanvas::setViewportMousePosition(RmluiCanvas& canvas, const glm::vec2& position)
     {
         canvas.setViewportMousePosition(position);
     }
 
-    RmluiCanvas* LuaRmluiCanvas::applyViewportMousePositionDelta(RmluiCanvas& canvas, const LuaTableArg<glm::vec2>& delta)
+    RmluiCanvas* LuaRmluiCanvas::applyViewportMousePositionDelta(RmluiCanvas& canvas, const glm::vec2& delta)
     {
         return &canvas.applyViewportMousePositionDelta(delta);
     }
@@ -279,7 +279,7 @@ namespace darmok
         return &canvas;
     }
 
-    RmluiCanvas* LuaRmluiCanvas::addEntityComponent2(LuaEntity& entity, const std::string& name, const LuaTableArg<glm::uvec2>& size, lua_State* L)
+    RmluiCanvas* LuaRmluiCanvas::addEntityComponent2(LuaEntity& entity, const std::string& name, const glm::uvec2& size, lua_State* L)
     {
         auto& canvas = entity.addComponent<RmluiCanvas>(name, size);
         configureCanvas(canvas, entity, L);

@@ -47,22 +47,10 @@ namespace darmok
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Rectangle>("Rectangle", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Rectangle>([]
-            {
-                return Rectangle{};
-            }),
-                luaFactory<Rectangle>([](const Rectangle::Definition& def)
-            {
-                return Rectangle{def};
-            }),
-                luaFactory<Rectangle>([](const LuaTableBroadcastArg<glm::vec2>& size)
-            {
-                return Rectangle{size};
-            }),
-                luaFactory<Rectangle>([](const LuaTableBroadcastArg<glm::vec2>& size, const LuaTableArg<glm::vec2>& origin)
-            {
-                return Rectangle{size, origin};
-            }));
+                luaConstructor<Rectangle>(),
+                luaConstructor<Rectangle, const Rectangle::Definition&>(),
+                luaConstructor<Rectangle, const LuaTableBroadcastArg<glm::vec2>&>(),
+                luaConstructor<Rectangle, const LuaTableBroadcastArg<glm::vec2>&, const glm::vec2&>());
             luaAdd(cls, "size", &Rectangle::size);
             luaAdd(cls, "origin", &Rectangle::origin);
             cls.addFunction("to_lines", &Rectangle::toLines);
@@ -87,26 +75,11 @@ namespace darmok
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Cube>("Cube", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Cube>([]
-            {
-                return Cube{};
-            }),
-                luaFactory<Cube>([](const BoundingBox& bbox)
-            {
-                return Cube{bbox};
-            }),
-                luaFactory<Cube>([](const Cube::Definition& def)
-            {
-                return Cube{def};
-            }),
-                luaFactory<Cube>([](const LuaTableBroadcastArg<glm::vec3>& size)
-            {
-                return Cube{size};
-            }),
-                luaFactory<Cube>([](const LuaTableBroadcastArg<glm::vec3>& size, const LuaTableArg<glm::vec3>& origin)
-            {
-                return Cube{size, origin};
-            }));
+                luaConstructor<Cube>(),
+                luaConstructor<Cube, const BoundingBox&>(),
+                luaConstructor<Cube, const Cube::Definition&>(),
+                luaConstructor<Cube, const LuaTableBroadcastArg<glm::vec3>&>(),
+                luaConstructor<Cube, const LuaTableBroadcastArg<glm::vec3>&, const glm::vec3&>());
             luaAdd(cls, "size", &Cube::size);
             luaAdd(cls, "origin", &Cube::origin);
             cls.addFunction("__tostring", &Cube::toString);
@@ -129,30 +102,12 @@ namespace darmok
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Sphere>("Sphere", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Sphere>([]
-            {
-                return Sphere();
-            }),
-                luaFactory<Sphere>([](const LuaTableArg<glm::vec3>& origin)
-            {
-                return Sphere{origin};
-            }),
-                luaFactory<Sphere>([](const Sphere::Definition& def)
-            {
-                return Sphere{def};
-            }),
-                luaFactory<Sphere>([](float radius)
-            {
-                return Sphere{radius};
-            }),
-                luaFactory<Sphere>([](float radius, const LuaTableArg<glm::vec3>& origin)
-            {
-                return Sphere{radius, origin};
-            }),
-                luaFactory<Sphere>([](const LuaTableArg<glm::vec3>& origin, float radius)
-            {
-                return Sphere{origin, radius};
-            }));
+                luaConstructor<Sphere>(),
+                luaConstructor<Sphere, const glm::vec3&>(),
+                luaConstructor<Sphere, const Sphere::Definition&>(),
+                luaConstructor<Sphere, float>(),
+                luaConstructor<Sphere, float, const glm::vec3&>(),
+                luaConstructor<Sphere, const glm::vec3&, float>());
             luaAdd(cls, "radius", &Sphere::radius);
             luaAdd(cls, "origin", &Sphere::origin);
             cls.addFunction("__tostring", &Sphere::toString);
@@ -165,18 +120,9 @@ namespace darmok
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Triangle>("Triangle", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Triangle>([](const Triangle::Vertices& vertices)
-            {
-                return Triangle{vertices};
-            }),
-                luaFactory<Triangle>([](const Triangle::Definition& def)
-            {
-                return Triangle{def};
-            }),
-                luaFactory<Triangle>([](const LuaTableArg<glm::vec3>& p1, const LuaTableArg<glm::vec3>& p2, const LuaTableArg<glm::vec3>& p3)
-            {
-                return Triangle{p1, p2, p3};
-            }));
+                luaConstructor<Triangle, const Triangle::Vertices&>(),
+                luaConstructor<Triangle, const Triangle::Definition&>(),
+                luaConstructor<Triangle, const glm::vec3&, const glm::vec3&, const glm::vec3&>());
             luaAdd(cls, "vertices", &Triangle::vertices);
             cls.addFunction("__tostring", &Triangle::toString);
         });
@@ -188,14 +134,8 @@ namespace darmok
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Polygon>("Polygon", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Polygon>([]
-            {
-                return Polygon{};
-            }),
-                luaFactory<Polygon>([](const Polygon::Definition& def)
-            {
-                return Polygon{def};
-            }),
+                luaConstructor<Polygon>(),
+                luaConstructor<Polygon, const Polygon::Definition&>(),
                 luaFactory<Polygon>([](const LuaTableRefArg& table)
             {
                 Polygon poly;
@@ -228,22 +168,10 @@ namespace darmok
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Plane>("Plane", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Plane>([]
-            {
-                return Plane{};
-            }),
-                luaFactory<Plane>([](const Plane::Definition& def)
-            {
-                return Plane{def};
-            }),
-                luaFactory<Plane>([](const LuaTableArg<glm::vec3>& normal)
-            {
-                return Plane{normal};
-            }),
-                luaFactory<Plane>([](const LuaTableArg<glm::vec3>& normal, float distance)
-            {
-                return Plane{normal, distance};
-            }));
+                luaConstructor<Plane>(),
+                luaConstructor<Plane, const Plane::Definition&>(),
+                luaConstructor<Plane, const glm::vec3&>(),
+                luaConstructor<Plane, const glm::vec3&, float>());
             luaAdd(cls, "normal", &Plane::normal);
             luaAdd(cls, "distance", &Plane::distance);
             cls.addFunction("signed_distance_to", &Plane::signedDistanceTo);
@@ -273,22 +201,10 @@ namespace darmok
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Capsule>("Capsule", luaClassOptions);
             cls.addConstructor(
-                luaFactory<Capsule>([]
-            {
-                return Capsule{};
-            }),
-                luaFactory<Capsule>([](const Capsule::Definition& def)
-            {
-                return Capsule{def};
-            }),
-                luaFactory<Capsule>([](float cylinderHeight)
-            {
-                return Capsule{cylinderHeight};
-            }),
-                luaFactory<Capsule>([](float cylinderHeight, float radius)
-            {
-                return Capsule{cylinderHeight, radius};
-            }));
+                luaConstructor<Capsule>(),
+                luaConstructor<Capsule, const Capsule::Definition&>(),
+                luaConstructor<Capsule, float>(),
+                luaConstructor<Capsule, float, float>());
             luaAdd(cls, "cylinder_height", &Capsule::cylinderHeight);
             luaAdd(cls, "radius", &Capsule::radius);
             luaAdd(cls, "origin", &Capsule::origin);

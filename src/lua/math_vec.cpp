@@ -59,50 +59,17 @@ namespace darmok
         StreamUtils::tryLog([&]
         {
             auto vec4 = luabridge::getGlobalNamespace(L).beginClass<glm::vec4>("Vec4", luaClassOptions);
-            vec4.addConstructor(luaFactory<glm::vec4>([](float v)
-            {
-                return glm::vec4(v);
-            }),
-                                luaFactory<glm::vec4>([](float x, float y, float z, float w)
-            {
-                return glm::vec4(x, y, z, w);
-            }),
-                                luaFactory<glm::vec4>([](const glm::ivec2& v, float z, float w)
-            {
-                return glm::vec4(v, z, w);
-            }),
-                                luaFactory<glm::vec4>([](const glm::ivec3& v, float w)
-            {
-                return glm::vec4(v, w);
-            }),
-                                luaFactory<glm::vec4>([](const glm::ivec4& v)
-            {
-                return glm::vec4(v);
-            }),
-                                luaFactory<glm::vec4>([](const glm::uvec2& v, float z, float w)
-            {
-                return glm::vec4(v, z, w);
-            }),
-                                luaFactory<glm::vec4>([](const glm::uvec3& v, float w)
-            {
-                return glm::vec4(v, w);
-            }),
-                                luaFactory<glm::vec4>([](const glm::uvec4& v)
-            {
-                return glm::vec4(v);
-            }),
-                                luaFactory<glm::vec4>([](const glm::vec2& v, float z, float w)
-            {
-                return glm::vec4(v, z, w);
-            }),
-                                luaFactory<glm::vec4>([](const glm::vec3& v, float w)
-            {
-                return glm::vec4(v, w);
-            }),
-                                luaFactory<glm::vec4>([](const LuaTableArg<glm::vec4>& tab)
-            {
-                return tab.value;
-            }));
+            vec4.addConstructor(luaConstructor<glm::vec4, float>(),
+                                luaConstructor<glm::vec4, float, float, float, float>(),
+                                luaConstructor<glm::vec4, const glm::ivec2&, float, float>(),
+                                luaConstructor<glm::vec4, const glm::ivec3&, float>(),
+                                luaConstructor<glm::vec4, const glm::ivec4&>(),
+                                luaConstructor<glm::vec4, const glm::uvec2&, float, float>(),
+                                luaConstructor<glm::vec4, const glm::uvec3&, float>(),
+                                luaConstructor<glm::vec4, const glm::uvec4&>(),
+                                luaConstructor<glm::vec4, const glm::vec2&, float, float>(),
+                                luaConstructor<glm::vec4, const glm::vec3&, float>(),
+                                luaConstructor<glm::vec4, const glm::vec4&>());
             luaAdd(vec4, "x", &glm::vec4::x);
             luaAdd(vec4, "y", &glm::vec4::y);
             luaAdd(vec4, "z", &glm::vec4::z);
@@ -115,50 +82,17 @@ namespace darmok
             luaAdd(vec4, "__mul", luaResolve<glm::vec4(const glm::vec4&, const glm::vec4&)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, float)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, const glm::quat&)>(glm::operator*));
 
             auto vec3 = luabridge::getGlobalNamespace(L).beginClass<glm::vec3>("Vec3", luaClassOptions);
-            vec3.addConstructor(luaFactory<glm::vec3>([](float v)
-            {
-                return glm::vec3(v);
-            }),
-                                luaFactory<glm::vec3>([](float x, float y, float z)
-            {
-                return glm::vec3(x, y, z);
-            }),
-                                luaFactory<glm::vec3>([](const glm::ivec2& v, float z)
-            {
-                return glm::vec3(v, z);
-            }),
-                                luaFactory<glm::vec3>([](const glm::ivec3& v)
-            {
-                return glm::vec3(v);
-            }),
-                                luaFactory<glm::vec3>([](const glm::ivec4& v)
-            {
-                return glm::vec3(v);
-            }),
-                                luaFactory<glm::vec3>([](const glm::uvec2& v, float z)
-            {
-                return glm::vec3(v, z);
-            }),
-                                luaFactory<glm::vec3>([](const glm::uvec3& v)
-            {
-                return glm::vec3(v);
-            }),
-                                luaFactory<glm::vec3>([](const glm::uvec4& v)
-            {
-                return glm::vec3(v);
-            }),
-                                luaFactory<glm::vec3>([](const glm::vec2& v, float z)
-            {
-                return glm::vec3(v, z);
-            }),
-                                luaFactory<glm::vec3>([](const glm::vec4& v)
-            {
-                return glm::vec3(v);
-            }),
-                                luaFactory<glm::vec3>([](const LuaTableArg<glm::vec3>& tab)
-            {
-                return tab.value;
-            }));
+            vec3.addConstructor(luaConstructor<glm::vec3, float>(),
+                                luaConstructor<glm::vec3, float, float, float>(),
+                                luaConstructor<glm::vec3, const glm::ivec2&, float>(),
+                                luaConstructor<glm::vec3, const glm::ivec3&>(),
+                                luaConstructor<glm::vec3, const glm::ivec4&>(),
+                                luaConstructor<glm::vec3, const glm::uvec2&, float>(),
+                                luaConstructor<glm::vec3, const glm::uvec3&>(),
+                                luaConstructor<glm::vec3, const glm::uvec4&>(),
+                                luaConstructor<glm::vec3, const glm::vec2&, float>(),
+                                luaConstructor<glm::vec3, const glm::vec4&>(),
+                                luaConstructor<glm::vec3, const glm::vec3&>());
             luaAdd(vec3, "x", &glm::vec3::x);
             luaAdd(vec3, "y", &glm::vec3::y);
             luaAdd(vec3, "z", &glm::vec3::z);
@@ -184,50 +118,17 @@ namespace darmok
             });
 
             auto vec2 = luabridge::getGlobalNamespace(L).beginClass<glm::vec2>("Vec2", luaClassOptions);
-            vec2.addConstructor(luaFactory<glm::vec2>([](float v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](float x, float y)
-            {
-                return glm::vec2(x, y);
-            }),
-                                luaFactory<glm::vec2>([](const glm::ivec2& v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](const glm::ivec3& v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](const glm::ivec4& v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](const glm::uvec2& v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](const glm::uvec3& v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](const glm::uvec4& v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](const glm::vec3& v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](const glm::vec4& v)
-            {
-                return glm::vec2(v);
-            }),
-                                luaFactory<glm::vec2>([](const LuaTableArg<glm::vec2>& tab)
-            {
-                return tab.value;
-            }));
+            vec2.addConstructor(luaConstructor<glm::vec2, float>(),
+                                luaConstructor<glm::vec2, float, float>(),
+                                luaConstructor<glm::vec2, const glm::ivec2&>(),
+                                luaConstructor<glm::vec2, const glm::ivec3&>(),
+                                luaConstructor<glm::vec2, const glm::ivec4&>(),
+                                luaConstructor<glm::vec2, const glm::uvec2&>(),
+                                luaConstructor<glm::vec2, const glm::uvec3&>(),
+                                luaConstructor<glm::vec2, const glm::uvec4&>(),
+                                luaConstructor<glm::vec2, const glm::vec3&>(),
+                                luaConstructor<glm::vec2, const glm::vec4&>(),
+                                luaConstructor<glm::vec2, const glm::vec2&>());
             luaAdd(vec2, "x", &glm::vec2::x);
             luaAdd(vec2, "y", &glm::vec2::y);
             luaAdd(vec2, "rotate", [](const glm::vec2& v, float angle)

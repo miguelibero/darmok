@@ -150,10 +150,10 @@ namespace darmok
         }, [](const glm::uvec2& size, MeshData::FillType type)
         {
             return MeshData{Rectangle{size}, type};
-        }, [](const LuaTableArg<glm::vec2>& size)
+        }, [](const glm::vec2& size)
         {
             return MeshData{Rectangle{size}};
-        }, [](const LuaTableArg<glm::vec2>& size, MeshData::FillType type)
+        }, [](const glm::vec2& size, MeshData::FillType type)
         {
             return MeshData{Rectangle{size}, type};
         }, [](MeshData::FillType type)
