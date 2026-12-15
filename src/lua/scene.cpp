@@ -485,7 +485,7 @@ namespace darmok
 
     void LuaSceneAppComponent::setScene1(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene)
     {
-        setScene2(comp, scene, 0);
+        (void)comp.setScene(scene);
     }
 
     expected<void, std::string> LuaSceneAppComponent::setScene2(SceneAppComponent& comp, const std::shared_ptr<Scene>& scene, size_t i)

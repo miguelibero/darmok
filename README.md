@@ -132,6 +132,7 @@ Some philosophical decisions (could be controversial)
 * more sound options (spatialization, effects)
 * animation root motion & inverse kinematics
 * [openusd](https://github.com/PixarAnimationStudios/OpenUSD) scene format support
+* streamed scene loading for open world games
 
 ## Interesting Related Projects
 * [SuperNovaEngine](https://github.com/skaarj1989/SupernovaEngine) a very similar engine but much more advanced

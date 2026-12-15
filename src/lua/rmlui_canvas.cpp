@@ -204,7 +204,7 @@ namespace darmok
     {
         if(size)
         {
-            canvas.setSize(glm::uvec2{size->value});
+            canvas.setSize(*size);
         }
         else
         {

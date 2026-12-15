@@ -339,6 +339,8 @@ namespace darmok
             {
             }
 
+            TaskPromise() = default;
+
             Task<void> get_return_object() noexcept;
 
             void return_void() noexcept

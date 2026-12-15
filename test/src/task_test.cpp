@@ -312,6 +312,7 @@ namespace
             co_await updater.nextFrame();
             ++frames;
         }
+        co_return expected<void, std::string>{};
     }
 }
 
