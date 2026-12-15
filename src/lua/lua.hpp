@@ -1,6 +1,5 @@
 #pragma once
 
-#include <LuaBridge/LuaBridge.h>
 #include <darmok/expected.hpp>
 #include <darmok/lua.hpp>
 #include <memory>
