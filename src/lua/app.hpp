@@ -96,11 +96,13 @@ namespace darmok
         {
             std::filesystem::path mainPath;
             CommandLineFileImporterConfig assetImport;
+            std::string luaDebugAddress = "127.0.0.1";
             uint16_t luaDebugPort = 0;
             bool luaDebugWait = false;
         };
 
         App& _app;
+        std::string _luaDebugAddress;
         uint16_t _luaDebugPort = 0;
         bool _luaDebugWait = false;
         LuaStatePtr _lua;

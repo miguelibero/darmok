@@ -1,24 +1,24 @@
 {
-  "name": "darmok-luau-debug",
-  "displayName": "Darmok Luau Debugger",
-  "description": "Debug luau scripts running in darmok-lua through its debug adapter protocol server",
+  "name": "darmok-lua-debug",
+  "displayName": "Darmok Lua Debugger",
+  "description": "Debug lua, luajit and luau scripts running in darmok-lua through its debug adapter protocol server",
   "version": "0.1.0",
   "publisher": "darmok",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Debuggers"],
   "main": "./extension.js",
-  "activationEvents": ["onDebugResolve:darmok-luau", "onDebugDynamicConfigurations:darmok-luau"],
+  "activationEvents": ["onDebugResolve:darmok-lua", "onDebugDynamicConfigurations:darmok-lua"],
   "contributes": {
     "breakpoints": [{ "language": "lua" }, { "language": "luau" }],
     "debuggers": [
       {
-        "type": "darmok-luau",
-        "label": "Darmok Luau",
+        "type": "darmok-lua",
+        "label": "Darmok Lua",
         "languages": ["lua", "luau"],
         "configurationAttributes": {
           "launch": {
             "properties": {
-              "program": { "type": "string", "description": "Path to the darmok-lua executable (built with DARMOK_BUILD_LUAU)." },
+              "program": { "type": "string", "description": "Path to the darmok-lua executable." },
               "main": { "type": "string", "description": "Main lua script or the directory that contains it." },
               "args": { "type": "array", "items": { "type": "string" }, "description": "Extra arguments for darmok-lua.", "default": [] },
               "cwd": { "type": "string", "description": "Working directory of the program." },
@@ -28,15 +28,16 @@
           },
           "attach": {
             "properties": {
-              "port": { "type": "number", "description": "Local port of the debug server, darmok-lua must run with --lua-debug-port.", "default": 4711 }
+              "host": { "type": "string", "description": "Address of the debug server, darmok-lua must run with --lua-debug-port and --lua-debug-address if it is not local.", "default": "127.0.0.1" },
+              "port": { "type": "number", "description": "Port of the debug server, darmok-lua must run with --lua-debug-port.", "default": 4711 }
             }
           }
         },
         "initialConfigurations": [
           {
-            "type": "darmok-luau",
+            "type": "darmok-lua",
             "request": "launch",
-            "name": "darmok-lua (luau)",
+            "name": "darmok-lua",
             "program": "${workspaceFolder}/build/Darwin/debug/darmok-lua",
             "main": "${workspaceFolder}"
           }

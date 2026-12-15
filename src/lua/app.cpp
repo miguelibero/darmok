@@ -593,7 +593,8 @@ namespace darmok
             cli.add_option("-m,--main-lua", cfg.mainPath, "Path to the main lua file (dir will be taken as package path).");
             auto* importGroup = cli.add_option_group("Asset Importer");
             BaseCommandLineFileImporter::setup(*importGroup, cfg.assetImport);
-            cli.add_option("--lua-debug-port", cfg.luaDebugPort, "Listen for a debug adapter protocol client on this local port.");
+            cli.add_option("--lua-debug-port", cfg.luaDebugPort, "Listen for a debug adapter protocol client on this port.");
+            cli.add_option("--lua-debug-address", cfg.luaDebugAddress, "Address to listen on for the debugger, use 0.0.0.0 to accept remote connections.")->capture_default_str();
             cli.add_flag("--lua-debug-wait", cfg.luaDebugWait, "Wait for the debugger to connect before running the main lua script.");
 
             try
@@ -610,6 +611,7 @@ namespace darmok
                     return -2;
                 }
                 _mainLuaPath = mainPath.value();
+                _luaDebugAddress = cfg.luaDebugAddress;
                 _luaDebugPort = cfg.luaDebugPort;
                 _luaDebugWait = cfg.luaDebugWait;
                 auto result = loadLua(_mainLuaPath);
@@ -637,7 +639,7 @@ namespace darmok
 
             if(_luaDebugPort != 0)
             {
-                luaDebuggerStart(L, _luaDebugPort, _luaDebugWait);
+                luaDebuggerStart(L, _luaDebugAddress, _luaDebugPort, _luaDebugWait);
             }
 
             luabridge::getGlobalNamespace(L).addFunction("debug_screen_text", [this](const glm::uvec2& pos, const std::string& msg)

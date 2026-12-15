@@ -133,11 +133,11 @@ namespace darmok
             int debugLevel = 1;
 #endif
 
-            bool start(lua_State* state, uint16_t port, bool wait)
+            bool start(lua_State* state, std::string_view address, uint16_t port, bool wait)
             {
                 detach();
                 L = state;
-                if(!acceptor.is_open() && !listen(port))
+                if(!acceptor.is_open() && !listen(address, port))
                 {
                     return false;
                 }
@@ -149,7 +149,7 @@ namespace darmok
                 installHooks();
                 if(wait)
                 {
-                    StreamUtils::log("waiting for the lua debugger on port " + std::to_string(port) + "...");
+                    StreamUtils::log("waiting for the lua debugger on " + std::string{address} + ":" + std::to_string(port) + "...");
                     while(!configured && active)
                     {
                         pump(100);
@@ -262,10 +262,20 @@ namespace darmok
 #endif
             std::vector<VarRef> varRefs;
 
-            bool listen(uint16_t port)
+            bool listen(std::string_view address, uint16_t port)
             {
-                asio::ip::tcp::endpoint const endpoint{asio::ip::address_v4::loopback(), port};
                 std::error_code ec;
+                auto const ip = asio::ip::make_address(std::string{address}, ec);
+                if(ec)
+                {
+                    StreamUtils::log("invalid lua debugger address " + std::string{address} + ": " + ec.message(), true);
+                    return false;
+                }
+                if(!ip.is_loopback())
+                {
+                    StreamUtils::log("the lua debugger accepts connections from " + std::string{address} + ", it has no authentication");
+                }
+                asio::ip::tcp::endpoint const endpoint{ip, port};
                 acceptor.open(endpoint.protocol(), ec);
                 if(!ec)
                 {
@@ -906,9 +916,9 @@ namespace darmok
         }
     } // namespace
 
-    bool luaDebuggerStart(lua_State* L, uint16_t port, bool waitForClient)
+    bool luaDebuggerStart(lua_State* L, std::string_view address, uint16_t port, bool waitForClient)
     {
-        return Debugger::instance().start(L, port, waitForClient);
+        return Debugger::instance().start(L, address, port, waitForClient);
     }
 
     void luaDebuggerPoll()
