@@ -49,7 +49,7 @@ namespace darmok
                 return unexpected<std::string>{err};
             }
             env.push(L);
-            lua_setupvalue(L, -2, 1);
+            luaSetChunkEnv(L);
             auto const handler = LuaUtils::createErrorHandler(L);
             handler.push(L);
             lua_insert(L, base + 1);

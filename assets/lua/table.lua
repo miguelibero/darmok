@@ -19,7 +19,7 @@ function table.deepcopy(val)
     local copy
     if type(val) == 'table' then
         copy = {}
-        for k, v in pairs(tab) do
+        for k, v in pairs(val) do
             copy[table.deepcopy(k)] = table.deepcopy(v)
         end
         setmetatable(copy, getmetatable(val))

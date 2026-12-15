@@ -117,3 +117,31 @@ TEST_CASE("lua errors on wrong arguments", "[lua]")
         assert(type(err) == "string")
     )");
 }
+
+TEST_CASE("lua chunk environment", "[lua]")
+{
+    LuaTestState lua;
+    auto* L = lua.state.get();
+    auto const top = lua_gettop(L);
+
+    // environment table with a value only visible through it, falling back to globals
+    lua_newtable(L);
+    lua_newtable(L);
+    lua_pushglobaltable(L);
+    lua_setfield(L, -2, "__index");
+    lua_setmetatable(L, -2);
+    lua_pushinteger(L, 42);
+    lua_setfield(L, -2, "secret");
+
+    std::string const code = "return secret + (Math.pi > 3 and 1 or 0)";
+    REQUIRE(luaL_loadbuffer(L, code.data(), code.size(), "env") == LUA_OK);
+    lua_pushvalue(L, -2);
+    luaSetChunkEnv(L);
+    REQUIRE(lua_pcall(L, 0, 1, 0) == LUA_OK);
+    CHECK(lua_tointeger(L, -1) == 43);
+    lua_settop(L, top);
+
+    lua_getglobal(L, "secret");
+    CHECK(lua_isnil(L, -1));
+    lua_settop(L, top);
+}

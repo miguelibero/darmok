@@ -106,6 +106,18 @@ inline int luaL_getsubtable(lua_State* L, int idx, const char* name)
 
 namespace darmok
 {
+    /// pops a table from the stack and sets it as the global environment
+    /// of the loaded chunk that is now at the top of the stack
+    inline void luaSetChunkEnv(lua_State* L) noexcept
+    {
+#ifdef DARMOK_LUAU
+        // luau chunks have no _ENV upvalue
+        lua_setfenv(L, -2);
+#else
+        lua_setupvalue(L, -2, 1);
+#endif
+    }
+
     struct LuaStateDeleter final
     {
         void operator()(lua_State* L) const noexcept

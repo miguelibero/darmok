@@ -65,7 +65,7 @@ end
                 return unexpected<std::string>{err};
             }
             env.push(L);
-            lua_setupvalue(L, -2, 1);
+            luaSetChunkEnv(L);
             if(lua_pcall(L, 0, 1, 0) != LUA_OK)
             {
                 std::string const err = lua_tostring(L, -1) ? lua_tostring(L, -1) : "unknown error";
