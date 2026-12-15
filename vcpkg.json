@@ -65,6 +65,7 @@
     "luau",
     "luasocket",
     "luabridge3",
+    "asio",
     "nlohmann-json",
     "pugixml",
     "freetype",

@@ -274,6 +274,7 @@ set(HEADERS
 
 set(LUA_SOURCES
   app.cpp
+  debugger.cpp
   asset.cpp
   asset_pack.cpp
   image.cpp
@@ -855,7 +856,9 @@ if(DARMOK_BUILD_LUA)
       message(FATAL_ERROR "DARMOK_BUILD_LUAU and DARMOK_BUILD_LUAJIT are mutually exclusive")
     endif()
     find_package(unofficial-luau CONFIG REQUIRED)
+    find_package(asio CONFIG REQUIRED)
     target_link_libraries(${LUA_LIB_NAME} PUBLIC unofficial::luau::Luau.Compiler unofficial::luau::Luau.VM)
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE asio::asio)
     target_compile_definitions(${LUA_LIB_NAME} PUBLIC DARMOK_LUAU LUABRIDGE_ON_LUAU)
   elseif(DARMOK_BUILD_LUAJIT AND LUAJIT_INCLUDE_DIR)
     set(LUAJIT_INCLUDE_DIR "${LUAJIT_INCLUDE_DIR}/luajit")

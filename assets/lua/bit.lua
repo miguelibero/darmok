@@ -1,7 +1,6 @@
 local bit = bit or bit32
 
--- If running Lua 5.3+, define our own table using native ops.
--- The operators are compiled from strings since luau can't parse them.
+-- compiled from strings since luau can't parse the 5.3 operators
 if not bit then
   local compile = loadstring or load
   local function op(code)

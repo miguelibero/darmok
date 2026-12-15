@@ -27,13 +27,25 @@ extern "C"
 #define LUA_OK 0
 #endif
 
-// luau has no luaL_loadbuffer: compile the source to bytecode and load it
+namespace darmok
+{
+    DARMOK_EXPORT int luauDebugLevel() noexcept;
+    DARMOK_EXPORT void luauDebugOnLoad(lua_State* L, const char* chunkName);
+} // namespace darmok
+
 inline int luaL_loadbuffer(lua_State* L, const char* data, size_t size, const char* name)
 {
+    lua_CompileOptions options{};
+    options.debugLevel = darmok::luauDebugLevel();
+    options.optimizationLevel = options.debugLevel > 1 ? 0 : 1;
     size_t bytecodeSize = 0;
-    char* bytecode = luau_compile(data, size, nullptr, &bytecodeSize);
-    int const result = luau_load(L, name, bytecode, bytecodeSize, 0);
+    char* bytecode = luau_compile(data, size, &options, &bytecodeSize);
+    int result = luau_load(L, name, bytecode, bytecodeSize, 0);
     free(bytecode);
+    if(result == LUA_OK)
+    {
+        darmok::luauDebugOnLoad(L, name);
+    }
     return result;
 }
 
@@ -53,11 +65,11 @@ inline void* lua_newuserdatadtor(lua_State* L, size_t size, F)
 #include <LuaBridge/LuaBridge.h>
 
 #ifdef DARMOK_LUAU
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
 
-// luau has a different api to the one of PUC lua, these map the used subset
 #undef lua_pushcfunction
 #undef lua_pushcclosure
 #define lua_pushcfunction(L, f) lua_pushcclosurek(L, f, #f, 0, nullptr)
@@ -79,7 +91,10 @@ inline int luaL_loadfile(lua_State* L, const char* path)
         return LUA_ERRSYNTAX;
     }
     std::string const content{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    std::string const name = std::string("@") + path;
+    // absolute to match the paths of the editor
+    std::error_code ec;
+    auto const absolute = std::filesystem::absolute(path, ec);
+    std::string const name = std::string("@") + (ec ? std::string{path} : absolute.string());
     return luaL_loadbuffer(L, content.data(), content.size(), name.c_str());
 }
 
@@ -106,8 +121,6 @@ inline int luaL_getsubtable(lua_State* L, int idx, const char* name)
 
 namespace darmok
 {
-    /// pops a table from the stack and sets it as the global environment
-    /// of the loaded chunk that is now at the top of the stack
     inline void luaSetChunkEnv(lua_State* L) noexcept
     {
 #ifdef DARMOK_LUAU

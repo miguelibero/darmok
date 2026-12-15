@@ -4,6 +4,7 @@
 #include <darmok/audio.hpp>
 #include <darmok/data.hpp>
 #include <darmok/lua.hpp>
+#include "lua/debugger.hpp"
 #include <darmok/scene.hpp>
 #include <darmok/stream.hpp>
 #include <darmok/string.hpp>
@@ -80,8 +81,6 @@ namespace darmok
     }
 
 #ifdef DARMOK_LUAU
-    // luau has no package library nor require, this provides the subset darmok uses:
-    // package.path, package.loaded and require(name) searching lua files in package.path
     static int luauRequire(lua_State* L)
     {
         std::string name = luaL_checkstring(L, 1);
@@ -275,7 +274,6 @@ namespace darmok
         auto* L = state.get();
 
 #ifdef DARMOK_LUAU
-        // luau: sandboxed vm with no package, io or os.execute libs
         luaL_openlibs(L);
         addLuauPackage(L);
 #else
@@ -573,6 +571,11 @@ namespace darmok
     {
     }
 
+    LuaAppDelegateImpl::~LuaAppDelegateImpl() noexcept
+    {
+        luauDebuggerStop();
+    }
+
     void LuaAppDelegateImpl::luaDebugScreenText(const glm::uvec2& pos, const std::string& msg)
     {
         _dbgTexts.emplace_back(pos, msg);
@@ -589,6 +592,10 @@ namespace darmok
             cli.add_option("-m,--main-lua", cfg.mainPath, "Path to the main lua file (dir will be taken as package path).");
             auto* importGroup = cli.add_option_group("Asset Importer");
             BaseCommandLineFileImporter::setup(*importGroup, cfg.assetImport);
+#ifdef DARMOK_LUAU
+            cli.add_option("--lua-debug-port", cfg.luaDebugPort, "Listen for a debug adapter protocol client on this local port.");
+            cli.add_flag("--lua-debug-wait", cfg.luaDebugWait, "Wait for the debugger to connect before running the main lua script.");
+#endif
 
             try
             {
@@ -604,6 +611,8 @@ namespace darmok
                     return -2;
                 }
                 _mainLuaPath = mainPath.value();
+                _luaDebugPort = cfg.luaDebugPort;
+                _luaDebugWait = cfg.luaDebugWait;
                 auto result = loadLua(_mainLuaPath);
                 if(!result)
                 {
@@ -626,6 +635,11 @@ namespace darmok
 
             _lua = createLuaState(_app);
             auto* L = _lua.get();
+
+            if(_luaDebugPort != 0)
+            {
+                luauDebuggerStart(L, _luaDebugPort, _luaDebugWait);
+            }
 
             luabridge::getGlobalNamespace(L).addFunction("debug_screen_text", [this](const glm::uvec2& pos, const std::string& msg)
             {
@@ -666,6 +680,7 @@ namespace darmok
 
     void LuaAppDelegateImpl::unloadLua()
     {
+        luauDebuggerDetach();
         _lua.reset();
     }
 
@@ -762,6 +777,7 @@ namespace darmok
 
     expected<void, std::string> LuaAppDelegateImpl::render()
     {
+        luauDebuggerPoll();
         for(auto const& text : _dbgTexts)
         {
             bgfx::dbgTextPrintf(text.pos.x, text.pos.y, 0x0f, text.message.c_str());

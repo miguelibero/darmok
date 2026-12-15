@@ -84,6 +84,7 @@ namespace darmok
     {
       public:
         LuaAppDelegateImpl(App& app) noexcept;
+        ~LuaAppDelegateImpl() noexcept;
         expected<int32_t, std::string> setup(const CmdArgs& args);
         expected<void, std::string> init();
         expected<void, std::string> earlyShutdown();
@@ -95,9 +96,13 @@ namespace darmok
         {
             std::filesystem::path mainPath;
             CommandLineFileImporterConfig assetImport;
+            uint16_t luaDebugPort = 0;
+            bool luaDebugWait = false;
         };
 
         App& _app;
+        uint16_t _luaDebugPort = 0;
+        bool _luaDebugWait = false;
         LuaStatePtr _lua;
         std::filesystem::path _mainLuaPath;
 

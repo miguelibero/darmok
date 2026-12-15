@@ -32,6 +32,7 @@ currently using:
 * [tinyfiledialogs](https://sourceforge.net/projects/tinyfiledialogs/) - native file dialogs
 * [magic_enum](https://github.com/Neargye/magic_enum) automatically convert enum types
 * [utfcpp](https://github.com/nemtrif/utfcpp) for unicode string encoding
+* [asio](https://think-async.com/Asio/) for network communications
 
 planned to use:
 * [brisk UI](https://docs.brisklib.com/about/) for in-game UI
@@ -52,8 +53,6 @@ Some philosophical decisions (could be controversial)
 * no naked pointers
 * return `expected` for error handling (everything noexcept if possible)
 * try to keep the API similar to Unity3D (where it makes sense) so that it's easy to port game logic
-
-**WARNING**: currently in early stages of development
 
 ![editor screenshot](editor_screenshot.png)
 
@@ -90,6 +89,7 @@ Some philosophical decisions (could be controversial)
 * lua scripting
     * coroutines with API similar to unity
     * lua script entity component (similar to Unity MonoBehavior)
+    * lua debugging support
 * multiple UI options
     * imgui for tooling
     * RmlUI for ingame (support for multiple canvases)
@@ -127,8 +127,6 @@ Some philosophical decisions (could be controversial)
 * custom UI module (rmlui is nice but slow)
 * spine animations
 * unify use of allocators everywhere
-* progressive asset loaders
-* lua debugging
 * particle systems (maybe effekseer)
 * more sound options (spatialization, effects)
 * animation root motion & inverse kinematics
