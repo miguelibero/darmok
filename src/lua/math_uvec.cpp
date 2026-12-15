@@ -20,16 +20,18 @@
 
 namespace darmok
 {
-    template <glm::length_t L, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmUintVec(LuaClass<glm::vec<L, glm::uint, Q>>& cls) noexcept
+    template <typename V, typename C>
+        requires IsLuaClass<C>
+    static void configLuaGlmUintVec(C& cls) noexcept
     {
-        LuaGlm::configVec(cls);
+        LuaGlm::configVec<V>(cls);
     }
 
-    template <glm::length_t L, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmIntVec(LuaClass<glm::vec<L, int, Q>>& cls) noexcept
+    template <typename V, typename C>
+        requires IsLuaClass<C>
+    static void configLuaGlmIntVec(C& cls) noexcept
     {
-        LuaGlm::configVec(cls);
+        LuaGlm::configVec<V>(cls);
     }
 
     void LuaMath::bindGlmUvec(lua_State* L)
@@ -52,7 +54,7 @@ namespace darmok
             luaAdd(uvec4, "y", &glm::uvec4::y);
             luaAdd(uvec4, "z", &glm::uvec4::z);
             luaAdd(uvec4, "w", &glm::uvec4::w);
-            configLuaGlmUintVec(uvec4);
+            configLuaGlmUintVec<glm::uvec4>(uvec4);
 
             auto uvec3 = luabridge::getGlobalNamespace(L).beginClass<glm::uvec3>("Uvec3", luaClassOptions);
             uvec3.addConstructor(luaConstructor<glm::uvec3, glm::uint>(),
@@ -69,7 +71,7 @@ namespace darmok
             luaAdd(uvec3, "x", &glm::uvec3::x);
             luaAdd(uvec3, "y", &glm::uvec3::y);
             luaAdd(uvec3, "z", &glm::uvec3::z);
-            configLuaGlmUintVec(uvec3);
+            configLuaGlmUintVec<glm::uvec3>(uvec3);
 
             auto uvec2 = luabridge::getGlobalNamespace(L).beginClass<glm::uvec2>("Uvec2", luaClassOptions);
             uvec2.addConstructor(luaConstructor<glm::uvec2, glm::uint>(),
@@ -85,7 +87,7 @@ namespace darmok
                                  luaConstructor<glm::uvec2, const glm::uvec2&>());
             luaAdd(uvec2, "x", &glm::uvec2::x);
             luaAdd(uvec2, "y", &glm::uvec2::y);
-            configLuaGlmUintVec(uvec2);
+            configLuaGlmUintVec<glm::uvec2>(uvec2);
         });
     }
 
@@ -109,7 +111,7 @@ namespace darmok
             luaAdd(ivec4, "y", &glm::ivec4::y);
             luaAdd(ivec4, "z", &glm::ivec4::z);
             luaAdd(ivec4, "w", &glm::ivec4::w);
-            configLuaGlmIntVec(ivec4);
+            configLuaGlmIntVec<glm::ivec4>(ivec4);
 
             auto ivec3 = luabridge::getGlobalNamespace(L).beginClass<glm::ivec3>("Ivec3", luaClassOptions);
             ivec3.addConstructor(luaConstructor<glm::ivec3, int>(),
@@ -126,7 +128,7 @@ namespace darmok
             luaAdd(ivec3, "x", &glm::ivec3::x);
             luaAdd(ivec3, "y", &glm::ivec3::y);
             luaAdd(ivec3, "z", &glm::ivec3::z);
-            configLuaGlmIntVec(ivec3);
+            configLuaGlmIntVec<glm::ivec3>(ivec3);
 
             auto ivec2 = luabridge::getGlobalNamespace(L).beginClass<glm::ivec2>("Ivec2", luaClassOptions);
             ivec2.addConstructor(luaConstructor<glm::ivec2, int>(),
@@ -142,7 +144,7 @@ namespace darmok
                                  luaConstructor<glm::ivec2, const glm::ivec2&>());
             luaAdd(ivec2, "x", &glm::ivec2::x);
             luaAdd(ivec2, "y", &glm::ivec2::y);
-            configLuaGlmIntVec(ivec2);
+            configLuaGlmIntVec<glm::ivec2>(ivec2);
         });
     }
 } // namespace darmok

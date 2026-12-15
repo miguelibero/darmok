@@ -27,13 +27,14 @@
 
 namespace darmok
 {
-    template <glm::length_t L, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmFloatVec(LuaClass<glm::vec<L, glm::f32, Q>>& cls) noexcept
+    template <typename V, typename C>
+        requires IsLuaClass<C>
+    static void configLuaGlmFloatVec(C& cls) noexcept
     {
         StreamUtils::tryLog([&]
         {
-            using vec = glm::vec<L, glm::f32, Q>;
-            using val = glm::f32;
+            using vec = V;
+            using val = vec::value_type;
             LuaGlm::configVec(cls);
             luaAdd(cls, "norm", luaResolve<vec(const vec&)>(glm::normalize));
             luaAdd(cls, "radians", luaResolve<vec(const vec&)>(glm::radians));
@@ -46,7 +47,7 @@ namespace darmok
             {
                 return Math::almostZero(v, factor);
             });
-            luaAdd(cls, "dot", &glm::dot<L, val, Q>);
+            luaAdd(cls, "dot", luaResolve<val(const vec, const vec)>(&glm::dot));
             luaAdd(cls, "lerp", &Math::lerp<vec>);
             luaAdd(cls, "length", luaResolve<val(const vec&)>(&glm::length));
             luaAdd(cls, "length2", luaResolve<val(const vec&)>(&glm::length2));
@@ -78,7 +79,7 @@ namespace darmok
             luaAdd(vec4, "rotate_x", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateX));
             luaAdd(vec4, "rotate_y", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateY));
             luaAdd(vec4, "rotate_z", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateZ));
-            configLuaGlmFloatVec(vec4);
+            configLuaGlmFloatVec<glm::vec4>(vec4);
             luaAdd(vec4, "__mul", luaResolve<glm::vec4(const glm::vec4&, const glm::vec4&)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, float)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, const glm::quat&)>(glm::operator*));
 
             auto vec3 = luabridge::getGlobalNamespace(L).beginClass<glm::vec3>("Vec3", luaClassOptions);
@@ -111,7 +112,7 @@ namespace darmok
             luaAdd(vec3, "rotate_z", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateZ));
             luaAdd(vec3, "move_towards", &Math::moveTowards);
             luaAdd(vec3, "rotate_towards", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&, float, float)>(&Math::rotateTowards));
-            configLuaGlmFloatVec(vec3);
+            configLuaGlmFloatVec<glm::vec3>(vec3);
             luaAdd(vec3, "__mul", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::operator*), luaResolve<glm::vec3(const glm::vec3&, float)>(glm::operator*), [](const glm::vec3& vec, const glm::quat& quat) -> glm::vec3
             {
                 return vec * quat;
@@ -143,7 +144,7 @@ namespace darmok
             {
                 return std::atan2(v.x, v.y);
             });
-            configLuaGlmFloatVec(vec2);
+            configLuaGlmFloatVec<glm::vec2>(vec2);
         });
     }
 } // namespace darmok

@@ -141,8 +141,7 @@ namespace darmok
     {
         LuaUtils::newEnum<KeyboardKey>(L, "KeyboardKey", true, "Key");
         LuaUtils::newEnum<KeyboardModifier>(L, "KeyboardModifier", true, "Modifier");
-
-        LuaProtobufBinding<KeyboardInputEvent>{L, "KeyboardInputEvent"};
+        LuaUtils::newProtobuf<KeyboardInputEvent>(L, "KeyboardInputEvent");
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Keyboard>("Keyboard", luaClassOptions);
         luaAdd(cls, "get_key", &LuaKeyboard::getKey);

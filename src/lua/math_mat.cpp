@@ -40,14 +40,15 @@ namespace darmok
         return std::nullopt;
     }
 
-    template <glm::length_t L1, glm::length_t L2, typename T, glm::qualifier Q = glm::defaultp>
-    static void configLuaGlmMat(LuaClass<glm::mat<L1, L2, T, Q>>& cls) noexcept
+    template <typename M, typename C>
+        requires IsLuaClass<C>
+    static void configLuaGlmMat(C& cls) noexcept
     {
         StreamUtils::tryLog([&]
         {
-            using mat = glm::mat<L1, L2, T, Q>;
-            using val = T;
-            LuaGlm::configUsertype(cls);
+            using mat = M;
+            using val = mat::value_type;
+            LuaGlm::configUsertype<mat>(cls);
             luaAddStaticValue(cls, "id", mat(1));
             luaAdd(cls, "inverse", luaResolve<mat(const mat&)>(glm::inverse));
             luaAdd(cls, "transpose", luaResolve<mat(const mat&)>(glm::transpose));
@@ -84,7 +85,7 @@ namespace darmok
         {
             auto mat3 = luabridge::getGlobalNamespace(L).beginClass<glm::mat3>("Mat3", luaClassOptions);
             mat3.addConstructor<void(glm::f32), void(glm::vec3, glm::vec3, glm::vec3)>();
-            configLuaGlmMat(mat3);
+            configLuaGlmMat<glm::mat3>(mat3);
             luaAdd(mat3, "__mul", [](const glm::mat3& mat1, const glm::mat3& mat2)
             {
                 return mat1 * mat2;
@@ -117,7 +118,7 @@ namespace darmok
                 return std::make_tuple(pos, rot, scale);
             });
             luaAdd(mat4, "translate_rotate_scale", &Math::transform);
-            configLuaGlmMat(mat4);
+            configLuaGlmMat<glm::mat4>(mat4);
             luaAdd(mat4, "__mul", [](const glm::mat4& mat1, const glm::mat4& mat2)
             {
                 return mat1 * mat2;

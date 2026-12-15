@@ -15,8 +15,27 @@ namespace darmok
 
     inline constexpr auto luaClassOptions = luabridge::extensibleClass | luabridge::allowOverridingMethods;
 
-    template <typename T>
-    using LuaClass = luabridge::Namespace::Class<T>;
+    /*
+    template <typename C, typename T>
+    concept IsLuaClass = requires(
+        C& cls,
+        void (T::*method)(),
+        void (*staticMethod)(),
+        int (T::*getter)() const,
+        void (T::*setter)(int)) {
+        cls.addFunction("test", method);
+        cls.addStaticFunction("test", staticMethod);
+        cls.addProperty("test", getter, setter);
+        cls.endClass();
+    };
+    */
+
+    template <typename C>
+    concept IsLuaClass = requires(C& cls)
+    {
+        cls.endClass();
+    };
+
 
     template <typename Sig>
     constexpr Sig* luaResolve(Sig* func) noexcept
@@ -268,29 +287,34 @@ namespace darmok
     } // namespace detail
 
     // a method hides a static function with the same name, so methods are only added when all the overloads are methods
-    template <typename T, typename... Fs>
-    LuaClass<T>& luaAddFunction(LuaClass<T>& cls, const char* name, Fs... funcs)
+    template <typename C, typename F, typename... Fs>
+        requires IsLuaClass<C>
+    C& luaAddFunction(C& cls, const char* name, Fs... funcs)
     {
-        cls.addStaticFunction(name, detail::LuaUnwrapResult<Fs>::wrap(funcs)...);
-        if constexpr((detail::luaIsMethod<T, Fs>() && ...))
+        if constexpr((detail::luaIsMethod<F, Fs>() && ...))
         {
-            cls.addFunction(name, detail::luaWrapFunction<T>(funcs)...);
+            cls.addFunction(name, detail::luaWrapFunction<F>(funcs)...);
+        }
+        else
+        {
+            cls.addStaticFunction(name, detail::LuaUnwrapResult<Fs>::wrap(funcs)...);
         }
         return cls;
     }
 
-    template <typename T, typename F, typename... Fs>
-    LuaClass<T>& luaAdd(LuaClass<T>& cls, const char* name, F func, Fs... funcs)
+    template <typename C, typename F, typename... Fs>
+        requires IsLuaClass<C>
+    C& luaAdd(C& cls, const char* name, F func, Fs... funcs)
     {
         if constexpr(std::is_member_object_pointer_v<F>)
         {
             cls.addProperty(name, func, func);
-            return cls;
         }
         else
         {
-            return luaAddFunction(cls, name, func, funcs...);
+            luaAddFunction(cls, name, func, funcs...);
         }
+        return cls;
     }
 
     // member function pointer usable as property setter, luabridge requires setters to return void
@@ -303,8 +327,9 @@ namespace darmok
         };
     }
 
-    template <typename T, typename V>
-    LuaClass<T>& luaAddStaticValue(LuaClass<T>& cls, const char* name, V value)
+    template <typename C, typename V>
+        requires IsLuaClass<C>
+    C& luaAddStaticValue(C& cls, const char* name, V value)
     {
         return cls.addStaticProperty(name, [value = std::move(value)]()
         {

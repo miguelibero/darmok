@@ -36,7 +36,7 @@ namespace darmok
             luaAddStaticValue(color, "magenta", Colors::magenta());
             luaAdd(color, "norm", luaResolve<glm::vec4(const Color&)>(Colors::normalize));
             luaAdd(color, "to_num", luaResolve<uint32_t(const Color&)>(&Colors::toNumber));
-            LuaGlm::configUsertype(color);
+            LuaGlm::configUsertype<Color>(color);
 
             auto color3 = luabridge::getGlobalNamespace(L).beginClass<Color3>("Color3", luaClassOptions);
             color3.addConstructor<void(uint8_t, uint8_t, uint8_t)>();
@@ -53,7 +53,7 @@ namespace darmok
             luaAddStaticValue(color3, "magenta", Colors::magenta3());
             luaAdd(color3, "norm", luaResolve<glm::vec3(const Color3&)>(Colors::normalize));
             luaAdd(color3, "to_num", luaResolve<uint32_t(const Color3&)>(&Colors::toNumber));
-            LuaGlm::configUsertype(color3);
+            LuaGlm::configUsertype<Color3>(color3);
         });
     }
 } // namespace darmok

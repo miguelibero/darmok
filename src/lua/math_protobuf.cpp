@@ -17,8 +17,9 @@ namespace darmok
 {
     namespace LuaMathProtobufDetail
     {
-        template <typename G, typename T>
-        static void bindGlm(LuaClass<T>& cls)
+        template <typename G, typename C, typename T>
+            requires IsLuaClass<C>
+        static void bindGlm(C& cls)
         {
             cls.addProperty("glm", [](const T& self)
             {

@@ -10,31 +10,54 @@
 
 namespace darmok
 {
-    template <typename T>
-        requires std::is_base_of_v<google::protobuf::Message, T>
-    class LuaProtobufBinding final
+    namespace LuaProtobufUtils
     {
-      private:
-        LuaClass<T> _class;
         using Message = google::protobuf::Message;
 
-        static std::string_view getProtobufName(std::string_view name) noexcept
+
+        template <typename T>
+        concept IsMessage = std::is_base_of_v<Message, T>;
+
+        template <typename T>
+        auto beginClass(lua_State* L, std::string name = {}, bool autoRegister = true)
         {
             if(name.empty())
             {
                 name = T::descriptor()->name();
             }
-            return name;
+            auto cls = luabridge::getGlobalNamespace(L).beginClass<T>(name.c_str(), luaClassOptions);
+            cls.template addConstructor<void()>();
+
+            if(autoRegister)
+            {
+                cls.addStaticProperty("type_id", [](const T&) -> IdType
+                {
+                    return protobuf::getTypeId<T>();
+                });
+                auto desc = T::descriptor();
+                for(int i = 0; i < desc->field_count(); ++i)
+                {
+                    const auto* field = desc->field(i);
+                    if(field == nullptr)
+                    {
+                        continue;
+                    }
+                    basicProperty(cls, *field);
+                }
+            }
+
+            return cls;
         }
 
         // registers a lua property for a field with the given converter,
         // repeated fields are exposed as a vector
-        template <typename Converter, typename V>
-        void fieldProperty(const google::protobuf::FieldDescriptor& field) noexcept
+        template <typename Converter, typename V, typename C>
+            requires IsLuaClass<C>
+        C& fieldProperty(C& cls, const google::protobuf::FieldDescriptor& field) noexcept
         {
             if(field.is_repeated())
             {
-                setProperty(field.name(),
+                cls.template addProperty<V>(field.name(),
                             [&field](const T& msg)
                 {
                     return Converter{field}.getVector(msg);
@@ -46,7 +69,7 @@ namespace darmok
             }
             else
             {
-                setProperty(field.name(),
+                cls.template addProperty<V>(field.name(),
                             [&field](const T& msg) -> V
                 {
                     return Converter{field}.get(msg);
@@ -56,14 +79,29 @@ namespace darmok
                     Converter{field}.set(msg, val);
                 });
             }
+            return cls;
         }
 
-        void basicProperty(const google::protobuf::FieldDescriptor& field) noexcept
+        template <typename T, typename C>
+            requires IsMessage<T> && IsLuaClass<C>
+        C& basicProperty(C& cls, std::string_view name) noexcept
+        {
+            auto desc = T::descriptor();
+            auto field = desc->FindFieldByName(std::string{name});
+            if(field)
+            {
+                basicProperty(*field);
+            }
+            return cls;
+        }
+
+
+        template <typename C>
+            requires IsLuaClass<C>
+        void basicProperty(C& cls, const google::protobuf::FieldDescriptor& field) noexcept
         {
             using namespace google::protobuf;
 
-            // message fields (and maps, which are repeated message fields)
-            // are bound with protobufProperty or convertProtobufProperty
             switch(field.cpp_type())
             {
             case FieldDescriptor::CPPTYPE_INT32:
@@ -87,97 +125,20 @@ namespace darmok
             case FieldDescriptor::CPPTYPE_MESSAGE:
                 break;
             }
-        }
 
-        template <typename... Fs>
-        void setProperty(std::string_view name, Fs&&... funcs) noexcept
-        {
-            try
-            {
-                auto const key = std::string{name};
-                _class.addProperty(key.c_str(), std::forward<Fs>(funcs)...);
-            }
-            catch(const std::exception& ex)
-            {
-                StreamUtils::log(std::string{"could not bind lua property: "} + ex.what(), true);
-            }
-        }
-
-      public:
-        LuaProtobufBinding(LuaClass<T>&& cls, bool autoRegister = true) noexcept
-            : _class{std::move(cls)}
-        {
-            if(autoRegister)
-            {
-                setProperty("type_id", [](const T&) -> IdType
-                {
-                    return protobuf::getTypeId<T>();
-                });
-                try
-                {
-                    _class.addStaticProperty("type_id", []() -> IdType
-                    {
-                        return protobuf::getTypeId<T>();
-                    });
-                }
-                catch(const std::exception& ex)
-                {
-                    StreamUtils::log(std::string{"could not bind lua property: "} + ex.what(), true);
-                }
-                auto desc = T::descriptor();
-                for(int i = 0; i < desc->field_count(); ++i)
-                {
-                    const auto* field = desc->field(i);
-                    if(field == nullptr)
-                    {
-                        continue;
-                    }
-                    basicProperty(*field);
-                }
-            }
-        }
-
-        LuaProtobufBinding(lua_State* L, std::string_view name = {}, bool autoRegister = true)
-            : LuaProtobufBinding(beginClass(L, name), autoRegister)
-        {
-        }
-
-        static LuaClass<T> beginClass(lua_State* L, std::string_view name = {})
-        {
-            auto const cname = std::string{getProtobufName(name)};
-            auto cls = luabridge::getGlobalNamespace(L).beginClass<T>(cname.c_str(), luaClassOptions);
-            cls.template addConstructor<void()>();
-            return cls;
-        }
-
-        LuaClass<T>& cls() noexcept
-        {
-            return _class;
-        }
-
-        LuaProtobufBinding& basicProperty(std::string_view name) noexcept
-        {
-            auto desc = T::descriptor();
-            auto field = desc->FindFieldByName(std::string{name});
-            if(field)
-            {
-                basicProperty(*field);
-            }
-            return *this;
-        }
-
-        template <typename P>
-        LuaProtobufBinding& protobufProperty(std::string_view name) noexcept
-            requires std::is_base_of_v<Message, P>
+        
+        template <typename T, typename P, typename C>
+                requires IsMessage<T> && IsMessage<P> && IsLuaClass<C>
+        C& messageProperty(C& cls, std::string_view name) noexcept
         {
             auto desc = T::descriptor();
             auto field = desc->FindFieldByName(std::string{name});
             if(!field)
             {
-                return *this;
+                return cls;
             }
 
-            setProperty(name,
+            cls.addProperty(name,
                         [field](T& msg) -> P*
             {
                 auto sub = msg.GetReflection()->MutableMessage(&msg, field);
@@ -189,12 +150,15 @@ namespace darmok
                 sub->CopyFrom(val);
             });
 
-            return *this;
+            return cls;
         }
 
-        template <typename V, typename P, typename ConvertTo, typename ConvertFrom>
-        LuaProtobufBinding& convertProtobufProperty(std::string_view name, ConvertTo convertTo, ConvertFrom convertFrom) noexcept
-            requires std::is_base_of_v<Message, P> && (std::invocable<ConvertTo, const P&> && std::same_as<std::invoke_result_t<ConvertTo, const P&>, V>) && (std::invocable<ConvertFrom, const V&> && std::same_as<std::invoke_result_t<ConvertFrom, const V&>, P>)
+             
+        template <typename V, typename T, typename ConvertTo, typename ConvertFrom, typename C>
+            requires IsMessage<T> && IsLuaClass<C>
+                && (std::invocable<ConvertTo, const T&> && std::same_as<std::invoke_result_t<ConvertTo, const T&>, V>)
+                && (std::invocable<ConvertFrom, const V&> && std::same_as<std::invoke_result_t<ConvertFrom, const V&>, T>)
+        C& convertProperty(C& cls, std::string_view name, ConvertTo convertTo, ConvertFrom convertFrom) noexcept
         {
             auto desc = T::descriptor();
             auto field = desc->FindFieldByName(std::string{name});
@@ -203,7 +167,7 @@ namespace darmok
                 return *this;
             }
 
-            setProperty(name,
+            cls.addProperty(name,
                         [field, convertTo = std::move(convertTo)](T& msg) -> V
             {
                 auto sub = msg.GetReflection()->MutableMessage(&msg, field);
@@ -218,13 +182,14 @@ namespace darmok
             return *this;
         }
 
-        template <typename V, typename P = typename V::Definition>
-        LuaProtobufBinding& convertProtobufProperty(std::string_view name) noexcept
-            requires std::is_base_of_v<Message, P> && IsMutuallyConvertible<V, P>
+        template <typename V, typename T = typename V::Definition, typename C>
+        C& convertProperty(C& cls, std::string_view name) noexcept
+            requires IsMessage<T> && IsLuaClass<C> && IsMutuallyConvertible<V, T>
         {
-            return convertProtobufProperty<V, P>(name,
-                                                 convert<V, P>,
-                                                 convert<P, V>);
+            return convertProperty<V, T>(cls, name,
+                                                 convert<V, T>,
+                                                 convert<T, V>);
         }
-    };
+
+    } // namespace LuaProtobufUtils
 } // namespace darmok
