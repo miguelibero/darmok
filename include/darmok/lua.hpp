@@ -22,8 +22,8 @@ extern "C"
 #endif
 
 #include <cstdlib>
-#include <string_view>
 #include <memory>
+#include <string_view>
 #include <type_traits>
 
 #ifdef DARMOK_LUAU

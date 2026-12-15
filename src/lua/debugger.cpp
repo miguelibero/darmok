@@ -9,12 +9,12 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <nlohmann/json.hpp>
-#include <set>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -469,7 +469,8 @@ namespace darmok
                 else if(cmd == "next" || cmd == "stepIn" || cmd == "stepOut")
                 {
                     respond(req, true);
-                    resume(cmd == "next" ? Step::Over : cmd == "stepIn" ? Step::In : Step::Out);
+                    resume(cmd == "next" ? Step::Over : cmd == "stepIn" ? Step::In
+                                                                        : Step::Out);
                 }
                 else
                 {
@@ -640,15 +641,13 @@ namespace darmok
                 case LUA_TBOOLEAN:
                     value = lua_toboolean(L, -1) ? "true" : "false";
                     break;
-                case LUA_TNUMBER:
-                {
+                case LUA_TNUMBER: {
                     char buf[40];
                     std::snprintf(buf, sizeof(buf), "%.14g", lua_tonumber(L, -1));
                     value = buf;
                     break;
                 }
-                case LUA_TSTRING:
-                {
+                case LUA_TSTRING: {
                     size_t len = 0;
                     std::string_view const str{lua_tolstring(L, -1, &len), len};
                     value = "\"" + std::string{str.substr(0, 200)} + (len > 200 ? "..." : "") + "\"";

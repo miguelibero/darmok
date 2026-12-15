@@ -27,8 +27,7 @@ namespace darmok
             {
                 return glm::identity<glm::quat>();
             }),
-                               luaConstructor<glm::quat, float, float, float, float>(),
-                               luaConstructor<glm::quat, const glm::vec3&>());
+                               luaConstructor<glm::quat, float, float, float, float>(), luaConstructor<glm::quat, const glm::vec3&>());
             luaAdd(cls, "__eq", luaResolve<bool(const glm::quat&, const glm::quat&)>(glm::operator==));
             luaAdd(cls, "__add", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator+));
             luaAdd(cls, "__sub", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator-));

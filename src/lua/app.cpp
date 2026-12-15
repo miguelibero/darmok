@@ -1,10 +1,10 @@
 #include "lua/app.hpp"
+#include "lua/debugger.hpp"
 #include <darmok/app.hpp>
 #include <darmok/asset.hpp>
 #include <darmok/audio.hpp>
 #include <darmok/data.hpp>
 #include <darmok/lua.hpp>
-#include "lua/debugger.hpp"
 #include <darmok/scene.hpp>
 #include <darmok/stream.hpp>
 #include <darmok/string.hpp>
