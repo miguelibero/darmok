@@ -36,8 +36,8 @@ namespace darmok
         {
             return entt::type_hash<RmluiSceneComponent>::value();
         });
-        luaAdd(cls, "add_scene_component", &LuaRmluiSceneComponent::addSceneComponent);
-        luaAdd(cls, "get_scene_component", &LuaRmluiSceneComponent::getSceneComponent);
+        cls.addStaticFunction("add_scene_component", &LuaRmluiSceneComponent::addSceneComponent);
+        cls.addStaticFunction("get_scene_component", &LuaRmluiSceneComponent::getSceneComponent);
     }
 
     RmluiRenderer* LuaRmluiRenderer::addCameraComponent(Camera& cam)
@@ -77,8 +77,8 @@ namespace darmok
         {
             return entt::type_hash<RmluiRenderer>::value();
         });
-        luaAdd(cls, "add_camera_component", &LuaRmluiRenderer::addCameraComponent);
-        luaAdd(cls, "get_camera_component", &LuaRmluiRenderer::getCameraComponent);
-        luaAdd(cls, "load_font", &LuaRmluiRenderer::loadFont1, &LuaRmluiRenderer::loadFont2);
+        cls.addStaticFunction("add_camera_component", &LuaRmluiRenderer::addCameraComponent);
+        cls.addStaticFunction("get_camera_component", &LuaRmluiRenderer::getCameraComponent);
+        cls.addStaticFunction("load_font", &LuaRmluiRenderer::loadFont1, &LuaRmluiRenderer::loadFont2);
     }
 } // namespace darmok

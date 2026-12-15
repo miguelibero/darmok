@@ -2,6 +2,7 @@
 
 #include <darmok/expected.hpp>
 #include <darmok/lua.hpp>
+#include <concepts>
 #include <memory>
 #include <stdexcept>
 #include <tuple>
@@ -15,27 +16,11 @@ namespace darmok
 
     inline constexpr auto luaClassOptions = luabridge::extensibleClass | luabridge::allowOverridingMethods;
 
-    /*
-    template <typename C, typename T>
-    concept IsLuaClass = requires(
-        C& cls,
-        void (T::*method)(),
-        void (*staticMethod)(),
-        int (T::*getter)() const,
-        void (T::*setter)(int)) {
-        cls.addFunction("test", method);
-        cls.addStaticFunction("test", staticMethod);
-        cls.addProperty("test", getter, setter);
-        cls.endClass();
-    };
-    */
-
+    // luabridge::Namespace::Class<T> is private, so a class object is recognized by its interface
     template <typename C>
-    concept IsLuaClass = requires(C& cls)
-    {
-        cls.endClass();
+    concept IsLuaClass = requires(C& cls) {
+        { cls.endClass() } -> std::same_as<luabridge::Namespace>;
     };
-
 
     template <typename Sig>
     constexpr Sig* luaResolve(Sig* func) noexcept
@@ -98,225 +83,6 @@ namespace darmok
         };
     }
 
-    namespace detail
-    {
-        template <typename F>
-        struct LuaFuncTraits : LuaFuncTraits<decltype(&F::operator())>
-        {
-        };
-
-        template <typename R, typename... A>
-        struct LuaFuncTraits<R (*)(A...)>
-        {
-            using First = std::tuple_element_t<0, std::tuple<A..., void>>;
-            static constexpr bool isMember = false;
-        };
-
-        template <typename R, typename... A>
-        struct LuaFuncTraits<R (*)(A...) noexcept> : LuaFuncTraits<R (*)(A...)>
-        {
-        };
-
-        template <typename R, typename C, typename... A>
-        struct LuaFuncTraits<R (C::*)(A...) const> : LuaFuncTraits<R (*)(A...)>
-        {
-        };
-
-        template <typename R, typename C, typename... A>
-        struct LuaFuncTraits<R (C::*)(A...) const noexcept> : LuaFuncTraits<R (*)(A...)>
-        {
-        };
-
-        template <typename R, typename C, typename... A>
-        struct LuaFuncTraits<R (C::*&)(A...)> : LuaFuncTraits<R (*)(A...)>
-        {
-        };
-
-        template <typename T>
-        struct LuaUnwrapShared
-        {
-            using Type = T;
-        };
-
-        template <typename T>
-        struct LuaUnwrapShared<std::shared_ptr<T>>
-        {
-            using Type = T;
-        };
-
-        template <typename T, typename F>
-        struct LuaSharedSelf
-        {
-            static F wrap(F func)
-            {
-                return func;
-            }
-        };
-
-        template <typename T, typename R, typename... A>
-        struct LuaSharedSelf<T, R (*)(const std::shared_ptr<T>&, A...)>
-        {
-            static auto wrap(R (*func)(const std::shared_ptr<T>&, A...))
-            {
-                return [func](T&, A... args, lua_State* L) -> R
-                {
-                    auto self = luabridge::Stack<std::shared_ptr<T>>::get(L, 1);
-                    if(!self)
-                    {
-                        throw std::runtime_error{self.error().message()};
-                    }
-                    return func(*self, std::forward<A>(args)...);
-                };
-            }
-        };
-
-        template <typename R>
-        struct LuaExpectedResult
-        {
-            static constexpr bool value = false;
-        };
-
-        template <typename T, typename E>
-        struct LuaExpectedResult<expected<T, E>>
-        {
-            static constexpr bool value = true;
-            using Value = T;
-        };
-
-        template <typename E>
-        [[noreturn]] void luaThrowExpected(const E& error)
-        {
-            throw std::runtime_error{error};
-        }
-
-        template <typename T, typename E>
-        auto luaUnwrapExpected(expected<T, E>&& v)
-        {
-            if(!v)
-            {
-                luaThrowExpected(v.error());
-            }
-            if constexpr(std::is_void_v<T>)
-            {
-                return;
-            }
-            else if constexpr(requires { v->get(); } && std::is_lvalue_reference_v<decltype(v->get())>)
-            {
-                return &v->get();
-            }
-            else
-            {
-                return std::move(*v);
-            }
-        }
-
-        // functions returning expected throw the error in lua instead
-        template <typename F, typename = void>
-        struct LuaUnwrapResult
-        {
-            static F wrap(F func)
-            {
-                return func;
-            }
-        };
-
-        template <typename R, typename... A>
-        struct LuaUnwrapResult<R (*)(A...), std::enable_if_t<LuaExpectedResult<R>::value>>
-        {
-            static auto wrap(R (*func)(A...))
-            {
-                return [func](A... args) -> decltype(luaUnwrapExpected(std::declval<R>()))
-                {
-                    return luaUnwrapExpected(func(std::forward<A>(args)...));
-                };
-            }
-        };
-
-        template <typename R, typename C, typename... A>
-        struct LuaUnwrapResult<R (C::*)(A...), std::enable_if_t<LuaExpectedResult<R>::value>>
-        {
-            static auto wrap(R (C::*func)(A...))
-            {
-                return [func](C& self, A... args) -> decltype(luaUnwrapExpected(std::declval<R>()))
-                {
-                    return luaUnwrapExpected((self.*func)(std::forward<A>(args)...));
-                };
-            }
-        };
-
-        template <typename R, typename C, typename... A>
-        struct LuaUnwrapResult<R (C::*)(A...) const, std::enable_if_t<LuaExpectedResult<R>::value>>
-        {
-            static auto wrap(R (C::*func)(A...) const)
-            {
-                return [func](const C& self, A... args) -> decltype(luaUnwrapExpected(std::declval<R>()))
-                {
-                    return luaUnwrapExpected((self.*func)(std::forward<A>(args)...));
-                };
-            }
-        };
-
-        template <typename T, typename F>
-        auto luaWrapFunction(F func)
-        {
-            using Shared = LuaSharedSelf<T, F>;
-            if constexpr(!std::is_same_v<decltype(Shared::wrap(func)), F>)
-            {
-                return Shared::wrap(func);
-            }
-            else
-            {
-                return LuaUnwrapResult<F>::wrap(func);
-            }
-        }
-
-        template <typename T, typename F>
-        constexpr bool luaIsMethod()
-        {
-            if constexpr(std::is_member_function_pointer_v<F>)
-            {
-                return true;
-            }
-            else
-            {
-                using First = typename LuaFuncTraits<F>::First;
-                using Base = std::remove_cv_t<std::remove_pointer_t<std::remove_cvref_t<First>>>;
-                return std::is_same_v<typename LuaUnwrapShared<Base>::Type, T>;
-            }
-        }
-    } // namespace detail
-
-    // a method hides a static function with the same name, so methods are only added when all the overloads are methods
-    template <typename C, typename F, typename... Fs>
-        requires IsLuaClass<C>
-    C& luaAddFunction(C& cls, const char* name, Fs... funcs)
-    {
-        if constexpr((detail::luaIsMethod<F, Fs>() && ...))
-        {
-            cls.addFunction(name, detail::luaWrapFunction<F>(funcs)...);
-        }
-        else
-        {
-            cls.addStaticFunction(name, detail::LuaUnwrapResult<Fs>::wrap(funcs)...);
-        }
-        return cls;
-    }
-
-    template <typename C, typename F, typename... Fs>
-        requires IsLuaClass<C>
-    C& luaAdd(C& cls, const char* name, F func, Fs... funcs)
-    {
-        if constexpr(std::is_member_object_pointer_v<F>)
-        {
-            cls.addProperty(name, func, func);
-        }
-        else
-        {
-            luaAddFunction(cls, name, func, funcs...);
-        }
-        return cls;
-    }
-
     // member function pointer usable as property setter, luabridge requires setters to return void
     template <typename C, typename R, typename A>
     auto luaSetter(R (C::*func)(A))
@@ -327,14 +93,20 @@ namespace darmok
         };
     }
 
-    template <typename C, typename V>
-        requires IsLuaClass<C>
-    C& luaAddStaticValue(C& cls, const char* name, V value)
+    // adapts a function taking the shared_ptr of the object as first argument to be added as a method,
+    // luabridge requires the first argument of a method to be the object itself
+    template <typename T, typename R, typename... A>
+    auto luaSharedSelf(R (*func)(const std::shared_ptr<T>&, A...))
     {
-        return cls.addStaticProperty(name, [value = std::move(value)]()
+        return [func](T&, A... args, lua_State* L) -> R
         {
-            return value;
-        });
+            auto self = luabridge::Stack<std::shared_ptr<T>>::get(L, 1);
+            if(!self)
+            {
+                throw std::runtime_error{self.error().message()};
+            }
+            return func(*self, std::forward<A>(args)...);
+        };
     }
 
     enum class LuaArgKind
@@ -409,6 +181,52 @@ namespace luabridge
         }
     };
 } // namespace luabridge
+
+namespace luabridge
+{
+    namespace detail
+    {
+        template <typename T>
+        struct DarmokIsReferenceWrapper : std::false_type
+        {
+        };
+
+        template <typename T>
+        struct DarmokIsReferenceWrapper<std::reference_wrapper<T>> : std::true_type
+        {
+        };
+    } // namespace detail
+
+    template <typename T>
+    concept IsReferenceWrapper = detail::DarmokIsReferenceWrapper<T>::value;
+
+    // expected results are unwrapped, an error is thrown so that lua sees it as an error
+    template <typename T, typename E>
+    struct Stack<std::expected<T, E>>
+    {
+        [[nodiscard]] static Result push(lua_State* L, const std::expected<T, E>& value)
+        {
+            if(!value)
+            {
+                throw std::runtime_error{value.error()};
+            }
+            if constexpr(std::is_void_v<T>)
+            {
+                lua_pushnil(L);
+                return {};
+            }
+            else if constexpr(IsReferenceWrapper<T>)
+            {
+                return Stack<typename T::type*>::push(L, &value->get());
+            }
+            else
+            {
+                return Stack<T>::push(L, *value);
+            }
+        }
+    };
+} // namespace luabridge
+
 
 namespace luabridge
 {

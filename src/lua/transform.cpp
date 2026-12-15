@@ -129,14 +129,14 @@ namespace darmok
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Transform::Definition>("TransformDefinition", luaClassOptions);
             def.addConstructor(luaFactory<Transform::Definition>(&Transform::createDefinition));
-            luaAdd(def, "get_entity_component", [](LuaEntityDefinition& entity)
+            def.addStaticFunction("get_entity_component", [](LuaEntityDefinition& entity)
             {
                 return entity.getComponent<Transform::Definition>();
             });
-            LuaProtobufBinding{std::move(def)}
-                .protobufProperty<protobuf::Vec3>("position")
-                .protobufProperty<protobuf::Quat>("rotation")
-                .protobufProperty<protobuf::Vec3>("scale");
+            LuaProtobufUtils::basicProperties<Transform::Definition>(def);
+            LuaProtobufUtils::messageProperty<Transform::Definition, protobuf::Vec3>(def, "position");
+            LuaProtobufUtils::messageProperty<Transform::Definition, protobuf::Quat>(def, "rotation");
+            LuaProtobufUtils::messageProperty<Transform::Definition, protobuf::Vec3>(def, "scale");
         }
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Transform>("Transform", luaClassOptions);
@@ -148,9 +148,9 @@ namespace darmok
         {
             return entt::type_hash<Transform>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaTransform::addEntityComponent1, &LuaTransform::addEntityComponent2);
-        luaAdd(cls, "get_entity_component", &LuaTransform::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaTransform::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaTransform::addEntityComponent1, &LuaTransform::addEntityComponent2);
+        cls.addStaticFunction("get_entity_component", &LuaTransform::getEntityComponent);
+        cls.addFunction("get_entity", &LuaTransform::getEntity);
         cls.addFunction("reset", &Transform::reset);
 
         cls.addProperty("name", &Transform::getName, luaSetter(&Transform::setName));
@@ -169,12 +169,12 @@ namespace darmok
         cls.addProperty("local_to_world_matrix", &Transform::getWorldMatrix);
         cls.addProperty("world_to_local_matrix", &Transform::getWorldInverse);
         cls.addProperty("parent", &LuaTransform::getParent, &LuaTransform::setParent);
-        luaAdd(cls, "rotate", &LuaTransform::rotate1, &LuaTransform::rotate2);
-        luaAdd(cls, "rotate_around", &LuaTransform::rotateAround);
-        luaAdd(cls, "look_dir", &LuaTransform::lookDir1, &LuaTransform::lookDir2);
-        luaAdd(cls, "look_at", &LuaTransform::lookAt1, &LuaTransform::lookAt2);
-        luaAdd(cls, "world_to_local_point", &LuaTransform::worldToLocalPoint);
-        luaAdd(cls, "local_to_world_point", &LuaTransform::localToWorldPoint);
+        cls.addFunction("rotate", &LuaTransform::rotate1, &LuaTransform::rotate2);
+        cls.addFunction("rotate_around", &LuaTransform::rotateAround);
+        cls.addFunction("look_dir", &LuaTransform::lookDir1, &LuaTransform::lookDir2);
+        cls.addFunction("look_at", &LuaTransform::lookAt1, &LuaTransform::lookAt2);
+        cls.addFunction("world_to_local_point", &LuaTransform::worldToLocalPoint);
+        cls.addFunction("local_to_world_point", &LuaTransform::localToWorldPoint);
         cls.addFunction("__tostring", &Transform::toString);
     }
 } // namespace darmok

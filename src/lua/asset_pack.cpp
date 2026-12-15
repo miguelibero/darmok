@@ -10,8 +10,8 @@ namespace darmok
     void LuaAssetPack::bind(lua_State* L)
     {
         auto cls = luabridge::getGlobalNamespace(L).deriveClass<AssetPack, IAssetContext>("AssetPack", luaClassOptions);
-        luaAdd(cls, "reload_asset", &LuaAssetPack::reloadAsset);
-        luaAdd(cls, "remove_asset", &LuaAssetPack::removeAsset);
+        cls.addFunction("reload_asset", &LuaAssetPack::reloadAsset);
+        cls.addFunction("remove_asset", &LuaAssetPack::removeAsset);
     }
 
     void LuaAssetPack::reloadAsset(AssetPack& assetPack, const std::string& path)

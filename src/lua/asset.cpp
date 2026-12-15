@@ -130,25 +130,25 @@ namespace darmok
 
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<IAssetContext>("IAssetContext", luaClassOptions);
-            luaAdd(cls, "load_program", &LuaAssetContext::loadProgram);
-            luaAdd(cls, "load_texture", &LuaAssetContext::loadTexture);
-            luaAdd(cls, "load_texture_atlas", &LuaAssetContext::loadTextureAtlas);
-            luaAdd(cls, "load_mesh_definition", &LuaAssetContext::loadMeshDefinition);
-            luaAdd(cls, "load_sound", &LuaAssetContext::loadSound);
-            luaAdd(cls, "load_music", &LuaAssetContext::loadMusic);
-            luaAdd(cls, "load_model", &LuaAssetContext::loadSceneDefinition);
-            luaAdd(cls, "load_scene_definition", &LuaAssetContext::loadSceneDefinition);
-            luaAdd(cls, "load_skeleton", &LuaAssetContext::loadSkeleton);
-            luaAdd(cls, "load_skeletal_animation", &LuaAssetContext::loadSkeletalAnimation);
-            luaAdd(cls, "load_skeletal_animator_definition", &LuaAssetContext::loadSkeletalAnimatorDefinition);
-            luaAdd(cls, "load_skeletal_animations", &LuaAssetContext::loadSkeletalAnimations);
-            luaAdd(cls, "load_program_async", &LuaAssetContext::loadProgramAsync);
-            luaAdd(cls, "load_texture_async", &LuaAssetContext::loadTextureAsync);
-            luaAdd(cls, "load_texture_atlas_async", &LuaAssetContext::loadTextureAtlasAsync);
-            luaAdd(cls, "load_sound_async", &LuaAssetContext::loadSoundAsync);
-            luaAdd(cls, "load_music_async", &LuaAssetContext::loadMusicAsync);
-            luaAdd(cls, "load_skeleton_async", &LuaAssetContext::loadSkeletonAsync);
-            luaAdd(cls, "load_skeletal_animation_async", &LuaAssetContext::loadSkeletalAnimationAsync);
+            cls.addFunction("load_program", &LuaAssetContext::loadProgram);
+            cls.addFunction("load_texture", &LuaAssetContext::loadTexture);
+            cls.addFunction("load_texture_atlas", &LuaAssetContext::loadTextureAtlas);
+            cls.addFunction("load_mesh_definition", &LuaAssetContext::loadMeshDefinition);
+            cls.addFunction("load_sound", &LuaAssetContext::loadSound);
+            cls.addFunction("load_music", &LuaAssetContext::loadMusic);
+            cls.addFunction("load_model", &LuaAssetContext::loadSceneDefinition);
+            cls.addFunction("load_scene_definition", &LuaAssetContext::loadSceneDefinition);
+            cls.addFunction("load_skeleton", &LuaAssetContext::loadSkeleton);
+            cls.addFunction("load_skeletal_animation", &LuaAssetContext::loadSkeletalAnimation);
+            cls.addFunction("load_skeletal_animator_definition", &LuaAssetContext::loadSkeletalAnimatorDefinition);
+            cls.addFunction("load_skeletal_animations", &LuaAssetContext::loadSkeletalAnimations);
+            cls.addFunction("load_program_async", &LuaAssetContext::loadProgramAsync);
+            cls.addFunction("load_texture_async", &LuaAssetContext::loadTextureAsync);
+            cls.addFunction("load_texture_atlas_async", &LuaAssetContext::loadTextureAtlasAsync);
+            cls.addFunction("load_sound_async", &LuaAssetContext::loadSoundAsync);
+            cls.addFunction("load_music_async", &LuaAssetContext::loadMusicAsync);
+            cls.addFunction("load_skeleton_async", &LuaAssetContext::loadSkeletonAsync);
+            cls.addFunction("load_skeletal_animation_async", &LuaAssetContext::loadSkeletalAnimationAsync);
         }
 
         LuaAssetPack::bind(L);

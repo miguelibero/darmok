@@ -24,15 +24,15 @@ namespace darmok
             {
                 auto cls = luabridge::getGlobalNamespace(L).beginClass<NormalIntersection>("NormalIntersection", luaClassOptions);
                 cls.addConstructor<void()>();
-                luaAdd(cls, "position", &NormalIntersection::position);
-                luaAdd(cls, "normal", &NormalIntersection::normal);
+                cls.addProperty("position", &NormalIntersection::position, &NormalIntersection::position);
+                cls.addProperty("normal", &NormalIntersection::normal, &NormalIntersection::normal);
                 cls.addFunction("__tostring", &NormalIntersection::toString);
             }
             {
                 auto cls = luabridge::getGlobalNamespace(L).beginClass<DistanceIntersection>("DistanceIntersection", luaClassOptions);
                 cls.addConstructor<void()>();
-                luaAdd(cls, "position", &DistanceIntersection::position);
-                luaAdd(cls, "distance", &DistanceIntersection::distance);
+                cls.addProperty("position", &DistanceIntersection::position, &DistanceIntersection::position);
+                cls.addProperty("distance", &DistanceIntersection::distance, &DistanceIntersection::distance);
                 cls.addFunction("__tostring", &DistanceIntersection::toString);
             }
 
@@ -46,8 +46,8 @@ namespace darmok
                 auto const& dst = vdst;
                 return Ray{src, dst - src};
             });
-            luaAdd(cls, "direction", &Ray::direction);
-            luaAdd(cls, "origin", &Ray::origin);
+            cls.addProperty("direction", &Ray::direction, &Ray::direction);
+            cls.addProperty("origin", &Ray::origin, &Ray::origin);
             cls.addFunction("__mul", [](const Ray& ray, float dist)
             {
                 return ray * dist;
@@ -56,7 +56,7 @@ namespace darmok
                 return ray * trans;
             });
             cls.addStaticFunction("unproject", &Ray::unproject);
-            luaAdd(cls, "intersect", [](const Ray& ray, const Plane& plane)
+            cls.addFunction("intersect", [](const Ray& ray, const Plane& plane)
             {
                 return ray.intersect(plane);
             }, [](const Ray& ray, const Sphere& sphere)
@@ -82,7 +82,7 @@ namespace darmok
                 luaConstructor<Line>(),
                 luaConstructor<Line, const Line::Points&>(),
                 luaConstructor<Line, const glm::vec3&, const glm::vec3&>());
-            luaAdd(cls, "points", &Line::points);
+            cls.addProperty("points", &Line::points, &Line::points);
             cls.addFunction("to_ray", &Line::toRay);
             cls.addFunction("__mul", &Line::operator*);
             cls.addFunction("__tostring", &Line::toString);
@@ -96,7 +96,7 @@ namespace darmok
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<BoundingBox::Definition>("BoundingBoxDefinition", luaClassOptions);
                 def.addConstructor(luaFactory<BoundingBox::Definition>(&BoundingBox::createDefinition));
-                luaAdd(def, "get_entity_component", [](LuaEntityDefinition& entity)
+                def.addStaticFunction("get_entity_component", [](LuaEntityDefinition& entity)
                 {
                     return entity.getComponent<BoundingBox::Definition>();
                 });
@@ -104,9 +104,9 @@ namespace darmok
                 {
                     return BoundingBox{def}.toString();
                 });
-                LuaProtobufBinding{std::move(def)}
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("min")
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("max");
+                LuaProtobufUtils::basicProperties<BoundingBox::Definition>(def);
+                LuaProtobufUtils::convertProperty<BoundingBox::Definition, glm::vec3, protobuf::Vec3>(def, "min");
+                LuaProtobufUtils::convertProperty<BoundingBox::Definition, glm::vec3, protobuf::Vec3>(def, "max");
             }
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<BoundingBox>("BoundingBox", luaClassOptions);
@@ -120,30 +120,30 @@ namespace darmok
                 luaConstructor<BoundingBox, const Frustum&>(),
                 luaConstructor<BoundingBox, const BoundingBox::Definition&>(),
                 luaConstructor<BoundingBox, const glm::vec3&, const glm::vec3&>());
-            luaAdd(cls, "expand", [](BoundingBox& bb, const glm::vec3& v)
+            cls.addFunction("expand", [](BoundingBox& bb, const glm::vec3& v)
             {
                 return &bb.expand(v);
             }, [](BoundingBox& bb, float v)
             {
                 return &bb.expand(glm::vec3(v));
             });
-            luaAdd(cls, "contract", [](BoundingBox& bb, const glm::vec3& v)
+            cls.addFunction("contract", [](BoundingBox& bb, const glm::vec3& v)
             {
                 return &bb.contract(v);
             }, [](BoundingBox& bb, float v)
             {
                 return &bb.contract(glm::vec3(v));
             });
-            luaAdd(cls, "snap", [](BoundingBox& bb, float size)
+            cls.addFunction("snap", [](BoundingBox& bb, float size)
             {
                 return &bb.snap(size);
             });
-            luaAdd(cls, "expand_to_position", [](BoundingBox& bb, const glm::vec3& v)
+            cls.addFunction("expand_to_position", [](BoundingBox& bb, const glm::vec3& v)
             {
                 return &bb.expandToPosition(v);
             });
-            luaAdd(cls, "min", &BoundingBox::min);
-            luaAdd(cls, "max", &BoundingBox::max);
+            cls.addProperty("min", &BoundingBox::min, &BoundingBox::min);
+            cls.addProperty("max", &BoundingBox::max, &BoundingBox::max);
             cls.addProperty("size", &BoundingBox::size);
             cls.addProperty("corners", &BoundingBox::getCorners);
             cls.addProperty("ortho", &BoundingBox::getOrtho);
@@ -182,10 +182,10 @@ namespace darmok
                 luaConstructor<Grid, const glm::vec2&, const glm::uvec2&, const glm::vec3&, const glm::vec3&>());
             cls.addFunction("__tostring", &Grid::toString);
             cls.addProperty("along", &Grid::getAlong);
-            luaAdd(cls, "origin", &Grid::origin);
-            luaAdd(cls, "normal", &Grid::normal);
-            luaAdd(cls, "separation", &Grid::separation);
-            luaAdd(cls, "amount", &Grid::amount);
+            cls.addProperty("origin", &Grid::origin, &Grid::origin);
+            cls.addProperty("normal", &Grid::normal, &Grid::normal);
+            cls.addProperty("separation", &Grid::separation, &Grid::separation);
+            cls.addProperty("amount", &Grid::amount, &Grid::amount);
         });
     }
 } // namespace darmok

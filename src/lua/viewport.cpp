@@ -56,8 +56,8 @@ namespace darmok
                            luaConstructor<Viewport, const glm::uvec2&>(),
                            luaConstructor<Viewport, const glm::uvec4&>(),
                            luaConstructor<Viewport, glm::uint, glm::uint, glm::uint, glm::uint>());
-        luaAdd(cls, "size", &Viewport::size);
-        luaAdd(cls, "origin", &Viewport::origin);
+        cls.addProperty("size", &Viewport::size, &Viewport::size);
+        cls.addProperty("origin", &Viewport::origin, &Viewport::origin);
         cls.addProperty("values", &Viewport::getValues, luaSetter(&Viewport::setValues));
         cls.addFunction("viewport_to_screen_point", &Viewport::viewportToScreenPoint);
         cls.addFunction("screen_to_viewport_point", &Viewport::screenToViewportPoint);

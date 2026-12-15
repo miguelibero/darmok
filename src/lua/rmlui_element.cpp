@@ -264,8 +264,8 @@ namespace darmok
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Rml::Element>("RmluiElement", luaClassOptions);
         cls.addFunction("set_class", &Rml::Element::SetClass);
-        luaAdd(cls, "add_class", &LuaRmluiElement::addClass);
-        luaAdd(cls, "remove_class", &LuaRmluiElement::removeClass);
+        cls.addFunction("add_class", &LuaRmluiElement::addClass);
+        cls.addFunction("remove_class", &LuaRmluiElement::removeClass);
         cls.addFunction("has_class", &Rml::Element::IsClassSet);
         cls.addProperty("class_names", &Rml::Element::GetClassNames, &Rml::Element::SetClassNames);
         cls.addProperty("id", &Rml::Element::GetId, &Rml::Element::SetId);
@@ -278,25 +278,25 @@ namespace darmok
         {
             return elm.GetInnerRML();
         }, luaSetter(&Rml::Element::SetInnerRML));
-        luaAdd(cls, "set_property", [](Rml::Element& elm, const Rml::String& name, const Rml::String& value)
+        cls.addFunction("set_property", [](Rml::Element& elm, const Rml::String& name, const Rml::String& value)
         {
             return elm.SetProperty(name, value);
         });
-        luaAdd(cls, "get_property", &LuaRmluiElement::getProperty);
-        luaAdd(cls, "has_attribute", &LuaRmluiElement::hasAttribute);
-        luaAdd(cls, "get_attribute", &LuaRmluiElement::getAttribute);
-        luaAdd(cls, "set_attribute", &LuaRmluiElement::setAttribute);
+        cls.addFunction("get_property", &LuaRmluiElement::getProperty);
+        cls.addFunction("has_attribute", &LuaRmluiElement::hasAttribute);
+        cls.addFunction("get_attribute", &LuaRmluiElement::getAttribute);
+        cls.addFunction("set_attribute", &LuaRmluiElement::setAttribute);
         cls.addFunction("get_element_by_id", &Rml::Element::GetElementById);
-        luaAdd(cls, "get_elements_by_class_name", &LuaRmluiElement::getElementsByClassName);
-        luaAdd(cls, "get_elements_by_tag_name", &LuaRmluiElement::getElementsByTagName);
+        cls.addFunction("get_elements_by_class_name", &LuaRmluiElement::getElementsByClassName);
+        cls.addFunction("get_elements_by_tag_name", &LuaRmluiElement::getElementsByTagName);
         cls.addFunction("query_selector", &Rml::Element::QuerySelector);
-        luaAdd(cls, "query_selector_all", &LuaRmluiElement::querySelectorAll);
+        cls.addFunction("query_selector_all", &LuaRmluiElement::querySelectorAll);
         cls.addFunction("get_child", &Rml::Element::GetChild);
         cls.addProperty("num_children", &LuaRmluiElement::getNumChildren);
-        luaAdd(cls, "add_event_listener", &LuaRmluiElement::addEventListener);
-        luaAdd(cls, "remove_event_listener", &LuaRmluiElement::removeEventListener);
-        luaAdd(cls, "dispatch_event", &LuaRmluiElement::dispatchEvent1, &LuaRmluiElement::dispatchEvent2, &LuaRmluiElement::dispatchEvent3);
-        luaAdd(cls, "focus", &LuaRmluiElement::focus1, &LuaRmluiElement::focus2);
+        cls.addFunction("add_event_listener", &LuaRmluiElement::addEventListener);
+        cls.addFunction("remove_event_listener", &LuaRmluiElement::removeEventListener);
+        cls.addFunction("dispatch_event", &LuaRmluiElement::dispatchEvent1, &LuaRmluiElement::dispatchEvent2, &LuaRmluiElement::dispatchEvent3);
+        cls.addFunction("focus", &LuaRmluiElement::focus1, &LuaRmluiElement::focus2);
         cls.addFunction("blur", &Rml::Element::Blur);
         cls.addFunction("click", &Rml::Element::Click);
         cls.addProperty("position", [](Rml::Element& elm)
@@ -323,7 +323,7 @@ namespace darmok
         {
             return LuaRmluiElement::getOffset(elm);
         }, &LuaRmluiElement::setOffset1);
-        luaAdd(cls, "set_offset", &LuaRmluiElement::setOffset1, &LuaRmluiElement::setOffset2, &LuaRmluiElement::setOffset3);
+        cls.addFunction("set_offset", &LuaRmluiElement::setOffset1, &LuaRmluiElement::setOffset2, &LuaRmluiElement::setOffset3);
     }
 
     void LuaRmluiStyleSheet::bind(lua_State* L)
@@ -350,7 +350,7 @@ namespace darmok
     void LuaRmluiElementDocument::bind(lua_State* L)
     {
         auto cls = luabridge::getGlobalNamespace(L).deriveClass<Rml::ElementDocument, Rml::Element>("RmluiDocument", luaClassOptions);
-        luaAdd(cls, "show", &LuaRmluiElementDocument::show1, &LuaRmluiElementDocument::show2, &LuaRmluiElementDocument::show3);
+        cls.addFunction("show", &LuaRmluiElementDocument::show1, &LuaRmluiElementDocument::show2, &LuaRmluiElementDocument::show3);
         cls.addFunction("hide", &Rml::ElementDocument::Hide);
         cls.addFunction("close", &Rml::ElementDocument::Close);
         cls.addFunction("update", &Rml::ElementDocument::UpdateDocument);

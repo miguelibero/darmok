@@ -52,44 +52,50 @@ namespace darmok
         }
 
         {
-            LuaProtobufBinding<protobuf::VertexAttribute>{L, "VertexAttribute"};
-            LuaProtobufBinding<protobuf::FragmentAttribute>{L, "FragmentAttribute"};
+            LuaProtobufUtils::beginClass<protobuf::VertexAttribute>(L, "VertexAttribute");
+            LuaProtobufUtils::beginClass<protobuf::FragmentAttribute>(L, "FragmentAttribute");
 
-            LuaProtobufBinding<protobuf::VertexLayout>{L, "VertexLayout"}
-                .protobufProperty<protobuf::VertexAttribute>("attributes");
+            {
+                auto def = LuaProtobufUtils::beginClass<protobuf::VertexLayout>(L, "VertexLayout");
+                LuaProtobufUtils::messageProperty<protobuf::VertexLayout, protobuf::VertexAttribute>(def, "attributes");
+            }
 
-            LuaProtobufBinding<protobuf::FragmentLayout>{L, "FragmentLayout"}
-                .protobufProperty<protobuf::FragmentAttribute>("attributes");
+            {
+                auto def = LuaProtobufUtils::beginClass<protobuf::FragmentLayout>(L, "FragmentLayout");
+                LuaProtobufUtils::messageProperty<protobuf::FragmentLayout, protobuf::FragmentAttribute>(def, "attributes");
+            }
 
-            LuaProtobufBinding<protobuf::Varying>{L, "Varying"}
-                .protobufProperty<protobuf::VertexLayout>("vertex")
-                .protobufProperty<protobuf::FragmentLayout>("fragment");
+            {
+                auto def = LuaProtobufUtils::beginClass<protobuf::Varying>(L, "Varying");
+                LuaProtobufUtils::messageProperty<protobuf::Varying, protobuf::VertexLayout>(def, "vertex");
+                LuaProtobufUtils::messageProperty<protobuf::Varying, protobuf::FragmentLayout>(def, "fragment");
+            }
         }
 
         {
             auto src = luabridge::getGlobalNamespace(L).beginClass<Program::Source>("ProgramSource", luaClassOptions);
             src.addConstructor(luaFactory<Program::Source>(&Program::createSource));
-            luaAdd(src, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
+            src.addStaticFunction("get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Program::Source>(path);
             });
-            LuaProtobufBinding{std::move(src)}
-                .protobufProperty<protobuf::Varying>("varying");
+            LuaProtobufUtils::basicProperties<Program::Source>(src);
+            LuaProtobufUtils::messageProperty<Program::Source, protobuf::Varying>(src, "varying");
         }
 
-        LuaProtobufBinding<protobuf::Shader>{L, "ShaderDefinition"};
-        LuaProtobufBinding<protobuf::RendererProgram>{L, "RendererProgramDefinition"};
+        LuaProtobufUtils::beginClass<protobuf::Shader>(L, "ShaderDefinition");
+        LuaProtobufUtils::beginClass<protobuf::RendererProgram>(L, "RendererProgramDefinition");
 
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Program::Definition>("ProgramDefinition", luaClassOptions);
             def.addConstructor(luaFactory<Program::Definition>(&Program::createDefinition));
-            luaAdd(def, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
+            def.addStaticFunction("get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Program::Definition>(path);
             });
-            LuaProtobufBinding{std::move(def)}
-                .protobufProperty<protobuf::RendererProgram>("renderers")
-                .protobufProperty<protobuf::Varying>("varying");
+            LuaProtobufUtils::basicProperties<Program::Definition>(def);
+            LuaProtobufUtils::messageProperty<Program::Definition, protobuf::RendererProgram>(def, "renderers");
+            LuaProtobufUtils::messageProperty<Program::Definition, protobuf::Varying>(def, "varying");
         }
     }
 

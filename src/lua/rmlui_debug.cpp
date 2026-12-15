@@ -30,13 +30,13 @@ namespace darmok
 
     void LuaRmluiDebuggerComponent::bind(lua_State* L)
     {
-        LuaProtobufBinding<RmluiDebuggerComponent::Definition>(L, "RmluiDebuggerComponentDefinition");
+        LuaProtobufUtils::beginClass<RmluiDebuggerComponent::Definition>(L, "RmluiDebuggerComponentDefinition");
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<RmluiDebuggerComponent>("RmluiDebuggerComponent", luaClassOptions);
         cls.addFunction("toggle", &RmluiDebuggerComponent::toggle);
         cls.addProperty("enabled", &RmluiDebuggerComponent::isEnabled);
-        luaAdd(cls, "get_app_component", &LuaRmluiDebuggerComponent::getAppComponent);
-        luaAdd(cls, "add_app_component", &LuaRmluiDebuggerComponent::addAppComponent1, &LuaRmluiDebuggerComponent::addAppComponent2);
+        cls.addStaticFunction("get_app_component", &LuaRmluiDebuggerComponent::getAppComponent);
+        cls.addStaticFunction("add_app_component", &LuaRmluiDebuggerComponent::addAppComponent1, &LuaRmluiDebuggerComponent::addAppComponent2);
     }
 } // namespace darmok
 

@@ -19,24 +19,22 @@ namespace darmok
 {
     struct LuaGlm final
     {
-        template <typename V, typename C>
-            requires IsLuaClass<C>
+        template <typename V, IsLuaClass C>
         static void configVec(C& cls) noexcept
         {
             StreamUtils::tryLog([&]
             {
                 using vec = V;
-                using val = typename vec::value_type;
+                using val = typename V::value_type;
                 configUsertype<vec>(cls);
-                luaAddStaticValue(cls, "zero", vec(0));
-                luaAddStaticValue(cls, "one", vec(1));
-                luaAddFunction(cls, "max", luaResolve<val(const vec&)>(&glm::compMax));
-                luaAddFunction(cls, "min", luaResolve<val(const vec&)>(&glm::compMin));
+                cls.addStaticProperty("zero", []() { return vec(0); });
+                cls.addStaticProperty("one", []() { return vec(1); });
+                cls.addFunction("max", luaResolve<val(const vec&)>(&glm::compMax));
+                cls.addFunction("min", luaResolve<val(const vec&)>(&glm::compMin));
             });
         }
 
-        template <typename T, typename C>
-            requires IsLuaClass<C>
+        template <typename T, IsLuaClass C>
         static void configUsertype(C& cls) noexcept
         {
             StreamUtils::tryLog([&]

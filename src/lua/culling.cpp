@@ -19,8 +19,8 @@ namespace darmok
         {
             return entt::type_hash<OcclusionCuller>::value();
         });
-        luaAdd(cls, "add_camera_component", &LuaOcclusionCuller::addCameraComponent);
-        luaAdd(cls, "get_camera_component", &LuaOcclusionCuller::getCameraComponent);
+        cls.addStaticFunction("add_camera_component", &LuaOcclusionCuller::addCameraComponent);
+        cls.addStaticFunction("get_camera_component", &LuaOcclusionCuller::getCameraComponent);
     }
 
     OcclusionCuller* LuaOcclusionCuller::addCameraComponent(Camera& cam)
@@ -44,8 +44,8 @@ namespace darmok
         {
             return entt::type_hash<FrustumCuller>::value();
         });
-        luaAdd(cls, "add_camera_component", &LuaFrustumCuller::addCameraComponent);
-        luaAdd(cls, "get_camera_component", &LuaFrustumCuller::getCameraComponent);
+        cls.addStaticFunction("add_camera_component", &LuaFrustumCuller::addCameraComponent);
+        cls.addStaticFunction("get_camera_component", &LuaFrustumCuller::getCameraComponent);
     }
 
     FrustumCuller* LuaFrustumCuller::addCameraComponent(Camera& cam)
@@ -69,8 +69,8 @@ namespace darmok
         {
             return entt::type_hash<CullingDebugRenderer>::value();
         });
-        luaAdd(cls, "add_camera_component", &LuaCullingDebugRenderer::addCameraComponent1, &LuaCullingDebugRenderer::addCameraComponent2);
-        luaAdd(cls, "get_camera_component", &LuaCullingDebugRenderer::getCameraComponent);
+        cls.addStaticFunction("add_camera_component", &LuaCullingDebugRenderer::addCameraComponent1, &LuaCullingDebugRenderer::addCameraComponent2);
+        cls.addStaticFunction("get_camera_component", &LuaCullingDebugRenderer::getCameraComponent);
     }
 
     CullingDebugRenderer* LuaCullingDebugRenderer::addCameraComponent1(Camera& cam)

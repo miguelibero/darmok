@@ -250,11 +250,11 @@ namespace darmok
         {
             return &input.getMouse();
         });
-        luaAdd(cls, "get_gamepad", &LuaInput::getGamepad);
-        luaAdd(cls, "get_axis", &LuaInput::getAxis);
-        luaAdd(cls, "check_event", &LuaInput::checkEvent);
-        luaAdd(cls, "check_events", &LuaInput::checkEvents);
-        luaAdd(cls, "add_listener", &LuaInput::addListener);
-        luaAdd(cls, "remove_listener", &LuaInput::removeListener1, &LuaInput::removeListener2);
+        cls.addFunction("get_gamepad", &LuaInput::getGamepad);
+        cls.addFunction("get_axis", &LuaInput::getAxis);
+        cls.addFunction("check_event", &LuaInput::checkEvent);
+        cls.addFunction("check_events", &LuaInput::checkEvents);
+        cls.addFunction("add_listener", &LuaInput::addListener);
+        cls.addFunction("remove_listener", &LuaInput::removeListener1, &LuaInput::removeListener2);
     }
 } // namespace darmok

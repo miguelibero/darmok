@@ -664,7 +664,7 @@ namespace darmok
         cls.addProperty("immediate_propagating", &Rml::Event::IsImmediatePropagating);
         cls.addProperty("unprojected_mouse_screen_position", &LuaRmluiEvent::getUnprojectedMouseScreenPosition);
         cls.addProperty("parameters", &LuaRmluiEvent::getParameters);
-        luaAdd(cls, "get_parameter", &LuaRmluiEvent::getParameter);
+        cls.addFunction("get_parameter", &LuaRmluiEvent::getParameter);
         cls.addFunction("__tostring", &LuaRmluiEvent::toString);
     }
 

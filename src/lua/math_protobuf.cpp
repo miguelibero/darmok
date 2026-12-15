@@ -17,8 +17,7 @@ namespace darmok
 {
     namespace LuaMathProtobufDetail
     {
-        template <typename G, typename C, typename T>
-            requires IsLuaClass<C>
+        template <typename G, typename T, IsLuaClass C>
         static void bindGlm(C& cls)
         {
             cls.addProperty("glm", [](const T& self)
@@ -37,56 +36,56 @@ namespace darmok
         StreamUtils::tryLog([&]
         {
             {
-                auto def = LuaProtobufBinding<protobuf::Uvec2>::beginClass(L, "Uvec2Def");
-                LuaMathProtobufDetail::bindGlm<glm::uvec2>(def);
-                LuaProtobufBinding{std::move(def)};
+                auto def = LuaProtobufUtils::beginClass<protobuf::Uvec2>(L, "Uvec2Def", false);
+                LuaMathProtobufDetail::bindGlm<glm::uvec2, protobuf::Uvec2>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Uvec2>(def);
             }
             {
-                auto def = LuaProtobufBinding<protobuf::Vec2>::beginClass(L, "Vec2Def");
-                LuaMathProtobufDetail::bindGlm<glm::vec2>(def);
-                LuaProtobufBinding{std::move(def)};
+                auto def = LuaProtobufUtils::beginClass<protobuf::Vec2>(L, "Vec2Def", false);
+                LuaMathProtobufDetail::bindGlm<glm::vec2, protobuf::Vec2>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Vec2>(def);
             }
             {
-                auto def = LuaProtobufBinding<protobuf::Vec3>::beginClass(L, "Vec3Def");
-                LuaMathProtobufDetail::bindGlm<glm::vec3>(def);
-                LuaProtobufBinding{std::move(def)};
+                auto def = LuaProtobufUtils::beginClass<protobuf::Vec3>(L, "Vec3Def", false);
+                LuaMathProtobufDetail::bindGlm<glm::vec3, protobuf::Vec3>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Vec3>(def);
             }
             {
-                auto def = LuaProtobufBinding<protobuf::Vec4>::beginClass(L, "Vec4Def");
-                LuaMathProtobufDetail::bindGlm<glm::vec4>(def);
-                LuaProtobufBinding{std::move(def)};
+                auto def = LuaProtobufUtils::beginClass<protobuf::Vec4>(L, "Vec4Def", false);
+                LuaMathProtobufDetail::bindGlm<glm::vec4, protobuf::Vec4>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Vec4>(def);
             }
             {
-                auto def = LuaProtobufBinding<protobuf::Quat>::beginClass(L, "QuatDef");
-                LuaMathProtobufDetail::bindGlm<glm::quat>(def);
-                LuaProtobufBinding{std::move(def)};
+                auto def = LuaProtobufUtils::beginClass<protobuf::Quat>(L, "QuatDef", false);
+                LuaMathProtobufDetail::bindGlm<glm::quat, protobuf::Quat>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Quat>(def);
             }
             {
-                auto def = LuaProtobufBinding<protobuf::Mat3>::beginClass(L, "Mat3Def");
-                LuaMathProtobufDetail::bindGlm<glm::mat3>(def);
-                LuaProtobufBinding{std::move(def)}
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("col1")
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("col2")
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("col3");
+                auto def = LuaProtobufUtils::beginClass<protobuf::Mat3>(L, "Mat3Def", false);
+                LuaMathProtobufDetail::bindGlm<glm::mat3, protobuf::Mat3>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Mat3>(def);
+                LuaProtobufUtils::convertProperty<protobuf::Mat3, glm::vec3, protobuf::Vec3>(def, "col1");
+                LuaProtobufUtils::convertProperty<protobuf::Mat3, glm::vec3, protobuf::Vec3>(def, "col2");
+                LuaProtobufUtils::convertProperty<protobuf::Mat3, glm::vec3, protobuf::Vec3>(def, "col3");
             }
             {
-                auto def = LuaProtobufBinding<protobuf::Mat4>::beginClass(L, "Mat4Def");
-                LuaMathProtobufDetail::bindGlm<glm::mat4>(def);
-                LuaProtobufBinding{std::move(def)}
-                    .convertProtobufProperty<glm::vec4, protobuf::Vec4>("col1")
-                    .convertProtobufProperty<glm::vec4, protobuf::Vec4>("col2")
-                    .convertProtobufProperty<glm::vec4, protobuf::Vec4>("col3")
-                    .convertProtobufProperty<glm::vec4, protobuf::Vec4>("col4");
+                auto def = LuaProtobufUtils::beginClass<protobuf::Mat4>(L, "Mat4Def", false);
+                LuaMathProtobufDetail::bindGlm<glm::mat4, protobuf::Mat4>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Mat4>(def);
+                LuaProtobufUtils::convertProperty<protobuf::Mat4, glm::vec4, protobuf::Vec4>(def, "col1");
+                LuaProtobufUtils::convertProperty<protobuf::Mat4, glm::vec4, protobuf::Vec4>(def, "col2");
+                LuaProtobufUtils::convertProperty<protobuf::Mat4, glm::vec4, protobuf::Vec4>(def, "col3");
+                LuaProtobufUtils::convertProperty<protobuf::Mat4, glm::vec4, protobuf::Vec4>(def, "col4");
             }
             {
-                auto def = LuaProtobufBinding<protobuf::Color>::beginClass(L, "ColorDef");
-                LuaMathProtobufDetail::bindGlm<darmok::Color>(def);
-                LuaProtobufBinding{std::move(def)};
+                auto def = LuaProtobufUtils::beginClass<protobuf::Color>(L, "ColorDef", false);
+                LuaMathProtobufDetail::bindGlm<darmok::Color, protobuf::Color>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Color>(def);
             }
             {
-                auto def = LuaProtobufBinding<protobuf::Color3>::beginClass(L, "Color3Def");
-                LuaMathProtobufDetail::bindGlm<darmok::Color3>(def);
-                LuaProtobufBinding{std::move(def)};
+                auto def = LuaProtobufUtils::beginClass<protobuf::Color3>(L, "Color3Def", false);
+                LuaMathProtobufDetail::bindGlm<darmok::Color3, protobuf::Color3>(def);
+                LuaProtobufUtils::basicProperties<protobuf::Color3>(def);
             }
         });
     }

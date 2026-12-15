@@ -56,9 +56,9 @@ namespace darmok
         {
             return entt::type_hash<Skinnable>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaSkinnable::addEntityComponent);
-        luaAdd(cls, "get_entity_component", &LuaSkinnable::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaSkinnable::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaSkinnable::addEntityComponent);
+        cls.addStaticFunction("get_entity_component", &LuaSkinnable::getEntityComponent);
+        cls.addFunction("get_entity", &LuaSkinnable::getEntity);
         cls.addProperty("armature", &Skinnable::getArmature, &Skinnable::setArmature);
     }
 
@@ -139,27 +139,39 @@ namespace darmok
 
     void LuaSkeletalAnimator::bind(lua_State* L)
     {
-        LuaProtobufBinding<protobuf::ArmatureJoint>{L, "ArmatureJointDefinition"}
-            .protobufProperty<protobuf::Mat4>("inverse_bind_pose");
+        {
+            auto def = LuaProtobufUtils::beginClass<protobuf::ArmatureJoint>(L, "ArmatureJointDefinition");
+            LuaProtobufUtils::messageProperty<protobuf::ArmatureJoint, protobuf::Mat4>(def, "inverse_bind_pose");
+        }
 
-        LuaProtobufBinding<Armature::Definition>{L, "ArmatureDefinition"}
-            .protobufProperty<protobuf::ArmatureJoint>("joints");
+        {
+            auto def = LuaProtobufUtils::beginClass<Armature::Definition>(L, "ArmatureDefinition");
+            LuaProtobufUtils::messageProperty<Armature::Definition, protobuf::ArmatureJoint>(def, "joints");
+        }
 
-        LuaProtobufBinding<SkeletalAnimator::Definition>{L, "SkeletalAnimatorDefinition"}
-            .protobufProperty<protobuf::SkeletalAnimatorState>("states")
-            .protobufProperty<protobuf::SkeletalAnimatorTransition>("transitions");
+        {
+            auto def = LuaProtobufUtils::beginClass<SkeletalAnimator::Definition>(L, "SkeletalAnimatorDefinition");
+            LuaProtobufUtils::messageProperty<SkeletalAnimator::Definition, protobuf::SkeletalAnimatorState>(def, "states");
+            LuaProtobufUtils::messageProperty<SkeletalAnimator::Definition, protobuf::SkeletalAnimatorTransition>(def, "transitions");
+        }
 
-        LuaProtobufBinding<protobuf::SkeletalAnimatorTween>{L, "SkeletalAnimatorTweenDefinition"};
+        LuaProtobufUtils::beginClass<protobuf::SkeletalAnimatorTween>(L, "SkeletalAnimatorTweenDefinition");
 
-        LuaProtobufBinding<protobuf::SkeletalAnimatorAnimation>{L, "SkeletalAnimatorAnimation"}
-            .protobufProperty<protobuf::Vec2>("blend_position");
+        {
+            auto def = LuaProtobufUtils::beginClass<protobuf::SkeletalAnimatorAnimation>(L, "SkeletalAnimatorAnimation");
+            LuaProtobufUtils::messageProperty<protobuf::SkeletalAnimatorAnimation, protobuf::Vec2>(def, "blend_position");
+        }
 
-        LuaProtobufBinding<protobuf::SkeletalAnimatorState>{L, "SkeletalAnimatorStateDefinition"}
-            .protobufProperty<protobuf::SkeletalAnimatorAnimation>("animations")
-            .protobufProperty<protobuf::SkeletalAnimatorTween>("tween");
+        {
+            auto def = LuaProtobufUtils::beginClass<protobuf::SkeletalAnimatorState>(L, "SkeletalAnimatorStateDefinition");
+            LuaProtobufUtils::messageProperty<protobuf::SkeletalAnimatorState, protobuf::SkeletalAnimatorAnimation>(def, "animations");
+            LuaProtobufUtils::messageProperty<protobuf::SkeletalAnimatorState, protobuf::SkeletalAnimatorTween>(def, "tween");
+        }
 
-        LuaProtobufBinding<protobuf::SkeletalAnimatorTransition>{L, "SkeletalAnimatorTransitionDefinition"}
-            .protobufProperty<protobuf::SkeletalAnimatorTween>("tween");
+        {
+            auto def = LuaProtobufUtils::beginClass<protobuf::SkeletalAnimatorTransition>(L, "SkeletalAnimatorTransitionDefinition");
+            LuaProtobufUtils::messageProperty<protobuf::SkeletalAnimatorTransition, protobuf::SkeletalAnimatorTween>(def, "tween");
+        }
 
         luabridge::getGlobalNamespace(L).beginClass<ISkeletalAnimatorState>("SkeletalAnimatorState", luaClassOptions);
         luabridge::getGlobalNamespace(L).beginClass<ISkeletalAnimatorTransition>("SkeletalAnimatorTransition", luaClassOptions);
@@ -173,10 +185,10 @@ namespace darmok
         {
             return entt::type_hash<SkeletalAnimator>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaSkeletalAnimator::addEntityComponent);
-        luaAdd(cls, "get_entity_component", &LuaSkeletalAnimator::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaSkeletalAnimator::getEntity);
-        luaAdd(cls, "play", &LuaSkeletalAnimator::play1, &LuaSkeletalAnimator::play2);
+        cls.addStaticFunction("add_entity_component", &LuaSkeletalAnimator::addEntityComponent);
+        cls.addStaticFunction("get_entity_component", &LuaSkeletalAnimator::getEntityComponent);
+        cls.addFunction("get_entity", &LuaSkeletalAnimator::getEntity);
+        cls.addFunction("play", &LuaSkeletalAnimator::play1, &LuaSkeletalAnimator::play2);
         cls.addFunction("stop", &SkeletalAnimator::stop);
         cls.addFunction("pause", &SkeletalAnimator::pause);
         cls.addProperty("playback_state", [](SkeletalAnimator& animator)
@@ -228,9 +240,9 @@ namespace darmok
         {
             return entt::type_hash<RenderableSkeleton>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaRenderableSkeleton::addEntityComponent1, &LuaRenderableSkeleton::addEntityComponent2, &LuaRenderableSkeleton::addEntityComponent3);
-        luaAdd(cls, "get_entity_component", &LuaRenderableSkeleton::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaRenderableSkeleton::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaRenderableSkeleton::addEntityComponent1, &LuaRenderableSkeleton::addEntityComponent2, &LuaRenderableSkeleton::addEntityComponent3);
+        cls.addStaticFunction("get_entity_component", &LuaRenderableSkeleton::getEntityComponent);
+        cls.addFunction("get_entity", &LuaRenderableSkeleton::getEntity);
     }
 
     SkeletalAnimationSceneComponent* LuaSkeletalAnimationSceneComponent::addSceneComponent(Scene& scene)
@@ -254,8 +266,8 @@ namespace darmok
         {
             return entt::type_hash<SkeletalAnimationSceneComponent>::value();
         });
-        luaAdd(cls, "add_scene_component", &LuaSkeletalAnimationSceneComponent::addSceneComponent);
-        luaAdd(cls, "get_scene_component", &LuaSkeletalAnimationSceneComponent::getSceneComponent);
+        cls.addStaticFunction("add_scene_component", &LuaSkeletalAnimationSceneComponent::addSceneComponent);
+        cls.addStaticFunction("get_scene_component", &LuaSkeletalAnimationSceneComponent::getSceneComponent);
     }
 
     SkeletalAnimationRenderComponent* LuaSkeletalAnimationRenderComponent::addCameraComponent(Camera& cam)
@@ -279,7 +291,7 @@ namespace darmok
         {
             return entt::type_hash<SkeletalAnimationRenderComponent>::value();
         });
-        luaAdd(cls, "add_camera_component", &LuaSkeletalAnimationRenderComponent::addCameraComponent);
-        luaAdd(cls, "get_camera_component", &LuaSkeletalAnimationRenderComponent::getCameraComponent);
+        cls.addStaticFunction("add_camera_component", &LuaSkeletalAnimationRenderComponent::addCameraComponent);
+        cls.addStaticFunction("get_camera_component", &LuaSkeletalAnimationRenderComponent::getCameraComponent);
     }
 } // namespace darmok

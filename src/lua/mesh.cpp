@@ -49,8 +49,8 @@ namespace darmok
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<MeshConfig>("MeshConfig", luaClassOptions);
             cls.addConstructor<void()>();
-            luaAdd(cls, "type", &MeshConfig::type);
-            luaAdd(cls, "index32", &MeshConfig::index32);
+            cls.addProperty("type", &MeshConfig::type, &MeshConfig::type);
+            cls.addProperty("index32", &MeshConfig::index32, &MeshConfig::index32);
         }
 
         {
@@ -64,14 +64,14 @@ namespace darmok
             cls.addProperty("vertex_layout", &Mesh::getVertexLayout);
             cls.addProperty("vertex_handle_index", &Mesh::getVertexHandleIndex);
             cls.addFunction("empty", &Mesh::empty);
-            luaAdd(cls, "update_vertices", [](Mesh& m, const std::string& data)
+            cls.addFunction("update_vertices", [](Mesh& m, const std::string& data)
             {
                 LuaUtils::unwrapExpected(m.updateVertices(DataView{data}));
             }, [](Mesh& m, const std::string& data, uint32_t offset)
             {
                 LuaUtils::unwrapExpected(m.updateVertices(DataView{data}, offset));
             });
-            luaAdd(cls, "update_indices", [](Mesh& m, const std::string& data)
+            cls.addFunction("update_indices", [](Mesh& m, const std::string& data)
             {
                 LuaUtils::unwrapExpected(m.updateIndices(DataView{data}));
             }, [](Mesh& m, const std::string& data, uint32_t offset)
@@ -83,28 +83,28 @@ namespace darmok
         {
             auto src = luabridge::getGlobalNamespace(L).beginClass<Mesh::Source>("MeshSource", luaClassOptions);
             src.addConstructor(luaFactory<Mesh::Source>(&Mesh::createSource));
-            luaAdd(src, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
+            src.addStaticFunction("get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Mesh::Source>(path);
             });
-            LuaProtobufBinding{std::move(src)}
-                .protobufProperty<protobuf::DataMeshSource>("data")
-                .protobufProperty<protobuf::CubeMeshSource>("cube")
-                .protobufProperty<protobuf::SphereMeshSource>("sphere")
-                .protobufProperty<protobuf::CapsuleMeshSource>("capsule")
-                .protobufProperty<protobuf::RectangleMeshSource>("rectangle");
+            LuaProtobufUtils::basicProperties<Mesh::Source>(src);
+            LuaProtobufUtils::messageProperty<Mesh::Source, protobuf::DataMeshSource>(src, "data");
+            LuaProtobufUtils::messageProperty<Mesh::Source, protobuf::CubeMeshSource>(src, "cube");
+            LuaProtobufUtils::messageProperty<Mesh::Source, protobuf::SphereMeshSource>(src, "sphere");
+            LuaProtobufUtils::messageProperty<Mesh::Source, protobuf::CapsuleMeshSource>(src, "capsule");
+            LuaProtobufUtils::messageProperty<Mesh::Source, protobuf::RectangleMeshSource>(src, "rectangle");
         }
 
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Mesh::Definition>("MeshDefinition", luaClassOptions);
             def.addConstructor(luaFactory<Mesh::Definition>(&Mesh::createDefinition));
-            luaAdd(def, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
+            def.addStaticFunction("get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Mesh::Definition>(path);
             });
-            LuaProtobufBinding{std::move(def)}
-                .protobufProperty<protobuf::VertexLayout>("layout")
-                .convertProtobufProperty<BoundingBox>("bounds");
+            LuaProtobufUtils::basicProperties<Mesh::Definition>(def);
+            LuaProtobufUtils::messageProperty<Mesh::Definition, protobuf::VertexLayout>(def, "layout");
+            LuaProtobufUtils::convertProperty<Mesh::Definition, BoundingBox>(def, "bounds");
         }
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<MeshData>("MeshData", luaClassOptions);
@@ -162,7 +162,7 @@ namespace darmok
         {
             return MeshData::getDefaultVertexLayout();
         });
-        luaAdd(cls, "create_mesh", [](const MeshData& data, const bgfx::VertexLayout& vertexLayout)
+        cls.addFunction("create_mesh", [](const MeshData& data, const bgfx::VertexLayout& vertexLayout)
         {
             auto mesh = LuaUtils::unwrapExpected(data.createMesh(vertexLayout));
             return std::make_shared<Mesh>(std::move(mesh));
@@ -172,7 +172,7 @@ namespace darmok
             return std::make_shared<Mesh>(std::move(mesh));
         });
         cls.addFunction("subdivide_density", &MeshData::subdivideDensity);
-        luaAdd(cls, "subdivide", luaSetter(&MeshData::subdivide), [](MeshData& data)
+        cls.addFunction("subdivide", luaSetter(&MeshData::subdivide), [](MeshData& data)
         {
             data.subdivide();
         });

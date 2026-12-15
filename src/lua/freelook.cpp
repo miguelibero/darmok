@@ -29,7 +29,7 @@ namespace darmok
         {
             return entt::type_hash<FreelookController>::value();
         });
-        luaAdd(cls, "add_scene_component", &LuaFreelookController::addSceneComponent1, &LuaFreelookController::addSceneComponent2);
+        cls.addStaticFunction("add_scene_component", &LuaFreelookController::addSceneComponent1, &LuaFreelookController::addSceneComponent2);
         cls.addProperty("enabled", &FreelookController::isEnabled, [](FreelookController& self, bool enabled)
         {
             LuaUtils::unwrapExpected(self.setEnabled(enabled));

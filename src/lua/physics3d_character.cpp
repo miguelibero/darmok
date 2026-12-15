@@ -100,10 +100,10 @@ namespace darmok::physics3d
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Definition>("Physics3dCharacterControllerDefinition", luaClassOptions);
             def.addConstructor(luaFactory<Definition>(&CharacterController::createDefinition));
-            LuaProtobufBinding{std::move(def)}
-                .convertProtobufProperty<PhysicsShape, protobuf::PhysicsShape>("shape")
-                .convertProtobufProperty<glm::vec3, darmok::protobuf::Vec3>("up")
-                .convertProtobufProperty<Plane>("supporting_plane");
+            LuaProtobufUtils::basicProperties<Definition>(def);
+            LuaProtobufUtils::convertProperty<Definition, PhysicsShape, protobuf::PhysicsShape>(def, "shape");
+            LuaProtobufUtils::convertProperty<Definition, glm::vec3, darmok::protobuf::Vec3>(def, "up");
+            LuaProtobufUtils::convertProperty<Definition, Plane>(def, "supporting_plane");
         }
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<CharacterController>("Physics3dCharacterController", luaClassOptions);
@@ -115,9 +115,9 @@ namespace darmok::physics3d
         {
             return entt::type_hash<CharacterController>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaCharacterController::addEntityComponent1, &LuaCharacterController::addEntityComponent2);
-        luaAdd(cls, "get_entity_component", &LuaCharacterController::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaCharacterController::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaCharacterController::addEntityComponent1, &LuaCharacterController::addEntityComponent2);
+        cls.addStaticFunction("get_entity_component", &LuaCharacterController::getEntityComponent);
+        cls.addFunction("get_entity", &LuaCharacterController::getEntity);
         cls.addProperty("delegate", [](const CharacterController& /*ctrl*/, lua_State* L)
         {
             return LuaRef{L};

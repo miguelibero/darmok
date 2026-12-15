@@ -176,8 +176,8 @@ namespace darmok::physics3d
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Definition>("Physics3dSystemDefinition", luaClassOptions);
             def.addConstructor(luaFactory<Definition>(&PhysicsSystem::createDefinition));
-            LuaProtobufBinding{std::move(def)}
-                .protobufProperty<darmok::protobuf::Vec3>("gravity");
+            LuaProtobufUtils::basicProperties<Definition>(def);
+            LuaProtobufUtils::messageProperty<Definition, darmok::protobuf::Vec3>(def, "gravity");
         }
 
         {
@@ -224,17 +224,17 @@ namespace darmok::physics3d
             return entt::type_hash<PhysicsSystem>::value();
         });
         cls.addProperty("paused", &PhysicsSystem::isPaused, luaSetter(&PhysicsSystem::setPaused));
-        luaAdd(cls, "is_valid_entity", &LuaPhysicsSystem::isValidEntity);
-        luaAdd(cls, "add_updater", &LuaPhysicsSystem::addUpdater);
-        luaAdd(cls, "remove_updater", &LuaPhysicsSystem::removeUpdater);
-        luaAdd(cls, "add_listener", &LuaPhysicsSystem::addListener);
-        luaAdd(cls, "remove_listener", &LuaPhysicsSystem::removeListener);
+        cls.addFunction("is_valid_entity", &LuaPhysicsSystem::isValidEntity);
+        cls.addFunction("add_updater", &LuaPhysicsSystem::addUpdater);
+        cls.addFunction("remove_updater", &LuaPhysicsSystem::removeUpdater);
+        cls.addFunction("add_listener", &LuaPhysicsSystem::addListener);
+        cls.addFunction("remove_listener", &LuaPhysicsSystem::removeListener);
         cls.addProperty("root_transform", &LuaPhysicsSystem::getRootTransform, &LuaPhysicsSystem::setRootTransform);
         cls.addProperty("gravity", &PhysicsSystem::getGravity);
-        luaAdd(cls, "raycast", &LuaPhysicsSystem::raycast1, &LuaPhysicsSystem::raycast2);
-        luaAdd(cls, "raycast_all", &LuaPhysicsSystem::raycastAll1, &LuaPhysicsSystem::raycastAll2);
-        luaAdd(cls, "activate_bodies", &LuaPhysicsSystem::activateBodies1, &LuaPhysicsSystem::activateBodies2);
-        luaAdd(cls, "get_scene_component", &LuaPhysicsSystem::getSceneComponent);
-        luaAdd(cls, "add_scene_component", &LuaPhysicsSystem::addSceneComponent1, &LuaPhysicsSystem::addSceneComponent2);
+        cls.addFunction("raycast", &LuaPhysicsSystem::raycast1, &LuaPhysicsSystem::raycast2);
+        cls.addFunction("raycast_all", &LuaPhysicsSystem::raycastAll1, &LuaPhysicsSystem::raycastAll2);
+        cls.addFunction("activate_bodies", &LuaPhysicsSystem::activateBodies1, &LuaPhysicsSystem::activateBodies2);
+        cls.addStaticFunction("get_scene_component", &LuaPhysicsSystem::getSceneComponent);
+        cls.addStaticFunction("add_scene_component", &LuaPhysicsSystem::addSceneComponent1, &LuaPhysicsSystem::addSceneComponent2);
     }
 } // namespace darmok::physics3d

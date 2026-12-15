@@ -27,31 +27,30 @@
 
 namespace darmok
 {
-    template <typename V, typename C>
-        requires IsLuaClass<C>
+    template <typename V, IsLuaClass C>
     static void configLuaGlmFloatVec(C& cls) noexcept
     {
         StreamUtils::tryLog([&]
         {
             using vec = V;
-            using val = vec::value_type;
-            LuaGlm::configVec(cls);
-            luaAdd(cls, "norm", luaResolve<vec(const vec&)>(glm::normalize));
-            luaAdd(cls, "radians", luaResolve<vec(const vec&)>(glm::radians));
-            luaAdd(cls, "degrees", luaResolve<vec(const vec&)>(glm::degrees));
-            luaAdd(cls, "clamp", luaResolve<vec(const vec&, const vec&, const vec&)>(glm::clamp), luaResolve<vec(const vec&, val, val)>(glm::clamp));
-            luaAdd(cls, "almost_zero", [](const vec& v)
+            using val = typename V::value_type;
+            LuaGlm::configVec<vec>(cls);
+            cls.addFunction("norm", luaResolve<vec(const vec&)>(glm::normalize));
+            cls.addFunction("radians", luaResolve<vec(const vec&)>(glm::radians));
+            cls.addFunction("degrees", luaResolve<vec(const vec&)>(glm::degrees));
+            cls.addFunction("clamp", luaResolve<vec(const vec&, const vec&, const vec&)>(glm::clamp), luaResolve<vec(const vec&, val, val)>(glm::clamp));
+            cls.addFunction("almost_zero", [](const vec& v)
             {
                 return Math::almostZero(v);
             }, [](const vec& v, int factor)
             {
                 return Math::almostZero(v, factor);
             });
-            luaAdd(cls, "dot", luaResolve<val(const vec, const vec)>(&glm::dot));
-            luaAdd(cls, "lerp", &Math::lerp<vec>);
-            luaAdd(cls, "length", luaResolve<val(const vec&)>(&glm::length));
-            luaAdd(cls, "length2", luaResolve<val(const vec&)>(&glm::length2));
-            luaAdd(cls, "abs", luaResolve<vec(const vec&)>(&glm::abs));
+            cls.addFunction("dot", luaResolve<val(const vec&, const vec&)>(&glm::dot));
+            cls.addFunction("lerp", &Math::lerp<vec>);
+            cls.addFunction("length", luaResolve<val(const vec&)>(&glm::length));
+            cls.addFunction("length2", luaResolve<val(const vec&)>(&glm::length2));
+            cls.addFunction("abs", luaResolve<vec(const vec&)>(&glm::abs));
         });
     }
 
@@ -71,16 +70,16 @@ namespace darmok
                                 luaConstructor<glm::vec4, const glm::vec2&, float, float>(),
                                 luaConstructor<glm::vec4, const glm::vec3&, float>(),
                                 luaConstructor<glm::vec4, const glm::vec4&>());
-            luaAdd(vec4, "x", &glm::vec4::x);
-            luaAdd(vec4, "y", &glm::vec4::y);
-            luaAdd(vec4, "z", &glm::vec4::z);
-            luaAdd(vec4, "w", &glm::vec4::w);
-            luaAdd(vec4, "rotate", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&, const glm::vec3&)>(glm::rotate));
-            luaAdd(vec4, "rotate_x", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateX));
-            luaAdd(vec4, "rotate_y", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateY));
-            luaAdd(vec4, "rotate_z", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateZ));
+            vec4.addProperty("x", &glm::vec4::x, &glm::vec4::x);
+            vec4.addProperty("y", &glm::vec4::y, &glm::vec4::y);
+            vec4.addProperty("z", &glm::vec4::z, &glm::vec4::z);
+            vec4.addProperty("w", &glm::vec4::w, &glm::vec4::w);
+            vec4.addFunction("rotate", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&, const glm::vec3&)>(glm::rotate));
+            vec4.addFunction("rotate_x", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateX));
+            vec4.addFunction("rotate_y", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateY));
+            vec4.addFunction("rotate_z", luaResolve<glm::vec4(const glm::vec4&, const glm::f32&)>(glm::rotateZ));
             configLuaGlmFloatVec<glm::vec4>(vec4);
-            luaAdd(vec4, "__mul", luaResolve<glm::vec4(const glm::vec4&, const glm::vec4&)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, float)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, const glm::quat&)>(glm::operator*));
+            vec4.addFunction("__mul", luaResolve<glm::vec4(const glm::vec4&, const glm::vec4&)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, float)>(glm::operator*), luaResolve<glm::vec4(const glm::vec4&, const glm::quat&)>(glm::operator*));
 
             auto vec3 = luabridge::getGlobalNamespace(L).beginClass<glm::vec3>("Vec3", luaClassOptions);
             vec3.addConstructor(luaConstructor<glm::vec3, float>(),
@@ -94,26 +93,26 @@ namespace darmok
                                 luaConstructor<glm::vec3, const glm::vec2&, float>(),
                                 luaConstructor<glm::vec3, const glm::vec4&>(),
                                 luaConstructor<glm::vec3, const glm::vec3&>());
-            luaAdd(vec3, "x", &glm::vec3::x);
-            luaAdd(vec3, "y", &glm::vec3::y);
-            luaAdd(vec3, "z", &glm::vec3::z);
-            luaAddStaticValue(vec3, "left", glm::vec3(-1, 0, 0));
-            luaAddStaticValue(vec3, "right", glm::vec3(1, 0, 0));
-            luaAddStaticValue(vec3, "up", glm::vec3(0, 1, 0));
-            luaAddStaticValue(vec3, "down", glm::vec3(0, -1, 0));
-            luaAddStaticValue(vec3, "forward", glm::vec3(0, 0, 1));
-            luaAddStaticValue(vec3, "backward", glm::vec3(0, 0, -1));
-            luaAdd(vec3, "cross", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::cross));
-            luaAdd(vec3, "project", luaResolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::project));
-            luaAdd(vec3, "unproject", luaResolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::unProject));
-            luaAdd(vec3, "rotate", luaResolve<glm::vec3(const glm::vec3&, const float&, const glm::vec3&)>(glm::rotate));
-            luaAdd(vec3, "rotate_x", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateX));
-            luaAdd(vec3, "rotate_y", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateY));
-            luaAdd(vec3, "rotate_z", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateZ));
-            luaAdd(vec3, "move_towards", &Math::moveTowards);
-            luaAdd(vec3, "rotate_towards", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&, float, float)>(&Math::rotateTowards));
+            vec3.addProperty("x", &glm::vec3::x, &glm::vec3::x);
+            vec3.addProperty("y", &glm::vec3::y, &glm::vec3::y);
+            vec3.addProperty("z", &glm::vec3::z, &glm::vec3::z);
+            vec3.addStaticProperty("left", []() { return glm::vec3(-1, 0, 0); });
+            vec3.addStaticProperty("right", []() { return glm::vec3(1, 0, 0); });
+            vec3.addStaticProperty("up", []() { return glm::vec3(0, 1, 0); });
+            vec3.addStaticProperty("down", []() { return glm::vec3(0, -1, 0); });
+            vec3.addStaticProperty("forward", []() { return glm::vec3(0, 0, 1); });
+            vec3.addStaticProperty("backward", []() { return glm::vec3(0, 0, -1); });
+            vec3.addFunction("cross", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::cross));
+            vec3.addFunction("project", luaResolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::project));
+            vec3.addFunction("unproject", luaResolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::unProject));
+            vec3.addFunction("rotate", luaResolve<glm::vec3(const glm::vec3&, const float&, const glm::vec3&)>(glm::rotate));
+            vec3.addFunction("rotate_x", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateX));
+            vec3.addFunction("rotate_y", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateY));
+            vec3.addFunction("rotate_z", luaResolve<glm::vec3(const glm::vec3&, const glm::f32&)>(glm::rotateZ));
+            vec3.addFunction("move_towards", &Math::moveTowards);
+            vec3.addFunction("rotate_towards", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&, float, float)>(&Math::rotateTowards));
             configLuaGlmFloatVec<glm::vec3>(vec3);
-            luaAdd(vec3, "__mul", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::operator*), luaResolve<glm::vec3(const glm::vec3&, float)>(glm::operator*), [](const glm::vec3& vec, const glm::quat& quat) -> glm::vec3
+            vec3.addFunction("__mul", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::operator*), luaResolve<glm::vec3(const glm::vec3&, float)>(glm::operator*), [](const glm::vec3& vec, const glm::quat& quat) -> glm::vec3
             {
                 return vec * quat;
             });
@@ -130,9 +129,9 @@ namespace darmok
                                 luaConstructor<glm::vec2, const glm::vec3&>(),
                                 luaConstructor<glm::vec2, const glm::vec4&>(),
                                 luaConstructor<glm::vec2, const glm::vec2&>());
-            luaAdd(vec2, "x", &glm::vec2::x);
-            luaAdd(vec2, "y", &glm::vec2::y);
-            luaAdd(vec2, "rotate", [](const glm::vec2& v, float angle)
+            vec2.addProperty("x", &glm::vec2::x, &glm::vec2::x);
+            vec2.addProperty("y", &glm::vec2::y, &glm::vec2::y);
+            vec2.addFunction("rotate", [](const glm::vec2& v, float angle)
             {
                 return glm::rotate(v, angle);
             });

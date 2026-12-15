@@ -56,11 +56,11 @@ namespace darmok
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Renderable::Definition>("RenderableDefinition", luaClassOptions);
             def.addConstructor(luaFactory<Renderable::Definition>(&Renderable::createDefinition));
-            luaAdd(def, "get_entity_component", [](LuaEntityDefinition& entity)
+            def.addStaticFunction("get_entity_component", [](LuaEntityDefinition& entity)
             {
                 return entity.getComponent<Renderable::Definition>();
             });
-            LuaProtobufBinding{std::move(def)};
+            LuaProtobufUtils::basicProperties<Renderable::Definition>(def);
         }
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Renderable>("Renderable", luaClassOptions);
@@ -72,9 +72,9 @@ namespace darmok
         {
             return entt::type_hash<Renderable>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaRenderable::addEntityComponent1, &LuaRenderable::addEntityComponent2, &LuaRenderable::addEntityComponent3, &LuaRenderable::addEntityComponent4, &LuaRenderable::addEntityComponent5);
-        luaAdd(cls, "get_entity_component", &LuaRenderable::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaRenderable::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaRenderable::addEntityComponent1, &LuaRenderable::addEntityComponent2, &LuaRenderable::addEntityComponent3, &LuaRenderable::addEntityComponent4, &LuaRenderable::addEntityComponent5);
+        cls.addStaticFunction("get_entity_component", &LuaRenderable::getEntityComponent);
+        cls.addFunction("get_entity", &LuaRenderable::getEntity);
         cls.addProperty("mesh", &Renderable::getMesh, luaSetter(&Renderable::setMesh));
         cls.addProperty("material", &Renderable::getMaterial, luaSetter(&Renderable::setMaterial));
         cls.addProperty("enabled", &Renderable::isEnabled, luaSetter(&Renderable::setEnabled));

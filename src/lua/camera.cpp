@@ -184,11 +184,11 @@ namespace darmok
         {
             return entt::type_hash<Camera>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaCamera::addEntityComponent);
-        luaAdd(cls, "get_entity_component", &LuaCamera::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaCamera::getEntity);
-        luaAdd(cls, "set_perspective", &LuaCamera::setPerspective1, &LuaCamera::setPerspective2);
-        luaAdd(cls, "set_ortho", &LuaCamera::setOrtho1, &LuaCamera::setOrtho2);
+        cls.addStaticFunction("add_entity_component", &LuaCamera::addEntityComponent);
+        cls.addStaticFunction("get_entity_component", &LuaCamera::getEntityComponent);
+        cls.addFunction("get_entity", &LuaCamera::getEntity);
+        cls.addFunction("set_perspective", &LuaCamera::setPerspective1, &LuaCamera::setPerspective2);
+        cls.addFunction("set_ortho", &LuaCamera::setOrtho1, &LuaCamera::setOrtho2);
         cls.addProperty("name", &Camera::getName);
         cls.addProperty("enabled", &Camera::isEnabled, luaSetter(&Camera::setEnabled));
         cls.addProperty("projection_matrix", &Camera::getProjectionMatrix);
@@ -201,15 +201,15 @@ namespace darmok
         cls.addProperty("view_inverse", &Camera::getViewInverse);
         cls.addProperty("view_projection_matrix", &Camera::getViewProjectionMatrix);
         cls.addProperty("view_projection_inverse", &Camera::getViewProjectionInverse);
-        luaAdd(cls, "screen_point_to_ray", &LuaCamera::screenPointToRay1, &LuaCamera::screenPointToRay2);
-        luaAdd(cls, "viewport_point_to_ray", &LuaCamera::viewportPointToRay);
-        luaAdd(cls, "world_to_screen_point", &LuaCamera::worldToScreenPoint);
-        luaAdd(cls, "world_to_viewport_point", &LuaCamera::worldToViewportPoint);
-        luaAdd(cls, "screen_to_world_point", &LuaCamera::screenToWorldPoint);
-        luaAdd(cls, "viewport_to_world_point", &LuaCamera::viewportToWorldPoint);
-        luaAdd(cls, "viewport_to_screen_point", &LuaCamera::viewportToScreenPoint);
-        luaAdd(cls, "screen_to_viewport_point", &LuaCamera::screenToViewportPoint);
-        luaAdd(cls, "is_world_point_visible", &LuaCamera::isWorldPointVisible);
+        cls.addFunction("screen_point_to_ray", &LuaCamera::screenPointToRay1, &LuaCamera::screenPointToRay2);
+        cls.addFunction("viewport_point_to_ray", &LuaCamera::viewportPointToRay);
+        cls.addFunction("world_to_screen_point", &LuaCamera::worldToScreenPoint);
+        cls.addFunction("world_to_viewport_point", &LuaCamera::worldToViewportPoint);
+        cls.addFunction("screen_to_world_point", &LuaCamera::screenToWorldPoint);
+        cls.addFunction("viewport_to_world_point", &LuaCamera::viewportToWorldPoint);
+        cls.addFunction("viewport_to_screen_point", &LuaCamera::viewportToScreenPoint);
+        cls.addFunction("screen_to_viewport_point", &LuaCamera::screenToViewportPoint);
+        cls.addFunction("is_world_point_visible", &LuaCamera::isWorldPointVisible);
         cls.addProperty("render_chain", [](Camera& cam)
         {
             return &cam.getRenderChain();

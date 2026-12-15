@@ -65,12 +65,16 @@ namespace darmok
 
         LuaUtils::newEnum<Texture::Type>(L, "TextureType");
         LuaUtils::newEnum<Texture::Format>(L, "TextureFormat");
-        LuaProtobufBinding<Texture::Config>{L, "TextureConfig"}
-            .convertProtobufProperty<glm::uvec2, protobuf::Uvec2>("size");
+        {
+            auto def = LuaProtobufUtils::beginClass<Texture::Config>(L, "TextureConfig");
+            LuaProtobufUtils::convertProperty<Texture::Config, glm::uvec2, protobuf::Uvec2>(def, "size");
+        }
 
-        LuaProtobufBinding<Texture::Source>{L, "TextureSource"};
-        LuaProtobufBinding<Texture::Definition>{L, "TextureDefinition"}
-            .protobufProperty<Texture::Config>("config");
+        LuaProtobufUtils::beginClass<Texture::Source>(L, "TextureSource");
+        {
+            auto def = LuaProtobufUtils::beginClass<Texture::Definition>(L, "TextureDefinition");
+            LuaProtobufUtils::messageProperty<Texture::Definition, Texture::Config>(def, "config");
+        }
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Texture>("Texture", luaClassOptions);
         cls.addConstructorFrom<std::shared_ptr<Texture>>(
@@ -142,29 +146,29 @@ namespace darmok
     {
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<AnimationFrame>("AnimationFrame", luaClassOptions);
-            luaAdd(cls, "mesh", &AnimationFrame::mesh);
-            luaAdd(cls, "duration", &AnimationFrame::duration);
+            cls.addProperty("mesh", &AnimationFrame::mesh, &AnimationFrame::mesh);
+            cls.addProperty("duration", &AnimationFrame::duration, &AnimationFrame::duration);
         }
 
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<TextureAtlasMeshConfig>("TextureAtlasMeshConfig", luaClassOptions);
             cls.addConstructor<void()>();
-            luaAdd(cls, "scale", &TextureAtlasMeshConfig::scale);
-            luaAdd(cls, "offset", &TextureAtlasMeshConfig::offset);
-            luaAdd(cls, "color", &TextureAtlasMeshConfig::color);
-            luaAdd(cls, "amount", &TextureAtlasMeshConfig::amount);
+            cls.addProperty("scale", &TextureAtlasMeshConfig::scale, &TextureAtlasMeshConfig::scale);
+            cls.addProperty("offset", &TextureAtlasMeshConfig::offset, &TextureAtlasMeshConfig::offset);
+            cls.addProperty("color", &TextureAtlasMeshConfig::color, &TextureAtlasMeshConfig::color);
+            cls.addProperty("amount", &TextureAtlasMeshConfig::amount, &TextureAtlasMeshConfig::amount);
         }
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<TextureAtlas>("TextureAtlas", luaClassOptions);
-        luaAdd(cls, "texture", &TextureAtlas::texture);
-        luaAdd(cls, "create_sprite", [](const TextureAtlas& atlas, const std::string& name, const bgfx::VertexLayout& layout)
+        cls.addProperty("texture", &TextureAtlas::texture, &TextureAtlas::texture);
+        cls.addFunction("create_sprite", [](const TextureAtlas& atlas, const std::string& name, const bgfx::VertexLayout& layout)
         {
             return std::shared_ptr<Mesh>{LuaUtils::unwrapExpected(atlas.createSprite(name, layout))};
         }, [](const TextureAtlas& atlas, const std::string& name, const bgfx::VertexLayout& layout, const TextureAtlas::MeshConfig& config)
         {
             return std::shared_ptr<Mesh>{LuaUtils::unwrapExpected(atlas.createSprite(name, layout, config))};
         });
-        luaAdd(cls, "create_animation", [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout)
+        cls.addFunction("create_animation", [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout)
         {
             return atlas.createAnimation(layout);
         }, [](const TextureAtlas& atlas, const bgfx::VertexLayout& layout, const std::string& namePrefix)

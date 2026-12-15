@@ -507,17 +507,17 @@ namespace darmok
             return LuaApp::getDebug();
         });
         cls.addProperty("paused", &App::isPaused, &App::setPaused);
-        luaAdd(cls, "add_updater", [](App& app, const LuaRef& updater)
+        cls.addFunction("add_updater", [](App& app, const LuaRef& updater)
         {
             return &LuaApp::addUpdater(app, updater);
         });
-        luaAdd(cls, "remove_updater", &LuaApp::removeUpdater);
-        luaAdd(cls, "start_coroutine", &LuaApp::startCoroutine);
-        luaAdd(cls, "stop_coroutine", &LuaApp::stopCoroutine);
-        luaAdd(cls, "has_component", &LuaApp::hasComponent);
-        luaAdd(cls, "remove_component", &LuaApp::removeComponent);
-        luaAdd(cls, "add_lua_component", &LuaApp::addLuaComponent);
-        luaAdd(cls, "get_lua_component", &LuaApp::getLuaComponent);
+        cls.addFunction("remove_updater", &LuaApp::removeUpdater);
+        cls.addFunction("start_coroutine", &LuaApp::startCoroutine);
+        cls.addFunction("stop_coroutine", &LuaApp::stopCoroutine);
+        cls.addFunction("has_component", &LuaApp::hasComponent);
+        cls.addFunction("remove_component", &LuaApp::removeComponent);
+        cls.addFunction("add_lua_component", &LuaApp::addLuaComponent);
+        cls.addFunction("get_lua_component", &LuaApp::getLuaComponent);
         cls.addFunction("get_debug_flag", &App::getDebugFlag);
         cls.addFunction("toggle_debug_flag", &App::toggleDebugFlag);
         cls.addFunction("set_debug_flag", &App::setDebugFlag, &LuaApp::setDebugFlag);

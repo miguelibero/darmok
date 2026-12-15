@@ -40,19 +40,18 @@ namespace darmok
         return std::nullopt;
     }
 
-    template <typename M, typename C>
-        requires IsLuaClass<C>
+    template <typename M, IsLuaClass C>
     static void configLuaGlmMat(C& cls) noexcept
     {
         StreamUtils::tryLog([&]
         {
             using mat = M;
-            using val = mat::value_type;
+            using val = typename M::value_type;
             LuaGlm::configUsertype<mat>(cls);
-            luaAddStaticValue(cls, "id", mat(1));
-            luaAdd(cls, "inverse", luaResolve<mat(const mat&)>(glm::inverse));
-            luaAdd(cls, "transpose", luaResolve<mat(const mat&)>(glm::transpose));
-            luaAdd(cls, "det", luaResolve<val(const mat&)>(glm::determinant));
+            cls.addStaticProperty("id", []() { return mat(1); });
+            cls.addFunction("inverse", luaResolve<mat(const mat&)>(glm::inverse));
+            cls.addFunction("transpose", luaResolve<mat(const mat&)>(glm::transpose));
+            cls.addFunction("det", luaResolve<val(const mat&)>(glm::determinant));
             cls.addIndexMetaMethod([](mat& m, const LuaRef& key, lua_State* L) -> LuaRef
             {
                 auto const idx = getIndex(key);
@@ -86,7 +85,7 @@ namespace darmok
             auto mat3 = luabridge::getGlobalNamespace(L).beginClass<glm::mat3>("Mat3", luaClassOptions);
             mat3.addConstructor<void(glm::f32), void(glm::vec3, glm::vec3, glm::vec3)>();
             configLuaGlmMat<glm::mat3>(mat3);
-            luaAdd(mat3, "__mul", [](const glm::mat3& mat1, const glm::mat3& mat2)
+            mat3.addFunction("__mul", [](const glm::mat3& mat1, const glm::mat3& mat2)
             {
                 return mat1 * mat2;
             }, [](const glm::mat3& mat, float val)
@@ -98,18 +97,18 @@ namespace darmok
             });
             auto mat4 = luabridge::getGlobalNamespace(L).beginClass<glm::mat4>("Mat4", luaClassOptions);
             mat4.addConstructor<void(glm::f32), void(glm::vec4, glm::vec4, glm::vec4, glm::vec4)>();
-            luaAdd(mat4, "ortho", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::ortho), luaResolve<glm::mat4(const glm::vec2&, const glm::vec2&, float, float)>(&Math::ortho));
-            luaAdd(mat4, "perspective", luaResolve<glm::mat4(float, float, float, float)>(&Math::perspective), luaResolve<glm::mat4(float, float, float)>(&Math::perspective));
-            luaAdd(mat4, "frustum", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::frustum), luaResolve<glm::mat4(const glm::vec2&, const glm::vec2&, float, float)>(&Math::frustum));
-            luaAdd(mat4, "look_at", luaResolve<glm::mat4(const glm::vec3&, const glm::vec3&, const glm::vec3&)>(&glm::lookAt));
-            luaAdd(mat4, "rotate", luaResolve<glm::mat4(const glm::quat&)>(&glm::mat4_cast), [](const glm::mat4& mat, const glm::quat& quat)
+            mat4.addStaticFunction("ortho", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::ortho), luaResolve<glm::mat4(const glm::vec2&, const glm::vec2&, float, float)>(&Math::ortho));
+            mat4.addStaticFunction("perspective", luaResolve<glm::mat4(float, float, float, float)>(&Math::perspective), luaResolve<glm::mat4(float, float, float)>(&Math::perspective));
+            mat4.addStaticFunction("frustum", luaResolve<glm::mat4(float, float, float, float, float, float)>(&Math::frustum), luaResolve<glm::mat4(const glm::vec2&, const glm::vec2&, float, float)>(&Math::frustum));
+            mat4.addStaticFunction("look_at", luaResolve<glm::mat4(const glm::vec3&, const glm::vec3&, const glm::vec3&)>(&glm::lookAt));
+            mat4.addStaticFunction("rotate", luaResolve<glm::mat4(const glm::quat&)>(&glm::mat4_cast), [](const glm::mat4& mat, const glm::quat& quat)
             {
                 return mat * glm::mat4_cast(quat);
             });
-            luaAdd(mat4, "scale", luaResolve<glm::mat4(const glm::vec3&)>(&glm::scale), luaResolve<glm::mat4(const glm::mat4&, const glm::vec3&)>(&glm::scale));
-            luaAdd(mat4, "translate", luaResolve<glm::mat4(const glm::vec3&)>(&glm::translate), luaResolve<glm::mat4(const glm::mat4&, const glm::vec3&)>(&glm::translate));
-            luaAdd(mat4, "transform", &Math::transform);
-            luaAdd(mat4, "decompose", [](const glm::mat4& mat)
+            mat4.addStaticFunction("scale", luaResolve<glm::mat4(const glm::vec3&)>(&glm::scale), luaResolve<glm::mat4(const glm::mat4&, const glm::vec3&)>(&glm::scale));
+            mat4.addStaticFunction("translate", luaResolve<glm::mat4(const glm::vec3&)>(&glm::translate), luaResolve<glm::mat4(const glm::mat4&, const glm::vec3&)>(&glm::translate));
+            mat4.addStaticFunction("transform", &Math::transform);
+            mat4.addFunction("decompose", [](const glm::mat4& mat)
             {
                 glm::vec3 pos;
                 glm::quat rot;
@@ -117,9 +116,9 @@ namespace darmok
                 Math::decompose(mat, pos, rot, scale);
                 return std::make_tuple(pos, rot, scale);
             });
-            luaAdd(mat4, "translate_rotate_scale", &Math::transform);
+            mat4.addStaticFunction("translate_rotate_scale", &Math::transform);
             configLuaGlmMat<glm::mat4>(mat4);
-            luaAdd(mat4, "__mul", [](const glm::mat4& mat1, const glm::mat4& mat2)
+            mat4.addFunction("__mul", [](const glm::mat4& mat1, const glm::mat4& mat2)
             {
                 return mat1 * mat2;
             }, [](const glm::mat4& mat, float val)

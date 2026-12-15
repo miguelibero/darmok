@@ -141,13 +141,14 @@ namespace darmok
     {
         LuaUtils::newEnum<KeyboardKey>(L, "KeyboardKey", true, "Key");
         LuaUtils::newEnum<KeyboardModifier>(L, "KeyboardModifier", true, "Modifier");
-        LuaUtils::newProtobuf<KeyboardInputEvent>(L, "KeyboardInputEvent");
+
+        LuaProtobufUtils::beginClass<KeyboardInputEvent>(L, "KeyboardInputEvent");
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Keyboard>("Keyboard", luaClassOptions);
-        luaAdd(cls, "get_key", &LuaKeyboard::getKey);
+        cls.addFunction("get_key", &LuaKeyboard::getKey);
         cls.addProperty("chars", &LuaKeyboard::getUpdateChars);
-        luaAdd(cls, "add_listener", &LuaKeyboard::addListener);
-        luaAdd(cls, "remove_listener", &LuaKeyboard::removeListener);
+        cls.addFunction("add_listener", &LuaKeyboard::addListener);
+        cls.addFunction("remove_listener", &LuaKeyboard::removeListener);
     }
 
     LuaMouseListener::LuaMouseListener(const LuaRef& table) noexcept
@@ -298,8 +299,8 @@ namespace darmok
         LuaUtils::newEnum<MouseAnalog>(L, "MouseAnalog", true, "Analog");
         LuaUtils::newEnum<MouseButton>(L, "MouseButton", true, "Button");
 
-        LuaProtobufBinding<MouseInputEvent>{L, "MouseInputEvent"};
-        LuaProtobufBinding<MouseInputDir>{L, "MouseInputDir"};
+        LuaProtobufUtils::beginClass<MouseInputEvent>(L, "MouseInputEvent");
+        LuaProtobufUtils::beginClass<MouseInputDir>(L, "MouseInputDir");
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Mouse>("Mouse", luaClassOptions);
         cls.addProperty("active", &Mouse::getActive);
@@ -309,9 +310,9 @@ namespace darmok
         cls.addProperty("left_button", &LuaMouse::getLeftButton);
         cls.addProperty("middle_button", &LuaMouse::getMiddleButton);
         cls.addProperty("right_button", &LuaMouse::getRightButton);
-        luaAdd(cls, "get_button", &LuaMouse::getButton);
-        luaAdd(cls, "add_listener", &LuaMouse::addListener);
-        luaAdd(cls, "remove_listener", &LuaMouse::removeListener);
+        cls.addFunction("get_button", &LuaMouse::getButton);
+        cls.addFunction("add_listener", &LuaMouse::addListener);
+        cls.addFunction("remove_listener", &LuaMouse::removeListener);
     }
 
     LuaGamepadListener::LuaGamepadListener(const LuaRef& table) noexcept
@@ -523,16 +524,16 @@ namespace darmok
         LuaUtils::newEnum<GamepadButton>(L, "GamepadButton", true, "Button");
         LuaUtils::newEnum<GamepadStick>(L, "GamepadStick", true, "Stick");
 
-        LuaProtobufBinding<GamepadInputEvent>{L, "GamepadInputEvent"};
-        LuaProtobufBinding<GamepadStickInputEvent>{L, "GamepadStickInputEvent"};
-        LuaProtobufBinding<GamepadInputDir>{L, "GamepadInputDir"};
+        LuaProtobufUtils::beginClass<GamepadInputEvent>(L, "GamepadInputEvent");
+        LuaProtobufUtils::beginClass<GamepadStickInputEvent>(L, "GamepadStickInputEvent");
+        LuaProtobufUtils::beginClass<GamepadInputDir>(L, "GamepadInputDir");
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Gamepad>("Gamepad", luaClassOptions);
-        luaAdd(cls, "get_button", &LuaGamepad::getButton);
+        cls.addFunction("get_button", &LuaGamepad::getButton);
         cls.addProperty("connected", &Gamepad::isConnected);
         cls.addProperty("left_stick", &LuaGamepad::getLeftStick);
         cls.addProperty("right_stick", &LuaGamepad::getRightStick);
-        luaAdd(cls, "add_listener", &LuaGamepad::addListener);
-        luaAdd(cls, "remove_listener", &LuaGamepad::removeListener);
+        cls.addFunction("add_listener", &LuaGamepad::addListener);
+        cls.addFunction("remove_listener", &LuaGamepad::removeListener);
     }
 } // namespace darmok

@@ -76,11 +76,11 @@ namespace darmok
         luabridge::getGlobalNamespace(L).beginClass<Music>("Music", luaClassOptions);
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<AudioSystem>("AudioSystem", luaClassOptions);
-        luaAdd(cls, "play", &LuaAudioSystem::play1, &LuaAudioSystem::play2, &LuaAudioSystem::play3);
+        cls.addFunction("play", &LuaAudioSystem::play1, &LuaAudioSystem::play2, &LuaAudioSystem::play3);
         cls.addProperty("sound_volume", &LuaAudioSystem::getSoundVolume, &LuaAudioSystem::setSoundVolume);
         cls.addProperty("music_volume", &LuaAudioSystem::getMusicVolume, &LuaAudioSystem::setMusicVolume);
-        luaAdd(cls, "stop_music", &LuaAudioSystem::stopMusic);
-        luaAdd(cls, "pause_music", &LuaAudioSystem::pauseMusic);
+        cls.addFunction("stop_music", &LuaAudioSystem::stopMusic);
+        cls.addFunction("pause_music", &LuaAudioSystem::pauseMusic);
         cls.addProperty("music_state", &AudioSystem::getMusicState);
         cls.addProperty("music_paused", &LuaAudioSystem::getMusicPaused);
         cls.addProperty("music_playing", &LuaAudioSystem::getMusicPlaying);

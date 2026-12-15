@@ -42,7 +42,7 @@ namespace darmok
             LuaUtils::unwrapExpected(chain.setOutput(fb));
         });
         cls.addProperty("input", &LuaRenderChain::getInput);
-        luaAdd(cls, "remove_step", [](RenderChain& chain, const IRenderChainStep& step)
+        cls.addFunction("remove_step", [](RenderChain& chain, const IRenderChainStep& step)
         {
             return LuaUtils::unwrapExpected(chain.removeStep(step));
         });
@@ -71,7 +71,7 @@ namespace darmok
     void LuaScreenSpaceRenderPass::bind(lua_State* L)
     {
         auto cls = luabridge::getGlobalNamespace(L).beginClass<ScreenSpaceRenderPass>("ScreenSpaceRenderPass", luaClassOptions);
-        luaAdd(cls, "add_chain_step", LuaScreenSpaceRenderPass::addChainStep1, LuaScreenSpaceRenderPass::addChainStep2, LuaScreenSpaceRenderPass::addChainStep3, LuaScreenSpaceRenderPass::addChainStep4);
+        cls.addStaticFunction("add_chain_step", LuaScreenSpaceRenderPass::addChainStep1, LuaScreenSpaceRenderPass::addChainStep2, LuaScreenSpaceRenderPass::addChainStep3, LuaScreenSpaceRenderPass::addChainStep4);
         cls.addFunction("set_texture", &ScreenSpaceRenderPass::setTexture);
         cls.addFunction("set_uniform", [](ScreenSpaceRenderPass& pass, const std::string& name, const LuaRef& value) -> ScreenSpaceRenderPass&
         {

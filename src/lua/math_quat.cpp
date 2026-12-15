@@ -28,20 +28,20 @@ namespace darmok
                 return glm::identity<glm::quat>();
             }),
                                luaConstructor<glm::quat, float, float, float, float>(), luaConstructor<glm::quat, const glm::vec3&>());
-            luaAdd(cls, "__eq", luaResolve<bool(const glm::quat&, const glm::quat&)>(glm::operator==));
-            luaAdd(cls, "__add", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator+));
-            luaAdd(cls, "__sub", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator-));
-            luaAdd(cls, "__unm", luaResolve<glm::quat(const glm::quat&)>(glm::operator-));
-            luaAdd(cls, "__mul", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator*), luaResolve<glm::quat(const glm::quat&, const float&)>(glm::operator*), luaResolve<glm::vec3(const glm::quat&, const glm::vec3&)>(glm::operator*), luaResolve<glm::vec4(const glm::quat&, const glm::vec4&)>(glm::operator*), [](const glm::quat& quat, const glm::mat4& mat)
+            cls.addFunction("__eq", luaResolve<bool(const glm::quat&, const glm::quat&)>(glm::operator==));
+            cls.addFunction("__add", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator+));
+            cls.addFunction("__sub", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator-));
+            cls.addFunction("__unm", luaResolve<glm::quat(const glm::quat&)>(glm::operator-));
+            cls.addFunction("__mul", luaResolve<glm::quat(const glm::quat&, const glm::quat&)>(glm::operator*), luaResolve<glm::quat(const glm::quat&, const float&)>(glm::operator*), luaResolve<glm::vec3(const glm::quat&, const glm::vec3&)>(glm::operator*), luaResolve<glm::vec4(const glm::quat&, const glm::vec4&)>(glm::operator*), [](const glm::quat& quat, const glm::mat4& mat)
             {
                 return glm::mat4_cast(quat) * mat;
             });
-            luaAdd(cls, "__div", luaResolve<glm::quat(const glm::quat&, const float&)>(glm::operator/));
-            luaAdd(cls, "__tostring", luaResolve<std::string(const glm::quat&)>(glm::to_string));
-            luaAdd(cls, "x", &glm::quat::x);
-            luaAdd(cls, "y", &glm::quat::y);
-            luaAdd(cls, "z", &glm::quat::z);
-            luaAdd(cls, "w", &glm::quat::w);
+            cls.addFunction("__div", luaResolve<glm::quat(const glm::quat&, const float&)>(glm::operator/));
+            cls.addFunction("__tostring", luaResolve<std::string(const glm::quat&)>(glm::to_string));
+            cls.addProperty("x", &glm::quat::x, &glm::quat::x);
+            cls.addProperty("y", &glm::quat::y, &glm::quat::y);
+            cls.addProperty("z", &glm::quat::z, &glm::quat::z);
+            cls.addProperty("w", &glm::quat::w, &glm::quat::w);
             cls.addProperty("yaw", [](const glm::quat& v)
             {
                 return glm::yaw(v);
@@ -54,38 +54,38 @@ namespace darmok
             {
                 return glm::roll(v);
             });
-            luaAddStaticValue(cls, "zero", glm::quat());
-            luaAdd(cls, "euler", [](float x, float y, float z)
+            cls.addStaticProperty("zero", []() { return glm::quat(); });
+            cls.addStaticFunction("euler", [](float x, float y, float z)
             {
                 return glm::quat(glm::vec3(x, y, z));
             });
-            luaAdd(cls, "euler_deg", [](float x, float y, float z)
+            cls.addStaticFunction("euler_deg", [](float x, float y, float z)
             {
                 return glm::quat(glm::radians(glm::vec3(x, y, z)));
             });
-            luaAdd(cls, "norm", luaResolve<glm::quat(const glm::quat&)>(glm::normalize));
-            luaAdd(cls, "slerp", luaResolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&glm::slerp));
-            luaAdd(cls, "euler_angles", luaResolve<glm::vec3(const glm::quat&)>(&glm::eulerAngles));
-            luaAdd(cls, "angle_axis", [](float angle, const glm::vec3& axis)
+            cls.addFunction("norm", luaResolve<glm::quat(const glm::quat&)>(glm::normalize));
+            cls.addFunction("slerp", luaResolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&glm::slerp));
+            cls.addFunction("euler_angles", luaResolve<glm::vec3(const glm::quat&)>(&glm::eulerAngles));
+            cls.addStaticFunction("angle_axis", [](float angle, const glm::vec3& axis)
             {
                 return glm::angleAxis(angle, axis);
             });
-            luaAdd(cls, "rotate", luaResolve<glm::quat(const glm::quat&, const float&, const glm::vec3&)>(&glm::rotateNormalizedAxis));
-            luaAdd(cls, "rotate_x", [](const glm::quat& quat, float f)
+            cls.addFunction("rotate", luaResolve<glm::quat(const glm::quat&, const float&, const glm::vec3&)>(&glm::rotateNormalizedAxis));
+            cls.addFunction("rotate_x", [](const glm::quat& quat, float f)
             {
                 return glm::rotateNormalizedAxis(quat, f, glm::vec3(1, 0, 0));
             });
-            luaAdd(cls, "rotate_y", [](const glm::quat& quat, float f)
+            cls.addFunction("rotate_y", [](const glm::quat& quat, float f)
             {
                 return glm::rotateNormalizedAxis(quat, f, glm::vec3(0, 1, 0));
             });
-            luaAdd(cls, "rotate_z", [](const glm::quat& quat, float f)
+            cls.addFunction("rotate_z", [](const glm::quat& quat, float f)
             {
                 return glm::rotateNormalizedAxis(quat, f, glm::vec3(0, 0, 1));
             });
-            luaAdd(cls, "dot", luaResolve<float(const glm::quat&, const glm::quat&)>(&glm::dot));
-            luaAdd(cls, "distance", &Math::distance);
-            luaAdd(cls, "rotate_towards", luaResolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&Math::rotateTowards));
+            cls.addFunction("dot", luaResolve<float(const glm::quat&, const glm::quat&)>(&glm::dot));
+            cls.addFunction("distance", &Math::distance);
+            cls.addFunction("rotate_towards", luaResolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&Math::rotateTowards));
         });
     }
 } // namespace darmok

@@ -74,9 +74,9 @@ namespace darmok
         cls.addFunction("__band", &LuaEntityFilter::operatorAnd);
         cls.addFunction("__bor", &LuaEntityFilter::operatorOr);
         cls.addFunction("__bnot", &LuaEntityFilter::operatorNot);
-        luaAdd(cls, "filterAnd", &LuaEntityFilter::operatorAnd);
-        luaAdd(cls, "filterOr", &LuaEntityFilter::operatorOr);
-        luaAdd(cls, "filterNot", &LuaEntityFilter::operatorNot);
+        cls.addFunction("filterAnd", &LuaEntityFilter::operatorAnd);
+        cls.addFunction("filterOr", &LuaEntityFilter::operatorOr);
+        cls.addFunction("filterNot", &LuaEntityFilter::operatorNot);
         cls.addFunction("__tostring", &EntityFilter::toString);
     }
 } // namespace darmok

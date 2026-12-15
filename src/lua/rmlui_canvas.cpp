@@ -398,7 +398,7 @@ namespace darmok
 
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Rml::DataModelConstructor>("RmluiDataModelConstructor", luaClassOptions);
-            luaAdd(cls, "register_transform", [](Rml::DataModelConstructor& constructor, const std::string& name, const LuaRef& func)
+            cls.addFunction("register_transform", [](Rml::DataModelConstructor& constructor, const std::string& name, const LuaRef& func)
             {
                 LuaRef const mainFunc = LuaUtils::mainRef(func);
                 constructor.RegisterTransformFunc(name, [mainFunc](const Rml::VariantList& variants)
@@ -426,9 +426,9 @@ namespace darmok
         {
             return entt::type_hash<RmluiCanvas>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaRmluiCanvas::addEntityComponent1, &LuaRmluiCanvas::addEntityComponent2);
-        luaAdd(cls, "get_entity_component", &LuaRmluiCanvas::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaRmluiCanvas::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaRmluiCanvas::addEntityComponent1, &LuaRmluiCanvas::addEntityComponent2);
+        cls.addStaticFunction("get_entity_component", &LuaRmluiCanvas::getEntityComponent);
+        cls.addFunction("get_entity", &LuaRmluiCanvas::getEntity);
         cls.addProperty("name", &RmluiCanvas::getName);
         cls.addProperty("environment", &LuaRmluiCanvas::getEnvironment);
         cls.addProperty("camera", &LuaRmluiCanvas::getCamera, &LuaRmluiCanvas::setCamera);
@@ -440,26 +440,26 @@ namespace darmok
         cls.addProperty("input_enabled", &RmluiCanvas::isInputEnabled, luaSetter(&RmluiCanvas::setInputEnabled));
         cls.addProperty("default_texture_flags", &RmluiCanvas::getDefaultTextureFlags, luaSetter(&RmluiCanvas::setDefaultTextureFlags));
         cls.addFunction("get_texture_flags", &RmluiCanvas::getTextureFlags);
-        luaAdd(cls, "set_texture_flags", [](RmluiCanvas& canvas, const std::string& source, uint64_t flags)
+        cls.addFunction("set_texture_flags", [](RmluiCanvas& canvas, const std::string& source, uint64_t flags)
         {
             return &canvas.setTextureFlags(source, flags);
         });
         cls.addProperty("mouse_position", &RmluiCanvas::getMousePosition, &LuaRmluiCanvas::setMousePosition);
         cls.addProperty("mouse_position_mode", &RmluiCanvas::getMousePositionMode, luaSetter(&RmluiCanvas::setMousePositionMode));
         cls.addProperty("viewport_mouse_position", &RmluiCanvas::getViewportMousePosition, &LuaRmluiCanvas::setViewportMousePosition);
-        luaAdd(cls, "apply_viewport_mouse_position_delta", &LuaRmluiCanvas::applyViewportMousePositionDelta);
+        cls.addFunction("apply_viewport_mouse_position_delta", &LuaRmluiCanvas::applyViewportMousePositionDelta);
         cls.addFunction("set_scroll_behavior", &RmluiCanvas::setScrollBehavior);
-        luaAdd(cls, "update", &LuaRmluiCanvas::update);
-        luaAdd(cls, "load_document", &LuaRmluiCanvas::loadDocument);
-        luaAdd(cls, "get_document", &LuaRmluiCanvas::getDocument);
-        luaAdd(cls, "unload_all_documents", &LuaRmluiCanvas::unloadAllDocuments);
-        luaAdd(cls, "unload_document", &LuaRmluiCanvas::unloadDocument);
+        cls.addFunction("update", &LuaRmluiCanvas::update);
+        cls.addFunction("load_document", &LuaRmluiCanvas::loadDocument);
+        cls.addFunction("get_document", &LuaRmluiCanvas::getDocument);
+        cls.addFunction("unload_all_documents", &LuaRmluiCanvas::unloadAllDocuments);
+        cls.addFunction("unload_document", &LuaRmluiCanvas::unloadDocument);
         cls.addProperty("num_documents", &LuaRmluiCanvas::getNumDocuments);
-        luaAdd(cls, "create_data_model", &LuaRmluiCanvas::createDataModel);
-        luaAdd(cls, "recreate_data_model", &LuaRmluiCanvas::recreateDataModel);
-        luaAdd(cls, "get_data_model", &LuaRmluiCanvas::getDataModel);
-        luaAdd(cls, "remove_data_model", &LuaRmluiCanvas::removeDataModel);
-        luaAdd(cls, "add_event_listener", &LuaRmluiCanvas::addEventListener);
-        luaAdd(cls, "remove_event_listener", &LuaRmluiCanvas::removeEventListener);
+        cls.addFunction("create_data_model", &LuaRmluiCanvas::createDataModel);
+        cls.addFunction("recreate_data_model", &LuaRmluiCanvas::recreateDataModel);
+        cls.addFunction("get_data_model", &LuaRmluiCanvas::getDataModel);
+        cls.addFunction("remove_data_model", &LuaRmluiCanvas::removeDataModel);
+        cls.addFunction("add_event_listener", &LuaRmluiCanvas::addEventListener);
+        cls.addFunction("remove_event_listener", &LuaRmluiCanvas::removeEventListener);
     }
 } // namespace darmok

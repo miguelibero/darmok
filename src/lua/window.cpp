@@ -131,10 +131,10 @@ namespace darmok
         cls.addProperty("video_mode", &Window::getVideoMode, &Window::requestVideoMode);
         cls.addProperty("video_mode_info", &Window::getVideoModeInfo);
         cls.addProperty("cursor_mode", &Window::getCursorMode, &Window::requestCursorMode);
-        luaAdd(cls, "screen_to_window_point", &LuaWindow::screenToWindowPoint);
-        luaAdd(cls, "window_to_screen_point", &LuaWindow::windowToScreenPoint);
-        luaAdd(cls, "add_listener", &LuaWindow::addListener);
-        luaAdd(cls, "remove_listener", &LuaWindow::removeListener);
+        cls.addFunction("screen_to_window_point", &LuaWindow::screenToWindowPoint);
+        cls.addFunction("window_to_screen_point", &LuaWindow::windowToScreenPoint);
+        cls.addFunction("add_listener", &LuaWindow::addListener);
+        cls.addFunction("remove_listener", &LuaWindow::removeListener);
     }
 
 } // namespace darmok

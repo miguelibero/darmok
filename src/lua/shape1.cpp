@@ -37,9 +37,9 @@ namespace darmok
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Rectangle::Definition>("RectangleDefinition", luaClassOptions);
                 def.addConstructor(luaFactory<Rectangle::Definition>(&Rectangle::createDefinition));
-                LuaProtobufBinding{std::move(def)}
-                    .convertProtobufProperty<glm::vec2, protobuf::Vec2>("size")
-                    .convertProtobufProperty<glm::vec2, protobuf::Vec2>("origin");
+                LuaProtobufUtils::basicProperties<Rectangle::Definition>(def);
+                LuaProtobufUtils::convertProperty<Rectangle::Definition, glm::vec2, protobuf::Vec2>(def, "size");
+                LuaProtobufUtils::convertProperty<Rectangle::Definition, glm::vec2, protobuf::Vec2>(def, "origin");
             }
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Rectangle>("Rectangle", luaClassOptions);
@@ -48,8 +48,8 @@ namespace darmok
                 luaConstructor<Rectangle, const Rectangle::Definition&>(),
                 luaConstructor<Rectangle, const LuaTableBroadcastArg<glm::vec2>&>(),
                 luaConstructor<Rectangle, const LuaTableBroadcastArg<glm::vec2>&, const glm::vec2&>());
-            luaAdd(cls, "size", &Rectangle::size);
-            luaAdd(cls, "origin", &Rectangle::origin);
+            cls.addProperty("size", &Rectangle::size, &Rectangle::size);
+            cls.addProperty("origin", &Rectangle::origin, &Rectangle::origin);
             cls.addFunction("to_lines", &Rectangle::toLines);
             cls.addFunction("__tostring", &Rectangle::toString);
         });
@@ -62,9 +62,9 @@ namespace darmok
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Cube::Definition>("CubeDefinition", luaClassOptions);
                 def.addConstructor(luaFactory<Cube::Definition>(&Cube::createDefinition));
-                LuaProtobufBinding{std::move(def)}
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("size")
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("origin");
+                LuaProtobufUtils::basicProperties<Cube::Definition>(def);
+                LuaProtobufUtils::convertProperty<Cube::Definition, glm::vec3, protobuf::Vec3>(def, "size");
+                LuaProtobufUtils::convertProperty<Cube::Definition, glm::vec3, protobuf::Vec3>(def, "origin");
             }
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Cube>("Cube", luaClassOptions);
@@ -74,8 +74,8 @@ namespace darmok
                 luaConstructor<Cube, const Cube::Definition&>(),
                 luaConstructor<Cube, const LuaTableBroadcastArg<glm::vec3>&>(),
                 luaConstructor<Cube, const LuaTableBroadcastArg<glm::vec3>&, const glm::vec3&>());
-            luaAdd(cls, "size", &Cube::size);
-            luaAdd(cls, "origin", &Cube::origin);
+            cls.addProperty("size", &Cube::size, &Cube::size);
+            cls.addProperty("origin", &Cube::origin, &Cube::origin);
             cls.addFunction("__tostring", &Cube::toString);
         });
     }
@@ -87,8 +87,8 @@ namespace darmok
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Sphere::Definition>("SphereDefinition", luaClassOptions);
                 def.addConstructor(luaFactory<Sphere::Definition>(&Sphere::createDefinition));
-                LuaProtobufBinding{std::move(def)}
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("origin");
+                LuaProtobufUtils::basicProperties<Sphere::Definition>(def);
+                LuaProtobufUtils::convertProperty<Sphere::Definition, glm::vec3, protobuf::Vec3>(def, "origin");
             }
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Sphere>("Sphere", luaClassOptions);
@@ -99,8 +99,8 @@ namespace darmok
                 luaConstructor<Sphere, float>(),
                 luaConstructor<Sphere, float, const glm::vec3&>(),
                 luaConstructor<Sphere, const glm::vec3&, float>());
-            luaAdd(cls, "radius", &Sphere::radius);
-            luaAdd(cls, "origin", &Sphere::origin);
+            cls.addProperty("radius", &Sphere::radius, &Sphere::radius);
+            cls.addProperty("origin", &Sphere::origin, &Sphere::origin);
             cls.addFunction("__tostring", &Sphere::toString);
         });
     }
@@ -114,7 +114,7 @@ namespace darmok
                 luaConstructor<Triangle, const Triangle::Vertices&>(),
                 luaConstructor<Triangle, const Triangle::Definition&>(),
                 luaConstructor<Triangle, const glm::vec3&, const glm::vec3&, const glm::vec3&>());
-            luaAdd(cls, "vertices", &Triangle::vertices);
+            cls.addProperty("vertices", &Triangle::vertices, &Triangle::vertices);
             cls.addFunction("__tostring", &Triangle::toString);
         });
     }
@@ -147,8 +147,8 @@ namespace darmok
                 }
                 return poly;
             }));
-            luaAdd(cls, "triangles", &Polygon::triangles);
-            luaAdd(cls, "origin", &Polygon::origin);
+            cls.addProperty("triangles", &Polygon::triangles, &Polygon::triangles);
+            cls.addProperty("origin", &Polygon::origin, &Polygon::origin);
             cls.addFunction("__tostring", &Polygon::toString);
         });
     }
@@ -163,8 +163,8 @@ namespace darmok
                 luaConstructor<Plane, const Plane::Definition&>(),
                 luaConstructor<Plane, const glm::vec3&>(),
                 luaConstructor<Plane, const glm::vec3&, float>());
-            luaAdd(cls, "normal", &Plane::normal);
-            luaAdd(cls, "distance", &Plane::distance);
+            cls.addProperty("normal", &Plane::normal, &Plane::normal);
+            cls.addProperty("distance", &Plane::distance, &Plane::distance);
             cls.addFunction("signed_distance_to", &Plane::signedDistanceTo);
             cls.addProperty("origin", &Plane::getOrigin);
             cls.addProperty("along", &Plane::getAlong);
@@ -183,8 +183,8 @@ namespace darmok
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Capsule::Definition>("CapsuleDefinition", luaClassOptions);
                 def.addConstructor(luaFactory<Capsule::Definition>(&Capsule::createDefinition));
-                LuaProtobufBinding{std::move(def)}
-                    .convertProtobufProperty<glm::vec3, protobuf::Vec3>("origin");
+                LuaProtobufUtils::basicProperties<Capsule::Definition>(def);
+                LuaProtobufUtils::convertProperty<Capsule::Definition, glm::vec3, protobuf::Vec3>(def, "origin");
             }
 
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Capsule>("Capsule", luaClassOptions);
@@ -193,9 +193,9 @@ namespace darmok
                 luaConstructor<Capsule, const Capsule::Definition&>(),
                 luaConstructor<Capsule, float>(),
                 luaConstructor<Capsule, float, float>());
-            luaAdd(cls, "cylinder_height", &Capsule::cylinderHeight);
-            luaAdd(cls, "radius", &Capsule::radius);
-            luaAdd(cls, "origin", &Capsule::origin);
+            cls.addProperty("cylinder_height", &Capsule::cylinderHeight, &Capsule::cylinderHeight);
+            cls.addProperty("radius", &Capsule::radius, &Capsule::radius);
+            cls.addProperty("origin", &Capsule::origin, &Capsule::origin);
             cls.addFunction("__tostring", &Capsule::toString);
         });
     }

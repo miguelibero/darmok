@@ -388,15 +388,21 @@ namespace darmok
 #endif
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Scene>("Scene", luaClassOptions);
-        luaAdd(cls, "create_entity", &LuaScene::createEntity1, &LuaScene::createEntity2, &LuaScene::createEntity3, &LuaScene::createEntity4, &LuaScene::createEntity5, &LuaScene::createEntity6);
-        luaAdd(cls, "destroy_entity", &LuaScene::destroyEntity);
-        luaAdd(cls, "get_entity", luaResolve<std::optional<LuaEntity>(const std::shared_ptr<Scene>&, const LuaRef&)>(&LuaScene::getEntity));
+        cls.addFunction("create_entity",
+            luaSharedSelf<Scene>(&LuaScene::createEntity1),
+            luaSharedSelf<Scene>(&LuaScene::createEntity2),
+            luaSharedSelf<Scene>(&LuaScene::createEntity3),
+            luaSharedSelf<Scene>(&LuaScene::createEntity4),
+            luaSharedSelf<Scene>(&LuaScene::createEntity5),
+            luaSharedSelf<Scene>(&LuaScene::createEntity6));
+        cls.addFunction("destroy_entity", &LuaScene::destroyEntity);
+        cls.addFunction("get_entity", luaSharedSelf<Scene>(luaResolve<std::optional<LuaEntity>(const std::shared_ptr<Scene>&, const LuaRef&)>(&LuaScene::getEntity)));
         cls.addFunction("__tostring", &Scene::toString);
-        luaAdd(cls, "has_component", &LuaScene::hasSceneComponent);
-        luaAdd(cls, "remove_component", &LuaScene::removeSceneComponent);
-        luaAdd(cls, "add_lua_component", &LuaScene::addLuaSceneComponent);
-        luaAdd(cls, "get_lua_component", &LuaScene::getLuaSceneComponent);
-        luaAdd(cls, "for_each_entity", &LuaScene::forEachEntity);
+        cls.addFunction("has_component", &LuaScene::hasSceneComponent);
+        cls.addFunction("remove_component", &LuaScene::removeSceneComponent);
+        cls.addFunction("add_lua_component", luaSharedSelf<Scene>(&LuaScene::addLuaSceneComponent));
+        cls.addFunction("get_lua_component", &LuaScene::getLuaSceneComponent);
+        cls.addFunction("for_each_entity", luaSharedSelf<Scene>(&LuaScene::forEachEntity));
         cls.addProperty("viewport", &LuaScene::getViewport, &LuaScene::setViewport);
         cls.addProperty("current_viewport", &Scene::getCurrentViewport);
         cls.addProperty("render_chain", [](Scene& scene) -> RenderChain&
@@ -508,12 +514,12 @@ namespace darmok
         {
             return entt::type_hash<SceneAppComponent>::value();
         });
-        luaAdd(cls, "add_app_component", &LuaSceneAppComponent::addAppComponent1, &LuaSceneAppComponent::addAppComponent2);
-        luaAdd(cls, "get_app_component", &LuaSceneAppComponent::getAppComponent);
+        cls.addStaticFunction("add_app_component", &LuaSceneAppComponent::addAppComponent1, &LuaSceneAppComponent::addAppComponent2);
+        cls.addStaticFunction("get_app_component", &LuaSceneAppComponent::getAppComponent);
         cls.addProperty("scene", &LuaSceneAppComponent::getScene1, &LuaSceneAppComponent::setScene1);
-        luaAdd(cls, "get_scene", &LuaSceneAppComponent::getScene1, &LuaSceneAppComponent::getScene2);
-        luaAdd(cls, "set_scene", &LuaSceneAppComponent::setScene1, &LuaSceneAppComponent::setScene2);
-        luaAdd(cls, "add_scene", &LuaSceneAppComponent::addScene1, &LuaSceneAppComponent::addScene2);
+        cls.addFunction("get_scene", &LuaSceneAppComponent::getScene1, &LuaSceneAppComponent::getScene2);
+        cls.addFunction("set_scene", &LuaSceneAppComponent::setScene1, &LuaSceneAppComponent::setScene2);
+        cls.addFunction("add_scene", &LuaSceneAppComponent::addScene1, &LuaSceneAppComponent::addScene2);
         cls.addProperty("paused", &SceneAppComponent::isPaused, luaSetter(&SceneAppComponent::setPaused));
     }
 } // namespace darmok

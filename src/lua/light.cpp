@@ -50,9 +50,9 @@ namespace darmok
         {
             return entt::type_hash<PointLight>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaPointLight::addEntityComponent1, &LuaPointLight::addEntityComponent2);
-        luaAdd(cls, "get_entity_component", &LuaPointLight::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaPointLight::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaPointLight::addEntityComponent1, &LuaPointLight::addEntityComponent2);
+        cls.addStaticFunction("get_entity_component", &LuaPointLight::getEntityComponent);
+        cls.addFunction("get_entity", &LuaPointLight::getEntity);
         cls.addProperty("intensity", &PointLight::getIntensity, luaSetter(&PointLight::setIntensity));
         cls.addProperty("range", &PointLight::getRange, luaSetter(&PointLight::setRange));
         cls.addProperty("color", &PointLight::getColor, &LuaPointLight::setColor);
@@ -70,9 +70,9 @@ namespace darmok
         {
             return entt::type_hash<SpotLight>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaSpotLight::addEntityComponent1, &LuaSpotLight::addEntityComponent2);
-        luaAdd(cls, "get_entity_component", &LuaSpotLight::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaSpotLight::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaSpotLight::addEntityComponent1, &LuaSpotLight::addEntityComponent2);
+        cls.addStaticFunction("get_entity_component", &LuaSpotLight::getEntityComponent);
+        cls.addFunction("get_entity", &LuaSpotLight::getEntity);
         cls.addProperty("intensity", &SpotLight::getIntensity, luaSetter(&SpotLight::setIntensity));
         cls.addProperty("range", &SpotLight::getRange, luaSetter(&SpotLight::setRange));
         cls.addProperty("color", &SpotLight::getColor, &LuaSpotLight::setColor);
@@ -142,9 +142,9 @@ namespace darmok
         {
             return entt::type_hash<DirectionalLight>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaDirectionalLight::addEntityComponent1, &LuaDirectionalLight::addEntityComponent2);
-        luaAdd(cls, "get_entity_component", &LuaDirectionalLight::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaDirectionalLight::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaDirectionalLight::addEntityComponent1, &LuaDirectionalLight::addEntityComponent2);
+        cls.addStaticFunction("get_entity_component", &LuaDirectionalLight::getEntityComponent);
+        cls.addFunction("get_entity", &LuaDirectionalLight::getEntity);
         cls.addProperty("intensity", &DirectionalLight::getIntensity, luaSetter(&DirectionalLight::setIntensity));
         cls.addProperty("color", &DirectionalLight::getColor, &LuaDirectionalLight::setColor);
         cls.addProperty("shadow_type", &DirectionalLight::getShadowType, luaSetter(&DirectionalLight::setShadowType));
@@ -186,9 +186,9 @@ namespace darmok
         {
             return entt::type_hash<AmbientLight>::value();
         });
-        luaAdd(cls, "add_entity_component", &LuaAmbientLight::addEntityComponent1, &LuaAmbientLight::addEntityComponent2);
-        luaAdd(cls, "get_entity_component", &LuaAmbientLight::getEntityComponent);
-        luaAdd(cls, "get_entity", &LuaAmbientLight::getEntity);
+        cls.addStaticFunction("add_entity_component", &LuaAmbientLight::addEntityComponent1, &LuaAmbientLight::addEntityComponent2);
+        cls.addStaticFunction("get_entity_component", &LuaAmbientLight::getEntityComponent);
+        cls.addFunction("get_entity", &LuaAmbientLight::getEntity);
         cls.addProperty("intensity", &AmbientLight::getIntensity, luaSetter(&AmbientLight::setIntensity));
         cls.addProperty("color", &AmbientLight::getColor, &LuaAmbientLight::setColor);
     }
@@ -221,7 +221,7 @@ namespace darmok
         {
             return entt::type_hash<LightingRenderComponent>::value();
         });
-        luaAdd(cls, "add_camera_component", &LuaLightingRenderComponent::addCameraComponent);
-        luaAdd(cls, "get_camera_component", &LuaLightingRenderComponent::getCameraComponent);
+        cls.addStaticFunction("add_camera_component", &LuaLightingRenderComponent::addCameraComponent);
+        cls.addStaticFunction("get_camera_component", &LuaLightingRenderComponent::getCameraComponent);
     }
 } // namespace darmok

@@ -122,16 +122,16 @@ namespace darmok
         {
             auto def = luabridge::getGlobalNamespace(L).beginClass<Material::Definition>("MaterialDefinition", luaClassOptions);
             def.addConstructor(luaFactory<Material::Definition>(&Material::createDefinition));
-            luaAdd(def, "get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
+            def.addStaticFunction("get_scene_asset", [](LuaSceneDefinition& scene, const std::string& path)
             {
                 return scene.getAsset<Material::Definition>(path);
             });
-            LuaProtobufBinding{std::move(def)}
-                .protobufProperty<protobuf::MaterialTexture>("textures")
-                .protobufProperty<protobuf::UniformValue>("uniform_values")
-                .convertProtobufProperty<Color, protobuf::Color>("base_color")
-                .convertProtobufProperty<Color3, protobuf::Color3>("emissive_color")
-                .convertProtobufProperty<Color3, protobuf::Color3>("specular_color");
+            LuaProtobufUtils::basicProperties<Material::Definition>(def);
+            LuaProtobufUtils::messageProperty<Material::Definition, protobuf::MaterialTexture>(def, "textures");
+            LuaProtobufUtils::messageProperty<Material::Definition, protobuf::UniformValue>(def, "uniform_values");
+            LuaProtobufUtils::convertProperty<Material::Definition, Color, protobuf::Color>(def, "base_color");
+            LuaProtobufUtils::convertProperty<Material::Definition, Color3, protobuf::Color3>(def, "emissive_color");
+            LuaProtobufUtils::convertProperty<Material::Definition, Color3, protobuf::Color3>(def, "specular_color");
         }
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Material>("Material", luaClassOptions);
@@ -142,21 +142,21 @@ namespace darmok
         },
             &LuaMaterial::create1,
             &LuaMaterial::create2);
-        luaAdd(cls, "shading_model", &Material::shadingModel);
-        luaAdd(cls, "primitive_type", &Material::primitiveType);
-        luaAdd(cls, "set_texture", &LuaMaterial::setTexture1, &LuaMaterial::setTexture2, &LuaMaterial::setTexture3);
-        luaAdd(cls, "get_texture", &LuaMaterial::getTexture1, &LuaMaterial::getTexture2, &LuaMaterial::getTexture3);
-        luaAdd(cls, "set_uniform", &LuaMaterial::setUniform1, &LuaMaterial::setUniform2, &LuaMaterial::setUniform3);
-        luaAdd(cls, "base_color", &Material::baseColor);
-        luaAdd(cls, "specular_color", &Material::specularColor);
-        luaAdd(cls, "metallic_factor", &Material::metallicFactor);
-        luaAdd(cls, "roughness_factor", &Material::roughnessFactor);
-        luaAdd(cls, "normal_scale", &Material::normalScale);
-        luaAdd(cls, "occlusion_strength", &Material::occlusionStrength);
-        luaAdd(cls, "emissive_color", &Material::emissiveColor);
-        luaAdd(cls, "two_sided", &Material::twoSided);
-        luaAdd(cls, "multiple_scattering", &Material::multipleScattering);
-        luaAdd(cls, "alpha_cutoff", &Material::alphaCutoff);
-        luaAdd(cls, "white_furnance_factor", &Material::whiteFurnanceFactor);
+        cls.addProperty("shading_model", &Material::shadingModel, &Material::shadingModel);
+        cls.addProperty("primitive_type", &Material::primitiveType, &Material::primitiveType);
+        cls.addFunction("set_texture", &LuaMaterial::setTexture1, &LuaMaterial::setTexture2, &LuaMaterial::setTexture3);
+        cls.addFunction("get_texture", &LuaMaterial::getTexture1, &LuaMaterial::getTexture2, &LuaMaterial::getTexture3);
+        cls.addFunction("set_uniform", &LuaMaterial::setUniform1, &LuaMaterial::setUniform2, &LuaMaterial::setUniform3);
+        cls.addProperty("base_color", &Material::baseColor, &Material::baseColor);
+        cls.addProperty("specular_color", &Material::specularColor, &Material::specularColor);
+        cls.addProperty("metallic_factor", &Material::metallicFactor, &Material::metallicFactor);
+        cls.addProperty("roughness_factor", &Material::roughnessFactor, &Material::roughnessFactor);
+        cls.addProperty("normal_scale", &Material::normalScale, &Material::normalScale);
+        cls.addProperty("occlusion_strength", &Material::occlusionStrength, &Material::occlusionStrength);
+        cls.addProperty("emissive_color", &Material::emissiveColor, &Material::emissiveColor);
+        cls.addProperty("two_sided", &Material::twoSided, &Material::twoSided);
+        cls.addProperty("multiple_scattering", &Material::multipleScattering, &Material::multipleScattering);
+        cls.addProperty("alpha_cutoff", &Material::alphaCutoff, &Material::alphaCutoff);
+        cls.addProperty("white_furnance_factor", &Material::whiteFurnanceFactor, &Material::whiteFurnanceFactor);
     }
 } // namespace darmok

@@ -29,7 +29,7 @@ namespace darmok
         {
             return entt::type_hash<ForwardRenderer>::value();
         });
-        luaAdd(cls, "add_camera_component", &LuaForwardRenderer::addCameraComponent);
-        luaAdd(cls, "get_camera_component", &LuaForwardRenderer::getCameraComponent);
+        cls.addStaticFunction("add_camera_component", &LuaForwardRenderer::addCameraComponent);
+        cls.addStaticFunction("get_camera_component", &LuaForwardRenderer::getCameraComponent);
     }
 } // namespace darmok
