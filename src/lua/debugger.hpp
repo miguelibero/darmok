@@ -6,12 +6,12 @@ struct lua_State;
 
 namespace darmok
 {
-    // Debug Adapter Protocol server for luau that runs in the vm thread
-    bool luauDebuggerStart(lua_State* L, uint16_t port, bool waitForClient);
+    // Debug Adapter Protocol server for lua, luajit and luau that runs in the vm thread
+    bool luaDebuggerStart(lua_State* L, uint16_t port, bool waitForClient);
 
-    void luauDebuggerPoll();
+    void luaDebuggerPoll();
 
-    void luauDebuggerDetach();
+    void luaDebuggerDetach();
 
-    void luauDebuggerStop();
+    void luaDebuggerStop();
 } // namespace darmok

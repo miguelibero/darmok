@@ -13,12 +13,16 @@
 extern "C"
 {
 #include <lauxlib.h>
+#ifdef DARMOK_LUAJIT
+#include <luajit.h>
+#endif
 #include <lua.h>
 #include <lualib.h>
 }
 #endif
 
 #include <cstdlib>
+#include <string_view>
 #include <memory>
 #include <type_traits>
 
@@ -30,7 +34,7 @@ extern "C"
 namespace darmok
 {
     DARMOK_EXPORT int luauDebugLevel() noexcept;
-    DARMOK_EXPORT void luauDebugOnLoad(lua_State* L, const char* chunkName);
+    DARMOK_EXPORT void luauDebugOnLoad(lua_State* L, std::string_view chunkName);
 } // namespace darmok
 
 inline int luaL_loadbuffer(lua_State* L, const char* data, size_t size, const char* name)
@@ -63,6 +67,54 @@ inline void* lua_newuserdatadtor(lua_State* L, size_t size, F)
 #endif
 
 #include <LuaBridge/LuaBridge.h>
+
+#ifdef DARMOK_LUAJIT
+// luajit has the lua 5.1 api
+#define lua_pushglobaltable(L) lua_pushvalue(L, LUA_GLOBALSINDEX)
+#define LUA_LOADED_TABLE "_LOADED"
+
+inline const char* luaL_tolstring(lua_State* L, int idx, size_t* len)
+{
+    if(!luaL_callmeta(L, idx, "__tostring"))
+    {
+        switch(lua_type(L, idx))
+        {
+        case LUA_TNUMBER:
+        case LUA_TSTRING:
+            lua_pushvalue(L, idx);
+            break;
+        case LUA_TBOOLEAN:
+            lua_pushstring(L, lua_toboolean(L, idx) ? "true" : "false");
+            break;
+        case LUA_TNIL:
+            lua_pushliteral(L, "nil");
+            break;
+        default:
+            lua_pushfstring(L, "%s: %p", luaL_typename(L, idx), lua_topointer(L, idx));
+            break;
+        }
+    }
+    return lua_tolstring(L, -1, len);
+}
+
+inline int luaL_getsubtable(lua_State* L, int idx, const char* name)
+{
+    if(idx < 0 && idx > LUA_REGISTRYINDEX)
+    {
+        idx = lua_gettop(L) + idx + 1;
+    }
+    lua_getfield(L, idx, name);
+    if(lua_istable(L, -1))
+    {
+        return 1;
+    }
+    lua_pop(L, 1);
+    lua_newtable(L);
+    lua_pushvalue(L, -1);
+    lua_setfield(L, idx, name);
+    return 0;
+}
+#endif
 
 #ifdef DARMOK_LUAU
 #include <filesystem>
@@ -123,8 +175,8 @@ namespace darmok
 {
     inline void luaSetChunkEnv(lua_State* L) noexcept
     {
-#ifdef DARMOK_LUAU
-        // luau chunks have no _ENV upvalue
+#if defined(DARMOK_LUAU) || defined(DARMOK_LUAJIT)
+        // luau and luajit chunks have no _ENV upvalue
         lua_setfenv(L, -2);
 #else
         lua_setupvalue(L, -2, 1);

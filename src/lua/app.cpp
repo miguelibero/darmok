@@ -273,9 +273,15 @@ namespace darmok
         }
         auto* L = state.get();
 
-#ifdef DARMOK_LUAU
+#ifdef DARMOK_LUAJIT
+        lua_pushthread(L);
+        lua_setfield(L, LUA_REGISTRYINDEX, "darmok_main_thread");
+#endif
+#if defined(DARMOK_LUAU) || defined(DARMOK_LUAJIT)
         luaL_openlibs(L);
+#ifdef DARMOK_LUAU
         addLuauPackage(L);
+#endif
 #else
         luaL_requiref(L, LUA_GNAME, luaopen_base, 1);
         luaL_requiref(L, LUA_LOADLIBNAME, luaopen_package, 1);
@@ -285,11 +291,6 @@ namespace darmok
         luaL_requiref(L, LUA_COLIBNAME, luaopen_coroutine, 1);
         luaL_requiref(L, LUA_MATHLIBNAME, luaopen_math, 1);
         luaL_requiref(L, LUA_OSLIBNAME, luaopen_os, 1);
-#ifdef DARMOK_LUAJIT
-        luaL_requiref(L, LUA_FFILIBNAME, luaopen_ffi, 1);
-        luaL_requiref(L, LUA_JITLIBNAME, luaopen_jit, 1);
-        luaL_requiref(L, LUA_BITLIBNAME, luaopen_bit, 1);
-#endif
 #ifndef _NDEBUG
         luaL_requiref(L, LUA_DBLIBNAME, luaopen_debug, 1);
 #endif
@@ -325,12 +326,12 @@ namespace darmok
 
 #define XSTR(V) #V
 #define STR(V) XSTR(V)
-#ifdef LUA_PATH
-        addLuaPackagePath(L, STR(LUA_PATH));
+#ifdef DARMOK_LUA_PATH
+        addLuaPackagePath(L, STR(DARMOK_LUA_PATH));
 #endif
 
-#ifdef LUA_CPATH
-        addLuaPackagePath(L, STR(LUA_CPATH), true);
+#ifdef DARMOK_LUA_CPATH
+        addLuaPackagePath(L, STR(DARMOK_LUA_CPATH), true);
 #endif
 
         return state;
@@ -573,7 +574,7 @@ namespace darmok
 
     LuaAppDelegateImpl::~LuaAppDelegateImpl() noexcept
     {
-        luauDebuggerStop();
+        luaDebuggerStop();
     }
 
     void LuaAppDelegateImpl::luaDebugScreenText(const glm::uvec2& pos, const std::string& msg)
@@ -592,10 +593,8 @@ namespace darmok
             cli.add_option("-m,--main-lua", cfg.mainPath, "Path to the main lua file (dir will be taken as package path).");
             auto* importGroup = cli.add_option_group("Asset Importer");
             BaseCommandLineFileImporter::setup(*importGroup, cfg.assetImport);
-#ifdef DARMOK_LUAU
             cli.add_option("--lua-debug-port", cfg.luaDebugPort, "Listen for a debug adapter protocol client on this local port.");
             cli.add_flag("--lua-debug-wait", cfg.luaDebugWait, "Wait for the debugger to connect before running the main lua script.");
-#endif
 
             try
             {
@@ -638,7 +637,7 @@ namespace darmok
 
             if(_luaDebugPort != 0)
             {
-                luauDebuggerStart(L, _luaDebugPort, _luaDebugWait);
+                luaDebuggerStart(L, _luaDebugPort, _luaDebugWait);
             }
 
             luabridge::getGlobalNamespace(L).addFunction("debug_screen_text", [this](const glm::uvec2& pos, const std::string& msg)
@@ -680,7 +679,7 @@ namespace darmok
 
     void LuaAppDelegateImpl::unloadLua()
     {
-        luauDebuggerDetach();
+        luaDebuggerDetach();
         _lua.reset();
     }
 
@@ -777,7 +776,7 @@ namespace darmok
 
     expected<void, std::string> LuaAppDelegateImpl::render()
     {
-        luauDebuggerPoll();
+        luaDebuggerPoll();
         for(auto const& text : _dbgTexts)
         {
             bgfx::dbgTextPrintf(text.pos.x, text.pos.y, 0x0f, text.message.c_str());

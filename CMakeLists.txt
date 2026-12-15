@@ -849,22 +849,25 @@ if(DARMOK_BUILD_LUA)
   _darmok_lib_setup(${LUA_LIB_NAME})
   list(APPEND VCPKG_MANIFEST_FEATURES "lua")
 
-  find_path(LUAJIT_INCLUDE_DIR luajit/lua.hpp)
+  if(DARMOK_BUILD_LUAJIT)
+    find_path(DARMOK_LUAJIT_INCLUDE_DIR luajit.h PATH_SUFFIXES luajit luajit-2.1)
+    find_library(DARMOK_LUAJIT_LIBRARY NAMES luajit-5.1 lua51 luajit)
+  endif()
 
   if(DARMOK_BUILD_LUAU)
     if(DARMOK_BUILD_LUAJIT)
       message(FATAL_ERROR "DARMOK_BUILD_LUAU and DARMOK_BUILD_LUAJIT are mutually exclusive")
     endif()
     find_package(unofficial-luau CONFIG REQUIRED)
-    find_package(asio CONFIG REQUIRED)
     target_link_libraries(${LUA_LIB_NAME} PUBLIC unofficial::luau::Luau.Compiler unofficial::luau::Luau.VM)
-    target_link_libraries(${LUA_LIB_NAME} PRIVATE asio::asio)
     target_compile_definitions(${LUA_LIB_NAME} PUBLIC DARMOK_LUAU LUABRIDGE_ON_LUAU)
-  elseif(DARMOK_BUILD_LUAJIT AND LUAJIT_INCLUDE_DIR)
-    set(LUAJIT_INCLUDE_DIR "${LUAJIT_INCLUDE_DIR}/luajit")
-    find_library(LUAJIT_LIBRARY NAMES lua51 lua)
-    target_include_directories(${LUA_LIB_NAME} PRIVATE ${LUAJIT_INCLUDE_DIR})
-    target_link_libraries(${LUA_LIB_NAME} PRIVATE ${LUAJIT_LIBRARY})
+  elseif(DARMOK_BUILD_LUAJIT)
+    if(NOT DARMOK_LUAJIT_INCLUDE_DIR OR NOT DARMOK_LUAJIT_LIBRARY)
+      message(FATAL_ERROR "DARMOK_BUILD_LUAJIT is on but luajit was not found")
+    endif()
+    # public so that the targets using the lua headers get the luajit ones
+    target_include_directories(${LUA_LIB_NAME} BEFORE PUBLIC $<BUILD_INTERFACE:${DARMOK_LUAJIT_INCLUDE_DIR}>)
+    target_link_libraries(${LUA_LIB_NAME} PRIVATE ${DARMOK_LUAJIT_LIBRARY})
     set(SOL2_LUA_VERSION "LuaJIT")
     target_compile_definitions(${LUA_LIB_NAME} PUBLIC DARMOK_LUAJIT)
   else()
@@ -873,6 +876,9 @@ if(DARMOK_BUILD_LUA)
     target_include_directories(${LUA_LIB_NAME} PRIVATE ${LUA_INCLUDE_DIR})
     target_link_libraries(${LUA_LIB_NAME} PRIVATE ${LUA_LIBRARIES})
   endif()
+
+  find_package(asio CONFIG REQUIRED)
+  target_link_libraries(${LUA_LIB_NAME} PRIVATE asio::asio)
 
   # luasocket
   if(DARMOK_BUILD_LUAU)
@@ -904,8 +910,8 @@ if(DARMOK_BUILD_LUA)
   string(REPLACE ";" "," LUA_CPATH_DEFINE "${VCPKG_LUA_CPATH}")
 
   target_compile_definitions(${LUA_LIB_NAME} PRIVATE
-    $<$<CONFIG:Debug>:LUA_PATH=${LUA_PATH_DEFINE}>
-    $<$<CONFIG:Debug>:LUA_CPATH=${LUA_CPATH_DEFINE}>
+    $<$<CONFIG:Debug>:DARMOK_LUA_PATH=${LUA_PATH_DEFINE}>
+    $<$<CONFIG:Debug>:DARMOK_LUA_CPATH=${LUA_CPATH_DEFINE}>
   )
 
   # luabridge3 is header only and has no cmake config

@@ -1,8 +1,7 @@
 #include "lua/debugger.hpp"
 
-#ifdef DARMOK_LUAU
-
 #include <darmok/lua.hpp>
+#include <darmok/optional_ref.hpp>
 #include <darmok/stream.hpp>
 
 #include <algorithm>
@@ -15,7 +14,9 @@
 #include <map>
 #include <nlohmann/json.hpp>
 #include <set>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <asio.hpp>
@@ -33,12 +34,104 @@ namespace darmok
             return (ec ? std::filesystem::path{path}.lexically_normal() : norm).string();
         }
 
+        struct FrameInfo final
+        {
+            std::string name;
+            std::string source;
+            int line = 0;
+        };
+
+#ifdef DARMOK_LUAU
+        bool getFrame(lua_State* L, int level, FrameInfo& frame)
+        {
+            lua_Debug ar;
+            if(!lua_getinfo(L, level, "sln", &ar))
+            {
+                return false;
+            }
+            frame = {ar.name != nullptr ? ar.name : "", ar.source != nullptr ? ar.source : "", ar.currentline};
+            return true;
+        }
+
+        int stackDepth(lua_State* L)
+        {
+            return lua_stackdepth(L);
+        }
+
+        std::optional<std::string> getLocal(lua_State* L, int level, int n)
+        {
+            auto const* name = lua_getlocal(L, level, n);
+            return name != nullptr ? std::optional<std::string>{name} : std::nullopt;
+        }
+
+        int refTop(lua_State* L)
+        {
+            return lua_ref(L, -1);
+        }
+
+        void unref(lua_State* L, int ref)
+        {
+            lua_unref(L, ref);
+        }
+#else
+        bool getFrame(lua_State* L, int level, FrameInfo& frame)
+        {
+            lua_Debug ar;
+            if(!lua_getstack(L, level, &ar) || !lua_getinfo(L, "nSl", &ar))
+            {
+                return false;
+            }
+            frame = {ar.name != nullptr ? ar.name : "", ar.source != nullptr ? ar.source : "", ar.currentline};
+            return true;
+        }
+
+        int stackDepth(lua_State* L)
+        {
+            lua_Debug ar;
+            int depth = 0;
+            while(lua_getstack(L, depth, &ar))
+            {
+                ++depth;
+            }
+            return depth;
+        }
+
+        std::optional<std::string> getLocal(lua_State* L, int level, int n)
+        {
+            lua_Debug ar;
+            if(!lua_getstack(L, level, &ar))
+            {
+                return std::nullopt;
+            }
+            auto const* name = lua_getlocal(L, &ar, n);
+            return name != nullptr ? std::optional<std::string>{name} : std::nullopt;
+        }
+
+        int refTop(lua_State* L)
+        {
+            lua_pushvalue(L, -1);
+            return luaL_ref(L, LUA_REGISTRYINDEX);
+        }
+
+        void unref(lua_State* L, int ref)
+        {
+            luaL_unref(L, LUA_REGISTRYINDEX, ref);
+        }
+#endif
+
+        void pushRef(lua_State* L, int ref)
+        {
+            lua_rawgeti(L, LUA_REGISTRYINDEX, ref);
+        }
+
         class Debugger final
         {
           public:
             lua_State* L = nullptr;
             bool active = false;
+#ifdef DARMOK_LUAU
             int debugLevel = 1;
+#endif
 
             bool start(lua_State* state, uint16_t port, bool wait)
             {
@@ -53,9 +146,7 @@ namespace darmok
                     startAccept();
                 }
                 active = true;
-                debugLevel = 2;
-                auto* cb = lua_callbacks(L);
-                cb->debugbreak = &Debugger::onBreak;
+                installHooks();
                 if(wait)
                 {
                     StreamUtils::log("waiting for the lua debugger on port " + std::to_string(port) + "...");
@@ -71,14 +162,10 @@ namespace darmok
             {
                 if(L != nullptr)
                 {
-                    auto* cb = lua_callbacks(L);
-                    cb->debugbreak = nullptr;
+                    removeHooks();
                 }
                 L = nullptr;
-                chunks.clear();
-                chunkLines.clear();
-                stepLines.clear();
-                applied.clear();
+                clearEngineState();
                 varRefs.clear();
                 paused = false;
                 active = false;
@@ -114,22 +201,25 @@ namespace darmok
                 }
             }
 
-            void onLoad(lua_State* state, const char* chunkName)
+#ifdef DARMOK_LUAU
+            void onLoad(lua_State* state, std::string_view chunkName)
             {
-                if(!active || chunkName == nullptr || chunkName[0] != '@')
+                if(!active || !chunkName.starts_with('@'))
                 {
                     return;
                 }
-                auto const key = normalizePath(chunkName + 1);
+                auto const key = normalizePath(std::string{chunkName.substr(1)});
                 if(auto itr = chunks.find(key); itr != chunks.end())
                 {
-                    lua_unref(state, itr->second);
+                    unref(state, itr->second);
                 }
-                chunks[key] = lua_ref(state, -1);
+                chunks[key] = refTop(state);
                 chunkLines[key] = countLines(key);
                 applied.erase(key);
                 applyBreakpoints(key);
             }
+
+#endif
 
             static Debugger& instance() noexcept;
 
@@ -161,10 +251,15 @@ namespace darmok
             int stepDepth = 0;
             int stepLine = 0;
             std::map<std::string, std::set<int>> breakpoints;
+            std::string cacheSource;
+            OptionalRef<const std::set<int>> cacheLines;
+            bool cacheValid = false;
+#ifdef DARMOK_LUAU
             std::map<std::string, std::set<int>> applied;
             std::map<std::string, int> chunks;
             std::map<std::string, int> chunkLines;
             std::map<std::string, std::set<int>> stepLines;
+#endif
             std::vector<VarRef> varRefs;
 
             bool listen(uint16_t port)
@@ -233,12 +328,9 @@ namespace darmok
                 client.close(ec);
                 configured = false;
                 disarmStep();
-                for(auto const& [key, lines] : applied)
-                {
-                    setLines(key, lines, {});
-                }
-                applied.clear();
+                clearAppliedBreakpoints();
                 breakpoints.clear();
+                cacheValid = false;
                 resume(Step::None);
                 if(acceptor.is_open())
                 {
@@ -375,6 +467,7 @@ namespace darmok
                 }
             }
 
+#ifdef DARMOK_LUAU
             void setLines(const std::string& key, const std::set<int>& oldLines, const std::set<int>& newLines)
             {
                 auto itr = chunks.find(key);
@@ -386,14 +479,14 @@ namespace darmok
                 {
                     if(!newLines.contains(line))
                     {
-                        lua_getref(L, itr->second);
+                        pushRef(L, itr->second);
                         lua_breakpoint(L, -1, line, 0);
                         lua_pop(L, 1);
                     }
                 }
                 for(auto line : newLines)
                 {
-                    lua_getref(L, itr->second);
+                    pushRef(L, itr->second);
                     lua_breakpoint(L, -1, line, 1);
                     lua_pop(L, 1);
                 }
@@ -405,6 +498,63 @@ namespace darmok
                 setLines(key, applied[key], lines);
                 applied[key] = lines;
             }
+
+            void clearAppliedBreakpoints()
+            {
+                for(auto const& [key, lines] : applied)
+                {
+                    setLines(key, lines, {});
+                }
+                applied.clear();
+            }
+
+            void clearEngineState()
+            {
+                chunks.clear();
+                chunkLines.clear();
+                stepLines.clear();
+                applied.clear();
+            }
+
+            void installHooks()
+            {
+                debugLevel = 2;
+                lua_callbacks(L)->debugbreak = &Debugger::onBreak;
+            }
+
+            void removeHooks()
+            {
+                lua_callbacks(L)->debugbreak = nullptr;
+            }
+#else
+            void applyBreakpoints(const std::string&)
+            {
+            }
+
+            void clearAppliedBreakpoints()
+            {
+            }
+
+            void clearEngineState()
+            {
+            }
+
+            void installHooks()
+            {
+                lua_sethook(L, &Debugger::onHook, LUA_MASKLINE, 0);
+#ifdef DARMOK_LUAJIT
+                luaJIT_setmode(L, 0, LUAJIT_MODE_ENGINE | LUAJIT_MODE_OFF);
+#endif
+            }
+
+            void removeHooks()
+            {
+                lua_sethook(L, nullptr, 0, 0);
+#ifdef DARMOK_LUAJIT
+                luaJIT_setmode(L, 0, LUAJIT_MODE_ENGINE | LUAJIT_MODE_ON);
+#endif
+            }
+#endif
 
             void handleSetBreakpoints(const json& req, const json& args)
             {
@@ -422,6 +572,7 @@ namespace darmok
                     }
                 }
                 breakpoints[key] = lines;
+                cacheValid = false;
                 if(L != nullptr)
                 {
                     applyBreakpoints(key);
@@ -429,11 +580,11 @@ namespace darmok
                 respond(req, true, {{"breakpoints", result}});
             }
 
-            static std::string sourcePath(const char* source)
+            static std::string sourcePath(std::string_view source)
             {
-                if(source != nullptr && source[0] == '@')
+                if(source.starts_with('@'))
                 {
-                    return source + 1;
+                    return std::string{source.substr(1)};
                 }
                 return {};
             }
@@ -441,18 +592,18 @@ namespace darmok
             void handleStackTrace(const json& req)
             {
                 json frames = json::array();
-                lua_Debug ar;
-                for(int level = 0; lua_getinfo(L, level, "sln", &ar); ++level)
+                FrameInfo info;
+                FrameInfo next;
+                for(int level = 0; getFrame(L, level, info); ++level)
                 {
-                    lua_Debug next;
-                    auto const isLast = !lua_getinfo(L, level + 1, "s", &next);
+                    auto const isLast = !getFrame(L, level + 1, next);
                     json frame = {
                         {"id", level},
-                        {"name", ar.name != nullptr ? ar.name : (isLast ? "(main chunk)" : "(anonymous)")},
-                        {"line", std::max(ar.currentline, 0)},
+                        {"name", !info.name.empty() ? info.name : (isLast ? "(main chunk)" : "(anonymous)")},
+                        {"line", std::max(info.line, 0)},
                         {"column", 1},
                     };
-                    auto const path = sourcePath(ar.source);
+                    auto const path = sourcePath(info.source);
                     if(!path.empty())
                     {
                         frame["source"] = {{"name", std::filesystem::path{path}.filename().string()}, {"path", path}};
@@ -489,15 +640,13 @@ namespace darmok
                 case LUA_TSTRING:
                 {
                     size_t len = 0;
-                    auto const* str = lua_tolstring(L, -1, &len);
-                    value = "\"" + std::string{str, std::min<size_t>(len, 200)} + (len > 200 ? "..." : "") + "\"";
+                    std::string_view const str{lua_tolstring(L, -1, &len), len};
+                    value = "\"" + std::string{str.substr(0, 200)} + (len > 200 ? "..." : "") + "\"";
                     break;
                 }
                 case LUA_TTABLE:
                     value = "table";
-                    lua_pushvalue(L, -1);
-                    varRefs.push_back({true, 0, lua_ref(L, -1)});
-                    lua_pop(L, 1);
+                    varRefs.push_back({true, 0, refTop(L)});
                     ref = static_cast<int>(varRefs.size());
                     break;
                 default:
@@ -520,14 +669,14 @@ namespace darmok
                     {
                         for(int n = 1;; ++n)
                         {
-                            auto const* name = lua_getlocal(L, ref.level, n);
-                            if(name == nullptr)
+                            auto const name = getLocal(L, ref.level, n);
+                            if(!name)
                             {
                                 break;
                             }
-                            if(name[0] != '(')
+                            if(!name->starts_with('('))
                             {
-                                vars.push_back(variable(name));
+                                vars.push_back(variable(*name));
                             }
                             lua_pop(L, 1);
                         }
@@ -535,7 +684,7 @@ namespace darmok
                     else
                     {
                         auto const base = lua_gettop(L);
-                        lua_getref(L, ref.luaRef);
+                        pushRef(L, ref.luaRef);
                         lua_pushnil(L);
                         size_t count = 0;
                         while(lua_next(L, -2) != 0)
@@ -573,12 +722,13 @@ namespace darmok
                 {
                     if(ref.isTable && L != nullptr)
                     {
-                        lua_unref(L, ref.luaRef);
+                        unref(L, ref.luaRef);
                     }
                 }
                 varRefs.clear();
             }
 
+#ifdef DARMOK_LUAU
             static int countLines(const std::string& path)
             {
                 std::ifstream in(path, std::ios::binary);
@@ -602,7 +752,7 @@ namespace darmok
                     {
                         if(!user.contains(line))
                         {
-                            lua_getref(L, ref);
+                            pushRef(L, ref);
                             lua_breakpoint(L, -1, line, 1);
                             lua_pop(L, 1);
                             lines.insert(line);
@@ -624,7 +774,7 @@ namespace darmok
                         }
                         for(auto line : lines)
                         {
-                            lua_getref(L, itr->second);
+                            pushRef(L, itr->second);
                             lua_breakpoint(L, -1, line, 0);
                             lua_pop(L, 1);
                         }
@@ -633,19 +783,50 @@ namespace darmok
                 stepLines.clear();
             }
 
+            static void onBreak(lua_State* state, lua_Debug*)
+            {
+                FrameInfo frame;
+                if(getFrame(state, 0, frame))
+                {
+                    instance().check(state, frame.source, frame.line);
+                }
+            }
+#else
+            void armStep()
+            {
+            }
+
+            void disarmStep()
+            {
+            }
+
+            static void onHook(lua_State* state, lua_Debug* ar)
+            {
+                auto& dbg = instance();
+                if(dbg.breakpoints.empty() && dbg.step == Step::None)
+                {
+                    return;
+                }
+                if(lua_getinfo(state, "S", ar))
+                {
+                    dbg.check(state, ar->source != nullptr ? ar->source : "", ar->currentline);
+                }
+            }
+#endif
+
             void resume(Step s)
             {
                 step = s;
                 paused = false;
             }
 
-            void enterPause(lua_State* state, const char* reason)
+            void enterPause(lua_State* state, std::string_view reason)
             {
                 lua_State* const prev = L;
                 L = state;
                 disarmStep();
                 paused = true;
-                sendEvent("stopped", {{"reason", reason}, {"threadId", 1}, {"allThreadsStopped", true}});
+                sendEvent("stopped", {{"reason", std::string{reason}}, {"threadId", 1}, {"allThreadsStopped", true}});
                 while(paused && client.is_open())
                 {
                     pump(100);
@@ -654,48 +835,57 @@ namespace darmok
                 releaseRefs();
                 if(step != Step::None && client.is_open())
                 {
-                    lua_Debug ar;
-                    stepDepth = lua_stackdepth(L);
-                    stepLine = lua_getinfo(L, 0, "l", &ar) ? ar.currentline : 0;
+                    FrameInfo frame;
+                    stepDepth = stackDepth(L);
+                    stepLine = getFrame(L, 0, frame) ? frame.line : 0;
                     armStep();
                 }
                 L = prev;
             }
 
-            static void onBreak(lua_State* state, lua_Debug*)
+            OptionalRef<const std::set<int>> breakpointLines(std::string_view source)
             {
-                auto& dbg = instance();
-                if(!dbg.active || !dbg.client.is_open())
+                if(!cacheValid || cacheSource != source)
+                {
+                    cacheSource = source;
+                    cacheLines.reset();
+                    if(source.starts_with('@'))
+                    {
+                        auto itr = breakpoints.find(normalizePath(std::string{source.substr(1)}));
+                        if(itr != breakpoints.end())
+                        {
+                            cacheLines = itr->second;
+                        }
+                    }
+                    cacheValid = true;
+                }
+                return cacheLines;
+            }
+
+            // called from the runtime with the current source and line
+            void check(lua_State* state, std::string_view source, int line)
+            {
+                if(!active || !client.is_open())
                 {
                     return;
                 }
-                lua_Debug ar;
-                if(!lua_getinfo(state, 0, "sl", &ar))
-                {
-                    return;
-                }
-                auto const depth = lua_stackdepth(state);
-                bool stop = false;
-                const char* reason = "breakpoint";
-                if(ar.source != nullptr && ar.source[0] == '@')
-                {
-                    auto const key = normalizePath(ar.source + 1);
-                    auto itr = dbg.breakpoints.find(key);
-                    stop = itr != dbg.breakpoints.end() && itr->second.contains(ar.currentline);
-                }
-                if(!stop && dbg.step != Step::None)
+                auto const lines = breakpointLines(source);
+                bool stop = lines && lines->contains(line);
+                std::string_view reason = "breakpoint";
+                if(!stop && step != Step::None)
                 {
                     reason = "step";
-                    switch(dbg.step)
+                    auto const depth = stackDepth(state);
+                    switch(step)
                     {
                     case Step::In:
-                        stop = depth != dbg.stepDepth || ar.currentline != dbg.stepLine;
+                        stop = depth != stepDepth || line != stepLine;
                         break;
                     case Step::Over:
-                        stop = depth < dbg.stepDepth || (depth == dbg.stepDepth && ar.currentline != dbg.stepLine);
+                        stop = depth < stepDepth || (depth == stepDepth && line != stepLine);
                         break;
                     case Step::Out:
-                        stop = depth < dbg.stepDepth;
+                        stop = depth < stepDepth;
                         break;
                     case Step::None:
                         break;
@@ -703,8 +893,8 @@ namespace darmok
                 }
                 if(stop)
                 {
-                    dbg.step = Step::None;
-                    dbg.enterPause(state, reason);
+                    step = Step::None;
+                    enterPause(state, reason);
                 }
             }
         };
@@ -716,12 +906,12 @@ namespace darmok
         }
     } // namespace
 
-    bool luauDebuggerStart(lua_State* L, uint16_t port, bool waitForClient)
+    bool luaDebuggerStart(lua_State* L, uint16_t port, bool waitForClient)
     {
         return Debugger::instance().start(L, port, waitForClient);
     }
 
-    void luauDebuggerPoll()
+    void luaDebuggerPoll()
     {
         auto& dbg = Debugger::instance();
         if(dbg.active)
@@ -730,47 +920,25 @@ namespace darmok
         }
     }
 
-    void luauDebuggerDetach()
+    void luaDebuggerDetach()
     {
         Debugger::instance().detach();
     }
 
-    void luauDebuggerStop()
+    void luaDebuggerStop()
     {
         Debugger::instance().stop();
     }
 
+#ifdef DARMOK_LUAU
     int luauDebugLevel() noexcept
     {
         return Debugger::instance().debugLevel;
     }
 
-    void luauDebugOnLoad(lua_State* L, const char* chunkName)
+    void luauDebugOnLoad(lua_State* L, std::string_view chunkName)
     {
         Debugger::instance().onLoad(L, chunkName);
     }
-} // namespace darmok
-
-#else
-
-namespace darmok
-{
-    bool luauDebuggerStart(lua_State*, uint16_t, bool)
-    {
-        return false;
-    }
-
-    void luauDebuggerPoll()
-    {
-    }
-
-    void luauDebuggerDetach()
-    {
-    }
-
-    void luauDebuggerStop()
-    {
-    }
-} // namespace darmok
-
 #endif
+} // namespace darmok

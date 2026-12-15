@@ -106,8 +106,12 @@ namespace darmok
         LuaRef mainRef(const LuaRef& ref) noexcept
         {
             auto* L = ref.state();
-#ifdef DARMOK_LUAU
+#if defined(DARMOK_LUAU)
             auto* main = lua_mainthread(L);
+#elif defined(DARMOK_LUAJIT)
+            lua_getfield(L, LUA_REGISTRYINDEX, "darmok_main_thread");
+            auto* main = lua_tothread(L, -1);
+            lua_pop(L, 1);
 #else
             lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_MAINTHREAD);
             auto* main = lua_tothread(L, -1);

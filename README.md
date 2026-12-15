@@ -87,9 +87,10 @@ Some philosophical decisions (could be controversial)
     * lights
     * free look
 * lua scripting
+    * supports plain lua, luajit & luau
+    * debugging support
     * coroutines with API similar to unity
-    * lua script entity component (similar to Unity MonoBehavior)
-    * lua debugging support
+    * script entity component (similar to Unity MonoBehavior)
 * multiple UI options
     * imgui for tooling
     * RmlUI for ingame (support for multiple canvases)
