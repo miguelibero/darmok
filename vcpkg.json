@@ -62,6 +62,7 @@
     "shader-slang",
     "spirv-cross",
     "luajit",
+    "luau",
     "luasocket",
     "luabridge3",
     "nlohmann-json",

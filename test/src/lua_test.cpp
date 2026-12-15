@@ -91,9 +91,14 @@ TEST_CASE("lua math functions", "[lua]")
     REQUIRE_LUA(R"(
         assert(Math.clamp(5, 0, 3) == 3)
         assert(Math.clamp(0.5, 0, 1) == 0.5)
-        assert(math.type(Math.clamp(5, 0, 3)) == "integer")
         assert(Math.pi > 3.14)
     )");
+#ifndef DARMOK_LUAU
+    // luau numbers are always doubles, it has no integer subtype
+    REQUIRE_LUA(R"(
+        assert(math.type(Math.clamp(5, 0, 3)) == "integer")
+    )");
+#endif
 }
 
 TEST_CASE("lua colors", "[lua]")

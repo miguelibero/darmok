@@ -9,8 +9,6 @@
 #include <entt/core/fwd.hpp>
 #include <functional>
 #include <iostream>
-#include <lauxlib.h>
-#include <lua.h>
 #include <optional>
 #include <sstream>
 #include <string_view>
@@ -108,9 +106,13 @@ namespace darmok
         LuaRef mainRef(const LuaRef& ref) noexcept
         {
             auto* L = ref.state();
+#ifdef DARMOK_LUAU
+            auto* main = lua_mainthread(L);
+#else
             lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_MAINTHREAD);
             auto* main = lua_tothread(L, -1);
             lua_pop(L, 1);
+#endif
             if(main == nullptr || main == L)
             {
                 return ref;
@@ -122,7 +124,8 @@ namespace darmok
 
         int deny(lua_State* L) noexcept
         {
-            return luaL_error(L, "operation not allowed");
+            luaL_error(L, "operation not allowed");
+            return 0;
         }
 
         std::string prefixError(std::string_view error, std::string_view prefix) noexcept

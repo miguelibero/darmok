@@ -383,7 +383,12 @@ namespace darmok
             ++nargs;
         }
         int nres = 0;
+#ifdef DARMOK_LUAU
+        auto const result = lua_resume(_state, L, nargs);
+        nres = lua_gettop(_state);
+#else
         auto const result = lua_resume(_state, L, nargs, &nres);
+#endif
         if(result == LUA_OK)
         {
             _finished = true;

@@ -79,6 +79,77 @@ namespace darmok
         return 0;
     }
 
+#ifdef DARMOK_LUAU
+    // luau has no package library nor require, this provides the subset darmok uses:
+    // package.path, package.loaded and require(name) searching lua files in package.path
+    static int luauRequire(lua_State* L)
+    {
+        std::string name = luaL_checkstring(L, 1);
+
+        lua_getfield(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
+        lua_getfield(L, -1, name.c_str());
+        if(!lua_isnil(L, -1))
+        {
+            return 1;
+        }
+        lua_pop(L, 1);
+
+        std::string fileName = name;
+        std::ranges::replace(fileName, '.', '/');
+        lua_getglobal(L, "package");
+        lua_getfield(L, -1, "path");
+        std::string const paths = lua_isstring(L, -1) ? lua_tostring(L, -1) : "";
+        lua_pop(L, 2);
+
+        std::string tried;
+        for(auto const& templ : StringUtils::split(';', paths))
+        {
+            std::string path = templ;
+            if(auto const pos = path.find('?'); pos != std::string::npos)
+            {
+                path.replace(pos, 1, fileName);
+            }
+            if(!std::filesystem::is_regular_file(path))
+            {
+                tried += "\n\tno file '" + path + "'";
+                continue;
+            }
+            if(luaL_loadfile(L, path.c_str()) != LUA_OK)
+            {
+                luaL_error(L, "error loading module '%s' from file '%s':\n\t%s", name.c_str(), path.c_str(), lua_tostring(L, -1));
+            }
+            lua_pushstring(L, name.c_str());
+            lua_call(L, 1, 1);
+            if(lua_isnil(L, -1))
+            {
+                lua_pop(L, 1);
+                lua_pushboolean(L, 1);
+            }
+            lua_pushvalue(L, -1);
+            lua_setfield(L, -3, name.c_str());
+            return 1;
+        }
+        luaL_error(L, "module '%s' not found:%s", name.c_str(), tried.c_str());
+        return 0;
+    }
+
+    static void addLuauPackage(lua_State* L)
+    {
+        luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
+        lua_newtable(L);
+        lua_pushvalue(L, -2);
+        lua_setfield(L, -2, "loaded");
+        lua_pushstring(L, "");
+        lua_setfield(L, -2, "path");
+        lua_pushstring(L, "");
+        lua_setfield(L, -2, "cpath");
+        lua_setglobal(L, "package");
+        lua_pop(L, 1);
+        lua_pushcfunction(L, luauRequire);
+        lua_setglobal(L, "require");
+    }
+#endif
+
     static void addLuaPackagePath(lua_State* L, const std::string& path, bool binary = false) noexcept
     {
         StreamUtils::tryLog([&]
@@ -203,6 +274,11 @@ namespace darmok
         }
         auto* L = state.get();
 
+#ifdef DARMOK_LUAU
+        // luau: sandboxed vm with no package, io or os.execute libs
+        luaL_openlibs(L);
+        addLuauPackage(L);
+#else
         luaL_requiref(L, LUA_GNAME, luaopen_base, 1);
         luaL_requiref(L, LUA_LOADLIBNAME, luaopen_package, 1);
         luaL_requiref(L, LUA_IOLIBNAME, luaopen_io, 1);
@@ -218,6 +294,7 @@ namespace darmok
 #endif
 #ifndef _NDEBUG
         luaL_requiref(L, LUA_DBLIBNAME, luaopen_debug, 1);
+#endif
 #endif
         lua_settop(L, 0);
 
