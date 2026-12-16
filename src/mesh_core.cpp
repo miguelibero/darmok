@@ -5,6 +5,7 @@
 #include <darmok/shape.hpp>
 #include <darmok/vertex.hpp>
 #include <glm/gtx/component_wise.hpp>
+#include <glm/gtx/norm.hpp>
 #include <ranges>
 
 #include "detail/mesh_core.hpp"
@@ -356,7 +357,7 @@ namespace darmok
         return _name;
     }
 
-    void MeshData::exportData(const bgfx::VertexLayout& vertexLayout, Data& vertexData, Data& indexData) const noexcept
+    void MeshData::exportData(const bgfx::VertexLayout& vertexLayout, Data& vertexData, Data& indexData, bool index32) const noexcept
     {
         VertexDataWriter writer{vertexLayout, static_cast<uint32_t>(vertices.size())};
 
@@ -367,11 +368,16 @@ namespace darmok
             writer.write(bgfx::Attrib::TexCoord0, i, vertex.texCoord);
             writer.write(bgfx::Attrib::Normal, i, vertex.normal);
             writer.write(bgfx::Attrib::Tangent, i, vertex.tangent);
-            writer.write(bgfx::Attrib::Bitangent, i, vertex.bitangent);
+            auto bitangent = vertex.bitangent;
+            if(glm::length2(bitangent) == 0.F)
+            {
+                bitangent = glm::cross(vertex.normal, vertex.tangent);
+            }
+            writer.write(bgfx::Attrib::Bitangent, i, bitangent);
             writer.write(bgfx::Attrib::Color0, i, vertex.color);
 
             glm::vec4 weights{1, 0, 0, 0};
-            glm::vec4 indices{-1};
+            glm::vec4 boneIndices{-1};
             int j = 0;
             auto weightVector = vertex.weights;
             std::ranges::sort(weightVector, std::greater{}, &MeshDataWeight::value);
@@ -381,7 +387,7 @@ namespace darmok
                 {
                     continue;
                 }
-                indices[j] = weight.boneIndex;
+                boneIndices[j] = weight.boneIndex;
                 weights[j] = weight.value;
                 if(++j > 3)
                 {
@@ -389,7 +395,7 @@ namespace darmok
                     break;
                 }
             }
-            writer.write(bgfx::Attrib::Indices, i, indices);
+            writer.write(bgfx::Attrib::Indices, i, boneIndices);
             writer.write(bgfx::Attrib::Weight, i, weights);
 
             ++i;
@@ -397,8 +403,18 @@ namespace darmok
 
         vertexData = writer.finish();
 
-        // TODO: support int32 indices
-        indexData = DataView{indices};
+        if(index32)
+        {
+            indexData = DataView{indices};
+            return;
+        }
+        std::vector<VertexIndex> narrowIndices;
+        narrowIndices.reserve(indices.size());
+        for(auto const idx : indices)
+        {
+            narrowIndices.push_back(static_cast<VertexIndex>(idx));
+        }
+        indexData = DataView{narrowIndices};
     }
 
     Mesh::Definition MeshData::createDefinition(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
@@ -406,15 +422,16 @@ namespace darmok
         Mesh::Definition def;
         def.set_name(_name);
         def.set_type(type);
-        def.set_index32(config.index32);
+        bool const index32 = config.index32 || this->vertices.size() > std::numeric_limits<VertexIndex>::max();
+        def.set_index32(index32);
 
         VertexLayoutWrapper{*def.mutable_layout()}.read(vertexLayout);
 
-        Data vertices;
-        Data indices;
-        exportData(vertexLayout, vertices, indices);
-        *def.mutable_vertices() = std::move(vertices).toString();
-        *def.mutable_indices() = std::move(indices).toString();
+        Data vertexData;
+        Data indexData;
+        exportData(vertexLayout, vertexData, indexData, index32);
+        *def.mutable_vertices() = std::move(vertexData).toString();
+        *def.mutable_indices() = std::move(indexData).toString();
         *def.mutable_bounds() = convert<protobuf::BoundingBox>(getBounds());
         return def;
     }
@@ -575,6 +592,7 @@ namespace darmok
 
     MeshData::MeshData(const Circle& circle, FillType type, unsigned int lod) noexcept
     {
+        lod = std::max(lod, 3U);
         // the center vertex comes first when filling, the ring starts after it
         const unsigned int ringOffset = type == Mesh::Definition::FillTriangles ? 1 : 0;
         if(type == Mesh::Definition::FillTriangles)
@@ -588,14 +606,12 @@ namespace darmok
         for(int i = 0; std::cmp_less(i, lod); ++i)
         {
             float const angle = 2.0F * glm::pi<float>() * static_cast<float>(i) / static_cast<float>(lod);
-            float const x = std::cos(angle) * circle.radius;
-            float const y = std::sin(angle) * circle.radius;
+            float const cosAngle = std::cos(angle);
+            float const sinAngle = std::sin(angle);
 
             vertices.emplace_back(
-                glm::vec3{x, y, 0.0F},
-                glm::vec2{
-                    ((x / circle.radius) + 1.0F) * 0.5F,
-                    ((y / circle.radius) + 1.0F) * 0.5F},
+                glm::vec3{cosAngle * circle.radius, sinAngle * circle.radius, 0.0F},
+                glm::vec2{(cosAngle + 1.0F) * 0.5F, (sinAngle + 1.0F) * 0.5F},
                 glm::vec3{0.0F, 0.0F, 1.0F});
 
             if(type == Mesh::Definition::FillTriangles)
@@ -791,11 +807,12 @@ namespace darmok
 
     MeshData::MeshData(const Capsule& capsule, unsigned int lod) noexcept
     {
-        unsigned int const radialSegments = lod;
-        unsigned int const capSegments = lod;
-        auto const halfLength = capsule.cylinderHeight / capsule.radius * 0.5F;
+        unsigned int const radialSegments = std::max(lod, 3U);
+        unsigned int const capSegments = radialSegments;
+        auto const halfLength = capsule.cylinderHeight * 0.5F;
+        auto const radius = capsule.radius;
 
-        auto const calcCapVertices = [this, capSegments, radialSegments, halfLength](bool topCap)
+        auto const calcCapVertices = [this, capSegments, radialSegments, halfLength, radius](bool topCap)
         {
             int const baseIndex = static_cast<int>(vertices.size());
             float const f = topCap ? 1.F : -1.F;
@@ -824,7 +841,7 @@ namespace darmok
 
                     auto const tangent = f * glm::vec3(-sinPhi, 0, cosPhi);
                     vertices.emplace_back(
-                        normPos + glm::vec3(0, f * halfLength, 0),
+                        (normPos * radius) + glm::vec3(0, f * halfLength, 0),
                         glm::vec2(u, topCap ? v : 1.0F - v),
                         normPos,
                         tangent);
@@ -864,7 +881,7 @@ namespace darmok
                 float const cosPhi = glm::cos(phi);
 
                 vertices.emplace_back(
-                    glm::vec3(cosPhi, y, sinPhi),
+                    glm::vec3(cosPhi * radius, y, sinPhi * radius),
                     glm::vec2(u, (1.F + v) * 0.5F),
                     glm::vec3(cosPhi, 0, sinPhi),
                     glm::vec3(-sinPhi, 0, cosPhi));
@@ -885,8 +902,7 @@ namespace darmok
             }
         }
 
-        auto const trans = glm::translate(glm::mat4{capsule.radius}, capsule.origin / capsule.radius);
-        *this *= trans;
+        translatePositions(capsule.origin);
     }
 
     MeshData::MeshData(const Ray& ray) noexcept
@@ -971,7 +987,11 @@ namespace darmok
 
     MeshData::MeshData(const Triangle& tri) noexcept
     {
-        auto const n = tri.getNormal();
+        auto n = tri.getNormal();
+        if(glm::length2(n) > 0.F)
+        {
+            n = glm::normalize(n);
+        }
         vertices = {
             {
                 {.position = tri.vertices[0], .texCoord = {0, 0}, .normal = n},
@@ -1025,9 +1045,9 @@ namespace darmok
 
     MeshData::MeshData(const Cone& cone, unsigned int lod) noexcept
     {
+        lod = std::max(lod, 3U);
         const uint32_t apexIndex = 0;
         const uint32_t baseCenterIndex = 1;
-        float const coneRatio = cone.radius / cone.height;
         float const angleFactor = 2.0F * glm::pi<float>() / static_cast<float>(lod);
 
         vertices.reserve((lod * 2) + 3);
@@ -1053,7 +1073,7 @@ namespace darmok
             float const x = cone.radius * std::cos(angle);
             float const z = cone.radius * std::sin(angle);
             glm::vec3 const pos{x, -cone.height * 0.5F, z};
-            glm::vec3 const normal = glm::normalize(glm::vec3{std::cos(angle), coneRatio, std::sin(angle)});
+            glm::vec3 const normal = glm::normalize(glm::vec3{std::cos(angle) * cone.height, cone.radius, std::sin(angle) * cone.height});
             glm::vec2 const uv{static_cast<float>(i) / static_cast<float>(lod), 0.0F};
 
             vertices.push_back({.position = pos, .texCoord = uv, .normal = normal});
@@ -1067,16 +1087,13 @@ namespace darmok
 
         glm::vec3 const baseNormal{0.0F, -1.0F, 0.0F};
 
-        const float epsilon = 0.0001F;
-
         for(int i = 0; std::cmp_less(i, lod); ++i)
         {
-            glm::vec3 pos = vertices[2 + i].position;
-            pos.y -= epsilon;
+            float const angle = angleFactor * static_cast<float>(i);
             glm::vec2 const uv{
-                (pos.x / (2.0F * cone.radius)) + 0.5F,
-                (pos.z / (2.0F * cone.radius)) + 0.5F};
-            vertices.push_back({.position = pos, .texCoord = uv, .normal = baseNormal});
+                (std::cos(angle) * 0.5F) + 0.5F,
+                (std::sin(angle) * 0.5F) + 0.5F};
+            vertices.push_back({.position = vertices[2 + i].position, .texCoord = uv, .normal = baseNormal});
 
             indices.push_back(baseCenterIndex);
             indices.push_back(startIndex + ((i + 1) % lod));
@@ -1089,6 +1106,7 @@ namespace darmok
 
     MeshData::MeshData(const Cylinder& cylinder, unsigned int lod) noexcept
     {
+        lod = std::max(lod, 3U);
         float const halfH = cylinder.height * 0.5F;
 
         vertices.reserve((lod * 2) + 2);
@@ -1271,6 +1289,13 @@ namespace darmok
         {
             calcTangents();
         }
+        else if(!hasBitangents)
+        {
+            for(auto& vertex : vertices)
+            {
+                vertex.bitangent = glm::cross(vertex.normal, vertex.tangent);
+            }
+        }
     }
 
     MeshData::MeshData(const CubeDefinition& def) noexcept
@@ -1350,13 +1375,20 @@ namespace darmok
 
     MeshData& MeshData::operator*=(const glm::mat4& trans) noexcept
     {
+        auto const transformDirection = [&trans](const glm::vec3& dir) -> glm::vec3
+        {
+            if(glm::length2(dir) == 0.F)
+            {
+                return dir;
+            }
+            return glm::normalize(glm::vec3{trans * glm::vec4(dir, 0.F)});
+        };
         for(auto& vertex : vertices)
         {
             vertex.position = trans * glm::vec4(vertex.position, 1.F);
-            vertex.normal = trans * glm::vec4(vertex.normal, 0.F);
-            vertex.normal = glm::normalize(vertex.normal);
-            vertex.tangent = trans * glm::vec4(vertex.tangent, 0.F);
-            vertex.tangent = glm::normalize(vertex.tangent);
+            vertex.normal = transformDirection(vertex.normal);
+            vertex.tangent = transformDirection(vertex.tangent);
+            vertex.bitangent = transformDirection(vertex.bitangent);
         }
         return *this;
     }
