@@ -326,8 +326,8 @@ namespace darmok
                 .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
                 .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
                 .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
-                .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
                 .add(bgfx::Attrib::Tangent, 3, bgfx::AttribType::Float)
+                .add(bgfx::Attrib::Bitangent, 3, bgfx::AttribType::Float)
                 .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
                 .end();
         }
@@ -606,7 +606,7 @@ namespace darmok
             indices.push_back(ringOffset + ((i + 1) % lod));
         }
 
-        translatePositions(glm::vec3{circle.origin / circle.radius, 0});
+        translatePositions(glm::vec3{circle.origin, 0});
     }
 
     MeshData::MeshData(const Plane& plane, FillType type, float scale) noexcept
@@ -905,7 +905,7 @@ namespace darmok
 
         if(type == Mesh::Definition::Arrow)
         {
-            *this = MeshData{Cone{0.2F, 0.05F, glm::vec3{0.F, 0.2F, 0.F}}};
+            *this = MeshData{Cone{0.2F, 0.05F, glm::vec3{0.F, 1.F, 0.F}}};
             *this += MeshData{Cylinder{1.F, 0.01F, glm::vec3{0.F, 0.5F, 0.F}}};
             glm::mat4 trans{1};
             trans = glm::rotate(trans, glm::radians(90.0F), glm::vec3{1, 0, 0});
@@ -1053,7 +1053,7 @@ namespace darmok
             float const x = cone.radius * std::cos(angle);
             float const z = cone.radius * std::sin(angle);
             glm::vec3 const pos{x, -cone.height * 0.5F, z};
-            glm::vec3 const normal = glm::normalize(glm::vec3{pos.x, coneRatio, pos.z});
+            glm::vec3 const normal = glm::normalize(glm::vec3{std::cos(angle), coneRatio, std::sin(angle)});
             glm::vec2 const uv{static_cast<float>(i) / static_cast<float>(lod), 0.0F};
 
             vertices.push_back({.position = pos, .texCoord = uv, .normal = normal});
@@ -1083,7 +1083,7 @@ namespace darmok
             indices.push_back(startIndex + i);
         }
 
-        translatePositions(cone.origin / cone.height);
+        translatePositions(cone.origin);
         calcTangents();
     }
 
@@ -1136,13 +1136,13 @@ namespace darmok
         Index const bottomCenterIndex = vertices.size();
         vertices.emplace_back(
             glm::vec3{0.0F, -halfH, 0.0F},
-            glm::vec2{0.0F, -1.0F},
-            glm::vec3{0.0F, 0.5F, 0.5F});
+            glm::vec2{0.5F, 0.5F},
+            glm::vec3{0.0F, -1.0F, 0.0F});
         Index const topCenterIndex = vertices.size();
         vertices.emplace_back(
             glm::vec3{0.0F, halfH, 0.0F},
-            glm::vec2{0.0F, 1.0F},
-            glm::vec3{0.0F, 0.5F, 0.5F});
+            glm::vec2{0.5F, 0.5F},
+            glm::vec3{0.0F, 1.0F, 0.0F});
 
         for(int i = 0; std::cmp_less(i, lod); ++i)
         {
@@ -1162,7 +1162,7 @@ namespace darmok
             indices.push_back(next);
         }
 
-        translatePositions(cylinder.origin / cylinder.height);
+        translatePositions(cylinder.origin);
         calcTangents();
     }
 
