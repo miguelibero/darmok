@@ -528,11 +528,15 @@ namespace darmok
             _pointShadowMapIndices.clear();
             _spotShadowMapIndices.clear();
 
-            auto const addElement = [&transWriter, &index](Entity /*entity*/, const glm::mat4& mtx, ShadowLightType /*lightType*/, ShadowType /*shadowType*/)
+            // in glsl the mul macro swaps the operands (see darmok.inc.slang)
+            // so the buffer matrices must not be transposed like in the other renderers
+            auto const rendererType = bgfx::getCaps()->rendererType;
+            auto const glsl = rendererType == bgfx::RendererType::OpenGL || rendererType == bgfx::RendererType::OpenGLES;
+
+            auto const addElement = [&transWriter, &index, glsl](Entity /*entity*/, const glm::mat4& mtx, ShadowLightType /*lightType*/, ShadowType /*shadowType*/)
             {
-                // not sure why but the shader reads the data by rows
-                // TODO: try to set trans buffer type to mat4
-                auto tmtx = glm::transpose(mtx);
+                // the shader reads the data by rows
+                auto tmtx = glsl ? mtx : glm::transpose(mtx);
                 transWriter.write(bgfx::Attrib::Color0, index, tmtx[0]);
                 transWriter.write(bgfx::Attrib::Color1, index, tmtx[1]);
                 transWriter.write(bgfx::Attrib::Color2, index, tmtx[2]);
