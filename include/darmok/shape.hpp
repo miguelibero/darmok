@@ -358,7 +358,7 @@ namespace darmok
 
         [[nodiscard]] std::optional<std::array<NormalIntersection, 2>> intersect(const Sphere& sphere) const noexcept;
         [[nodiscard]] std::optional<glm::vec3> intersect(const Triangle& tri) const noexcept;
-        [[nodiscard]] glm::vec3 closestPoint(const glm::vec3& p);
+        [[nodiscard]] glm::vec3 closestPoint(const glm::vec3& p) const noexcept;
 
         [[nodiscard]] glm::mat4 getTransform(const glm::vec3& up = glm::vec3{0, 1, 0}) const noexcept;
     };
