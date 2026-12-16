@@ -136,7 +136,7 @@ namespace darmok
 
         using Mode = std::variant<StaticMode, DynamicMode, TransientMode>;
 
-        Mesh(Type type, Mode mode, const bgfx::VertexLayout& layout, size_t vertNum, size_t idxNum) noexcept;
+        Mesh(Type type, Mode mode, const bgfx::VertexLayout& layout, size_t vertNum, size_t idxNum, size_t indexSize) noexcept;
         static expected<Mode, std::string> createMode(Type type, const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept;
 
         Type _type;
@@ -144,6 +144,7 @@ namespace darmok
         bgfx::VertexLayout _layout;
         size_t _vertNum;
         size_t _idxNum;
+        size_t _indexSize;
     };
 
     struct DARMOK_EXPORT MeshDataWeight final

@@ -448,7 +448,7 @@ namespace darmok
 
     bool Plane::contains(const glm::vec3& point) const noexcept
     {
-        constexpr float eps = std::numeric_limits<float>::epsilon();
+        constexpr float eps = 1e-5F;
         return glm::abs(signedDistanceTo(point)) < eps;
     }
 
@@ -702,7 +702,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    glm::vec3 Line::closestPoint(const glm::vec3& p)
+    glm::vec3 Line::closestPoint(const glm::vec3& p) const noexcept
     {
         return glm::closestPointOnLine(p, points[0], points[1]);
     }

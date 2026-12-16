@@ -4,6 +4,7 @@
 #include <darmok/protobuf/program.pb.h>
 #include <darmok/shape.hpp>
 #include <darmok/vertex.hpp>
+#include <glm/gtc/matrix_inverse.hpp>
 #include <glm/gtx/component_wise.hpp>
 #include <glm/gtx/norm.hpp>
 #include <ranges>
@@ -175,7 +176,8 @@ namespace darmok
             }
             return Mesh{config.type, std::move(modeResult).value(), layout,
                         layout.getStride() != 0 ? vertices.size() / layout.getStride() : 0,
-                        config.getIndexSize() != 0 ? indices.size() / config.getIndexSize() : 0};
+                        config.getIndexSize() != 0 ? indices.size() / config.getIndexSize() : 0,
+                        config.getIndexSize()};
         });
     }
 
@@ -190,10 +192,9 @@ namespace darmok
                     DataView{def.vertices()}, DataView{def.indices()}, Config::fromDefinition(def));
     }
 
-    expected<Mesh::Mode, std::string> Mesh::createMode(Type /*type*/, const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
+    expected<Mesh::Mode, std::string> Mesh::createMode(Type type, const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
     {
-        auto const flags = config.getFlags();
-        switch(config.type)
+        switch(type)
         {
         case Definition::Dynamic:
             return DynamicMode::create(layout, vertices, indices, config);
@@ -206,8 +207,8 @@ namespace darmok
         }
     }
 
-    Mesh::Mesh(Type type, Mode mode, const bgfx::VertexLayout& layout, size_t vertNum, size_t idxNum) noexcept
-        : _type{type}, _mode{std::move(mode)}, _layout{layout}, _vertNum{vertNum}, _idxNum{idxNum}
+    Mesh::Mesh(Type type, Mode mode, const bgfx::VertexLayout& layout, size_t vertNum, size_t idxNum, size_t indexSize) noexcept
+        : _type{type}, _mode{std::move(mode)}, _layout{layout}, _vertNum{vertNum}, _idxNum{idxNum}, _indexSize{indexSize}
     {
     }
 
@@ -241,12 +242,16 @@ namespace darmok
 
     void MeshRenderConfig::fix(uint32_t maxVertices, uint32_t maxIndices) noexcept
     {
-        auto max = maxVertices - startVertex;
+        auto const available = [](uint32_t total, uint32_t start)
+        {
+            return start < total ? total - start : 0U;
+        };
+        auto max = available(maxVertices, startVertex);
         if(numVertices == 0 || numVertices > max)
         {
             numVertices = max;
         }
-        max = maxIndices - startIndex;
+        max = available(maxIndices, startIndex);
         if(numIndices == 0 || numIndices > max)
         {
             numIndices = max;
@@ -278,18 +283,7 @@ namespace darmok
     {
         return std::visit([](const auto& data)
         {
-            if constexpr(std::is_same_v<std::decay_t<decltype(data)>, StaticMode>)
-            {
-                return data.vertexBuffer.idx();
-            }
-            else if constexpr(std::is_same_v<std::decay_t<decltype(data)>, DynamicMode>)
-            {
-                return data.vertexBuffer.idx();
-            }
-            else
-            {
-                return data.vertexBuffer.idx();
-            }
+            return data.vertexBuffer.idx();
         }, _mode);
     }
 
@@ -298,6 +292,10 @@ namespace darmok
         if(auto const* dynamic = std::get_if<DynamicMode>(&_mode))
         {
             bgfx::update(dynamic->vertexBuffer, offset, data.copyMem());
+            if(auto const stride = _layout.getStride(); stride != 0)
+            {
+                _vertNum = std::max(_vertNum, static_cast<size_t>(offset) + (data.size() / stride));
+            }
             return {};
         }
         return unexpected<std::string>{"mesh is not dynamic"};
@@ -308,6 +306,10 @@ namespace darmok
         if(auto const* dynamic = std::get_if<DynamicMode>(&_mode))
         {
             bgfx::update(dynamic->indexBuffer, offset, data.copyMem());
+            if(_indexSize != 0)
+            {
+                _idxNum = std::max(_idxNum, static_cast<size_t>(offset) + (data.size() / _indexSize));
+            }
             return {};
         }
         return unexpected<std::string>{"mesh is not dynamic"};
@@ -395,6 +397,10 @@ namespace darmok
                     break;
                 }
             }
+            if(j > 0)
+            {
+                weights /= weights.x + weights.y + weights.z + weights.w;
+            }
             writer.write(bgfx::Attrib::Indices, i, boneIndices);
             writer.write(bgfx::Attrib::Weight, i, weights);
 
@@ -443,7 +449,7 @@ namespace darmok
 
     std::shared_ptr<Mesh::Definition> MeshData::createSharedDefinition(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
     {
-        return std::make_shared<Mesh::Definition>(std::move(createDefinition(vertexLayout, config)));
+        return std::make_shared<Mesh::Definition>(createDefinition(vertexLayout, config));
     }
 
     expected<std::shared_ptr<Mesh>, std::string> MeshData::createSharedMesh(const bgfx::VertexLayout& vertexLayout, const Mesh::Config& config) const noexcept
@@ -686,7 +692,7 @@ namespace darmok
         std::vector<Index> v(indices);
         indices.clear();
         indices.reserve(v.size() * 8 / 6);
-        for(size_t i = 0; i < v.size() - 5; i += 6)
+        for(size_t i = 0; i + 5 < v.size(); i += 6)
         {
             indices.push_back(v[i]);
             indices.push_back(v[i + 5]);
@@ -812,7 +818,10 @@ namespace darmok
         auto const halfLength = capsule.cylinderHeight * 0.5F;
         auto const radius = capsule.radius;
 
-        auto const calcCapVertices = [this, capSegments, radialSegments, halfLength, radius](bool topCap)
+        auto const profileLength = capsule.cylinderHeight + (glm::pi<float>() * radius);
+        auto const capFraction = profileLength > 0.F ? (glm::half_pi<float>() * radius) / profileLength : 0.25F;
+
+        auto const calcCapVertices = [this, capSegments, radialSegments, halfLength, radius, capFraction](bool topCap)
         {
             int const baseIndex = static_cast<int>(vertices.size());
             float const f = topCap ? 1.F : -1.F;
@@ -822,6 +831,7 @@ namespace darmok
                 float const theta = v * glm::half_pi<float>();
                 float const sinTheta = glm::sin(theta);
                 float const cosTheta = glm::cos(theta);
+                float const texV = topCap ? 1.F - capFraction + (v * capFraction) : (1.F - v) * capFraction;
 
                 for(int j = 0; std::cmp_less_equal(j, radialSegments); ++j)
                 {
@@ -842,7 +852,7 @@ namespace darmok
                     auto const tangent = f * glm::vec3(-sinPhi, 0, cosPhi);
                     vertices.emplace_back(
                         (normPos * radius) + glm::vec3(0, f * halfLength, 0),
-                        glm::vec2(u, topCap ? v : 1.0F - v),
+                        glm::vec2(u, texV),
                         normPos,
                         tangent);
 
@@ -855,9 +865,12 @@ namespace darmok
                         indices.push_back(current + 1);
                         indices.push_back(next);
 
-                        indices.push_back(current + 1);
-                        indices.push_back(next + 1);
-                        indices.push_back(next);
+                        if(std::cmp_less(i + 1, capSegments))
+                        {
+                            indices.push_back(current + 1);
+                            indices.push_back(next + 1);
+                            indices.push_back(next);
+                        }
                     }
                 }
             }
@@ -866,12 +879,12 @@ namespace darmok
         calcCapVertices(true);
         calcCapVertices(false);
 
-        // body
         int const baseIndex = static_cast<int>(vertices.size());
         for(int i = 0; i < 2; ++i)
         {
             auto const v = static_cast<float>(i);
             float const y = ((v * 2.F) - 1.F) * halfLength;
+            float const texV = capFraction + (v * (1.F - (2.F * capFraction)));
 
             for(int j = 0; std::cmp_less_equal(j, radialSegments); ++j)
             {
@@ -882,7 +895,7 @@ namespace darmok
 
                 vertices.emplace_back(
                     glm::vec3(cosPhi * radius, y, sinPhi * radius),
-                    glm::vec2(u, (1.F + v) * 0.5F),
+                    glm::vec2(u, texV),
                     glm::vec3(cosPhi, 0, sinPhi),
                     glm::vec3(-sinPhi, 0, cosPhi));
 
@@ -1046,58 +1059,64 @@ namespace darmok
     MeshData::MeshData(const Cone& cone, unsigned int lod) noexcept
     {
         lod = std::max(lod, 3U);
-        const uint32_t apexIndex = 0;
-        const uint32_t baseCenterIndex = 1;
         float const angleFactor = 2.0F * glm::pi<float>() / static_cast<float>(lod);
+        float const halfHeight = cone.height * 0.5F;
 
-        vertices.reserve((lod * 2) + 3);
+        vertices.reserve((lod * 3) + 2);
         indices.reserve(lod * 6);
 
-        vertices.push_back({
-            .position = glm::vec3{0.0F, cone.height * 0.5F, 0.0F},
-            .texCoord = glm::vec2{0.5F, 1.0F},
-            .normal = glm::vec3{0.0F, 1.0F, 0.0F},
-        });
+        auto const sideNormal = [&cone](float angle)
+        {
+            return glm::normalize(glm::vec3{std::cos(angle) * cone.height, cone.radius, std::sin(angle) * cone.height});
+        };
 
-        vertices.push_back({
-            .position = glm::vec3{0.0F, -cone.height * 0.5F, 0.0F},
-            .texCoord = glm::vec2{0.5F, 0.5F},
-            .normal = glm::vec3{0.0F, -1.0F, 0.0F},
-        });
-
-        uint32_t startIndex = 2;
-
-        for(int i = 0; std::cmp_less_equal(i, lod); ++i)
+        Index const ringStart = static_cast<Index>(vertices.size());
+        for(unsigned int i = 0; i <= lod; ++i)
         {
             float const angle = angleFactor * static_cast<float>(i);
-            float const x = cone.radius * std::cos(angle);
-            float const z = cone.radius * std::sin(angle);
-            glm::vec3 const pos{x, -cone.height * 0.5F, z};
-            glm::vec3 const normal = glm::normalize(glm::vec3{std::cos(angle) * cone.height, cone.radius, std::sin(angle) * cone.height});
-            glm::vec2 const uv{static_cast<float>(i) / static_cast<float>(lod), 0.0F};
-
-            vertices.push_back({.position = pos, .texCoord = uv, .normal = normal});
-
-            indices.push_back(apexIndex);
-            indices.push_back(startIndex + i);
-            indices.push_back(startIndex + i + 1);
+            vertices.push_back({
+                .position = glm::vec3{cone.radius * std::cos(angle), -halfHeight, cone.radius * std::sin(angle)},
+                .texCoord = glm::vec2{static_cast<float>(i) / static_cast<float>(lod), 0.0F},
+                .normal = sideNormal(angle),
+            });
         }
 
-        startIndex += (lod + 1);
+        for(unsigned int i = 0; i < lod; ++i)
+        {
+            float const angle = angleFactor * (static_cast<float>(i) + 0.5F);
+            auto const apexIndex = static_cast<Index>(vertices.size());
+            vertices.push_back({
+                .position = glm::vec3{0.0F, halfHeight, 0.0F},
+                .texCoord = glm::vec2{(static_cast<float>(i) + 0.5F) / static_cast<float>(lod), 1.0F},
+                .normal = sideNormal(angle),
+            });
+
+            indices.push_back(apexIndex);
+            indices.push_back(ringStart + i);
+            indices.push_back(ringStart + i + 1);
+        }
 
         glm::vec3 const baseNormal{0.0F, -1.0F, 0.0F};
+        auto const baseCenterIndex = static_cast<Index>(vertices.size());
+        vertices.push_back({
+            .position = glm::vec3{0.0F, -halfHeight, 0.0F},
+            .texCoord = glm::vec2{0.5F, 0.5F},
+            .normal = baseNormal,
+        });
 
-        for(int i = 0; std::cmp_less(i, lod); ++i)
+        auto const baseStart = static_cast<Index>(vertices.size());
+        for(unsigned int i = 0; i < lod; ++i)
         {
             float const angle = angleFactor * static_cast<float>(i);
-            glm::vec2 const uv{
-                (std::cos(angle) * 0.5F) + 0.5F,
-                (std::sin(angle) * 0.5F) + 0.5F};
-            vertices.push_back({.position = vertices[2 + i].position, .texCoord = uv, .normal = baseNormal});
+            vertices.push_back({
+                .position = vertices[ringStart + i].position,
+                .texCoord = glm::vec2{(std::cos(angle) * 0.5F) + 0.5F, (std::sin(angle) * 0.5F) + 0.5F},
+                .normal = baseNormal,
+            });
 
             indices.push_back(baseCenterIndex);
-            indices.push_back(startIndex + ((i + 1) % lod));
-            indices.push_back(startIndex + i);
+            indices.push_back(baseStart + ((i + 1) % lod));
+            indices.push_back(baseStart + i);
         }
 
         translatePositions(cone.origin);
@@ -1108,31 +1127,29 @@ namespace darmok
     {
         lod = std::max(lod, 3U);
         float const halfH = cylinder.height * 0.5F;
+        float const angleFactor = 2.0F * glm::pi<float>() / static_cast<float>(lod);
 
-        vertices.reserve((lod * 2) + 2);
+        vertices.reserve(((lod + 1) * 2) + ((lod + 1) * 2));
         indices.reserve(lod * 12);
 
-        for(int i = 0; std::cmp_less_equal(i, lod); ++i)
+        for(unsigned int i = 0; i <= lod; ++i)
         {
             float const u = static_cast<float>(i) / static_cast<float>(lod);
-            float const angle = u * 2.0F * glm::pi<float>();
-
-            float const x = cylinder.radius * std::cos(angle);
-            float const z = cylinder.radius * std::sin(angle);
+            float const angle = angleFactor * static_cast<float>(i);
 
             float const nx = std::cos(angle);
             float const nz = std::sin(angle);
 
             vertices.emplace_back(
-                glm::vec3{x, -halfH, z},
+                glm::vec3{cylinder.radius * nx, -halfH, cylinder.radius * nz},
                 glm::vec2{u, 0.0F},
                 glm::vec3{nx, 0.0F, nz});
 
             vertices.emplace_back(
-                glm::vec3{x, halfH, z},
+                glm::vec3{cylinder.radius * nx, halfH, cylinder.radius * nz},
                 glm::vec2{u, 1.0F},
                 glm::vec3{nx, 0.0F, nz});
-            if(std::cmp_equal(i, lod))
+            if(i == lod)
             {
                 break;
             }
@@ -1151,34 +1168,32 @@ namespace darmok
             indices.push_back(i3);
         }
 
-        Index const bottomCenterIndex = vertices.size();
-        vertices.emplace_back(
-            glm::vec3{0.0F, -halfH, 0.0F},
-            glm::vec2{0.5F, 0.5F},
-            glm::vec3{0.0F, -1.0F, 0.0F});
-        Index const topCenterIndex = vertices.size();
-        vertices.emplace_back(
-            glm::vec3{0.0F, halfH, 0.0F},
-            glm::vec2{0.5F, 0.5F},
-            glm::vec3{0.0F, 1.0F, 0.0F});
-
-        for(int i = 0; std::cmp_less(i, lod); ++i)
+        auto const addCap = [this, lod, halfH, angleFactor, &cylinder](bool top)
         {
-            Index const current = i * 2;
-            Index const next = ((i + 1) % lod) * 2;
-            indices.push_back(bottomCenterIndex);
-            indices.push_back(next);
-            indices.push_back(current);
-        }
+            float const y = top ? halfH : -halfH;
+            glm::vec3 const normal{0.0F, top ? 1.0F : -1.0F, 0.0F};
+            auto const centerIndex = static_cast<Index>(vertices.size());
+            vertices.emplace_back(glm::vec3{0.0F, y, 0.0F}, glm::vec2{0.5F, 0.5F}, normal);
+            auto const ringStart = static_cast<Index>(vertices.size());
+            for(unsigned int i = 0; i < lod; ++i)
+            {
+                float const angle = angleFactor * static_cast<float>(i);
+                float const cosAngle = std::cos(angle);
+                float const sinAngle = std::sin(angle);
+                vertices.emplace_back(
+                    glm::vec3{cylinder.radius * cosAngle, y, cylinder.radius * sinAngle},
+                    glm::vec2{(cosAngle * 0.5F) + 0.5F, (sinAngle * 0.5F) + 0.5F},
+                    normal);
 
-        for(int i = 0; std::cmp_less(i, lod); ++i)
-        {
-            Index const current = (i * 2) + 1;
-            Index const next = (((i + 1) % lod) * 2) + 1;
-            indices.push_back(topCenterIndex);
-            indices.push_back(current);
-            indices.push_back(next);
-        }
+                Index const current = ringStart + i;
+                Index const next = ringStart + ((i + 1) % lod);
+                indices.push_back(centerIndex);
+                indices.push_back(top ? current : next);
+                indices.push_back(top ? next : current);
+            }
+        };
+        addCap(false);
+        addCap(true);
 
         translatePositions(cylinder.origin);
         calcTangents();
@@ -1375,20 +1390,22 @@ namespace darmok
 
     MeshData& MeshData::operator*=(const glm::mat4& trans) noexcept
     {
-        auto const transformDirection = [&trans](const glm::vec3& dir) -> glm::vec3
+        glm::mat3 const dirTrans{trans};
+        glm::mat3 const normalTrans = glm::determinant(dirTrans) != 0.F ? glm::inverseTranspose(dirTrans) : dirTrans;
+        auto const transformDirection = [](const glm::mat3& mtx, const glm::vec3& dir) -> glm::vec3
         {
             if(glm::length2(dir) == 0.F)
             {
                 return dir;
             }
-            return glm::normalize(glm::vec3{trans * glm::vec4(dir, 0.F)});
+            return glm::normalize(mtx * dir);
         };
         for(auto& vertex : vertices)
         {
             vertex.position = trans * glm::vec4(vertex.position, 1.F);
-            vertex.normal = transformDirection(vertex.normal);
-            vertex.tangent = transformDirection(vertex.tangent);
-            vertex.bitangent = transformDirection(vertex.bitangent);
+            vertex.normal = transformDirection(normalTrans, vertex.normal);
+            vertex.tangent = transformDirection(dirTrans, vertex.tangent);
+            vertex.bitangent = transformDirection(dirTrans, vertex.bitangent);
         }
         return *this;
     }
@@ -1486,16 +1503,24 @@ namespace darmok
             uvs.data(), sizeof(float) * 2,
             0);
 
+        std::vector<glm::vec3> tangentSums(vertCount, glm::vec3{0.F});
+        std::vector<float> signs(vertCount, 1.F);
         for(size_t i = 0; i < idxCount; ++i)
         {
             auto const vertIdx = indices.empty() ? i : static_cast<size_t>(indices[i]);
-            auto& vert = vertices[vertIdx];
-            auto const tx = tangents[(i * 4) + 0];
-            auto const ty = tangents[(i * 4) + 1];
-            auto const tz = tangents[(i * 4) + 2];
-            auto const tw = tangents[(i * 4) + 3];
-            vert.tangent = glm::vec3(tx, ty, tz);
-            vert.bitangent = glm::cross(vert.normal, vert.tangent) * tw;
+            tangentSums[vertIdx] += glm::vec3(tangents[(i * 4) + 0], tangents[(i * 4) + 1], tangents[(i * 4) + 2]);
+            signs[vertIdx] = tangents[(i * 4) + 3];
+        }
+
+        for(size_t i = 0; i < vertCount; ++i)
+        {
+            if(glm::length2(tangentSums[i]) == 0.F)
+            {
+                continue;
+            }
+            auto& vert = vertices[i];
+            vert.tangent = glm::normalize(tangentSums[i]);
+            vert.bitangent = glm::cross(vert.normal, vert.tangent) * signs[i];
         }
 
         return *this;
@@ -1503,7 +1528,11 @@ namespace darmok
 
     MeshData& MeshData::calcNormals() noexcept
     {
-        for(auto& face : getFaces())
+        for(auto& vertex : vertices)
+        {
+            vertex.normal = glm::vec3{0.F};
+        }
+        for(auto const& face : getFaces())
         {
             auto& vert1 = vertices[face[0]];
             auto& vert2 = vertices[face[1]];
@@ -1511,12 +1540,15 @@ namespace darmok
             auto const edge1 = vert2.position - vert1.position;
             auto const edge2 = vert3.position - vert1.position;
 
-            auto normal = glm::cross(edge1, edge2);
-            normal = glm::normalize(normal);
+            auto const normal = glm::cross(edge1, edge2);
 
-            vert1.normal = normal;
-            vert2.normal = normal;
-            vert3.normal = normal;
+            vert1.normal += normal;
+            vert2.normal += normal;
+            vert3.normal += normal;
+        }
+        for(auto& vertex : vertices)
+        {
+            vertex.normal = glm::length2(vertex.normal) > 0.F ? glm::normalize(vertex.normal) : glm::vec3{0.F, 1.F, 0.F};
         }
         return *this;
     }
@@ -1527,16 +1559,15 @@ namespace darmok
         if(indices.empty())
         {
             faces.reserve(vertices.size() / 3);
-            for(Index i = 0; i < vertices.size(); i += 3)
+            for(size_t i = 0; i + 2 < vertices.size(); i += 3)
             {
-                Face face = {i, static_cast<Index>(i + 1), static_cast<Index>(i + 2)};
-                faces.push_back(std::move(face));
+                faces.push_back({static_cast<Index>(i), static_cast<Index>(i + 1), static_cast<Index>(i + 2)});
             }
         }
         else
         {
             faces.reserve(indices.size() / 3);
-            for(size_t i = 0; i < indices.size() - 2; i += 3)
+            for(size_t i = 0; i + 2 < indices.size(); i += 3)
             {
                 Face face = {indices[i], indices[i + 1], indices[i + 2]};
                 faces.push_back(std::move(face));
