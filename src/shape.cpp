@@ -74,7 +74,7 @@ namespace darmok
 
     std::vector<Line> Rectangle::toLines() const noexcept
     {
-        glm::vec3 const v0{origin, 0};
+        glm::vec3 const v0{origin - (size * 0.5F), 0};
         auto const v1 = v0 + glm::vec3{size.x, 0, 0};
         auto const v2 = v0 + glm::vec3{size.x, size.y, 0};
         auto const v3 = v0 + glm::vec3{0, size.y, 0};
@@ -249,7 +249,7 @@ namespace darmok
         glm::vec2 const deltaUV1 = texTri.coordinates[1] - texTri.coordinates[0];
         glm::vec2 const deltaUV2 = texTri.coordinates[2] - texTri.coordinates[0];
 
-        glm::vec3 tangent;
+        glm::vec3 tangent = edge1;
         float const r = (deltaUV1.x * deltaUV2.y) - (deltaUV2.x * deltaUV1.y);
         if(r != 0.0F)
         {
@@ -596,7 +596,7 @@ namespace darmok
     std::optional<float> Ray::intersect(const Sphere& sphere) const noexcept
     {
         float dist = NAN;
-        if(glm::intersectRaySphere(origin, direction, sphere.origin, sphere.radius, dist))
+        if(glm::intersectRaySphere(origin, glm::normalize(direction), sphere.origin, sphere.radius * sphere.radius, dist))
         {
             return dist;
         }
@@ -606,7 +606,7 @@ namespace darmok
     std::optional<NormalIntersection> Ray::intersectNormal(const Sphere& sphere) const noexcept
     {
         NormalIntersection intersect;
-        if(glm::intersectRaySphere(origin, direction, sphere.origin, sphere.radius, intersect.position, intersect.normal))
+        if(glm::intersectRaySphere(origin, glm::normalize(direction), sphere.origin, sphere.radius, intersect.position, intersect.normal))
         {
             return intersect;
         }
@@ -937,6 +937,7 @@ namespace darmok
             {
                 operator+=(tri);
             }
+            operator+=(poly.origin);
         }
     }
 
