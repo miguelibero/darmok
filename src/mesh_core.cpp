@@ -563,10 +563,10 @@ namespace darmok
     void MeshData::setupBasicRectangle() noexcept
     {
         static const std::vector<MeshData::Vertex> basicVertices = {
-            {.position = {0.5F, 0.5F, 0}, .texCoord = {1, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
-            {.position = {0.5F, -0.5F, 0}, .texCoord = {1, 1}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
-            {.position = {-0.5F, -0.5F, 0}, .texCoord = {0, 1}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
-            {.position = {-0.5F, 0.5F, 0}, .texCoord = {0, 0}, .normal = {0, 0, 1}, .tangent = {1, 0, 0}},
+            {.position = {0.5F, 0.5F, 0}, .texCoord = {1, 0}, .normal = {0, 0, -1}, .tangent = {1, 0, 0}},
+            {.position = {0.5F, -0.5F, 0}, .texCoord = {1, 1}, .normal = {0, 0, -1}, .tangent = {1, 0, 0}},
+            {.position = {-0.5F, -0.5F, 0}, .texCoord = {0, 1}, .normal = {0, 0, -1}, .tangent = {1, 0, 0}},
+            {.position = {-0.5F, 0.5F, 0}, .texCoord = {0, 0}, .normal = {0, 0, -1}, .tangent = {1, 0, 0}},
         };
         static const std::vector<Index> basicIndices = {0, 2, 1, 2, 0, 3};
         vertices = basicVertices;
@@ -606,7 +606,7 @@ namespace darmok
             vertices.emplace_back(
                 glm::vec3{0.0F, 0.0F, 0.0F},
                 glm::vec2{0.5F, 0.5F},
-                glm::vec3{0.0F, 0.0F, 1.0F});
+                glm::vec3{0.0F, 0.0F, -1.0F});
         }
 
         for(int i = 0; std::cmp_less(i, lod); ++i)
@@ -618,7 +618,7 @@ namespace darmok
             vertices.emplace_back(
                 glm::vec3{cosAngle * circle.radius, sinAngle * circle.radius, 0.0F},
                 glm::vec2{(cosAngle + 1.0F) * 0.5F, (sinAngle + 1.0F) * 0.5F},
-                glm::vec3{0.0F, 0.0F, 1.0F});
+                glm::vec3{0.0F, 0.0F, -1.0F});
 
             if(type == Mesh::Definition::FillTriangles)
             {
