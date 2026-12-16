@@ -17,6 +17,7 @@
 namespace darmok
 {
     struct Line;
+    struct BoundingBox;
 
     struct DARMOK_EXPORT Rectangle final
     {
@@ -33,6 +34,7 @@ namespace darmok
 
         [[nodiscard]] std::string toString() const noexcept;
         [[nodiscard]] std::vector<Line> toLines() const noexcept;
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
 
         [[nodiscard]] static const Rectangle& standard() noexcept;
 
@@ -64,8 +66,6 @@ namespace darmok
         [[nodiscard]] bool operator==(const Circle& other) const = default;
     };
 
-    struct BoundingBox;
-
     struct DARMOK_EXPORT Cube final
     {
         glm::vec3 size;
@@ -81,6 +81,7 @@ namespace darmok
         operator Definition() const noexcept;
 
         [[nodiscard]] std::string toString() const noexcept;
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
 
         Cube& operator*=(float scale) noexcept;
         [[nodiscard]] Cube operator*(float scale) const noexcept;
@@ -154,6 +155,8 @@ namespace darmok
         [[nodiscard]] bool operator==(const Polygon& other) const = default;
     };
 
+    struct BoundingBox;
+
     struct DARMOK_EXPORT Sphere final
     {
         float radius;
@@ -174,9 +177,9 @@ namespace darmok
         [[nodiscard]] Sphere operator*(float scale) const noexcept;
 
         [[nodiscard]] bool operator==(const Sphere& other) const = default;
-    };
 
-    struct BoundingBox;
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
+    };
 
     struct DARMOK_EXPORT Plane final
     {
@@ -197,6 +200,7 @@ namespace darmok
         [[nodiscard]] glm::vec3 getOrigin() const noexcept;
         [[nodiscard]] glm::mat4 getTransform(const glm::vec3& up = glm::vec3{0, 1, 0}) const noexcept;
         [[nodiscard]] glm::vec3 getAlong() const noexcept;
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
 
         [[nodiscard]] Plane operator*(const glm::mat4& transform) const noexcept;
         Plane& operator*=(const glm::mat4& transform) noexcept;
@@ -241,6 +245,7 @@ namespace darmok
         operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
         [[nodiscard]] static const Capsule& standard() noexcept;
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
 
         Capsule& operator*=(float scale) noexcept;
         [[nodiscard]] Capsule operator*(float scale) const noexcept;
@@ -262,6 +267,7 @@ namespace darmok
         operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
         [[nodiscard]] static const Cylinder& standard() noexcept;
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
 
         Cylinder& operator*=(float scale) noexcept;
         [[nodiscard]] Cylinder operator*(float scale) const noexcept;
@@ -281,6 +287,7 @@ namespace darmok
         operator Definition() const noexcept;
         [[nodiscard]] std::string toString() const noexcept;
         [[nodiscard]] static const Cone& standard() noexcept;
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
 
         Cone& operator*=(float scale) noexcept;
         [[nodiscard]] Cone operator*(float scale) const noexcept;
@@ -435,6 +442,8 @@ namespace darmok
         explicit BoundingBox(const Triangle& tri) noexcept;
         explicit BoundingBox(const Frustum& frust) noexcept;
         operator Definition() const noexcept;
+
+        [[nodiscard]] static BoundingBox everything() noexcept;
 
         [[nodiscard]] bool operator==(const BoundingBox& other) const = default;
 

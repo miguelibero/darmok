@@ -445,6 +445,31 @@ namespace darmok::editor
         return {};
     }
 
+    std::optional<BoundingBox> BoundingBoxGizmo::getSelectedBoundingBox() const noexcept
+    {
+        auto entity = _renderer->getSelectedEntity();
+        if(entity == entt::null)
+        {
+            return std::nullopt;
+        }
+
+        if(auto comp = _scene->getComponent<BoundingBox>(entity))
+        {
+            return *comp;
+        }
+        auto& app = _renderer->getEditorApp();
+        auto entityId = app.getSelectedEntity();
+        auto& sceneDef = app.getProject().getSceneDefinition();
+        if(auto renderable = sceneDef.getComponent<Renderable::Definition>(entityId))
+        {
+            if (auto mesh = sceneDef.getAsset<Mesh::Source>(renderable->mesh_path()))
+            {
+                return ConstMeshSourceWrapper{*mesh}.getBoundingBox();
+            }
+        }
+        return std::nullopt;
+    }
+
     expected<void, std::string> BoundingBoxGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
     {
         if (!_renderer)
@@ -455,12 +480,9 @@ namespace darmok::editor
         {
             return unexpected<std::string>{"scene not initialized"};
         }
-        auto entity = _renderer->getSelectedEntity();
-        if (entity == entt::null)
-        {
-            return {};
-        }
-        auto bbox = _scene->getComponent<BoundingBox>(entity);
+
+        auto bbox = getSelectedBoundingBox();
+        
         if (!bbox)
         {
             return {};
@@ -476,7 +498,7 @@ namespace darmok::editor
         {
             return unexpected{ std::move(meshResult).error() };
         }
-        return _renderer->renderMesh(entity, meshResult.value(), Colors::yellow(), Material::Definition::Line);
+        return _renderer->renderMesh(_renderer->getSelectedEntity(), meshResult.value(), Colors::yellow(), Material::Definition::Line);
     }
 
     SceneGizmosRenderer::SceneGizmosRenderer(EditorApp& app) noexcept

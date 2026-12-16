@@ -81,6 +81,13 @@ namespace darmok
         return {Line{v0, v1}, Line{v1, v2}, Line{v2, v3}, Line{v3, v0}};
     }
 
+    BoundingBox Rectangle::getBoundingBox() const noexcept
+    {
+        glm::vec3 const v0{origin - (size * 0.5F), 0};
+        auto const v2 = v0 + glm::vec3{size.x, size.y, 0};
+        return BoundingBox{v0, v2};
+    }
+
     Rectangle& Rectangle::operator*=(float scale) noexcept
     {
         size *= scale;
@@ -185,6 +192,11 @@ namespace darmok
     std::string Cube::toString() const noexcept
     {
         return StringUtils::format("Cube(size={}, origin={})", size, origin);
+    }
+
+    BoundingBox Cube::getBoundingBox() const noexcept
+    {
+        return BoundingBox{origin - size * 0.5F, origin + size * 0.5F};
     }
 
     Cube& Cube::operator*=(float scale) noexcept
@@ -421,6 +433,11 @@ namespace darmok
         Sphere copy(*this);
         copy *= scale;
         return copy;
+    }
+
+    BoundingBox Sphere::getBoundingBox() const noexcept
+    {
+        return BoundingBox{origin - glm::vec3{radius}, origin + glm::vec3{radius}};
     }
 
     Plane::Plane(const glm::vec3& normal, float distance) noexcept
@@ -772,6 +789,11 @@ namespace darmok
         return v;
     }
 
+    BoundingBox Capsule::getBoundingBox() const noexcept
+    {
+        return BoundingBox{origin - glm::vec3{radius, cylinderHeight, radius}, origin + glm::vec3{radius, cylinderHeight, radius}};
+    }
+
     Capsule& Capsule::operator*=(float scale) noexcept
     {
         cylinderHeight *= scale;
@@ -822,6 +844,11 @@ namespace darmok
         return v;
     }
 
+    BoundingBox Cylinder::getBoundingBox() const noexcept
+    {
+        return BoundingBox{origin - glm::vec3{radius, height, radius}, origin + glm::vec3{radius, height, radius}};
+    }
+
     Cylinder& Cylinder::operator*=(float scale) noexcept
     {
         height *= scale;
@@ -870,6 +897,11 @@ namespace darmok
     {
         static const Cone v;
         return v;
+    }
+
+    BoundingBox Cone::getBoundingBox() const noexcept
+    {
+        return BoundingBox{origin - glm::vec3{radius, 0, radius}, origin + glm::vec3{radius, height, radius}};
     }
 
     Cone& Cone::operator*=(float scale) noexcept
@@ -970,6 +1002,11 @@ namespace darmok
         *def.mutable_min() = convert<protobuf::Vec3>(min);
         *def.mutable_max() = convert<protobuf::Vec3>(max);
         return def;
+    }
+
+    [[nodiscard]] BoundingBox BoundingBox::everything() noexcept
+    {
+        return BoundingBox{glm::vec3{-bx::kFloatInfinity}, glm::vec3{bx::kFloatInfinity}};
     }
 
     BoundingBox& BoundingBox::operator+=(const BoundingBox& bb) noexcept

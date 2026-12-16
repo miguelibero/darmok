@@ -97,7 +97,7 @@ message Mesh {
     string name = 1;
     Mesh.Type type = 2;
     bool index32 = 3;
-    VertexLayout layout = 4;
+    VertexLayout vertex_layout = 4;
     bytes vertices = 5;
     bytes indices = 6;
     BoundingBox bounds = 7;

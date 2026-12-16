@@ -69,6 +69,117 @@ namespace darmok
             .index32 = def.index32(),
         };
     }
+    
+    ConstMeshSourceWrapper::ConstMeshSourceWrapper(const Source& src) noexcept
+        : _src{src}
+    {
+    }
+
+    [[nodiscard]] BoundingBox ConstMeshSourceWrapper::getBoundingBox() const noexcept
+    {
+        if(_src->has_sphere())
+        {
+            return convert<Sphere>(_src->sphere().shape()).getBoundingBox();
+        }
+        else if(_src->has_cube())
+        {
+            return convert<Cube>(_src->cube().shape()).getBoundingBox();
+        }
+        else if(_src->has_capsule())
+        {
+            return convert<Capsule>(_src->capsule().shape()).getBoundingBox();
+        }
+        else if(_src->has_rectangle())
+        {
+            return convert<Rectangle>(_src->rectangle().shape()).getBoundingBox();
+        }
+        else if(_src->has_cone())
+        {
+            return convert<Cone>(_src->cone().shape()).getBoundingBox();
+        }
+        else if(_src->has_cylinder())
+        {
+            return convert<Cylinder>(_src->cylinder().shape()).getBoundingBox();
+        }
+        else if(_src->has_data())
+        {
+            BoundingBox bounds;
+
+            auto& vertices = _src->data().vertices();
+            if(vertices.empty())
+            {
+                return bounds;
+            }
+
+            bounds = BoundingBox::everything();
+
+            for(const auto& vertex : vertices)
+            {
+                const auto& p = vertex.position();
+
+                const glm::vec3 position(p.x(), p.y(), p.z());
+
+                bounds.min = glm::min(bounds.min, position);
+                bounds.max = glm::max(bounds.max, position);
+            }
+
+            return bounds;
+        }
+        return {};
+    }
+
+    MeshSourceWrapper::MeshSourceWrapper(Source& src) noexcept
+        : ConstMeshSourceWrapper(src), _src{src}
+    {
+    }
+
+
+    ConstMeshDefinitionWrapper::ConstMeshDefinitionWrapper(const Definition& def) noexcept
+        : _def{def}
+    {
+    }
+
+    [[nodiscard]] BoundingBox ConstMeshDefinitionWrapper::getBoundingBox() const noexcept
+    {
+        BoundingBox bounds;
+
+        if(_def->vertices().empty())
+        {
+            return bounds;
+        }
+
+        auto layout = ConstVertexLayoutWrapper{_def->vertex_layout()}.getBgfx();
+
+        if(!layout.has(bgfx::Attrib::Position))
+        {
+            return bounds;
+        }
+
+        float p[4] = {};
+        uint32_t vertexNum = _def->vertices().size() / layout.getStride();
+
+        for(uint32_t i = 0; i < vertexNum; ++i)
+        {
+            bgfx::vertexUnpack(
+                p,
+                bgfx::Attrib::Position,
+                layout,
+                _def->vertices().data(),
+                i);
+
+            const glm::vec3 position(p[0], p[1], p[2]);
+            bounds.min = glm::min(bounds.min, position);
+            bounds.max = glm::max(bounds.max, position);
+        }
+
+        return bounds;
+    }
+
+    MeshDefinitionWrapper::MeshDefinitionWrapper(Definition& def) noexcept
+        : ConstMeshDefinitionWrapper(def)
+        , _def{def}
+    {
+    }
 
     expected<Mesh::StaticMode, std::string> Mesh::StaticMode::create(const bgfx::VertexLayout& layout, DataView vertices, DataView indices, Config config) noexcept
     {
@@ -188,7 +299,7 @@ namespace darmok
 
     expected<Mesh, std::string> Mesh::load(const Definition& def) noexcept
     {
-        return load(ConstVertexLayoutWrapper{def.layout()}.getBgfx(),
+        return load(ConstVertexLayoutWrapper{def.vertex_layout()}.getBgfx(),
                     DataView{def.vertices()}, DataView{def.indices()}, Config::fromDefinition(def));
     }
 
@@ -431,7 +542,7 @@ namespace darmok
         bool const index32 = config.index32 || this->vertices.size() > std::numeric_limits<VertexIndex>::max();
         def.set_index32(index32);
 
-        VertexLayoutWrapper{*def.mutable_layout()}.read(vertexLayout);
+        VertexLayoutWrapper{*def.mutable_vertex_layout()}.read(vertexLayout);
 
         Data vertexData;
         Data indexData;

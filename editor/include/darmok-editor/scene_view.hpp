@@ -133,6 +133,8 @@ namespace darmok::editor
     private:
         OptionalRef<SceneGizmosRenderer> _renderer;
         OptionalRef<Scene> _scene;
+
+        std::optional<BoundingBox> getSelectedBoundingBox() const noexcept;
     };
 
     class SceneGizmosRenderer final : public ITypeCameraComponent<SceneGizmosRenderer>

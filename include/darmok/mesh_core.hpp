@@ -57,6 +57,53 @@ namespace darmok
     {
     };
 
+    struct BoundingBox;
+
+    class DARMOK_EXPORT ConstMeshSourceWrapper
+    {
+      public:
+        using Source = protobuf::MeshSource;
+        using Definition = protobuf::Mesh;
+
+        ConstMeshSourceWrapper(const Source& src) noexcept;
+
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
+
+      private:
+        OptionalRef<const Source> _src;
+    };
+
+    class DARMOK_EXPORT MeshSourceWrapper final : public ConstMeshSourceWrapper
+    {
+      public:
+        MeshSourceWrapper(Source& src) noexcept;
+
+      private:
+        OptionalRef<Source> _src;
+    };
+
+    class DARMOK_EXPORT ConstMeshDefinitionWrapper
+    {
+      public:
+        using Definition = protobuf::Mesh;
+
+        ConstMeshDefinitionWrapper(const Definition& def) noexcept;
+
+        [[nodiscard]] BoundingBox getBoundingBox() const noexcept;
+
+      private:
+        OptionalRef<const Definition> _def;
+    };
+
+    class DARMOK_EXPORT MeshDefinitionWrapper final : public ConstMeshDefinitionWrapper
+    {
+      public:
+        MeshDefinitionWrapper(Definition& def) noexcept;
+
+      private:
+        OptionalRef<Definition> _def;
+    };
+
     class DARMOK_EXPORT Mesh final
     {
       public:
