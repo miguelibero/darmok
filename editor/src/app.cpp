@@ -546,6 +546,12 @@ namespace darmok::editor
         return result;
     }
 
+    void EditorApp::selectEntity(EntityId entityId) noexcept
+    {
+        onObjectSelected(entityId);
+        _revealEntity = entityId;
+    }
+
     void EditorApp::onSceneTreeSceneClicked() noexcept
     {
         onObjectSelected(nullEntityId);
@@ -588,6 +594,10 @@ namespace darmok::editor
             {
                 sceneName = "Scene";
             }
+            if (_revealEntity != nullEntityId)
+            {
+                ImGui::SetNextItemOpen(true);
+            }
             if (ImGui::TreeNodeEx(sceneName.c_str(), flags))
             {
                 if (renderEntityDragDropTarget(nullEntityId))
@@ -621,6 +631,7 @@ namespace darmok::editor
                     changed = true;
                 }
             }
+            _revealEntity = nullEntityId;
         }
         ImGui::End();
         return changed;
@@ -652,8 +663,25 @@ namespace darmok::editor
             flags |= ImGuiTreeNodeFlags_Selected;
         }
 
+        auto revealed = _revealEntity == entityId;
+        if (!revealed && _revealEntity != nullEntityId)
+        {
+            auto isAncestor = scene.forEachParent(_revealEntity, [entityId](EntityId parentId, const auto&)
+            {
+                return parentId == entityId;
+            });
+            if (isAncestor)
+            {
+                ImGui::SetNextItemOpen(true);
+            }
+        }
+
         auto treeExpanded = ImGui::TreeNodeEx(name.c_str(), flags);
         auto changed = false;
+        if (revealed)
+        {
+            ImGui::SetScrollHereY();
+        }
 
         if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
         {

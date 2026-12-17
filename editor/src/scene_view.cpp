@@ -950,11 +950,11 @@ namespace darmok::editor
         auto& inspector = _app.getInspectorView();
         if (auto hit = _app.getProject().getSceneDefinition().raycast(ray))
         {
-            inspector.selectObject(hit->entity);
+            _app.selectEntity(hit->entity);
         }
         else if(inspector.getSelectedEntity())
         {
-            inspector.selectObject(nullEntityId);
+            _app.selectEntity(nullEntityId);
         }
     }
 

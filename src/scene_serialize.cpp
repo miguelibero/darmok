@@ -273,6 +273,10 @@ namespace darmok
             const auto inverseWorld = glm::inverse(worldMatrix);
 
             const auto localRay = ray * inverseWorld;
+            if(bounds.contains(localRay.origin))
+            {
+                continue;
+            }
             const auto distance = localRay.intersect(bounds);
 
             if(!distance)

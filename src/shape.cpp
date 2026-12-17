@@ -1185,6 +1185,11 @@ namespace darmok
         return *this;
     }
 
+    bool BoundingBox::contains(const glm::vec3& position) const noexcept
+    {
+        return glm::all(glm::greaterThanEqual(position, min)) && glm::all(glm::lessThanEqual(position, max));
+    }
+
     bool BoundingBox::empty() const noexcept
     {
         return glm::distance2(min, max) == 0.F;

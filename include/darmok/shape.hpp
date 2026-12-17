@@ -471,6 +471,8 @@ namespace darmok
 
         BoundingBox& expandToPosition(const glm::vec3& pos) noexcept;
 
+        [[nodiscard]] bool contains(const glm::vec3& position) const noexcept;
+
         [[nodiscard]] bool isOutsideOf(const Plane& plane) const noexcept;
 
         [[nodiscard]] std::array<glm::vec3, 8> getCorners() const noexcept;

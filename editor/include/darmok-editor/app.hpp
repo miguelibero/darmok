@@ -102,6 +102,7 @@ namespace darmok::editor
 
         bool drawFileInput(const char* label, std::filesystem::path& path, FileDialogOptions options) noexcept;
         EntityId getSelectedEntity() const noexcept;
+        void selectEntity(EntityId entityId) noexcept;
 
         expected<void, std::string> addComponent(std::unique_ptr<IEditorAppComponent> comp) noexcept;
 
@@ -224,6 +225,7 @@ namespace darmok::editor
         ImFont* _symbolsFont;
         float _mainToolbarHeight;
         bool _historyPending = false;
+        EntityId _revealEntity = nullEntityId;
 
         static const ImGuiWindowFlags _fixedFlags;
         static const char* _sceneTreeWindowName;
