@@ -188,9 +188,7 @@ namespace darmok
 
         // exposes a message field of type P as a lua object of type V
         template <typename T, typename V, typename P, typename ConvertTo, typename ConvertFrom, IsLuaClass C>
-            requires IsMessage<T> && IsMessage<P>
-            && (std::invocable<ConvertTo, const P&> && std::same_as<std::invoke_result_t<ConvertTo, const P&>, V>)
-            && (std::invocable<ConvertFrom, const V&> && std::same_as<std::invoke_result_t<ConvertFrom, const V&>, P>)
+            requires IsMessage<T> && IsMessage<P> && (std::invocable<ConvertTo, const P&> && std::same_as<std::invoke_result_t<ConvertTo, const P&>, V>) && (std::invocable<ConvertFrom, const V&> && std::same_as<std::invoke_result_t<ConvertFrom, const V&>, P>)
         C& convertProperty(C& cls, std::string_view name, ConvertTo convertTo, ConvertFrom convertFrom) noexcept
         {
             auto desc = T::descriptor();

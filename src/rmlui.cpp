@@ -127,7 +127,7 @@ namespace darmok
 
     void RmluiRenderInterface::onError(std::string_view prefix, std::string_view msg) noexcept
     {
-       logError(StringUtils::format("RmluiRenderInterface::{}: {}", prefix, msg));
+        logError(StringUtils::format("RmluiRenderInterface::{}: {}", prefix, msg));
     }
 
     Rml::CompiledGeometryHandle RmluiRenderInterface::CompileGeometry(Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices) noexcept

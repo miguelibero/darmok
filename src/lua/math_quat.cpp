@@ -54,7 +54,10 @@ namespace darmok
             {
                 return glm::roll(v);
             });
-            cls.addStaticProperty("zero", []() { return glm::quat(); });
+            cls.addStaticProperty("zero", []()
+            {
+                return glm::quat();
+            });
             cls.addStaticFunction("euler", [](float x, float y, float z)
             {
                 return glm::quat(glm::vec3(x, y, z));

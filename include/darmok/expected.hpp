@@ -2,9 +2,9 @@
 
 #include <exception>
 #include <expected>
+#include <functional>
 #include <string>
 #include <type_traits>
-#include <functional>
 
 namespace darmok
 {
@@ -104,21 +104,20 @@ namespace darmok
 #define DARMOK_CO_TRY_PREFIX(failable, prefix) BASE_DARMOK_TRY_PREFIX(failable, prefix, co_return)
 #define DARMOK_CO_TRY(failable) BASE_DARMOK_TRY(failable, co_return)
 
-
-#define DARMOK_LOG_TRY_PREFIX(failable, prefix)         \
-    do                                                  \
-    {                                                   \
-        auto __res = (failable);                        \
-        if(!__res)                                      \
-            darmok::logError(__res.error(), prefix);    \
-    }                                                   \
+#define DARMOK_LOG_TRY_PREFIX(failable, prefix)      \
+    do                                               \
+    {                                                \
+        auto __res = (failable);                     \
+        if(!__res)                                   \
+            darmok::logError(__res.error(), prefix); \
+    }                                                \
     while(false)
 
-#define DARMOK_LOG_TRY(failable)                \
-    do                                          \
-    {                                           \
-        auto __res = (failable);                \
-        if(!__res)                              \
-            darmok::logError(__res.error())     \
-    }                                           \
+#define DARMOK_LOG_TRY(failable)            \
+    do                                      \
+    {                                       \
+        auto __res = (failable);            \
+        if(!__res)                          \
+            darmok::logError(__res.error()) \
+    }                                       \
     while(false)

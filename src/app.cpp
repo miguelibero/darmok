@@ -2,20 +2,19 @@
 #include "detail/asset.hpp"
 #include "detail/audio_mini.hpp"
 #include "detail/input.hpp"
-#include "detail/window.hpp"
 #include "detail/platform.hpp"
+#include "detail/window.hpp"
 
-#include <darmok/coroutine.hpp>
 #include <darmok/app.hpp>
-#include <darmok/color.hpp>
-#include <darmok/stream.hpp>
-#include <darmok/string.hpp>
-#include <darmok/expected.hpp>
 #include <darmok/app_fwd.hpp>
+#include <darmok/color.hpp>
 #include <darmok/color_fwd.hpp>
+#include <darmok/coroutine.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/input.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/stream.hpp>
+#include <darmok/string.hpp>
 #include <darmok/utils.hpp>
 #include <darmok/window_fwd.hpp>
 
@@ -57,7 +56,6 @@
 #include <magic_enum/magic_enum.hpp>
 #include <magic_enum/magic_enum_format.hpp>
 #include <taskflow/observer/tfprof.hpp>
-
 
 #if BX_PLATFORM_EMSCRIPTEN
 #include <emscripten.h>

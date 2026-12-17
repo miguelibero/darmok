@@ -226,9 +226,9 @@ namespace darmok
         if(auto renderable = getComponent<Renderable::Definition>(entity))
         {
             const auto& path = renderable->mesh_path();
-            if (!path.empty())
+            if(!path.empty())
             {
-                if (auto mesh = getAsset<Mesh::Source>(path))
+                if(auto mesh = getAsset<Mesh::Source>(path))
                 {
                     return ConstMeshSourceWrapper{*mesh}.getBoundingBox();
                 }

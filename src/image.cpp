@@ -55,7 +55,7 @@ namespace darmok
 {
     expected<Image, std::string> Image::load(DataView data, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
     {
-        if (data.empty())
+        if(data.empty())
         {
             return Image{nullptr};
         }

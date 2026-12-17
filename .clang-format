@@ -35,3 +35,4 @@ SpaceBeforeParens: Never
 ColumnLimit: 0
 
 NamespaceIndentation: All
+InsertBraces: true

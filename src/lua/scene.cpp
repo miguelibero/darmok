@@ -389,12 +389,12 @@ namespace darmok
 
         auto cls = luabridge::getGlobalNamespace(L).beginClass<Scene>("Scene", luaClassOptions);
         cls.addFunction("create_entity",
-            luaSharedSelf<Scene>(&LuaScene::createEntity1),
-            luaSharedSelf<Scene>(&LuaScene::createEntity2),
-            luaSharedSelf<Scene>(&LuaScene::createEntity3),
-            luaSharedSelf<Scene>(&LuaScene::createEntity4),
-            luaSharedSelf<Scene>(&LuaScene::createEntity5),
-            luaSharedSelf<Scene>(&LuaScene::createEntity6));
+                        luaSharedSelf<Scene>(&LuaScene::createEntity1),
+                        luaSharedSelf<Scene>(&LuaScene::createEntity2),
+                        luaSharedSelf<Scene>(&LuaScene::createEntity3),
+                        luaSharedSelf<Scene>(&LuaScene::createEntity4),
+                        luaSharedSelf<Scene>(&LuaScene::createEntity5),
+                        luaSharedSelf<Scene>(&LuaScene::createEntity6));
         cls.addFunction("destroy_entity", &LuaScene::destroyEntity);
         cls.addFunction("get_entity", luaSharedSelf<Scene>(luaResolve<std::optional<LuaEntity>(const std::shared_ptr<Scene>&, const LuaRef&)>(&LuaScene::getEntity)));
         cls.addFunction("__tostring", &Scene::toString);

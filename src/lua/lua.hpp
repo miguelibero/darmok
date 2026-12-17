@@ -1,8 +1,8 @@
 #pragma once
 
+#include <concepts>
 #include <darmok/expected.hpp>
 #include <darmok/lua.hpp>
-#include <concepts>
 #include <memory>
 #include <stdexcept>
 #include <tuple>
@@ -226,7 +226,6 @@ namespace luabridge
         }
     };
 } // namespace luabridge
-
 
 namespace luabridge
 {

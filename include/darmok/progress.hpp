@@ -14,7 +14,7 @@ namespace darmok
 {
     class DARMOK_EXPORT LoadProgress final
     {
-    public:
+      public:
         LoadProgress() noexcept = default;
         LoadProgress(LoadProgress& parent, float begin, float end) noexcept;
 
@@ -27,7 +27,7 @@ namespace darmok
         [[nodiscard]] bool finished() const noexcept;
         void reset() noexcept;
 
-    private:
+      private:
         OptionalRef<LoadProgress> _parent;
         float _begin{0.F};
         float _end{1.F};
@@ -35,4 +35,4 @@ namespace darmok
         mutable std::mutex _mutex;
         std::string _label;
     };
-}
+} // namespace darmok

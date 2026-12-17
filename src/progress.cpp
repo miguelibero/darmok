@@ -3,9 +3,7 @@
 namespace darmok
 {
     LoadProgress::LoadProgress(LoadProgress& parent, float begin, float end) noexcept
-        : _parent{parent}
-        , _begin{begin}
-        , _end{end}
+        : _parent{parent}, _begin{begin}, _end{end}
     {
     }
 
@@ -25,16 +23,16 @@ namespace darmok
     {
         fraction = fraction < 0.F ? 0.F : (fraction > 1.F ? 1.F : fraction);
         _fraction.store(fraction);
-        if (!label.empty())
+        if(!label.empty())
         {
             std::lock_guard lock{_mutex};
             _label = label;
         }
-        if (_parent)
+        if(_parent)
         {
             _parent->set(_begin + (_end - _begin) * fraction, label);
         }
-        if (fraction >= 1.F)
+        if(fraction >= 1.F)
         {
             resetParent();
         }
@@ -68,4 +66,4 @@ namespace darmok
         _label.clear();
         _fraction.store(0.F);
     }
-}
+} // namespace darmok

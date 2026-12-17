@@ -27,8 +27,14 @@ namespace darmok
                 using vec = V;
                 using val = typename V::value_type;
                 configUsertype<vec>(cls);
-                cls.addStaticProperty("zero", []() { return vec(0); });
-                cls.addStaticProperty("one", []() { return vec(1); });
+                cls.addStaticProperty("zero", []()
+                {
+                    return vec(0);
+                });
+                cls.addStaticProperty("one", []()
+                {
+                    return vec(1);
+                });
                 cls.addFunction("max", luaResolve<val(const vec&)>(&glm::compMax));
                 cls.addFunction("min", luaResolve<val(const vec&)>(&glm::compMin));
             });

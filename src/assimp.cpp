@@ -1,18 +1,18 @@
 #include <darmok/assimp.hpp>
-#include <darmok/glm_serialize.hpp>
-#include <darmok/shape.hpp>
 #include <darmok/color_fwd.hpp>
 #include <darmok/convert.hpp>
 #include <darmok/data.hpp>
 #include <darmok/expected.hpp>
+#include <darmok/glm_serialize.hpp>
 #include <darmok/protobuf/math.pb.h>
+#include <darmok/shape.hpp>
 
 #include <assimp/BaseImporter.h>
+#include <assimp/IOSystem.hpp>
 #include <assimp/Importer.hpp>
+#include <assimp/config.h>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
-#include <assimp/config.h>
-#include <assimp/IOSystem.hpp>
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -126,7 +126,9 @@ namespace darmok
         ~RelativeAssimpIOStream() override
         {
             if(_file)
+            {
                 std::fclose(_file);
+            }
         }
 
         size_t Read(void* buffer, size_t size, size_t count) override
@@ -212,7 +214,9 @@ namespace darmok
 
             FILE* handle = std::fopen(filename.c_str(), mode);
             if(!handle)
+            {
                 return nullptr;
+            }
 
             return new RelativeAssimpIOStream(handle, std::move(filename));
         }
@@ -228,7 +232,9 @@ namespace darmok
             std::filesystem::path path(file);
 
             if(path.is_absolute())
+            {
                 return path;
+            }
 
             return (_basePath / path).lexically_normal();
         }

@@ -282,9 +282,13 @@ namespace darmok
     {
 #ifdef _WIN32
         if(&os == &std::cout)
+        {
             return _isatty(_fileno(stdout)) != 0;
+        }
         if(&os == &std::cerr)
+        {
             return _isatty(_fileno(stderr)) != 0;
+        }
 #else
         if(&os == &std::cout)
         {

@@ -484,7 +484,7 @@ namespace darmok
 
     expected<Texture, std::string> Texture::load(const DataView& data, const Config& cfg, uint64_t flags) noexcept
     {
-        if (data.empty())
+        if(data.empty())
         {
             return Texture{{}, cfg};
         }

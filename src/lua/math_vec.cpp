@@ -96,12 +96,30 @@ namespace darmok
             vec3.addProperty("x", &glm::vec3::x, &glm::vec3::x);
             vec3.addProperty("y", &glm::vec3::y, &glm::vec3::y);
             vec3.addProperty("z", &glm::vec3::z, &glm::vec3::z);
-            vec3.addStaticProperty("left", []() { return glm::vec3(-1, 0, 0); });
-            vec3.addStaticProperty("right", []() { return glm::vec3(1, 0, 0); });
-            vec3.addStaticProperty("up", []() { return glm::vec3(0, 1, 0); });
-            vec3.addStaticProperty("down", []() { return glm::vec3(0, -1, 0); });
-            vec3.addStaticProperty("forward", []() { return glm::vec3(0, 0, 1); });
-            vec3.addStaticProperty("backward", []() { return glm::vec3(0, 0, -1); });
+            vec3.addStaticProperty("left", []()
+            {
+                return glm::vec3(-1, 0, 0);
+            });
+            vec3.addStaticProperty("right", []()
+            {
+                return glm::vec3(1, 0, 0);
+            });
+            vec3.addStaticProperty("up", []()
+            {
+                return glm::vec3(0, 1, 0);
+            });
+            vec3.addStaticProperty("down", []()
+            {
+                return glm::vec3(0, -1, 0);
+            });
+            vec3.addStaticProperty("forward", []()
+            {
+                return glm::vec3(0, 0, 1);
+            });
+            vec3.addStaticProperty("backward", []()
+            {
+                return glm::vec3(0, 0, -1);
+            });
             vec3.addFunction("cross", luaResolve<glm::vec3(const glm::vec3&, const glm::vec3&)>(glm::cross));
             vec3.addFunction("project", luaResolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::project));
             vec3.addFunction("unproject", luaResolve<glm::vec3(const glm::vec3&, const glm::mat4&, const glm::mat4&, const glm::ivec4&)>(glm::unProject));

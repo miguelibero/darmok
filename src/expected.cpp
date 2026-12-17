@@ -28,4 +28,4 @@ namespace darmok
             logError(std::string(prefix) + ": " + std::string{msg});
         }
     }
-}
+} // namespace darmok

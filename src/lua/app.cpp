@@ -59,10 +59,10 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <print>
 #include <string>
 #include <utility>
 #include <vector>
-#include <print>
 
 namespace darmok
 {

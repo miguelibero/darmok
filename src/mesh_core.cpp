@@ -69,7 +69,7 @@ namespace darmok
             .index32 = def.index32(),
         };
     }
-    
+
     ConstMeshSourceWrapper::ConstMeshSourceWrapper(const Source& src) noexcept
         : _src{src}
     {
@@ -130,7 +130,6 @@ namespace darmok
     {
     }
 
-
     ConstMeshDefinitionWrapper::ConstMeshDefinitionWrapper(const Definition& def) noexcept
         : _def{def}
     {
@@ -173,8 +172,7 @@ namespace darmok
     }
 
     MeshDefinitionWrapper::MeshDefinitionWrapper(Definition& def) noexcept
-        : ConstMeshDefinitionWrapper(def)
-        , _def{def}
+        : ConstMeshDefinitionWrapper(def), _def{def}
     {
     }
 

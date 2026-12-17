@@ -48,7 +48,10 @@ namespace darmok
             using mat = M;
             using val = typename M::value_type;
             LuaGlm::configUsertype<mat>(cls);
-            cls.addStaticProperty("id", []() { return mat(1); });
+            cls.addStaticProperty("id", []()
+            {
+                return mat(1);
+            });
             cls.addFunction("inverse", luaResolve<mat(const mat&)>(glm::inverse));
             cls.addFunction("transpose", luaResolve<mat(const mat&)>(glm::transpose));
             cls.addFunction("det", luaResolve<val(const mat&)>(glm::determinant));
