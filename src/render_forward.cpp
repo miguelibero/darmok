@@ -101,7 +101,11 @@ namespace darmok
     {
         if(!_viewId)
         {
-            return unexpected<std::string>{"view not initialized"};
+            return {};
+        }
+        if(!_cam)
+        {
+            return unexpected<std::string>{"camera not loaded"};
         }
         auto const entitiesView = _cam->getEntities<Renderable>();
         std::vector<Entity> entities;

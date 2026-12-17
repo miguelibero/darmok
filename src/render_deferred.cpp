@@ -141,51 +141,48 @@ namespace darmok
 
     expected<void, std::string> DeferredRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        _cam = cam;
+        _scene = scene;
+        _app = app;
+        _inTransparentPass = false;
+
+        auto matResult = app.getOrAddComponent<MaterialAppComponent>();
+        if(!matResult)
         {
-            _cam = cam;
-            _scene = scene;
-            _app = app;
-            _inTransparentPass = false;
+            return unexpected{std::move(matResult).error()};
+        }
+        _materials = matResult.value().get();
 
-            auto matResult = app.getOrAddComponent<MaterialAppComponent>();
-            if(!matResult)
-            {
-                return unexpected{std::move(matResult).error()};
-            }
-            _materials = matResult.value().get();
+        auto geoResult = Program::loadStaticMem(darmok_program_deferred_geo);
+        if(!geoResult)
+        {
+            return unexpected{"deferred geometry program: " + std::move(geoResult).error()};
+        }
+        _geoProg = std::move(geoResult).value();
 
-            auto geoResult = Program::loadStaticMem(darmok_program_deferred_geo);
-            if(!geoResult)
-            {
-                return unexpected{"deferred geometry program: " + std::move(geoResult).error()};
-            }
-            _geoProg = std::move(geoResult).value();
+        auto lightResult = Program::loadStaticMem(darmok_program_deferred_light);
+        if(!lightResult)
+        {
+            return unexpected{"deferred lighting program: " + std::move(lightResult).error()};
+        }
+        _lightProg = std::move(lightResult).value();
 
-            auto lightResult = Program::loadStaticMem(darmok_program_deferred_light);
-            if(!lightResult)
-            {
-                return unexpected{"deferred lighting program: " + std::move(lightResult).error()};
-            }
-            _lightProg = std::move(lightResult).value();
+        // transparent objects are forward shaded over the lit deferred scene
+        auto forwardResult = _transparentRenderer.init(cam, scene, app);
+        if(!forwardResult)
+        {
+            return unexpected{"forward: " + std::move(forwardResult).error()};
+        }
 
-            // transparent objects are forward shaded over the lit deferred scene
-            auto forwardResult = _transparentRenderer.init(cam, scene, app);
-            if(!forwardResult)
-            {
-                return unexpected{"forward: " + std::move(forwardResult).error()};
-            }
+        static const Rectangle screen{glm::uvec2{2}};
+        auto meshResult = MeshData{screen}.createMesh(_lightProg->getVertexLayout());
+        if(!meshResult)
+        {
+            return unexpected{std::move(meshResult).error()};
+        }
+        _screenMesh = std::move(meshResult).value();
 
-            static const Rectangle screen{glm::uvec2{2}};
-            auto meshResult = MeshData{screen}.createMesh(_lightProg->getVertexLayout());
-            if(!meshResult)
-            {
-                return unexpected{std::move(meshResult).error()};
-            }
-            _screenMesh = std::move(meshResult).value();
-
-            return {};
-        });
+        return {};
     }
 
     expected<void, std::string> DeferredRenderer::load(const Definition& /*def*/) noexcept
@@ -195,31 +192,28 @@ namespace darmok
 
     expected<void, std::string> DeferredRenderer::recreateGeoBuffer() noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(!_cam)
         {
-            if(!_cam)
-            {
-                return unexpected<std::string>{"camera not set"};
-            }
-            auto const vp = _cam->getCombinedViewport();
-            auto const size = vp.origin + vp.size;
-            if(_gbuffer && size == _gbuffer->getSize())
-            {
-                return {};
-            }
-            _gbuffer.reset();
-            if(size.x == 0 || size.y == 0)
-            {
-                return {};
-            }
-            auto result = DeferredGeoBuffer::load(size);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            _gbuffer = std::move(result).value();
+            return unexpected<std::string>{"camera not set"};
+        }
+        auto const vp = _cam->getCombinedViewport();
+        auto const size = vp.origin + vp.size;
+        if(_gbuffer && size == _gbuffer->getSize())
+        {
             return {};
-        });
+        }
+        _gbuffer.reset();
+        if(size.x == 0 || size.y == 0)
+        {
+            return {};
+        }
+        auto result = DeferredGeoBuffer::load(size);
+        if(!result)
+        {
+            return unexpected{std::move(result).error()};
+        }
+        _gbuffer = std::move(result).value();
+        return {};
     }
 
     expected<bgfx::ViewId, std::string> DeferredRenderer::renderReset(bgfx::ViewId viewId) noexcept
@@ -264,9 +258,9 @@ namespace darmok
         {
             return {};
         }
-        if(!_scene || !_cam)
+        if(!_cam)
         {
-            return unexpected<std::string>{"scene or camera not loaded"};
+            return unexpected<std::string>{"camera not loaded"};
         }
         if(!_cam->isEnabled())
         {

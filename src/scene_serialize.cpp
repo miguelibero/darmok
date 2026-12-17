@@ -1364,7 +1364,7 @@ namespace darmok
         CameraDefinitionWrapper camWrapper{cam};
         camWrapper.setComponent(LightingRenderComponent::createDefinition());
         camWrapper.setComponent(ShadowRenderer::createDefinition());
-        camWrapper.setComponent(ForwardRenderer::createDefinition());
+        camWrapper.setComponent(DeferredRenderer::createDefinition());
         camWrapper.setComponent(SkeletalAnimationRenderComponent::createDefinition());
         scene.setComponent(camEntity, cam);
 

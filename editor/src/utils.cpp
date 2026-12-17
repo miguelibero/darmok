@@ -83,20 +83,17 @@ namespace darmok::editor
             const ImVec2 totalSize(size.x, size.y + spacing + labelHeight);
             const ImVec2 pos = ImGui::GetCursorScreenPos();
 
-            // Make the entire group clickable.
             const bool clicked = ImGui::InvisibleButton("asset", totalSize);
             const bool hovered = ImGui::IsItemHovered();
 
             ImDrawList* drawList = ImGui::GetWindowDrawList();
 
-            // Border color.
             const ImU32 borderColor = selected
                                           ? IM_COL32(80, 150, 255, 255)
                                       : hovered
                                           ? IM_COL32(160, 160, 160, 255)
                                           : IM_COL32(80, 80, 80, 255);
 
-            // Frame.
             drawList->AddRect(
                 pos,
                 ImVec2(pos.x + size.x, pos.y + size.y),
@@ -135,35 +132,6 @@ namespace darmok::editor
                 label);
 
             return clicked;
-
-
-            /*
-            static const ImGuiSelectableFlags flags = 0;
-
-            if (auto symbolsFont = getSymbolsFont())
-            {
-                ImGui::PushFont(symbolsFont);
-                if(auto icon = getAssetTypeIcon(type))
-                {
-                    ImGui::Text(icon);
-                }
-                ImGui::PopFont();
-            }
-
-            auto size = getAssetSize();
-            ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2{0.5f, 0.5f});
-            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2{0, 0});
-            selected = ImGui::Selectable(label, selected, flags, size);
-            ImGui::PopStyleVar();
-            ImGui::PopStyleVar();
-
-            auto min = ImGui::GetItemRectMin();
-            auto max = ImGui::GetItemRectMax();
-            auto borderColor = selected ? IM_COL32(255, 0, 0, 255) : IM_COL32(200, 200, 200, 255);
-            auto drawList = ImGui::GetWindowDrawList();
-            drawList->AddRect(min, max, borderColor, 0.0f, 0, 2.0f);
-            return selected;
-            */
         }
 
         void drawReferenceInput(const char* label, std::string& value) noexcept
