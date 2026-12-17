@@ -223,6 +223,7 @@ namespace darmok::editor
 
         ImFont* _symbolsFont;
         float _mainToolbarHeight;
+        bool _historyPending = false;
 
         static const ImGuiWindowFlags _fixedFlags;
         static const char* _sceneTreeWindowName;
@@ -235,6 +236,8 @@ namespace darmok::editor
         void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept override;
 
         expected<void, std::string> renderMainMenu() noexcept;
+        expected<void, std::string> handleHistoryShortcuts() noexcept;
+        void updateHistory() noexcept;
         expected<void, std::string> renderMainToolbar() noexcept;
         void renderDockspace() noexcept;
         expected<bool, std::string> renderSceneTree() noexcept;

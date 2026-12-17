@@ -211,6 +211,100 @@ namespace darmok::editor
         return true;
     }
 
+    bool EditorProject::commitHistory() noexcept
+    {
+        return _history.commit(_sceneDef);
+    }
+
+    bool EditorProject::canUndo() const noexcept
+    {
+        return _history.canUndo();
+    }
+
+    bool EditorProject::canRedo() const noexcept
+    {
+        return _history.canRedo();
+    }
+
+    expected<void, std::string> EditorProject::undo() noexcept
+    {
+        commitHistory();
+        auto step = _history.undo();
+        if (!step)
+        {
+            return {};
+        }
+        return applyHistoryStep(*step, false);
+    }
+
+    expected<void, std::string> EditorProject::redo() noexcept
+    {
+        commitHistory();
+        auto step = _history.redo();
+        if (!step)
+        {
+            return {};
+        }
+        return applyHistoryStep(*step, true);
+    }
+
+    static bool cameraComponentSetChanged(const SceneChange& change) noexcept
+    {
+        Camera::Definition before;
+        Camera::Definition after;
+        if (!change.before || !change.after || !change.before->UnpackTo(&before) || !change.after->UnpackTo(&after))
+        {
+            return true;
+        }
+        auto& beforeComps = before.components();
+        auto& afterComps = after.components();
+        if (beforeComps.size() != afterComps.size())
+        {
+            return true;
+        }
+        for (auto& [typeId, _] : beforeComps)
+        {
+            if (afterComps.find(typeId) == afterComps.end())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    expected<void, std::string> EditorProject::applyHistoryStep(const SceneHistoryStep& step, bool forward) noexcept
+    {
+        SceneHistory::apply(_sceneDef, step, forward);
+        if (!_scene)
+        {
+            return unexpected<std::string>{"missing scene"};
+        }
+        auto& context = getComponentLoadContext();
+        auto cameraTypeId = protobuf::getTypeId<Camera::Definition>();
+        std::unordered_set<EntityId> rebuilt;
+        for (auto& change : step)
+        {
+            if (change.kind != SceneChange::Kind::Component)
+            {
+                continue;
+            }
+            auto& target = forward ? change.after : change.before;
+            if (!target || (change.typeId == cameraTypeId && cameraComponentSetChanged(change)))
+            {
+                rebuilt.insert(change.entity);
+            }
+        }
+        for (auto entityId : rebuilt)
+        {
+            auto entity = context.getEntity(entityId);
+            if (_scene->isValidEntity(entity))
+            {
+                _scene->destroyEntity(entity);
+            }
+        }
+        return updateScene();
+    }
+
     void EditorProject::requestResetScene() noexcept
     {
         _requestReset = true;
@@ -233,6 +327,7 @@ namespace darmok::editor
         OptionalRef<SceneAppComponent> compRef;
         DARMOK_TRY_VALUE(compRef, _app.getOrAddComponent<SceneAppComponent>());
         _sceneDef = SceneLoader::createDefinition(false);
+        _history.reset(_sceneDef);
         _scene = compRef->getScene();
         _scene->setPaused(true);
         _scene->destroyEntitiesImmediate();
@@ -272,6 +367,7 @@ namespace darmok::editor
             return {};
         }
         DARMOK_TRY(protobuf::read(_sceneDef, _path));
+        _history.reset(_sceneDef);
         return updateScene();
     }
 
@@ -323,6 +419,7 @@ namespace darmok::editor
         clearPath();
         _path = path;
         _sceneDef = std::move(sceneResult).value();
+        _history.reset(_sceneDef);
         DARMOK_CO_TRY_PREFIX(updateScene(), "updating scene");
         co_return expected<void, std::string>{};
     }

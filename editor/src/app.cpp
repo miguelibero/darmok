@@ -253,6 +253,15 @@ namespace darmok::editor
             }
             if (ImGui::BeginMenu("Edit"))
             {
+                if (ImGui::MenuItem("Undo", "Ctrl+Z", false, _proj.canUndo()))
+                {
+                    DARMOK_TRY(_proj.undo());
+                }
+                if (ImGui::MenuItem("Redo", "Ctrl+Shift+Z", false, _proj.canRedo()))
+                {
+                    DARMOK_TRY(_proj.redo());
+                }
+                ImGui::Separator();
                 if (ImGui::MenuItem("Add Entity"))
                 {
                     DARMOK_TRY(_proj.addEntity(_inspectorView.getSelectedEntity()));
@@ -743,8 +752,46 @@ namespace darmok::editor
         }
     }
 
+    expected<void, std::string> EditorApp::handleHistoryShortcuts() noexcept
+    {
+        static constexpr ImGuiInputFlags flags = ImGuiInputFlags_RouteGlobal | ImGuiInputFlags_Repeat;
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z, flags) ||
+            ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y, flags))
+        {
+            return _proj.redo();
+        }
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, flags))
+        {
+            return _proj.undo();
+        }
+        return {};
+    }
+
+    void EditorApp::updateHistory() noexcept
+    {
+        auto busy = ImGui::IsAnyItemActive();
+        for (int i = 0; i < ImGuiMouseButton_COUNT && !busy; ++i)
+        {
+            busy = ImGui::IsMouseDown(i);
+        }
+        for (int key = ImGuiKey_NamedKey_BEGIN; key < ImGuiKey_NamedKey_END && !busy; ++key)
+        {
+            busy = ImGui::IsKeyDown(static_cast<ImGuiKey>(key));
+        }
+        if (busy)
+        {
+            _historyPending = true;
+        }
+        else if (_historyPending)
+        {
+            _historyPending = false;
+            _proj.commitHistory();
+        }
+    }
+
     expected<void, std::string> EditorApp::imguiRender() noexcept
     {
+        DARMOK_LOG_TRY_PREFIX(handleHistoryShortcuts(), "history");
         DARMOK_LOG_TRY_PREFIX(_sceneView.beforeRender(), "scene view");
         DARMOK_LOG_TRY_PREFIX(renderMainMenu(), "main menu");
         renderDockspace();
@@ -774,6 +821,7 @@ namespace darmok::editor
             _errorPopup.clear();
         }
 
+        updateHistory();
         return {};
     }
 

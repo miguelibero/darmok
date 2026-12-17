@@ -1,6 +1,7 @@
 #pragma once
 
 #include <darmok-editor/asset_fwd.hpp>
+#include <darmok-editor/history.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/program_core.hpp>
 #include <darmok/material.hpp>
@@ -39,6 +40,12 @@ namespace darmok::editor
         expected<void, std::string> reloadScene() noexcept;
         expected<void, std::string> updateScene() noexcept;
         void requestResetScene() noexcept;
+
+        bool commitHistory() noexcept;
+        bool canUndo() const noexcept;
+        bool canRedo() const noexcept;
+        expected<void, std::string> undo() noexcept;
+        expected<void, std::string> redo() noexcept;
 
         expected<void, std::string> render() noexcept;
         expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept;
@@ -252,6 +259,7 @@ namespace darmok::editor
         SceneDefinition _sceneDef;
 		SceneDefinitionWrapper _sceneDefWrapper;
         bool _requestReset;
+        SceneHistory _history;
         std::string _loadError;
         std::filesystem::path _path;
         std::filesystem::path _exportPath;
@@ -264,6 +272,7 @@ namespace darmok::editor
         expected<void, std::string> doResetScene() noexcept;
         expected<void, std::string> doSaveScene() noexcept;
         void clearPath() noexcept;
+        expected<void, std::string> applyHistoryStep(const SceneHistoryStep& step, bool forward) noexcept;
     };
 
 

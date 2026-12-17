@@ -13,6 +13,7 @@ set(EDITOR_INCLUDE_DIR ${EDITOR_INCLUDE_BASE_DIR}/darmok-editor)
 set(EDITOR_HEADERS
   app.hpp
   project.hpp
+  history.hpp
   utils.hpp
   scene_view.hpp
   editor.hpp
@@ -44,6 +45,7 @@ set(EDITOR_SOURCES
   app.cpp
   utils.cpp
   project.cpp
+  history.cpp
   scene_view.cpp
   editor.cpp
   inspector.cpp
