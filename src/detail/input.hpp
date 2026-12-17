@@ -77,6 +77,7 @@ namespace darmok
         void afterUpdate(float deltaTime) noexcept;
 
         [[nodiscard]] bool getButton(MouseButton button) const noexcept;
+        [[nodiscard]] bool getButtonClick(MouseButton button) const noexcept;
         [[nodiscard]] bool getActive() const noexcept;
         [[nodiscard]] const glm::vec2& getPosition() const noexcept;
         [[nodiscard]] const glm::vec2& getVelocity() const noexcept;
@@ -108,6 +109,9 @@ namespace darmok
         glm::vec2 _scroll;
 
         MouseButtons _buttons;
+        std::unordered_map<MouseButton, glm::vec2> _pressPositions;
+        std::unordered_set<MouseButton> _clicks;
+        static constexpr float _clickMaxDistance = 4.F;
         bool _active{false};
         bool _hasBeenInactive{true};
         OwnRefCollection<IMouseListener> _listeners;

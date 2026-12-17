@@ -136,6 +136,7 @@ message Mouse {
 
     message InputEvent {
         Button button = 1;
+        bool click = 2;
     }
 
     message InputDir {

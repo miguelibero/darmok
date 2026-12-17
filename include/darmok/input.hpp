@@ -178,6 +178,7 @@ namespace darmok
         [[nodiscard]] bool getActive() const noexcept;
         [[nodiscard]] const MouseButtons& getButtons() const noexcept;
         [[nodiscard]] bool getButton(MouseButton button) const noexcept;
+        [[nodiscard]] bool getButtonClick(MouseButton button) const noexcept;
 
         void addListener(std::unique_ptr<IMouseListener> listener) noexcept;
         void addListener(IMouseListener& listener) noexcept;
@@ -192,7 +193,7 @@ namespace darmok
         [[nodiscard]] static std::optional<MouseAnalog> readAnalog(std::string_view name) noexcept;
         [[nodiscard]] static std::string_view getAnalogName(MouseAnalog analog) noexcept;
 
-        [[nodiscard]] static InputEvent createInputEvent(MouseButton button) noexcept;
+        [[nodiscard]] static InputEvent createInputEvent(MouseButton button, bool click = false) noexcept;
         [[nodiscard]] static InputDir createInputDir(InputDirType dirType, MouseAnalog analog = Definition::AnalogPosition) noexcept;
 
       private:

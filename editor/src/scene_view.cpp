@@ -934,19 +934,17 @@ namespace darmok::editor
 
     void EditorSceneView::updateSelectedEntity() noexcept
     {
-        static const auto clickEvent = Mouse::createInputEvent(MouseButton::Mouse_Button_ButtonLeft);
-
-        if (!_focused || getMouseMode() != SceneViewMouseMode::Drag)
-        {
-            return;
-        }
-
-        if(!_app.getInput().checkEvent(clickEvent))
+        auto& mouse = _app.getInput().getMouse();
+        if (!_focused || !_cam || !mouse.getButtonClick(Mouse::Definition::ButtonLeft))
         {
             return;
         }
 
         auto pos = getViewportMousePosition();
+        if (glm::any(glm::lessThan(pos, glm::vec2{ 0.f })) || glm::any(glm::greaterThan(pos, _viewportSize)))
+        {
+            return;
+        }
         auto ray = _cam->screenPointToRay({pos, 0.f});
 
         auto& inspector = _app.getInspectorView();

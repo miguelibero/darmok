@@ -484,6 +484,18 @@ namespace darmok
             return {};
         }
         _buttons[button] = down;
+        if(down)
+        {
+            _pressPositions[button] = _position;
+        }
+        else if(auto itr = _pressPositions.find(button); itr != _pressPositions.end())
+        {
+            if(glm::distance(itr->second, _position) <= _clickMaxDistance)
+            {
+                _clicks.insert(button);
+            }
+            _pressPositions.erase(itr);
+        }
         std::vector<std::string> errors;
         for(auto& listener : _listeners)
         {
@@ -511,6 +523,7 @@ namespace darmok
             _lastPositionTimePassed += deltaTime;
         }
         _scroll = glm::vec2(0);
+        _clicks.clear();
         if(_active)
         {
             if(_hasBeenInactive)
@@ -530,6 +543,11 @@ namespace darmok
             return false;
         }
         return itr->second;
+    }
+
+    bool MouseImpl::getButtonClick(MouseButton button) const noexcept
+    {
+        return _clicks.contains(button);
     }
 
     bool MouseImpl::getActive() const noexcept
@@ -605,13 +623,26 @@ namespace darmok
     {
         return catchExceptions([&] -> expected<MouseInputEvent, std::string>
         {
-            auto button = readButton(name);
+            auto parts = StringUtils::split(':', name);
+            if(parts.empty() || parts.size() > 2)
+            {
+                return unexpected<std::string>{"could not read mouse event"};
+            }
+            auto button = readButton(parts[0]);
             if(!button)
             {
                 return unexpected<std::string>{"could not read button"};
             }
             MouseInputEvent ev;
             ev.set_button(button.value());
+            if(parts.size() == 2)
+            {
+                if(parts[1] != "click")
+                {
+                    return unexpected<std::string>{"could not read click modifier"};
+                }
+                ev.set_click(true);
+            }
             return ev;
         });
     }
@@ -663,10 +694,12 @@ namespace darmok
         return MouseImpl::getAnalogName(analog);
     }
 
-    InputEvent Mouse::createInputEvent(MouseButton button) noexcept
+    InputEvent Mouse::createInputEvent(MouseButton button, bool click) noexcept
     {
         InputEvent ev;
-        ev.mutable_mouse()->set_button(button);
+        auto& mouse = *ev.mutable_mouse();
+        mouse.set_button(button);
+        mouse.set_click(click);
         return ev;
     }
 
@@ -689,6 +722,11 @@ namespace darmok
     bool Mouse::getButton(MouseButton button) const noexcept
     {
         return _impl->getButton(button);
+    }
+
+    bool Mouse::getButtonClick(MouseButton button) const noexcept
+    {
+        return _impl->getButtonClick(button);
     }
 
     const glm::vec2& Mouse::getPosition() const noexcept
@@ -1233,7 +1271,12 @@ namespace darmok
         }
         if(ev.has_mouse())
         {
-            return _mouse.getButton(ev.mouse().button());
+            const auto& mouseEv = ev.mouse();
+            if(mouseEv.click())
+            {
+                return _mouse.getButtonClick(mouseEv.button());
+            }
+            return _mouse.getButton(mouseEv.button());
         }
         if(ev.has_gamepad())
         {
@@ -1365,10 +1408,7 @@ namespace darmok
 
     expected<void, std::string> InputImpl::onMouseButton(MouseButton button, bool down) noexcept
     {
-        if(!down)
-        {
-            return {};
-        }
+        auto clicked = !down && _mouse.getButtonClick(button);
         std::vector<std::string> errors;
         for(auto const& data : _listeners)
         {
@@ -1379,6 +1419,10 @@ namespace darmok
                     continue;
                 }
                 if(event.mouse().button() != button)
+                {
+                    continue;
+                }
+                if(event.mouse().click() ? !clicked : !down)
                 {
                     continue;
                 }

@@ -127,9 +127,13 @@ namespace darmok
 
       private:
         static bool getButton(const Mouse& mouse, const LuaRef& button);
+        static bool getButtonClick(const Mouse& mouse, const LuaRef& button);
         static bool getLeftButton(const Mouse& mouse);
         static bool getMiddleButton(const Mouse& mouse);
         static bool getRightButton(const Mouse& mouse);
+        static bool getLeftClick(const Mouse& mouse);
+        static bool getMiddleClick(const Mouse& mouse);
+        static bool getRightClick(const Mouse& mouse);
 
         static void addListener(Mouse& mouse, const LuaRef& table);
         static bool removeListener(Mouse& mouse, const LuaRef& table);

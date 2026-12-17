@@ -203,6 +203,34 @@ namespace darmok
         return false;
     }
 
+    bool LuaMouse::getButtonClick(const Mouse& mouse, const LuaRef& button)
+    {
+        if(auto const val = readButton(button))
+        {
+            return mouse.getButtonClick(*val);
+        }
+        if(button.isNumber())
+        {
+            return mouse.getButtonClick(static_cast<MouseButton>(button.unsafe_cast<int>()));
+        }
+        return false;
+    }
+
+    bool LuaMouse::getLeftClick(const Mouse& mouse)
+    {
+        return mouse.getButtonClick(Mouse::Definition::ButtonLeft);
+    }
+
+    bool LuaMouse::getMiddleClick(const Mouse& mouse)
+    {
+        return mouse.getButtonClick(Mouse::Definition::ButtonMiddle);
+    }
+
+    bool LuaMouse::getRightClick(const Mouse& mouse)
+    {
+        return mouse.getButtonClick(Mouse::Definition::ButtonRight);
+    }
+
     bool LuaMouse::getLeftButton(const Mouse& mouse)
     {
         return mouse.getButton(Mouse::Definition::ButtonLeft);
@@ -310,7 +338,11 @@ namespace darmok
         cls.addProperty("left_button", &LuaMouse::getLeftButton);
         cls.addProperty("middle_button", &LuaMouse::getMiddleButton);
         cls.addProperty("right_button", &LuaMouse::getRightButton);
+        cls.addProperty("left_click", &LuaMouse::getLeftClick);
+        cls.addProperty("middle_click", &LuaMouse::getMiddleClick);
+        cls.addProperty("right_click", &LuaMouse::getRightClick);
         cls.addFunction("get_button", &LuaMouse::getButton);
+        cls.addFunction("get_button_click", &LuaMouse::getButtonClick);
         cls.addFunction("add_listener", &LuaMouse::addListener);
         cls.addFunction("remove_listener", &LuaMouse::removeListener);
     }
