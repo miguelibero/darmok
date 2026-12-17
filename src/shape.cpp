@@ -620,6 +620,53 @@ namespace darmok
         return std::nullopt;
     }
 
+    std::optional<float> Ray::intersect(
+        const BoundingBox& bounds) const noexcept
+    {
+        float tEnter = 0.F;
+        float tExit = std::numeric_limits<float>::max();
+
+        for(int i = 0; i < 3; ++i)
+        {
+            const float orig = origin[i];
+            const float dir = direction[i];
+
+            if(glm::abs(dir) < 1e-7F)
+            {
+                if(orig < bounds.min[i] || orig > bounds.max[i])
+                {
+                    return std::nullopt;
+                }
+                continue;
+            }
+
+            const float invDir = 1.F / dir;
+
+            float t1 = (bounds.min[i] - orig) * invDir;
+            float t2 = (bounds.max[i] - orig) * invDir;
+
+            if(t1 > t2)
+            {
+                std::swap(t1, t2);
+            }
+
+            tEnter = glm::max(tEnter, t1);
+            tExit = glm::min(tExit, t2);
+
+            if(tEnter > tExit)
+            {
+                return std::nullopt;
+            }
+        }
+
+        if(tExit < 0.F)
+        {
+            return std::nullopt;
+        }
+
+        return tEnter > 0.F ? tEnter : tExit;
+    }
+
     std::optional<NormalIntersection> Ray::intersectNormal(const Sphere& sphere) const noexcept
     {
         NormalIntersection intersect;

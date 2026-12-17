@@ -189,7 +189,7 @@ namespace darmok
     AmbientLight::Definition AmbientLight::createDefinition() noexcept
     {
         Definition def;
-        def.set_intensity(1.F);
+        def.set_intensity(0.2F);
         *def.mutable_color() = convert<protobuf::Color3>(Colors::white3());
         return def;
     }

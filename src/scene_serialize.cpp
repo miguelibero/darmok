@@ -217,6 +217,89 @@ namespace darmok
         return _def->registry().components_size() == 0 && _def->assets().assets_size() == 0;
     }
 
+    BoundingBox ConstSceneDefinitionWrapper::getEntityBounds(EntityId entity) const noexcept
+    {
+        if(auto def = getComponent<BoundingBox::Definition>(entity))
+        {
+            return {*def};
+        }
+        if(auto renderable = getComponent<Renderable::Definition>(entity))
+        {
+            const auto& path = renderable->mesh_path();
+            if (!path.empty())
+            {
+                if (auto mesh = getAsset<Mesh::Source>(path))
+                {
+                    return ConstMeshSourceWrapper{*mesh}.getBoundingBox();
+                }
+                if(auto mesh = getAsset<Mesh::Definition>(path))
+                {
+                    return ConstMeshDefinitionWrapper{*mesh}.getBoundingBox();
+                }
+            }
+        }
+        return {};
+    }
+
+    glm::mat4 ConstSceneDefinitionWrapper::getWorldMatrix(EntityId entity) const noexcept
+    {
+        glm::mat4 result{1.F};
+
+        forEachParent(entity, [&result](EntityId, const protobuf::Transform& trans)
+        {
+            result = ConstTransformDefinitionWrapper(trans)
+                         .getLocalMatrix() *
+                     result;
+            return false;
+        });
+
+        return result;
+    }
+
+    std::optional<ConstSceneDefinitionWrapper::RaycastHit> ConstSceneDefinitionWrapper::raycast(const Ray& ray, float maxDistance) const noexcept
+    {
+        std::optional<RaycastHit> result;
+        float closestDistance = maxDistance;
+
+        for(const auto entity : getEntities())
+        {
+            const auto bounds = getEntityBounds(entity);
+            if(bounds.empty())
+            {
+                continue;
+            }
+
+            const auto worldMatrix = getWorldMatrix(entity);
+            const auto inverseWorld = glm::inverse(worldMatrix);
+
+            const auto localRay = ray * inverseWorld;
+            const auto distance = localRay.intersect(bounds);
+
+            if(!distance)
+            {
+                continue;
+            }
+
+            const auto worldPosition = ray * *distance;
+            const float worldDistance = glm::length(
+                worldPosition - ray.origin);
+
+            if(worldDistance >= closestDistance)
+            {
+                continue;
+            }
+
+            closestDistance = worldDistance;
+
+            result = RaycastHit{
+                .entity = entity,
+                .distance = worldDistance,
+                .position = worldPosition};
+        }
+
+        return result;
+    }
+
     size_t ConstSceneDefinitionWrapper::getComponentCount(IdType typeId) const noexcept
     {
         auto const typeComps = getTypeComponents(typeId);

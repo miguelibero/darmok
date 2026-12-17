@@ -340,6 +340,9 @@ namespace darmok
         // returns distance to ray origin
         [[nodiscard]] std::optional<float> intersect(const Sphere& sphere) const noexcept;
 
+        // returns distance to ray origin
+        [[nodiscard]] std::optional<float> intersect(const BoundingBox& bounds) const noexcept;
+
         [[nodiscard]] std::optional<NormalIntersection> intersectNormal(const Sphere& sphere) const noexcept;
         [[nodiscard]] std::optional<DistanceIntersection> intersect(const Triangle& tri) const noexcept;
 

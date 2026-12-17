@@ -108,7 +108,7 @@ namespace darmok
     class DARMOK_EXPORT AmbientLight final
     {
       public:
-        AmbientLight(float intensity = 1.F) noexcept;
+        AmbientLight(float intensity = 0.2F) noexcept;
 
         AmbientLight& setIntensity(float intensity) noexcept;
         AmbientLight& setColor(const Color3& color) noexcept;

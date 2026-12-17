@@ -247,6 +247,7 @@ namespace darmok::editor
 
         expected<void, std::string> updateSize(const glm::uvec2& size) noexcept;
         void updateCamera(float deltaTime) noexcept;
+        void updateSelectedEntity() noexcept;
        
     };
 }

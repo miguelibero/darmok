@@ -29,6 +29,13 @@ namespace darmok
         using Transform = protobuf::Transform;
         using Prefab = protobuf::Prefab;
 
+        struct RaycastHit
+        {
+            EntityId entity;
+            float distance = 0.F;
+            glm::vec3 position;
+        };
+
         ConstSceneDefinitionWrapper(const Definition& def) noexcept;
         [[nodiscard]] const std::string& getName() const noexcept;
         [[nodiscard]] const Definition& getDefinition() const noexcept;
@@ -47,6 +54,10 @@ namespace darmok
         [[nodiscard]] bool hasComponent(EntityId entity, IdType typeId) const noexcept;
         [[nodiscard]] size_t getComponentCount(IdType typeId) const noexcept;
         [[nodiscard]] bool empty() const noexcept;
+
+        [[nodiscard]] std::optional<RaycastHit> raycast(const Ray& ray, float maxDistance = std::numeric_limits<float>::max()) const noexcept;
+        [[nodiscard]] BoundingBox getEntityBounds(EntityId entity) const noexcept;
+        [[nodiscard]] glm::mat4 getWorldMatrix(EntityId entity) const noexcept;
 
         [[nodiscard]] std::optional<std::filesystem::path> getAssetPath(const Any& anyAsset) const noexcept;
         [[nodiscard]] std::vector<std::filesystem::path> getAssetPaths(IdType typeId) const noexcept;
@@ -168,7 +179,7 @@ namespace darmok
         }
 
         template <typename C>
-        bool forEachParent(EntityId entity, const C& callback)
+        bool forEachParent(EntityId entity, const C& callback) const
         {
             if(entity == entt::null)
             {

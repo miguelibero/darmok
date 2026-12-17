@@ -932,9 +932,38 @@ namespace darmok::editor
         }
     }
 
+    void EditorSceneView::updateSelectedEntity() noexcept
+    {
+        static const auto clickEvent = Mouse::createInputEvent(MouseButton::Mouse_Button_ButtonLeft);
+
+        if (!_focused || getMouseMode() != SceneViewMouseMode::Drag)
+        {
+            return;
+        }
+
+        if(!_app.getInput().checkEvent(clickEvent))
+        {
+            return;
+        }
+
+        auto pos = getViewportMousePosition();
+        auto ray = _cam->screenPointToRay({pos, 0.f});
+
+        auto& inspector = _app.getInspectorView();
+        if (auto hit = _app.getProject().getSceneDefinition().raycast(ray))
+        {
+            inspector.selectObject(hit->entity);
+        }
+        else if(inspector.getSelectedEntity())
+        {
+            inspector.selectObject(nullEntityId);
+        }
+    }
+
     expected<void, std::string> EditorSceneView::update(float deltaTime) noexcept
     {
         updateCamera(deltaTime);
+        updateSelectedEntity();
         return {};
     }
 
