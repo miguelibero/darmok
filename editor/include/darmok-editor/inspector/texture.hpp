@@ -10,19 +10,23 @@ namespace darmok::editor
 {
     struct TextureFileInput final
     {
-        Texture::Source source;
-        Texture::Definition definition;
-
         TextureFileInput(const std::string& label = "Load Texture from file", glm::vec2 maxPreviewSize = glm::vec2{200.F}) noexcept;
         expected<bool, std::string> draw(EditorApp& app) noexcept;
+
+        bool setSource(Texture::Source src) noexcept;
+        const Texture::Source& getSource() const noexcept;
+
+        bool setDefinition(Texture::Definition def) noexcept;
+        const Texture::Definition& getDefinition() const noexcept;
 
         void clear() noexcept;
       private:
         std::string _label;
         glm::vec2 _maxPreviewSize;
-        std::unordered_map<std::size_t, std::shared_ptr<Texture>> _textures;
-
-        std::size_t getHash();
+        std::shared_ptr<Texture> _texture;
+        Texture::Source _source;
+        Texture::Definition _definition;
+        bool _changedSource = false;
     };
 
     class TextureSourceInspectorEditor final : public AssetObjectEditor<Texture::Source>

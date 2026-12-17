@@ -55,6 +55,10 @@ namespace darmok
 {
     expected<Image, std::string> Image::load(DataView data, bx::AllocatorI& alloc, bimg::TextureFormat::Enum format) noexcept
     {
+        if (data.empty())
+        {
+            return Image{nullptr};
+        }
         bx::Error err;
         auto* container = bimg::imageParse(&alloc, data.ptr(), static_cast<uint32_t>(data.size()), format, &err);
         if(err.isOk())

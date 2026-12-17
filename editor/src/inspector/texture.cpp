@@ -2,6 +2,7 @@
 #include <darmok-editor/app.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/image.hpp>
+#include <google/protobuf/util/message_differencer.h>
 
 namespace darmok::editor
 {
@@ -12,14 +13,44 @@ namespace darmok::editor
 
     void TextureFileInput::clear() noexcept
     {
-        _textures.erase(getHash());
-        source = {};
-        definition = {};
+        _texture.reset();
+        _source = {};
+        _definition = {};
     }
 
-    std::size_t TextureFileInput::getHash()
+    bool TextureFileInput::setSource(Texture::Source src) noexcept
     {
-        return std::hash<std::string>{}(source.data());
+        if(google::protobuf::util::MessageDifferencer::Equals(_source, src))
+        {
+            return false;
+        }
+
+        clear();
+        _source = std::move(src);
+        _changedSource = true;
+        return true;
+    }
+
+    const Texture::Source& TextureFileInput::getSource() const noexcept
+    {
+        return _source;
+    }
+
+    bool TextureFileInput::setDefinition(Texture::Definition def) noexcept
+    {
+        if(google::protobuf::util::MessageDifferencer::Equals(_definition, def))
+        {
+            return false;
+        }
+
+        clear();
+        _definition = std::move(def);
+        return true;
+    }
+
+    const Texture::Definition& TextureFileInput::getDefinition() const noexcept
+    {
+        return _definition;
     }
 
     expected<bool, std::string> TextureFileInput::draw(EditorApp& app) noexcept
@@ -28,48 +59,45 @@ namespace darmok::editor
         auto& proj = app.getProject();
         auto& assets = app.getAssets();
 
-        auto hash = getHash();
-
         std::filesystem::path imgPath;
         FileDialogOptions dialogOptions;
         dialogOptions.filters = {"*.png", "*.jpg", "*.jpeg", "*.bmp"};
         if(app.drawFileInput("Load Image", imgPath, dialogOptions))
         {
-            if(auto dataResult = assets.getDataLoader().load(imgPath))
-            {
-                auto encoding = Image::getEncodingForPath(imgPath);
-                auto result = TextureSourceWrapper{source}.loadData(dataResult.value(), encoding);
-                if(!result)
-                {
-                    return unexpected<std::string>{result.error()};
-                }
-                changed = true;
-            }
+            auto dataResult = assets.getDataLoader().load(imgPath);
+            DARMOK_TRY_PREFIX(dataResult, "loading data");
+            auto encoding = Image::getEncodingForPath(imgPath);
+            auto result = TextureSourceWrapper{_source}.loadData(dataResult.value(), encoding);
+            DARMOK_TRY_PREFIX(result, "loading source");
+            changed = true;
+            _changedSource = true;
         }
 
-        if(source.data().empty())
+        if (_changedSource)
+        {
+            _changedSource = false;
+            auto result = TextureDefinitionWrapper{_definition}.loadSource(_source, assets.getAllocator());
+            DARMOK_TRY_PREFIX(result, "loading definition");
+            _texture.reset();
+        }
+
+        if (!_texture || changed)
+        {
+            auto texResult = Texture::load(_definition);
+            if(!texResult)
+            {
+                return prefixError("loading texture", texResult.error());
+            }
+            _texture = std::make_shared<Texture>(std::move(texResult).value());
+        }
+
+        if(_texture)
+        {
+            ImguiUtils::drawTexturePreview(*_texture, _maxPreviewSize);
+        }
+        else
         {
             ImGui::Text("No texture data loaded");
-            return changed;
-        }
-
-        auto itr = _textures.find(hash);
-        if(itr == _textures.end())
-        {
-            TextureDefinitionWrapper defWrapper{definition};
-            if(defWrapper.loadSource(source, assets.getAllocator()))
-            {
-                if(auto texResult = Texture::load(definition))
-                {
-                    auto tex = std::make_shared<Texture>(std::move(texResult).value());
-                    itr = _textures.emplace_hint(itr, hash, tex);
-                }
-            }
-        }
-
-        if(itr != _textures.end())
-        {
-            ImguiUtils::drawTexturePreview(*itr->second, _maxPreviewSize);
         }
 
         return changed;
@@ -93,7 +121,7 @@ namespace darmok::editor
             changed = true;
         }
 
-        _fileInput.source = src;
+        _fileInput.setSource(src);
         auto result = _fileInput.draw(getApp());
         if (!result)
         {
@@ -101,7 +129,7 @@ namespace darmok::editor
         }
         if (*result)
         {
-            src = _fileInput.source;
+            src = _fileInput.getSource();
             changed = true;
         }
 
@@ -128,7 +156,7 @@ namespace darmok::editor
             changed = true;
         }
 
-        _fileInput.definition = def;
+        _fileInput.setDefinition(def);
         auto result = _fileInput.draw(getApp());
         if(!result)
         {
@@ -136,7 +164,7 @@ namespace darmok::editor
         }
         if(*result)
         {
-            def = std::move(_fileInput.definition);
+            def = _fileInput.getDefinition();
             changed = true;
         }
 

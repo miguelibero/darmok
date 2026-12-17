@@ -98,10 +98,6 @@ namespace darmok
 
     expected<void, std::string> TextureDefinitionWrapper::loadSource(const protobuf::TextureSource& src, bx::AllocatorI& alloc, bool generateMips) noexcept
     {
-        if (src.data().empty())
-        {
-            return unexpected{"empty source"};
-        }
         return catchExceptions([&] -> expected<void, std::string>
         {
             auto createResult = ConstTextureSourceWrapper{src}.createImage(alloc);
@@ -488,6 +484,10 @@ namespace darmok
 
     expected<Texture, std::string> Texture::load(const DataView& data, const Config& cfg, uint64_t flags) noexcept
     {
+        if (data.empty())
+        {
+            return Texture{{}, cfg};
+        }
         return catchExceptions([&] -> expected<Texture, std::string>
         {
             // copying the memory of the image because bgfx needs to maintain the memory for some frames
