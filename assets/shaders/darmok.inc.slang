@@ -102,6 +102,20 @@ float screen2EyeDepth(float depth, float near, float far)
     return eye;
 }
 
+// Gram-Schmidt orthogonalization of the tangent against the normal
+// degenerate tangents (zero length, e.g. from meshes with degenerate uvs)
+// would produce NaNs, so an arbitrary perpendicular vector is used instead
+float3 orthogonalTangent(float3 normal, float3 tangent)
+{
+    tangent = tangent - normal * dot(normal, tangent);
+    if(dot(tangent, tangent) < 1e-8)
+    {
+        float3 axis = abs(normal.y) < 0.99 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0);
+        tangent = cross(axis, normal);
+    }
+    return normalize(tangent);
+}
+
 // handedness of the tangent space: -1 when the bitangent is mirrored
 // compared to cross(normal, tangent), as happens with mirrored uvs
 float tangentHandedness(float3 normal, float3 tangent, float3 bitangent)
@@ -129,7 +143,7 @@ float3 convertTangentNormal(float3 normal_ref, float4 tangent_ref, float3 normal
 
 float2 packNormal(float3 normal)
 {
-    float f = sqrt(8.0 * -normal.z + 8.0);
+    float f = sqrt(max(8.0 * -normal.z + 8.0, 1e-4));
     return normal.xy / f + 0.5;
 }
 

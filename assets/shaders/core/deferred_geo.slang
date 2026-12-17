@@ -43,9 +43,7 @@ VSOutput vert(VSInput IN)
 
     OUT.position    = mul(u_viewProj, pos);
     float3 N = normalize(mul(u_normalMatrix, norm.xyz));
-    float3 T = normalize(mul(u_normalMatrix, tangent.xyz));
-    // Gram-Schmidt
-    T = normalize(T - N * dot(N, T));
+    float3 T = orthogonalTangent(N, mul(u_normalMatrix, tangent.xyz));
     OUT.v_normal    = N;
     OUT.v_tangent   = float4(T, handedness);
     OUT.v_texcoord0 = IN.a_texcoord0;
