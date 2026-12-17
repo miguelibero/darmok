@@ -420,10 +420,7 @@ namespace darmok::editor
             return unexpected{std::move(meshResult).error()};
         }
         auto changed = meshResult.value();
-        if(!_meshInput.mesh)
-        {
-            return changed;
-        }
+
         if(changed)
         {
             auto loadResult = loadDefinition();
