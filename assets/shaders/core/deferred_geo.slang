@@ -7,6 +7,7 @@ struct VSInput
     float3 a_position  : POSITION;
     float3 a_normal    : NORMAL;
     float3 a_tangent   : TANGENT;
+    float3 a_bitangent : BITANGENT;
     float4 a_indices   : BLENDINDICES;
     float4 a_weight    : BLENDWEIGHT;
     float2 a_texcoord0 : TEXCOORD0;
@@ -16,7 +17,7 @@ struct VSOutput
 {
     float4 position    : SV_Position;
     float3 v_normal    : NORMAL;
-    float3 v_tangent   : TANGENT;
+    float4 v_tangent   : TANGENT;
     float2 v_texcoord0 : TEXCOORD0;
 };
 
@@ -34,6 +35,7 @@ VSOutput vert(VSInput IN)
     float4 pos     = float4(IN.a_position, 1.0);
     float4 norm    = float4(IN.a_normal, 0.0);
     float4 tangent = float4(IN.a_tangent, 0.0);
+    float handedness = tangentHandedness(IN.a_normal, IN.a_tangent, IN.a_bitangent);
     pos     = applySkinning(pos,     IN.a_indices, IN.a_weight);
     norm    = applySkinning(norm,    IN.a_indices, IN.a_weight);
     tangent = applySkinning(tangent, IN.a_indices, IN.a_weight);
@@ -45,7 +47,7 @@ VSOutput vert(VSInput IN)
     // Gram-Schmidt
     T = normalize(T - N * dot(N, T));
     OUT.v_normal    = N;
-    OUT.v_tangent   = T;
+    OUT.v_tangent   = float4(T, handedness);
     OUT.v_texcoord0 = IN.a_texcoord0;
     return OUT;
 }

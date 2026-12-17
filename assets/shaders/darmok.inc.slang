@@ -102,11 +102,19 @@ float screen2EyeDepth(float depth, float near, float far)
     return eye;
 }
 
-// convert normal from tangent space to space of normal_ref and tangent_ref
-float3 convertTangentNormal(float3 normal_ref, float3 tangent_ref, float3 normal)
+// handedness of the tangent space: -1 when the bitangent is mirrored
+// compared to cross(normal, tangent), as happens with mirrored uvs
+float tangentHandedness(float3 normal, float3 tangent, float3 bitangent)
 {
-    float3 bitangent = cross(normal_ref, tangent_ref);
-    float3x3 TBN = transpose(float3x3(normalize(tangent_ref), normalize(bitangent), normalize(normal_ref)));
+    return dot(cross(normal, tangent), bitangent) < 0.0 ? -1.0 : 1.0;
+}
+
+// convert normal from tangent space to space of normal_ref and tangent_ref
+// tangent_ref.w is the handedness
+float3 convertTangentNormal(float3 normal_ref, float4 tangent_ref, float3 normal)
+{
+    float3 bitangent = cross(normal_ref, tangent_ref.xyz) * tangent_ref.w;
+    float3x3 TBN = transpose(float3x3(normalize(tangent_ref.xyz), normalize(bitangent), normalize(normal_ref)));
     return normalize(mul(TBN, normal));
 }
 
