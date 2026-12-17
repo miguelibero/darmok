@@ -276,6 +276,12 @@ namespace darmok::editor
         using Message = ObjectEditor<T>::Message;
         using Any = ObjectEditor<T>::Any;
 
+    protected:
+        virtual expected<void, std::string> afterAssetRemoved(const std::filesystem::path& path) noexcept
+        {
+            return {};
+        }
+
     private:
         std::optional<std::filesystem::path> _path;
 
@@ -298,6 +304,11 @@ namespace darmok::editor
                 if (!sceneDef.removeAsset(path))
                 {
                     return unexpected{ "failed to remove scene definition asset" };
+                }
+                auto result = afterAssetRemoved(path);
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
                 }
                 changed = true;
             }

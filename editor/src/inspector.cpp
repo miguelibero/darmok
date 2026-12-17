@@ -51,9 +51,11 @@ namespace darmok::editor
         DARMOK_TRY(addEditor<CylinderInspectorEditor>());
         DARMOK_TRY(addEditor<MaterialInspectorEditor>());
         DARMOK_TRY(addEditor<ProgramSourceInspectorEditor>());
+        DARMOK_TRY(addEditor<ProgramDefinitionInspectorEditor>());
         DARMOK_TRY(addEditor<MeshSourceInspectorEditor>());
-        DARMOK_TRY(addEditor<TextureInspectorEditor>());
-
+        DARMOK_TRY(addEditor<MeshDefinitionInspectorEditor>());
+        DARMOK_TRY(addEditor<TextureSourceInspectorEditor>());
+        DARMOK_TRY(addEditor<TextureDefinitionInspectorEditor>());
         DARMOK_TRY(addEditor<LuaScriptInspectorEditor>());
         DARMOK_TRY(addEditor<LuaScriptRunnerInspectorEditor>());
         return {};

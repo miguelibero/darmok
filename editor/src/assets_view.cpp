@@ -21,6 +21,7 @@ namespace darmok::editor
         _delegate = delegate;
 
         addAsset<Program::Source>("program", AssetType::Program);
+        addAsset<Program::Definition>("program", AssetType::Program);
         addAsset<Texture::Source>("texture", AssetType::Texture);
         addAsset<Texture::Definition>("texture", AssetType::Texture);
         addAsset<Mesh::Source>("mesh", AssetType::Mesh);

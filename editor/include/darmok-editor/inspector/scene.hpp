@@ -1,12 +1,25 @@
 #pragma once
 
 #include <darmok-editor/editor.hpp>
-#include <darmok-editor/utils.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/scene.hpp>
 
+struct aiScene;
+
 namespace darmok::editor
 {
+    struct SceneFileInput
+    {
+        std::filesystem::path path;
+        std::shared_ptr<aiScene> scene;
+
+        SceneFileInput(const std::string& label = "Load Scene from file") noexcept;
+        expected<bool, std::string> draw(EditorApp& app) noexcept;
+
+      private:
+        std::string _label;
+    };
+
     class SceneInspectorEditor final : public AssetObjectEditor<Scene::Definition>
     {
     public:

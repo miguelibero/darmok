@@ -14,7 +14,6 @@
 
 #include <imgui_stdlib.h>
 #include <format>
-#include <assimp/scene.h>
 
 namespace darmok::editor
 {
@@ -212,7 +211,7 @@ namespace darmok::editor
         }
 
         
-    ReferenceInputAction drawAssetReferenceInput(const char* label, std::string& assetPath, const char* dragType)
+        ReferenceInputAction drawAssetReferenceInput(const char* label, std::string& assetPath, const char* dragType)
         {
             drawReferenceInput(label, assetPath);
             return handleAssetReferenceInput(assetPath, dragType);
@@ -236,6 +235,26 @@ namespace darmok::editor
             if(tex)
             {
                 drawTexturePreview(*tex, maxSize);
+            }
+            return action;
+        }
+
+        ReferenceInputAction drawProgramReferenceInput(const char* label, ProgramRef& ref, const glm::vec2& maxSize)
+        {
+            auto action = ReferenceInputAction::None;
+            StandardProgramLoader::Type standardType = StandardProgramLoader::Type::StandardProgram_Type_Forward;
+            if(drawEnumCombo("Standard Program", standardType))
+            {
+                action = ReferenceInputAction::Changed;
+                ref.standardType = standardType;
+                ref.assetPath.clear();
+            }
+            drawReferenceInput(label, ref.assetPath);
+            auto refAction = handleAssetReferenceInput(ref.assetPath, "PROGRAM");
+            if(refAction == ReferenceInputAction::Changed)
+            {
+                action = ReferenceInputAction::Changed;
+                ref.standardType = std::nullopt;
             }
             return action;
         }
@@ -833,91 +852,33 @@ namespace darmok::editor
             ImGui::Unindent(frameIndent);
             ImGui::PopID();
         }       
-    } // namespace ImguiUtils
-
-     SceneFileInput::SceneFileInput(const std::string& label) noexcept
-        : _label{label}
+    } // namespace ImguiUtils    
+   
+    expected<std::shared_ptr<protobuf::Program>, std::string> ProgramRef::loadDefinition(IProgramFromDefinitionLoader& loader) const noexcept
     {
+        if(standardType)
+        {
+            return StandardProgramLoader::loadDefinition(*standardType);
+        }
+        else if(!assetPath.empty())
+        {
+            return loader.loadDefinition(assetPath);
+        }
+        return unexpected{"empty ref"};
     }
 
-    expected<bool, std::string> SceneFileInput::draw(EditorApp& app) noexcept
+    expected<bgfx::VertexLayout, std::string> ProgramRef::getVertexLayout(IProgramFromDefinitionLoader& loader) const noexcept
     {
-        FileDialogOptions dialogOptions;
-        dialogOptions.filters = {"*.fbx", "*.glb"};
-        dialogOptions.filterDesc = "3D Model Files";
-        auto changed = false;
-        if(!app.drawFileInput(_label.c_str(), path, dialogOptions))
+        auto result = loadDefinition(loader);
+        if(!result)
         {
-            return false;
+            return unexpected{std::move(result).error()};
         }
-        if(path.empty())
+        auto prog = result.value();
+        if(!prog)
         {
-            return false;
+            return unexpected{"failed to load program definition"};
         }
-        auto& assets = app.getAssets();
-        auto dataResult = assets.getDataLoader().load(path);
-        if(!dataResult)
-        {
-            return unexpected{std::move(dataResult).error()};
-        }
-        AssimpLoader loader;
-        AssimpLoader::Config config;
-        config.setPath(path);
-        auto sceneResult = loader.loadFromMemory(dataResult.value(), config);
-        if(!sceneResult)
-        {
-            return unexpected{std::move(sceneResult).error()};
-        }
-        scene = std::move(*sceneResult);
-        return true;
-    }
-
-    MeshFileInput::MeshFileInput(const std::string& label) noexcept
-        : SceneFileInput(label), _meshIndex{0}
-    {
-    }
-
-    expected<bool, std::string> MeshFileInput::draw(EditorApp& app) noexcept
-    {
-        auto sceneResult = SceneFileInput::draw(app);
-        if(!sceneResult)
-        {
-            return unexpected{std::move(sceneResult).error()};
-        }
-        auto changed = sceneResult.value();
-        if(!scene)
-        {
-            return changed;
-        }
-
-        std::vector<std::string> meshNames;
-        meshNames.reserve(scene->mNumMeshes);
-
-        for(size_t i = 0; i < scene->mNumMeshes; i++)
-        {
-            auto& name = scene->mMeshes[i]->mName;
-            meshNames.push_back(convert<std::string>(name));
-        }
-
-        if(ImguiUtils::drawListCombo("Mesh Name", _meshIndex, meshNames))
-        {
-            changed = true;
-        }
-        if(_meshIndex < 0 || _meshIndex >= meshNames.size())
-        {
-            return unexpected{"invalid mesh index"};
-        }
-        auto& meshName = meshNames[_meshIndex];
-
-        for(size_t i = 0; i < scene->mNumMeshes; i++)
-        {
-            auto& m = scene->mMeshes[i];
-            if(convert<std::string_view>(m->mName) == meshName)
-            {
-                mesh = m;
-                return true;
-            }
-        }
-        return unexpected{"selected mesh not found in scene"};
-    }
+        return ConstVertexLayoutWrapper{result.value()->varying().vertex()}.getBgfx();
+    };
 }

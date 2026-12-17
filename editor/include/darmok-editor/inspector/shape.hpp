@@ -1,7 +1,7 @@
 #pragma once
 
 #include <darmok-editor/editor.hpp>
-#include <darmok-editor/utils.hpp>
+#include <darmok-editor/inspector/mesh.hpp>
 #include <darmok/shape.hpp>
 
 namespace darmok::editor

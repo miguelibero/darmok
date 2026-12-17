@@ -13,4 +13,14 @@ namespace darmok::editor
     private:
         static const std::string _shaderFilter;
     };
+
+    class ProgramDefinitionInspectorEditor final : public AssetObjectEditor<Program::Definition>
+    {
+      public:
+        std::string getTitle() const noexcept override;
+        RenderResult renderType(Program::Definition& def) noexcept override;
+
+      private:
+        static const std::string _shaderFilter;
+    };
 }

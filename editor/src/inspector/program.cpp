@@ -10,7 +10,7 @@ namespace darmok::editor
 {
     std::string ProgramSourceInspectorEditor::getTitle() const noexcept
     {
-        return "Program";
+        return "Program Source";
     }
 
     const std::string ProgramSourceInspectorEditor::_shaderFilter = "*.txt *.sc";
@@ -19,6 +19,21 @@ namespace darmok::editor
     {
         auto changed = false;
         if (ImguiUtils::drawProtobufInput("Name", "name", src))
+        {
+            changed = true;
+        }
+        return changed;
+    }
+
+    std::string ProgramDefinitionInspectorEditor::getTitle() const noexcept
+    {
+        return "Program";
+    }
+
+    ProgramDefinitionInspectorEditor::RenderResult ProgramDefinitionInspectorEditor::renderType(Program::Definition& def) noexcept
+    {
+        auto changed = false;
+        if(ImguiUtils::drawProtobufInput("Name", "name", def))
         {
             changed = true;
         }

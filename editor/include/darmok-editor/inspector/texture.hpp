@@ -8,13 +8,40 @@
 
 namespace darmok::editor
 {
-    class TextureInspectorEditor final : public AssetObjectEditor<Texture::Source>
+    struct TextureFileInput final
+    {
+        Texture::Source source;
+        Texture::Definition definition;
+
+        TextureFileInput(const std::string& label = "Load Texture from file", glm::vec2 maxPreviewSize = glm::vec2{200.F}) noexcept;
+        expected<bool, std::string> draw(EditorApp& app) noexcept;
+
+        void clear() noexcept;
+      private:
+        std::string _label;
+        glm::vec2 _maxPreviewSize;
+        std::unordered_map<std::size_t, std::shared_ptr<Texture>> _textures;
+
+        std::size_t getHash();
+    };
+
+    class TextureSourceInspectorEditor final : public AssetObjectEditor<Texture::Source>
     {
     public:
         std::string getTitle() const noexcept override;
         RenderResult renderType(Texture::Source& def) noexcept override;
-    private:
-        std::unordered_map<std::size_t, std::shared_ptr<Texture>> _textures;
-        static const glm::vec2 _maxPreviewSize;
+        expected<void, std::string> afterAssetRemoved(const std::filesystem::path& path) noexcept override;
+      private:
+        TextureFileInput _fileInput;
+    };
+
+    class TextureDefinitionInspectorEditor final : public AssetObjectEditor<Texture::Definition>
+    {
+      public:
+        std::string getTitle() const noexcept override;
+        RenderResult renderType(Texture::Definition& def) noexcept override;
+        expected<void, std::string> afterAssetRemoved(const std::filesystem::path& path) noexcept override;
+      private:
+        TextureFileInput _fileInput;
     };
 }

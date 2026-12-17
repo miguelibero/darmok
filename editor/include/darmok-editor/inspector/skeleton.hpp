@@ -2,7 +2,7 @@
 
 #include <darmok-editor/editor.hpp>
 #include <darmok/skeleton.hpp>
-#include <darmok-editor/utils.hpp>
+#include <darmok-editor/inspector/mesh.hpp>
 
 struct aiScene;
 

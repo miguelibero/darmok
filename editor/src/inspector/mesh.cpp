@@ -10,6 +10,57 @@
 
 namespace darmok::editor
 {
+    MeshFileInput::MeshFileInput(const std::string& label) noexcept
+        : SceneFileInput(label), _meshIndex{0}
+    {
+    }
+
+    expected<bool, std::string> MeshFileInput::draw(EditorApp& app) noexcept
+    {
+        auto sceneResult = SceneFileInput::draw(app);
+        if(!sceneResult)
+        {
+            return unexpected{std::move(sceneResult).error()};
+        }
+        auto changed = sceneResult.value();
+        if(!scene)
+        {
+            return changed;
+        }
+
+        std::vector<std::string> meshNames;
+        meshNames.reserve(scene->mNumMeshes);
+
+        for(size_t i = 0; i < scene->mNumMeshes; i++)
+        {
+            auto& name = scene->mMeshes[i]->mName;
+            meshNames.push_back(convert<std::string>(name));
+        }
+
+        if(ImguiUtils::drawListCombo("Mesh Name", _meshIndex, meshNames))
+        {
+            changed = true;
+        }
+        if(_meshIndex < 0 || _meshIndex >= meshNames.size())
+        {
+            return unexpected{"invalid mesh index"};
+        }
+        auto& meshName = meshNames[_meshIndex];
+
+        for(size_t i = 0; i < scene->mNumMeshes; i++)
+        {
+            auto& m = scene->mMeshes[i];
+            if(convert<std::string_view>(m->mName) == meshName)
+            {
+                mesh = m;
+                return true;
+            }
+        }
+        return unexpected{"selected mesh not found in scene"};
+    }
+
+
+
     enum class MeshSourceValueType
     {
         Cube,
@@ -23,7 +74,7 @@ namespace darmok::editor
 
     std::string MeshSourceInspectorEditor::getTitle() const noexcept
     {
-        return "Mesh";
+        return "Mesh Source";
     }
 
     MeshSourceInspectorEditor::RenderResult MeshSourceInspectorEditor::renderType(Mesh::Source& src) noexcept
@@ -329,6 +380,81 @@ namespace darmok::editor
             }
         }
         ImguiUtils::endFrame();
+
+        return changed;
+    }
+
+
+    std::string MeshDefinitionInspectorEditor::getTitle() const noexcept
+    {
+        return "Mesh";
+    }
+
+    std::expected<Mesh::Definition, std::string> MeshDefinitionInspectorEditor::loadDefinition() const noexcept
+    {
+        if (_vertexLayout.getStride() == 0)
+        {
+            return unexpected{"no vertex layout"};
+        }
+        if (!_meshInput.mesh)
+        {
+            return unexpected{"no input"};
+        }
+        AssimpMeshSourceConverter::Definition src;
+        AssimpMeshSourceConverter converter{*_meshInput.mesh, src};
+        auto convertResult = converter();
+        if(!convertResult)
+        {
+            return unexpected{std::move(convertResult).error()};
+        }
+
+        MeshConfig const config{.index32 = _index32};
+        return MeshData{src}.createDefinition(_vertexLayout, config);
+    }
+
+    MeshDefinitionInspectorEditor::RenderResult MeshDefinitionInspectorEditor::renderType(Mesh::Definition& def) noexcept
+    {
+        auto meshResult = _meshInput.draw(getApp());
+        if(!meshResult)
+        {
+            return unexpected{std::move(meshResult).error()};
+        }
+        auto changed = meshResult.value();
+        if(!_meshInput.mesh)
+        {
+            return changed;
+        }
+        if(changed)
+        {
+            auto loadResult = loadDefinition();
+            if (!loadResult)
+            {
+                return unexpected{std::move(loadResult).error()}; 
+            }
+        }
+
+        auto progResult = ImguiUtils::drawProgramReferenceInput("Program", _progRef);
+        if(progResult == ReferenceInputAction::Changed)
+        {
+            changed = true;
+            auto result = _progRef.getVertexLayout(getApp().getAssets().getProgramLoader());
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            _vertexLayout = std::move(result).value();
+        }
+
+        if(!def.vertices().empty())
+        {
+            auto stride = ConstVertexLayoutWrapper{def.vertex_layout()}.getBgfx().getStride();
+            auto vertNum = def.vertices().size() / stride;
+            auto idxSize = def.indices().size() / (def.index32() ? 4 : 2);
+            auto desc = StringUtils::format("{} vertices, {} indices",
+                                            vertNum,
+                                            idxSize);
+            ImGui::Text("%s", desc.c_str());
+        }
 
         return changed;
     }

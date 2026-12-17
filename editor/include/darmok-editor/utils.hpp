@@ -4,12 +4,15 @@
 #include <darmok/string.hpp>
 #include <darmok/glm.hpp>
 #include <darmok/optional_ref.hpp>
+#include <darmok/protobuf/program.pb.h>
 #include <darmok-editor/asset_fwd.hpp>
 
 #include <imgui.h>
 
-struct aiScene;
-struct aiMesh;
+namespace bgfx
+{
+    struct VertexLayout;
+}
 
 namespace darmok
 {
@@ -17,6 +20,7 @@ namespace darmok
     class ConstSceneDefinitionWrapper;
     class Texture;
     class ITextureLoader;
+    class IProgramFromDefinitionLoader;
     class FrameBuffer;
 
     namespace protobuf
@@ -52,6 +56,15 @@ namespace darmok::editor
         None,
         Ok,
         Cancel
+    };
+
+    struct ProgramRef final
+    {
+        std::string assetPath;
+        std::optional<protobuf::StandardProgram_Type> standardType;
+
+        expected<std::shared_ptr<protobuf::Program>, std::string> loadDefinition(IProgramFromDefinitionLoader& loader) const noexcept;
+        expected<bgfx::VertexLayout, std::string> getVertexLayout(IProgramFromDefinitionLoader& loader) const noexcept;
     };
 
     namespace ImguiUtils
@@ -106,6 +119,7 @@ namespace darmok::editor
         ReferenceInputAction drawProtobufAssetReferenceInput(const char* label, const char* field, Message& msg, const char* dragType = nullptr) noexcept;
 
         ReferenceInputAction drawTextureReferenceInput(const char* label, std::string& assetPath, std::shared_ptr<Texture>& tex, ITextureLoader& loader, const glm::vec2& maxSize = {});
+        ReferenceInputAction drawProgramReferenceInput(const char* label, ProgramRef& ref, const glm::vec2& maxSize = {});
 
         ReferenceInputAction drawEntityReferenceInput(const char* label, EntityId& entity, OptionalRef<ConstSceneDefinitionWrapper> sceneDef = std::nullopt) noexcept;
         ReferenceInputAction drawProtobufEntityReferenceInput(const char* label, const FieldDescriptor& field, Message& msg, OptionalRef<ConstSceneDefinitionWrapper> sceneDef = std::nullopt) noexcept;
@@ -131,29 +145,5 @@ namespace darmok::editor
         ConfirmPopupAction drawConfirmPopup(const char* title, const char* text) noexcept;
         bool drawErrorPopup(const char* title, const char* text) noexcept;
         glm::uvec2 getAvailableContentRegion() noexcept;
-    };
-
-    struct SceneFileInput
-    {
-        std::filesystem::path path;
-        std::shared_ptr<aiScene> scene;
-
-        SceneFileInput(const std::string& label = "Load Scene from file") noexcept;
-        expected<bool, std::string> draw(EditorApp& app) noexcept;
-
-    private:
-        std::string _label;
-    };
-
-    struct MeshFileInput final : public SceneFileInput
-    {
-        OptionalRef<aiMesh> mesh;
-
-        MeshFileInput(const std::string& label = "Load Mesh from file") noexcept;
-        expected<bool, std::string> draw(EditorApp& app) noexcept;
-
-    private:
-        std::string _label;
-        size_t _meshIndex = -1;
     };
 }

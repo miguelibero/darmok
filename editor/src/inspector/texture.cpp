@@ -5,14 +5,82 @@
 
 namespace darmok::editor
 {
-    std::string TextureInspectorEditor::getTitle() const noexcept
+    TextureFileInput::TextureFileInput(const std::string& label, glm::vec2 maxPreviewSize) noexcept
+        : _label{label}, _maxPreviewSize{maxPreviewSize}
     {
-        return "Texture";
     }
 
-    const glm::vec2 TextureInspectorEditor::_maxPreviewSize{ 200.F };
+    void TextureFileInput::clear() noexcept
+    {
+        _textures.erase(getHash());
+        source = {};
+        definition = {};
+    }
 
-    TextureInspectorEditor::RenderResult TextureInspectorEditor::renderType(Texture::Source& src) noexcept
+    std::size_t TextureFileInput::getHash()
+    {
+        return std::hash<std::string>{}(source.data());
+    }
+
+    expected<bool, std::string> TextureFileInput::draw(EditorApp& app) noexcept
+    {
+        auto changed = false;
+        auto& proj = app.getProject();
+        auto& assets = app.getAssets();
+
+        auto hash = getHash();
+
+        std::filesystem::path imgPath;
+        FileDialogOptions dialogOptions;
+        dialogOptions.filters = {"*.png", "*.jpg", "*.jpeg", "*.bmp"};
+        if(app.drawFileInput("Load Image", imgPath, dialogOptions))
+        {
+            if(auto dataResult = assets.getDataLoader().load(imgPath))
+            {
+                auto encoding = Image::getEncodingForPath(imgPath);
+                auto result = TextureSourceWrapper{source}.loadData(dataResult.value(), encoding);
+                if(!result)
+                {
+                    return unexpected<std::string>{result.error()};
+                }
+                changed = true;
+            }
+        }
+
+        if(source.data().empty())
+        {
+            ImGui::Text("No texture data loaded");
+            return changed;
+        }
+
+        auto itr = _textures.find(hash);
+        if(itr == _textures.end())
+        {
+            TextureDefinitionWrapper defWrapper{definition};
+            if(defWrapper.loadSource(source, assets.getAllocator()))
+            {
+                if(auto texResult = Texture::load(definition))
+                {
+                    auto tex = std::make_shared<Texture>(std::move(texResult).value());
+                    itr = _textures.emplace_hint(itr, hash, tex);
+                }
+            }
+        }
+
+        if(itr != _textures.end())
+        {
+            ImguiUtils::drawTexturePreview(*itr->second, _maxPreviewSize);
+        }
+
+        return changed;
+    }
+
+    std::string TextureSourceInspectorEditor::getTitle() const noexcept
+    {
+        return "Texture Source";
+    }
+
+    TextureSourceInspectorEditor::RenderResult TextureSourceInspectorEditor::renderType(Texture::Source& src) noexcept
     {
         auto changed = false;
 
@@ -25,55 +93,59 @@ namespace darmok::editor
             changed = true;
         }
 
-
-        auto& proj = getProject();
-        auto& assets = getApp().getAssets();
-
-        auto hash = std::hash<std::string>{}(src.data());
-
-        std::filesystem::path imgPath;
-        FileDialogOptions dialogOptions;
-        dialogOptions.filters = { "*.png", "*.jpg", "*.jpeg", "*.bmp" };
-        if (getApp().drawFileInput("Load Image", imgPath, dialogOptions))
+        _fileInput.source = src;
+        auto result = _fileInput.draw(getApp());
+        if (!result)
         {
-            if (auto dataResult = assets.getDataLoader().load(imgPath))
-            {
-                auto encoding = Image::getEncodingForPath(imgPath);
-                auto result = TextureSourceWrapper{ src }.loadData(dataResult.value(), encoding);
-                if (!result)
-                {
-                    return unexpected<std::string>{ result.error() };
-                }
-                changed = true;
-            }
+            return unexpected{std::move(result).error()};
         }
-
-        if(src.data().empty())
+        if (*result)
         {
-            ImGui::Text("No texture data loaded");
-            return changed;
-        }
-
-		auto itr = _textures.find(hash);
-        if (itr == _textures.end())
-        {
-            Texture::Definition def;
-			TextureDefinitionWrapper defWrapper{ def };
-            if (defWrapper.loadSource(src, assets.getAllocator()))
-            {
-                if (auto texResult = Texture::load(def))
-                {
-                    auto tex = std::make_shared<Texture>(std::move(texResult).value());
-                    itr = _textures.emplace_hint(itr, hash, tex);
-                }
-            }
-        }
-
-        if (itr != _textures.end())
-        {
-			ImguiUtils::drawTexturePreview(*itr->second, _maxPreviewSize);
+            src = _fileInput.source;
+            changed = true;
         }
 
         return changed;
+    }
+
+    expected<void, std::string> TextureSourceInspectorEditor::afterAssetRemoved(const std::filesystem::path& path) noexcept
+    {
+        _fileInput.clear();
+        return {};
+    }
+
+    std::string TextureDefinitionInspectorEditor::getTitle() const noexcept
+    {
+        return "Texture";
+    }
+
+    TextureDefinitionInspectorEditor::RenderResult TextureDefinitionInspectorEditor::renderType(Texture::Definition& def) noexcept
+    {
+        auto changed = false;
+
+        if(ImguiUtils::drawProtobufInput("Name", "name", def))
+        {
+            changed = true;
+        }
+
+        _fileInput.definition = def;
+        auto result = _fileInput.draw(getApp());
+        if(!result)
+        {
+            return unexpected{std::move(result).error()};
+        }
+        if(*result)
+        {
+            def = std::move(_fileInput.definition);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    expected<void, std::string> TextureDefinitionInspectorEditor::afterAssetRemoved(const std::filesystem::path& path) noexcept
+    {
+        _fileInput.clear();
+        return {};
     }
 }
