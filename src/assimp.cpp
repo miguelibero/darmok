@@ -1,25 +1,27 @@
 #include <darmok/assimp.hpp>
 #include <darmok/glm_serialize.hpp>
 #include <darmok/shape.hpp>
-
-#include <assimp/BaseImporter.h>
-#include <assimp/Importer.hpp>
-#include <assimp/postprocess.h>
-#include <assimp/scene.h>
-
-#include <assimp/config.h>
-#include <cstddef>
-#include <cstdint>
 #include <darmok/color_fwd.hpp>
 #include <darmok/convert.hpp>
 #include <darmok/data.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/protobuf/math.pb.h>
-#include <exception>
-#include <filesystem>
+
+#include <assimp/BaseImporter.h>
+#include <assimp/Importer.hpp>
+#include <assimp/postprocess.h>
+#include <assimp/scene.h>
+#include <assimp/config.h>
+#include <assimp/IOSystem.hpp>
+
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/gtx/component_wise.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -113,6 +115,127 @@ namespace darmok
         return polygon;
     };
 
+    class RelativeAssimpIOStream final : public Assimp::IOStream
+    {
+      public:
+        RelativeAssimpIOStream(FILE* file, std::string name)
+            : _file(file), _name(std::move(name))
+        {
+        }
+
+        ~RelativeAssimpIOStream() override
+        {
+            if(_file)
+                std::fclose(_file);
+        }
+
+        size_t Read(void* buffer, size_t size, size_t count) override
+        {
+            return std::fread(buffer, size, count, _file);
+        }
+
+        size_t Write(const void* buffer, size_t size, size_t count) override
+        {
+            return std::fwrite(buffer, size, count, _file);
+        }
+
+        aiReturn Seek(size_t offset, aiOrigin origin) override
+        {
+            int whence = SEEK_SET;
+
+            switch(origin)
+            {
+            case aiOrigin_SET:
+                whence = SEEK_SET;
+                break;
+            case aiOrigin_CUR:
+                whence = SEEK_CUR;
+                break;
+            case aiOrigin_END:
+                whence = SEEK_END;
+                break;
+            }
+
+            return _fseeki64(_file, static_cast<__int64>(offset), whence) == 0
+                       ? aiReturn_SUCCESS
+                       : aiReturn_FAILURE;
+        }
+
+        size_t Tell() const override
+        {
+            return static_cast<size_t>(_ftelli64(_file));
+        }
+
+        size_t FileSize() const override
+        {
+            auto position = _ftelli64(_file);
+            _fseeki64(_file, 0, SEEK_END);
+            auto size = _ftelli64(_file);
+            _fseeki64(_file, position, SEEK_SET);
+            return static_cast<size_t>(size);
+        }
+
+        void Flush() override
+        {
+            std::fflush(_file);
+        }
+
+      private:
+        FILE* _file;
+        std::string _name;
+    };
+
+    class RelativeAssimpIOSystem final : public Assimp::IOSystem
+    {
+      public:
+        explicit RelativeAssimpIOSystem(std::filesystem::path basePath)
+            : _basePath(std::move(basePath))
+        {
+        }
+
+        bool Exists(const char* file) const override
+        {
+            return std::filesystem::exists(resolve(file));
+        }
+
+        char getOsSeparator() const override
+        {
+            return std::filesystem::path::preferred_separator;
+        }
+
+        Assimp::IOStream* Open(
+            const char* file,
+            const char* mode = "rb") override
+        {
+            auto path = resolve(file);
+            auto filename = path.string();
+
+            FILE* handle = std::fopen(filename.c_str(), mode);
+            if(!handle)
+                return nullptr;
+
+            return new RelativeAssimpIOStream(handle, std::move(filename));
+        }
+
+        void Close(Assimp::IOStream* stream) override
+        {
+            delete stream;
+        }
+
+      private:
+        std::filesystem::path resolve(const char* file) const
+        {
+            std::filesystem::path path(file);
+
+            if(path.is_absolute())
+                return path;
+
+            return (_basePath / path).lexically_normal();
+        }
+
+        std::filesystem::path _basePath;
+    };
+
     class AssimpLoaderImpl final
     {
       public:
@@ -191,15 +314,23 @@ namespace darmok
 
     AssimpLoader::Result AssimpLoaderImpl::loadFromMemory(DataView data, const Config& config) const noexcept
     {
+        static const std::string_view extSep = ".";
         Assimp::Importer importer;
         if(!config.basePath.empty())
         {
             auto path = std::filesystem::path(config.basePath) / "file";
             if(!config.format.empty())
             {
-                path += "." + config.format;
+                if(!config.format.starts_with(extSep))
+                {
+                    path += extSep;
+                }
+                path += config.format;
             }
             importer.SetPropertyString("sourceFilePath", path.string());
+
+            importer.SetIOHandler(
+                new RelativeAssimpIOSystem(config.basePath));
         }
 
         return catchExceptions([&] -> Result

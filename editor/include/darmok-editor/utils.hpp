@@ -144,6 +144,7 @@ namespace darmok::editor
 
         ConfirmPopupAction drawConfirmPopup(const char* title, const char* text) noexcept;
         bool drawErrorPopup(const char* title, const char* text) noexcept;
+        bool drawProgressPopup(const char* title, const char* text, float fraction) noexcept;
         glm::uvec2 getAvailableContentRegion() noexcept;
     };
 }

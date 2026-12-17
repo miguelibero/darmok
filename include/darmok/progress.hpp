@@ -24,6 +24,8 @@ namespace darmok
         void report(size_t done, size_t total, std::string_view label = {}) noexcept;
         [[nodiscard]] float getFraction() const noexcept;
         [[nodiscard]] std::string getLabel() const;
+        [[nodiscard]] bool finished() const noexcept;
+        void reset() noexcept;
 
     private:
         OptionalRef<LoadProgress> _parent;

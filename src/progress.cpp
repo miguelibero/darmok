@@ -34,6 +34,10 @@ namespace darmok
         {
             _parent->set(_begin + (_end - _begin) * fraction, label);
         }
+        if (fraction >= 1.F)
+        {
+            resetParent();
+        }
     }
 
     void LoadProgress::report(size_t done, size_t total, std::string_view label) noexcept
@@ -50,5 +54,18 @@ namespace darmok
     {
         std::lock_guard lock{_mutex};
         return _label;
+    }
+
+    bool LoadProgress::finished() const noexcept
+    {
+        return getFraction() >= 1.F;
+    }
+
+    void LoadProgress::reset() noexcept
+    {
+        std::lock_guard lock{_mutex};
+        _parent.reset();
+        _label.clear();
+        _fraction.store(0.F);
     }
 }

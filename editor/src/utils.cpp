@@ -776,6 +776,20 @@ namespace darmok::editor
             return false;
         }
 
+        bool drawProgressPopup(const char* title, const char* text, float fraction) noexcept
+        {
+            ImGui::SetNextWindowSize(ImVec2{400, 0}, ImGuiCond_Always);
+
+            if(ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
+            {
+                ImGui::TextUnformatted(text);
+                ImGui::ProgressBar(fraction, ImVec2{300.F, 0.F});
+                ImGui::EndPopup();
+                return fraction >= 1.0F;
+            }
+            return false;
+        }
+
         void drawError(const char* msg) noexcept
         {
             ImVec2 p = ImGui::GetCursorScreenPos();

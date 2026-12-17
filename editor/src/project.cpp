@@ -158,39 +158,30 @@ namespace darmok::editor
 
     expected<void, std::string> EditorProject::render() noexcept
     {
-        const char* confirmNewPopup = "Confirm New Project";
-        const char* loadErrorPopup = "Scene Load Error";
-        const char* loadingPopup = "Loading Scene";
+        static const char* confirmNewPopup = "Confirm New Project";
+        static const char* loadErrorPopup = "Scene Load Error";
+        static const char* loadingPopup = "Loading Scene";
 
-        if (_requestReset)
+        if(!_loadError.empty())
+        {
+            ImGui::OpenPopup(loadErrorPopup);
+        }
+        else if (_requestReset)
         {
             _requestReset = false;
             ImGui::OpenPopup(confirmNewPopup);
         }
-        if (_loadProgress)
+        else if(_loadProgress)
         {
             ImGui::OpenPopup(loadingPopup);
         }
-        auto const& io = ImGui::GetIO();
-        ImGui::SetNextWindowPos(
-            ImVec2{io.DisplaySize.x / io.DisplayFramebufferScale.x * 0.5F, io.DisplaySize.y / io.DisplayFramebufferScale.y * 0.5F},
-            ImGuiCond_Always, ImVec2{0.5F, 0.5F});
-        if (ImGui::BeginPopupModal(loadingPopup, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
+
+        if (_loadProgress)
         {
-            if (_loadProgress)
+            if (ImguiUtils::drawProgressPopup(loadingPopup, _loadProgress->getLabel().c_str(), _loadProgress->getFraction()))
             {
-                ImGui::TextUnformatted(_loadProgress->getLabel().c_str());
-                ImGui::ProgressBar(_loadProgress->getFraction(), ImVec2{300.F, 0.F});
+                _loadProgress.reset();
             }
-            else
-            {
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
-        if (!_loadError.empty())
-        {
-            ImGui::OpenPopup(loadErrorPopup);
         }
         if (ImguiUtils::drawErrorPopup(loadErrorPopup, _loadError.c_str()))
         {
@@ -375,11 +366,6 @@ namespace darmok::editor
         }
         _sceneLoader.setWorkCallQueue(_app.getMainCallQueue());
         _sceneLoader.getProgress().setParent(progress);
-        Finally const finally{[this]
-        {
-            _sceneLoader.setWorkCallQueue(nullptr);
-            _sceneLoader.getProgress().resetParent();
-        }};
         auto loadResult = co_await _sceneLoader.loadAsync(stop, _sceneDef, *_scene);
         co_return finishUpdateScene(std::move(loadResult));
     }
@@ -452,7 +438,10 @@ namespace darmok::editor
         clearPath();
         _path = path;
         _loadProgress.emplace();
-        Finally const finally{[this] { _loadProgress.reset(); }};
+        Finally const finally{[this]
+        {
+            _loadProgress.reset();
+        }};
         co_return co_await reloadSceneAsync(stop, *_loadProgress);
     }
     
@@ -475,16 +464,18 @@ namespace darmok::editor
             co_return unexpected<std::string>{"path does not exist"};
         }
         _loadProgress.emplace();
-        Finally const finally{[this] { _loadProgress.reset(); }};
-        auto& progress = *_loadProgress;
-        LoadProgress importProgress{progress, 0.F, 0.7F};
+        Finally const finally{[this]
+        {
+            _loadProgress.reset();
+        }};
+        LoadProgress importProgress{*_loadProgress, 0.F, 0.7F};
         auto sceneResult = co_await importSceneFile(stop, path, importProgress);
         DARMOK_CO_TRY_PREFIX(sceneResult, "importing scene file");
         clearPath();
         _path = path;
         _sceneDef = std::move(sceneResult).value();
         _history.reset(_sceneDef);
-        LoadProgress sceneProgress{progress, 0.7F, 1.F};
+        LoadProgress sceneProgress{*_loadProgress, 0.7F, 1.F};
         DARMOK_CO_TRY_PREFIX(co_await updateSceneAsync(stop, sceneProgress), "updating scene");
         co_return expected<void, std::string>{};
     }

@@ -4,7 +4,7 @@
 #include <expected>
 #include <string>
 #include <type_traits>
-
+#include <functional>
 
 namespace darmok
 {
