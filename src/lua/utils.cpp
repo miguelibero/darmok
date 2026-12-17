@@ -44,7 +44,7 @@ namespace darmok
 
         void logError(std::string_view desc, const std::exception& err) noexcept
         {
-            darmok::logError(std::format("recovered lua error {}: {}", desc, err.what()));
+            darmok::logError(StringUtils::format("recovered lua error {}: {}", desc, err.what()));
         }
 
         LuaRef createErrorHandler(lua_State* L) noexcept

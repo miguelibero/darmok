@@ -30,7 +30,7 @@ namespace darmok
             }
             catch(const std::exception& ex)
             {
-                logError(std::format("could not bind lua property: {}", ex.what()));
+                logError(StringUtils::format("could not bind lua property: {}", ex.what()));
             }
         }
 
@@ -130,7 +130,7 @@ namespace darmok
             }
             catch(const std::exception& ex)
             {
-                logError(std::format("could not bind lua property: {}", ex.what()));
+                logError(StringUtils::format("could not bind lua property: {}", ex.what()));
             }
             auto desc = T::descriptor();
             for(int i = 0; i < desc->field_count(); ++i)

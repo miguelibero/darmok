@@ -606,7 +606,7 @@ namespace darmok::physics3d
     // Callback for asserts, connect this to your own assert handler if you have one
     static bool joltAssertFailed(const char* expression, const char* message, const char* file, JPH::uint line) noexcept
     {
-        logError(std::format("JoltAssertFailed: {}:{}: ({}) {}", file, line, expression, (message != nullptr ? message : "")));
+        logError(StringUtils::format("JoltAssertFailed: {}:{}: ({}) {}", file, line, expression, (message != nullptr ? message : "")));
         return true; // breakpoint
     };
 

@@ -1,17 +1,19 @@
+#include <darmok/expected.hpp>
+#include <darmok/string.hpp>
+
+#include <nlohmann/json_fwd.hpp>
+#include <utf8cpp/utf8.h>
+#include <utf8cpp/utf8/checked.h>
+
 #include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <cstddef>
-#include <darmok/expected.hpp>
-#include <darmok/string.hpp>
 #include <exception>
 #include <iterator>
-#include <nlohmann/json_fwd.hpp>
 #include <sstream>
 #include <string>
 #include <string_view>
-#include <utf8cpp/utf8.h>
-#include <utf8cpp/utf8/checked.h>
 #include <utility>
 #include <vector>
 

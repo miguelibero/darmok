@@ -1,9 +1,7 @@
 #include <darmok/expected.hpp>
 
-#include <print>
 #include <bx/debug.h>
 #include <bx/string.h>
-
 
 namespace darmok
 {
@@ -14,15 +12,9 @@ namespace darmok
 
     void logError(std::string_view msg) noexcept
     {
-        try
-        {
-            std::println(stderr, "{}", msg);
-        }
-        catch (...)
-        {
-            // ignore errors when logging
-        }
-        bx::debugOutput(bx::StringView{msg.data(), static_cast<int32_t>(msg.size())});
+        std::string fmsg{msg};
+        fmsg += "\n";
+        bx::debugOutput(bx::StringView{fmsg.data(), static_cast<int32_t>(fmsg.size())});
     }
 
     void logError(std::string_view msg, std::string_view prefix) noexcept

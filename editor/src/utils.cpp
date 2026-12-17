@@ -276,7 +276,7 @@ namespace darmok::editor
                 }
                 if(name.empty())
                 {
-                    name = std::format("Missing {}", entt::to_integral(entity));
+                    name = StringUtils::format("Missing {}", entt::to_integral(entity));
                 }
             }
 
@@ -815,7 +815,7 @@ namespace darmok::editor
                     name = name.substr(prefix.size());
                 }
             }
-            drawError(std::format("{}: {}", name, error).c_str());
+            drawError(StringUtils::format("{}: {}", name, error).c_str());
         }
 
         const float frameIndent = 10.f;

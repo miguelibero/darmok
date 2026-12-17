@@ -74,12 +74,12 @@ namespace darmok::editor
         win.requestTitle("darmok editor");
         _app.setDebugFlag(BGFX_DEBUG_TEXT);
 
-        DARMOK_TRY_VALUE_PREFIX(_imgui, _app.getOrAddComponent<ImguiAppComponent>(*this), "imgui component: ");
-        DARMOK_TRY_PREFIX(_proj.init(_progCompConfig), "project: ");
-        DARMOK_TRY_PREFIX(_sceneView.init(_proj.getScene(), _proj.getCamera().value()), "scene view: ");
-        DARMOK_TRY_PREFIX(_playerView.init(_proj.getScene()), "player view: ");
-        DARMOK_TRY_PREFIX(_inspectorView.init(*this), "inspector view: ");
-        DARMOK_TRY_PREFIX(_assetsView.init(_proj.getSceneDefinition(), *this), "assets view: ");
+        DARMOK_TRY_VALUE_PREFIX(_imgui, _app.getOrAddComponent<ImguiAppComponent>(*this), "imgui component");
+        DARMOK_TRY_PREFIX(_proj.init(_progCompConfig), "project");
+        DARMOK_TRY_PREFIX(_sceneView.init(_proj.getScene(), _proj.getCamera().value()), "scene view");
+        DARMOK_TRY_PREFIX(_playerView.init(_proj.getScene()), "player view");
+        DARMOK_TRY_PREFIX(_inspectorView.init(*this), "inspector view");
+        DARMOK_TRY_PREFIX(_assetsView.init(_proj.getSceneDefinition(), *this), "assets view");
 
         std::vector<std::string> compErrors;
         for (auto& comp : _comps)
@@ -745,24 +745,24 @@ namespace darmok::editor
 
     expected<void, std::string> EditorApp::imguiRender() noexcept
     {
-        DARMOK_LOG_TRY_PREFIX(_sceneView.beforeRender(), "scene view: ");
-        DARMOK_LOG_TRY_PREFIX(renderMainMenu(), "main menu: ");
+        DARMOK_LOG_TRY_PREFIX(_sceneView.beforeRender(), "scene view");
+        DARMOK_LOG_TRY_PREFIX(renderMainMenu(), "main menu");
         renderDockspace();
-        DARMOK_LOG_TRY_PREFIX(renderMainToolbar(), "main toolbar: ");
-        DARMOK_LOG_TRY_PREFIX(renderSceneTree(), "scene tree: ");
+        DARMOK_LOG_TRY_PREFIX(renderMainToolbar(), "main toolbar");
+        DARMOK_LOG_TRY_PREFIX(renderSceneTree(), "scene tree");
         auto boolResult = _inspectorView.render();
-        DARMOK_LOG_TRY_PREFIX(boolResult, "inspector: ");
-        if (boolResult.value() && getSelectedEntity() == nullEntityId)
+        DARMOK_LOG_TRY_PREFIX(boolResult, "inspector");
+        if(boolResult && boolResult.value() && getSelectedEntity() == nullEntityId)
         {
-            DARMOK_LOG_TRY_PREFIX(_proj.updateScene(), "update scene: ");
+            DARMOK_LOG_TRY_PREFIX(_proj.updateScene(), "update scene");
         }
 
-        DARMOK_LOG_TRY_PREFIX(_proj.render(), "project: ");
+        DARMOK_LOG_TRY_PREFIX(_proj.render(), "project");
         focusNextWindowOnPlaybackChange(false);
-        DARMOK_LOG_TRY_PREFIX(_sceneView.render(), "scene: ");
+        DARMOK_LOG_TRY_PREFIX(_sceneView.render(), "scene");
         focusNextWindowOnPlaybackChange(true);
-        DARMOK_LOG_TRY_PREFIX(_playerView.render(), "player: ");
-        DARMOK_LOG_TRY_PREFIX(_assetsView.render(), "assets: ");
+        DARMOK_LOG_TRY_PREFIX(_playerView.render(), "player");
+        DARMOK_LOG_TRY_PREFIX(_assetsView.render(), "assets");
 
         static const char* errorPopupName = "Darmok Editor Error";
         if (!_errorPopup.empty())

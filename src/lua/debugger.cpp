@@ -2,7 +2,7 @@
 
 #include <darmok/lua.hpp>
 #include <darmok/optional_ref.hpp>
-#include <darmok/stream.hpp>
+#include <darmok/string.hpp>
 
 #include <algorithm>
 #include <array>
@@ -269,12 +269,12 @@ namespace darmok
                 auto const ip = asio::ip::make_address(std::string{address}, ec);
                 if(ec)
                 {
-                    logError(std::format("invalid lua debugger address {}: {}", address, ec.message()));
+                    logError(StringUtils::format("invalid lua debugger address {}: {}", address, ec.message()));
                     return false;
                 }
                 if(!ip.is_loopback())
                 {
-                    logError(std::format("the lua debugger accepts connections from {}, it has no authentication", address));
+                    logError(StringUtils::format("the lua debugger accepts connections from {}, it has no authentication", address));
                 }
                 asio::ip::tcp::endpoint const endpoint{ip, port};
                 acceptor.open(endpoint.protocol(), ec);
@@ -292,7 +292,7 @@ namespace darmok
                 }
                 if(ec)
                 {
-                    logError(std::format("could not listen for the lua debugger on port {}: {}", port, ec.message()));
+                    logError(StringUtils::format("could not listen for the lua debugger on port {}: {}", port, ec.message()));
                     acceptor.close(ec);
                     return false;
                 }

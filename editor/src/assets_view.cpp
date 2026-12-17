@@ -22,7 +22,9 @@ namespace darmok::editor
 
         addAsset<Program::Source>("program", AssetType::Program);
         addAsset<Texture::Source>("texture", AssetType::Texture);
+        addAsset<Texture::Definition>("texture", AssetType::Texture);
         addAsset<Mesh::Source>("mesh", AssetType::Mesh);
+        addAsset<Mesh::Definition>("mesh", AssetType::Mesh);
         addAsset<Material::Definition>("material", AssetType::Material);
         addAsset<Armature::Definition>("armature", AssetType::Armature);
         addAsset<protobuf::FreetypeFont>("freetype_font", AssetType::FreetypeFont);

@@ -17,7 +17,7 @@ namespace darmok
 {
     namespace StringUtils
     {
-        // std::format that does not throw, returns the unformatted format string if formatting fails
+        // StringUtils::format that does not throw, returns the unformatted format string if formatting fails
         template <typename... Args>
         [[nodiscard]] std::string format(std::format_string<Args...> fmt, Args&&... args) noexcept
         {

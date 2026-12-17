@@ -150,8 +150,8 @@ namespace darmok::editor
         auto path = result->front();
         SceneDefinitionCompiler compiler{};
         auto sceneDef = _sceneDef;
-        DARMOK_CO_TRY_PREFIX(compiler(sceneDef), "compiling scene: ");
-        DARMOK_CO_TRY_PREFIX(protobuf::write(sceneDef, path), "writing scene: ");
+        DARMOK_CO_TRY_PREFIX(compiler(sceneDef), "compiling scene");
+        DARMOK_CO_TRY_PREFIX(protobuf::write(sceneDef, path), "writing scene");
         co_return expected<void, std::string>{};
     }
 
@@ -319,11 +319,11 @@ namespace darmok::editor
             co_return unexpected<std::string>{"path does not exist"};
         }
         auto sceneResult = co_await importSceneFile(std::stop_token{}, path);
-        DARMOK_CO_TRY_PREFIX(sceneResult, "importing scene file: ");
+        DARMOK_CO_TRY_PREFIX(sceneResult, "importing scene file");
         clearPath();
         _path = path;
         _sceneDef = std::move(sceneResult).value();
-        DARMOK_CO_TRY_PREFIX(updateScene(), "updating scene: ");
+        DARMOK_CO_TRY_PREFIX(updateScene(), "updating scene");
         co_return expected<void, std::string>{};
     }
 
@@ -331,13 +331,13 @@ namespace darmok::editor
     {
         auto& assets = _app.getAssets();
         auto dataResult = co_await assets.getDataLoader().loadAsync(stop, path);
-        DARMOK_CO_TRY_PREFIX(dataResult, "loading scene file: ");
+        DARMOK_CO_TRY_PREFIX(dataResult, "loading scene file");
 
         AssimpLoader loader;
         AssimpLoader::Config config;
         config.setPath(path);
         auto sceneResult = loader.loadFromMemory(dataResult.value(), config);
-        DARMOK_CO_TRY_PREFIX(sceneResult, "loading scene: ");
+        DARMOK_CO_TRY_PREFIX(sceneResult, "loading scene");
         auto assimpScene = std::move(sceneResult).value();
 
         AssimpSceneDefinitionConverter::ImportConfig importConfig;
@@ -353,7 +353,7 @@ namespace darmok::editor
         auto scene = Scene::Definition{};
         AssimpSceneDefinitionConverter converter{*assimpScene, scene, importConfig, assets.getAllocator(), texLoader, progLoader};
         auto convertOutcome = co_await converter.run(stop);
-        DARMOK_CO_TRY_PREFIX(convertOutcome, "converting scene: ");
+        DARMOK_CO_TRY_PREFIX(convertOutcome, "converting scene");
 
         co_return std::move(scene);
     }

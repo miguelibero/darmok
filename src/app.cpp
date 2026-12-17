@@ -628,7 +628,7 @@ namespace darmok
     void AppImpl::onUnexpected(AppPhase phase, const std::string& error) noexcept
     {
         std::string_view phaseStr = magic_enum::enum_name(phase);
-        logError(std::format("[DARMOK] error running app {}: {}", phaseStr, error));
+        logError(StringUtils::format("[DARMOK] error running app {}: {}", phaseStr, error));
         bx::debugBreak();
     }
 
