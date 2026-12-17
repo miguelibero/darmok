@@ -111,23 +111,24 @@ Some philosophical decisions (could be controversial)
 
 #### Upcoming
 
-* frame limiting
-* more renderer features
-    * bloom
-    * SSAO
-    * clustered renderer
+* editor improvements
 
 #### In the future
 * more unit tests
 * performance profiling
-* 2d physics
-* instancing
-* 3d physics materials
-* baked shadowmaps
+    * unify use of allocators everywhere
+* more renderer features
+    * bloom
+    * SSAO
+    * clustered renderer
+    * mesh instancing
+    * baked shadowmaps
+* physics 
+    * 2d physics with box2d
+    * 3d physics materials
 * multithreaded updates ([Ubisoft](https://www.youtube.com/watch?v=X1T3IQ4N-3g))
 * custom UI module (rmlui is nice but slow)
 * spine animations
-* unify use of allocators everywhere
 * particle systems (maybe effekseer)
 * more sound options (spatialization, effects)
 * animation root motion & inverse kinematics
