@@ -162,6 +162,7 @@ set(CORE_SOURCES
   easing.cpp
   protobuf.cpp
   glm_serialize.cpp
+  expected.cpp
 )
 
 set(CORE_HEADERS

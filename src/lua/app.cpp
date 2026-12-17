@@ -62,6 +62,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <print>
 
 namespace darmok
 {
@@ -76,7 +77,7 @@ namespace darmok
             strArgs.emplace_back(str, len);
             lua_pop(L, 1);
         }
-        StreamUtils::log(StringUtils::join(", ", strArgs) + "\n");
+        std::println("{}", StringUtils::join(", ", strArgs));
         return 0;
     }
 
@@ -151,7 +152,7 @@ namespace darmok
 
     static void addLuaPackagePath(lua_State* L, const std::string& path, bool binary = false) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             static const char sep = ';';
             std::string fpath{path};

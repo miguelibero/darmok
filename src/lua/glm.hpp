@@ -22,7 +22,7 @@ namespace darmok
         template <typename V, IsLuaClass C>
         static void configVec(C& cls) noexcept
         {
-            StreamUtils::tryLog([&]
+            tryLog([&]
             {
                 using vec = V;
                 using val = typename V::value_type;
@@ -37,7 +37,7 @@ namespace darmok
         template <typename T, IsLuaClass C>
         static void configUsertype(C& cls) noexcept
         {
-            StreamUtils::tryLog([&]
+            tryLog([&]
             {
                 using val = typename T::value_type;
                 cls.addFunction("__eq", luaResolve<bool(const T&, const T&)>(glm::operator==));

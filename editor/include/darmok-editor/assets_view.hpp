@@ -4,6 +4,7 @@
 #include <darmok/string.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/protobuf/scene.pb.h>
+#include <darmok-editor/asset_fwd.hpp>
 
 #include <bx/bx.h>
 
@@ -51,16 +52,19 @@ namespace darmok::editor
 		std::filesystem::path _currentPath;
 
         std::unordered_map<uint32_t, std::string> _assetNames;
+        std::unordered_map<uint32_t, AssetType> _assetTypes;
 
 		template<typename T>
-        void addAssetName(std::string name) noexcept
+        void addAsset(std::string name, AssetType type) noexcept
         {
             auto typeId = protobuf::getTypeId<T>();
             _assetNames.emplace(typeId, std::move(name));
+            _assetTypes.emplace(typeId, type);
         };
 
         bool drawFolder(const std::filesystem::path& path, bool selected) noexcept;
         bool drawAsset(const google::protobuf::Any& asset, const std::filesystem::path& path, bool selected) noexcept;
+        AssetType getAssetType(const google::protobuf::Any& asset) const noexcept;
     };
     
 }

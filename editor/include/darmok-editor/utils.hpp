@@ -90,9 +90,11 @@ namespace darmok::editor
             return false;
         }
 
+        ImFont* getSymbolsFont();
+
         const ImVec2& getAssetSize();
 
-        bool drawAsset(const char* label, bool selected = false);
+        bool drawAsset(const char* label, bool selected = false, AssetType type = AssetType::Unknown);
 
         using FieldDescriptor = google::protobuf::FieldDescriptor;
         using Message = google::protobuf::Message;

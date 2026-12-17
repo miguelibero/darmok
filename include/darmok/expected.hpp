@@ -5,6 +5,7 @@
 #include <string>
 #include <type_traits>
 
+
 namespace darmok
 {
     template <class T, class E>
@@ -13,9 +14,25 @@ namespace darmok
     template <class E>
     using unexpected = std::unexpected<E>;
 
-    inline unexpected<std::string> prefixError(std::string_view prefix, const std::string& error) noexcept
+    unexpected<std::string> prefixError(std::string_view prefix, const std::string& error) noexcept;
+    void logError(std::string_view msg) noexcept;
+    void logError(std::string_view msg, std::string_view prefix) noexcept;
+
+    template <typename F>
+    void tryLog(F&& func) noexcept
     {
-        return unexpected<std::string>{std::string(prefix) + ": " + error};
+        try
+        {
+            std::invoke(func);
+        }
+        catch(const std::exception& ex)
+        {
+            logError(ex.what());
+        }
+        catch(...)
+        {
+            logError("unknown exception");
+        }
     }
 
     // runs a function returning an expected<T, std::string> and converts any thrown exception to an error
@@ -86,3 +103,22 @@ namespace darmok
 #define DARMOK_CO_TRY_VALUE(value, failable) BASE_DARMOK_TRY_VALUE(value, failable, co_return)
 #define DARMOK_CO_TRY_PREFIX(failable, prefix) BASE_DARMOK_TRY_PREFIX(failable, prefix, co_return)
 #define DARMOK_CO_TRY(failable) BASE_DARMOK_TRY(failable, co_return)
+
+
+#define DARMOK_LOG_TRY_PREFIX(failable, prefix)         \
+    do                                                  \
+    {                                                   \
+        auto __res = (failable);                        \
+        if(!__res)                                      \
+            darmok::logError(__res.error(), prefix);    \
+    }                                                   \
+    while(false)
+
+#define DARMOK_LOG_TRY(failable)                \
+    do                                          \
+    {                                           \
+        auto __res = (failable);                \
+        if(!__res)                              \
+            darmok::logError(__res.error())     \
+    }                                           \
+    while(false)

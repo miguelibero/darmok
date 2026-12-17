@@ -18,6 +18,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <print>
 
 #include <asio.hpp>
 
@@ -149,7 +150,7 @@ namespace darmok
                 installHooks();
                 if(wait)
                 {
-                    StreamUtils::log("waiting for the lua debugger on " + std::string{address} + ":" + std::to_string(port) + "...");
+                    std::println("waiting for the lua debugger on {}:{}...", address, port);
                     while(!configured && active)
                     {
                         pump(100);
@@ -268,12 +269,12 @@ namespace darmok
                 auto const ip = asio::ip::make_address(std::string{address}, ec);
                 if(ec)
                 {
-                    StreamUtils::log("invalid lua debugger address " + std::string{address} + ": " + ec.message(), true);
+                    logError(std::format("invalid lua debugger address {}: {}", address, ec.message()));
                     return false;
                 }
                 if(!ip.is_loopback())
                 {
-                    StreamUtils::log("the lua debugger accepts connections from " + std::string{address} + ", it has no authentication");
+                    logError(std::format("the lua debugger accepts connections from {}, it has no authentication", address));
                 }
                 asio::ip::tcp::endpoint const endpoint{ip, port};
                 acceptor.open(endpoint.protocol(), ec);
@@ -291,7 +292,7 @@ namespace darmok
                 }
                 if(ec)
                 {
-                    StreamUtils::log("could not listen for the lua debugger on port " + std::to_string(port) + ": " + ec.message(), true);
+                    logError(std::format("could not listen for the lua debugger on port {}: {}", port, ec.message()));
                     acceptor.close(ec);
                     return false;
                 }

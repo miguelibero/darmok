@@ -3,17 +3,46 @@
 #include "detail/audio_mini.hpp"
 #include "detail/input.hpp"
 #include "detail/window.hpp"
-#include <darmok/coroutine.hpp>
+#include "detail/platform.hpp"
 
+#include <darmok/coroutine.hpp>
 #include <darmok/app.hpp>
 #include <darmok/color.hpp>
 #include <darmok/stream.hpp>
 #include <darmok/string.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/app_fwd.hpp>
+#include <darmok/color_fwd.hpp>
+#include <darmok/expected.hpp>
+#include <darmok/input.hpp>
+#include <darmok/optional_ref.hpp>
+#include <darmok/utils.hpp>
+#include <darmok/window_fwd.hpp>
 
 #include <algorithm>
-
-#include "detail/platform.hpp"
 #include <atomic>
+#include <charconv>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <format>
+#include <fstream>
+#include <functional>
+#include <iterator>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <ranges>
+#include <sstream>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
+
 #include <bgfx/bgfx.h>
 #include <bgfx/defines.h>
 #include <bimg/bimg.h>
@@ -24,38 +53,11 @@
 #include <bx/readerwriter.h>
 #include <bx/string.h>
 #include <bx/timer.h>
-#include <charconv>
-#include <cstdarg>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
-#include <darmok/app_fwd.hpp>
-#include <darmok/color_fwd.hpp>
-#include <darmok/expected.hpp>
-#include <darmok/input.hpp>
-#include <darmok/optional_ref.hpp>
-#include <darmok/utils.hpp>
-#include <darmok/window_fwd.hpp>
 #include <entt/core/fwd.hpp>
-#include <format>
-#include <fstream>
-#include <functional>
-#include <iterator>
 #include <magic_enum/magic_enum.hpp>
 #include <magic_enum/magic_enum_format.hpp>
-#include <memory>
-#include <mutex>
-#include <optional>
-#include <ranges>
-#include <sstream>
-#include <stop_token>
-#include <string>
-#include <string_view>
-#include <system_error>
 #include <taskflow/observer/tfprof.hpp>
-#include <utility>
-#include <vector>
+
 
 #if BX_PLATFORM_EMSCRIPTEN
 #include <emscripten.h>
@@ -138,7 +140,7 @@ namespace darmok
                 *value, magic_enum::case_insensitive);
             if(!type)
             {
-                StreamUtils::log(StringUtils::format("invalid {} value \"{}\"", rendererVar, *value), true);
+                logError(StringUtils::format("invalid {} value \"{}\"", rendererVar, *value));
             }
             return type;
         }
@@ -625,28 +627,8 @@ namespace darmok
 
     void AppImpl::onUnexpected(AppPhase phase, const std::string& error) noexcept
     {
-        std::ostringstream out;
-        out << "[DARMOK] error running app ";
-        switch(phase)
-        {
-        case AppPhase::Setup:
-            out << "setup";
-            break;
-        case AppPhase::Init:
-            out << "init";
-            break;
-        case AppPhase::Run:
-            out << "run";
-            break;
-        case AppPhase::Update:
-            out << "update";
-            break;
-        case AppPhase::Shutdown:
-            out << "shutdown";
-            break;
-        }
-        out << ": " << error;
-        StreamUtils::log(out.str(), true);
+        std::string_view phaseStr = magic_enum::enum_name(phase);
+        logError(std::format("[DARMOK] error running app {}: {}", phaseStr, error));
         bx::debugBreak();
     }
 
@@ -1439,7 +1421,7 @@ namespace darmok
             }
             return;
         }
-        StreamUtils::log(StringUtils::format("{} {}", code, str), true);
+        logError(StringUtils::format("{} {}", code, str));
         std::abort();
     }
 
@@ -1530,12 +1512,12 @@ namespace darmok
             bx::close(&writer);
             if(!err.isOk())
             {
-                StreamUtils::log(StringUtils::format("screenshot error: {}", err.getMessage().getCPtr()));
+                logError(StringUtils::format("screenshot error: {}", err.getMessage().getCPtr()));
             }
         }
         else
         {
-            StreamUtils::log(StringUtils::format("could not open screenshot file: {}", path.string()));
+            logError(StringUtils::format("could not open screenshot file: {}", path.string()));
         }
         AppEnvDetail::debugShotSaved = true;
     }

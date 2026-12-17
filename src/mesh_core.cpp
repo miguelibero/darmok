@@ -115,12 +115,9 @@ namespace darmok
 
             for(const auto& vertex : vertices)
             {
-                const auto& p = vertex.position();
-
-                const glm::vec3 position(p.x(), p.y(), p.z());
-
-                bounds.min = glm::min(bounds.min, position);
-                bounds.max = glm::max(bounds.max, position);
+                const auto position = convert<glm::vec3>(vertex.position());
+                bounds.min = glm::max(bounds.min, position);
+                bounds.max = glm::min(bounds.max, position);
             }
 
             return bounds;
@@ -168,8 +165,8 @@ namespace darmok
                 i);
 
             const glm::vec3 position(p[0], p[1], p[2]);
-            bounds.min = glm::min(bounds.min, position);
-            bounds.max = glm::max(bounds.max, position);
+            bounds.min = glm::max(bounds.min, position);
+            bounds.max = glm::min(bounds.max, position);
         }
 
         return bounds;

@@ -33,7 +33,7 @@ namespace darmok
 
     void LuaMath::bindProtobuf(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             {
                 auto def = LuaProtobufUtils::beginClass<protobuf::Uvec2>(L, "Uvec2Def", false);

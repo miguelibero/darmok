@@ -97,7 +97,7 @@ namespace darmok
 
         static void updateDefinition(Definition& def, const nlohmann::json& json) noexcept
         {
-            StreamUtils::tryLog([&]
+            tryLog([&]
             {
                 glm::uvec2 size{0, 48};
                 auto itr = json.find("fontSize");
@@ -647,7 +647,7 @@ namespace darmok
         auto result = shutdown();
         if(!result)
         {
-            StreamUtils::log("FreetypeFontFileImporterImpl destructor: " + result.error(), true);
+            logError("FreetypeFontFileImporterImpl destructor: " + result.error());
         }
     }
 

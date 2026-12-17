@@ -43,7 +43,7 @@ namespace darmok
     template <typename M, IsLuaClass C>
     static void configLuaGlmMat(C& cls) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             using mat = M;
             using val = typename M::value_type;
@@ -80,7 +80,7 @@ namespace darmok
 
     void LuaMath::bindGlmMat(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto mat3 = luabridge::getGlobalNamespace(L).beginClass<glm::mat3>("Mat3", luaClassOptions);
             mat3.addConstructor<void(glm::f32), void(glm::vec3, glm::vec3, glm::vec3)>();

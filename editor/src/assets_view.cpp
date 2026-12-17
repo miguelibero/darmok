@@ -20,13 +20,13 @@ namespace darmok::editor
         _scene = scene;
         _delegate = delegate;
 
-        addAssetName<Program::Source>("program");
-        addAssetName<Texture::Source>("texture");
-        addAssetName<Mesh::Source>("mesh");
-        addAssetName<Material::Definition>("material");
-        addAssetName<Armature::Definition>("armature");
-        addAssetName<protobuf::FreetypeFont>("freetype_font");
-        addAssetName<protobuf::Scene>("scene");
+        addAsset<Program::Source>("program", AssetType::Program);
+        addAsset<Texture::Source>("texture", AssetType::Texture);
+        addAsset<Mesh::Source>("mesh", AssetType::Mesh);
+        addAsset<Material::Definition>("material", AssetType::Material);
+        addAsset<Armature::Definition>("armature", AssetType::Armature);
+        addAsset<protobuf::FreetypeFont>("freetype_font", AssetType::FreetypeFont);
+        addAsset<protobuf::Scene>("scene", AssetType::Scene);
         return {};
     }
 
@@ -40,6 +40,7 @@ namespace darmok::editor
     {
         _delegate.reset();
         _assetNames.clear();
+        _assetTypes.clear();
         return {};
     }
 
@@ -119,7 +120,7 @@ namespace darmok::editor
     {
         std::string name = path.filename().string();
         auto selectionChanged = false;
-        if (ImguiUtils::drawAsset(name.c_str(), selected))
+        if (ImguiUtils::drawAsset(name.c_str(), selected, AssetType::Folder))
         {
             selected = !selected;
             selectionChanged = true;
@@ -140,11 +141,23 @@ namespace darmok::editor
         return selected;
     }
 
+    AssetType EditorAssetsView::getAssetType(const google::protobuf::Any& asset) const noexcept
+    {
+        auto typeId = protobuf::getTypeId(asset);
+        auto itr = _assetTypes.find(typeId);
+        if(itr != _assetTypes.end())
+        {
+            return itr->second;
+        }
+        return AssetType::Unknown;
+    }
+
     bool EditorAssetsView::drawAsset(const google::protobuf::Any& asset, const std::filesystem::path& path, bool selected) noexcept
     {
         std::string name = path.filename().string();
         auto selectionChanged = false;
-        if (ImguiUtils::drawAsset(name.c_str(), selected))
+        auto assetType = getAssetType(asset);
+        if (ImguiUtils::drawAsset(name.c_str(), selected, assetType))
         {
             selected = !selected;
             selectionChanged = true;
@@ -156,7 +169,7 @@ namespace darmok::editor
             {
 				auto pathStr = path.string();
                 auto accepted = ImGui::SetDragDropPayload(dragType->c_str(), pathStr.c_str(), sizeof(std::string::value_type) * pathStr.size());
-                ImguiUtils::drawAsset(name.c_str(), accepted);
+                ImguiUtils::drawAsset(name.c_str(), accepted, assetType);
             }
             ImGui::EndDragDropSource();
         }

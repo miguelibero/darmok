@@ -32,7 +32,7 @@ namespace darmok
 
     void LuaShape::bindRectangle(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Rectangle::Definition>("RectangleDefinition", luaClassOptions);
@@ -57,7 +57,7 @@ namespace darmok
 
     void LuaShape::bindCube(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Cube::Definition>("CubeDefinition", luaClassOptions);
@@ -82,7 +82,7 @@ namespace darmok
 
     void LuaShape::bindSphere(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Sphere::Definition>("SphereDefinition", luaClassOptions);
@@ -107,7 +107,7 @@ namespace darmok
 
     void LuaShape::bindTriangle(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Triangle>("Triangle", luaClassOptions);
             cls.addConstructor(
@@ -121,7 +121,7 @@ namespace darmok
 
     void LuaShape::bindPolygon(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Polygon>("Polygon", luaClassOptions);
             cls.addConstructor(
@@ -155,7 +155,7 @@ namespace darmok
 
     void LuaShape::bindPlane(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Plane>("Plane", luaClassOptions);
             cls.addConstructor(
@@ -178,7 +178,7 @@ namespace darmok
 
     void LuaShape::bindCapsule(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<Capsule::Definition>("CapsuleDefinition", luaClassOptions);

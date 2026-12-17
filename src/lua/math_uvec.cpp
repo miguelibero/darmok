@@ -34,7 +34,7 @@ namespace darmok
 
     void LuaMath::bindGlmUvec(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto uvec4 = luabridge::getGlobalNamespace(L).beginClass<glm::uvec4>("Uvec4", luaClassOptions);
             uvec4.addConstructor(luaConstructor<glm::uvec4, glm::uint>(),
@@ -91,7 +91,7 @@ namespace darmok
 
     void LuaMath::bindGlmIvec(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto ivec4 = luabridge::getGlobalNamespace(L).beginClass<glm::ivec4>("Ivec4", luaClassOptions);
             ivec4.addConstructor(luaConstructor<glm::ivec4, int>(),

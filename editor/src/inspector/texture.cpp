@@ -31,7 +31,6 @@ namespace darmok::editor
 
         auto hash = std::hash<std::string>{}(src.data());
 
-
         std::filesystem::path imgPath;
         FileDialogOptions dialogOptions;
         dialogOptions.filters = { "*.png", "*.jpg", "*.jpeg", "*.bmp" };
@@ -49,12 +48,18 @@ namespace darmok::editor
             }
         }
 
+        if(src.data().empty())
+        {
+            ImGui::Text("No texture data loaded");
+            return changed;
+        }
+
 		auto itr = _textures.find(hash);
         if (itr == _textures.end())
         {
             Texture::Definition def;
 			TextureDefinitionWrapper defWrapper{ def };
-            if (auto result = defWrapper.loadSource(src, assets.getAllocator()))
+            if (defWrapper.loadSource(src, assets.getAllocator()))
             {
                 if (auto texResult = Texture::load(def))
                 {

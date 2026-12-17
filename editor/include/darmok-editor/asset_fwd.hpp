@@ -11,4 +11,17 @@ namespace darmok::editor
         EntityId,
         std::filesystem::path // asset path
     >;
+
+    enum class AssetType
+    {
+        Unknown,
+        Folder,
+        Program,
+        Texture,
+        Mesh,
+        Material,
+        Armature,
+        FreetypeFont,
+        Scene
+    };
 }

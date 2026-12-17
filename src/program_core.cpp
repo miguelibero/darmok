@@ -739,7 +739,7 @@ namespace darmok
 
     void ProgramCompilerConfig::read(const nlohmann::json& json, const ReadConfig& config) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto const fixPath = [&config](const std::filesystem::path& path)
             {

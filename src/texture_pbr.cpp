@@ -801,7 +801,7 @@ namespace darmok
 
     void GeneratedTextureConfig::parse(const nlohmann::json& json) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto itr = json.find("outputPath");
             if(itr != json.end())
@@ -813,7 +813,7 @@ namespace darmok
             {
                 size = *itr;
             }
-            itr = json.find("samples");
+            itr = json.find("Fsamples");
             if(itr != json.end())
             {
                 samples = *itr;

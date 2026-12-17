@@ -97,7 +97,7 @@ namespace darmok
 
     void ShadowRenderPass::configureView() noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             if(!_viewId)
             {
@@ -132,7 +132,7 @@ namespace darmok
 
     void ShadowRenderPass::render(bgfx::Encoder& encoder, OptionalRef<MaterialAppComponent> materials) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             if(!_viewId)
             {
@@ -517,7 +517,7 @@ namespace darmok
 
     void ShadowRenderer::updateBuffers() noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto const amount = static_cast<uint32_t>(getShadowMapAmount());
             VertexDataWriter transWriter{_shadowTransLayout, amount};

@@ -11,7 +11,7 @@ namespace darmok
 {
     void LuaMath::bindColor(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto color = luabridge::getGlobalNamespace(L).beginClass<Color>("Color", luaClassOptions);
             color.addConstructor(luaFactory<Color>([](uint8_t r, uint8_t g, uint8_t b, uint8_t a) -> Color

@@ -408,7 +408,7 @@ namespace darmok
         template <typename T, typename C>
         void getComponentsInChildren(Entity entity, C& container) noexcept
         {
-            StreamUtils::tryLog([&]
+            tryLog([&]
             {
                 forEachChild(entity, [&container, this](auto entity, auto& /*trans*/)
                 {

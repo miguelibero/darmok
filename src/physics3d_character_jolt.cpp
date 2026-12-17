@@ -234,7 +234,7 @@ namespace darmok::physics3d
 
     void CharacterControllerImpl::OnAdjustBodyVelocity(const JPH::CharacterVirtual* /*character*/, const JPH::Body& body2, JPH::Vec3& linearVelocity, JPH::Vec3& angularVelocity) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             if(!_delegate || !_ctrl || !_system)
             {
@@ -280,7 +280,7 @@ namespace darmok::physics3d
 
     void CharacterControllerImpl::OnContactAdded(const JPH::CharacterVirtual* /*inCharacter*/, const JPH::CharacterContact& inContact, JPH::CharacterContactSettings& ioSettings) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             if(!_delegate || !_ctrl || !_system)
             {
@@ -309,7 +309,7 @@ namespace darmok::physics3d
 
     void CharacterControllerImpl::OnContactSolve(const JPH::CharacterVirtual* /*character*/, const JPH::BodyID& bodyID2, const JPH::SubShapeID& /*subShapeID2*/, JPH::RVec3Arg contactPosition, JPH::Vec3Arg contactNormal, JPH::Vec3Arg contactVelocity, const JPH::PhysicsMaterial* /*contactMaterial*/, JPH::Vec3Arg characterVelocity, JPH::Vec3& newCharacterVelocity) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             if(!_delegate || !_ctrl || !_system)
             {

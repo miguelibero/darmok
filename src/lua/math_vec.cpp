@@ -30,7 +30,7 @@ namespace darmok
     template <typename V, IsLuaClass C>
     static void configLuaGlmFloatVec(C& cls) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             using vec = V;
             using val = typename V::value_type;
@@ -56,7 +56,7 @@ namespace darmok
 
     void LuaMath::bindGlmVec(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto vec4 = luabridge::getGlobalNamespace(L).beginClass<glm::vec4>("Vec4", luaClassOptions);
             vec4.addConstructor(luaConstructor<glm::vec4, float>(),

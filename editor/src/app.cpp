@@ -745,28 +745,24 @@ namespace darmok::editor
 
     expected<void, std::string> EditorApp::imguiRender() noexcept
     {
-        auto changed = false;
-        DARMOK_TRY_PREFIX(_sceneView.beforeRender(), "scene view: ");
-        DARMOK_TRY_PREFIX(renderMainMenu(), "main menu: ");
+        DARMOK_LOG_TRY_PREFIX(_sceneView.beforeRender(), "scene view: ");
+        DARMOK_LOG_TRY_PREFIX(renderMainMenu(), "main menu: ");
         renderDockspace();
-        DARMOK_TRY_PREFIX(renderMainToolbar(), "main toolbar: ");
-        DARMOK_TRY_PREFIX(renderSceneTree(), "scene tree: ");
+        DARMOK_LOG_TRY_PREFIX(renderMainToolbar(), "main toolbar: ");
+        DARMOK_LOG_TRY_PREFIX(renderSceneTree(), "scene tree: ");
         auto boolResult = _inspectorView.render();
-        if (!boolResult)
-        {
-            return unexpected<std::string>{ "inspector: " + boolResult.error() };
-        }
+        DARMOK_LOG_TRY_PREFIX(boolResult, "inspector: ");
         if (boolResult.value() && getSelectedEntity() == nullEntityId)
         {
-            DARMOK_TRY_PREFIX(_proj.updateScene(), "update scene: ");
+            DARMOK_LOG_TRY_PREFIX(_proj.updateScene(), "update scene: ");
         }
 
-        DARMOK_TRY_PREFIX(_proj.render(), "project: ");
+        DARMOK_LOG_TRY_PREFIX(_proj.render(), "project: ");
         focusNextWindowOnPlaybackChange(false);
-        DARMOK_TRY_PREFIX(_sceneView.render(), "scene: ");
+        DARMOK_LOG_TRY_PREFIX(_sceneView.render(), "scene: ");
         focusNextWindowOnPlaybackChange(true);
-        DARMOK_TRY_PREFIX(_playerView.render(), "player: ");
-        DARMOK_TRY_PREFIX(_assetsView.render(), "assets: ");
+        DARMOK_LOG_TRY_PREFIX(_playerView.render(), "player: ");
+        DARMOK_LOG_TRY_PREFIX(_assetsView.render(), "assets: ");
 
         static const char* errorPopupName = "Darmok Editor Error";
         if (!_errorPopup.empty())

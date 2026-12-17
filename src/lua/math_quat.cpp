@@ -20,7 +20,7 @@ namespace darmok
 {
     void LuaMath::bindGlmQuat(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<glm::quat>("Quat", luaClassOptions);
             cls.addConstructor(luaFactory<glm::quat>([]

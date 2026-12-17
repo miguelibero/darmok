@@ -19,7 +19,7 @@ namespace darmok
 {
     void LuaShape::bindRay(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             {
                 auto cls = luabridge::getGlobalNamespace(L).beginClass<NormalIntersection>("NormalIntersection", luaClassOptions);
@@ -75,7 +75,7 @@ namespace darmok
 
     void LuaShape::bindLine(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Line>("Line", luaClassOptions);
             cls.addConstructor(
@@ -91,7 +91,7 @@ namespace darmok
 
     void LuaShape::bindBoundingBox(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             {
                 auto def = luabridge::getGlobalNamespace(L).beginClass<BoundingBox::Definition>("BoundingBoxDefinition", luaClassOptions);
@@ -153,7 +153,7 @@ namespace darmok
 
     void LuaShape::bindFrustum(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Frustum>("Frustum", luaClassOptions);
             cls.addConstructor(
@@ -171,7 +171,7 @@ namespace darmok
 
     void LuaShape::bindGrid(lua_State* L)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto cls = luabridge::getGlobalNamespace(L).beginClass<Grid>("Grid", luaClassOptions);
             cls.addConstructor(

@@ -76,7 +76,7 @@ namespace darmok
     LuaRmluiCanvasDelegate::LuaRmluiCanvasDelegate(RmluiCanvas& canvas, LuaEntity& entity, lua_State* L) noexcept
         : _lua{L}, _env{L}, _canvas(canvas)
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto globals = luabridge::getGlobal(L, "_G");
             _env = LuaUtils::mainRef(LuaRmluiUtils::createEnvironment(L, globals));
@@ -87,7 +87,7 @@ namespace darmok
 
     LuaRmluiCanvasDelegate::~LuaRmluiCanvasDelegate()
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             if(!_env.isTable())
             {
@@ -130,7 +130,7 @@ namespace darmok
 
     void LuaRmluiCanvasDelegate::onRmluiCustomEvent(Rml::Event& ev, const std::string& value, Rml::Element& element) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto env = LuaRmluiUtils::createEnvironment(_env.state(), _env);
             env["event"] = &ev;
@@ -145,7 +145,7 @@ namespace darmok
 
     bool LuaRmluiCanvasDelegate::loadRmluiScript(Rml::ElementDocument& doc, std::string_view content, std::string_view sourcePath, int sourceLine) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             _env["document"] = &doc;
 
@@ -331,7 +331,7 @@ namespace darmok
 
                 construct.BindEventCallback(strkey, [func](Rml::DataModelHandle handle, Rml::Event& ev, const Rml::VariantList& variants)
                 {
-                    StreamUtils::tryLog([&]
+                    tryLog([&]
                     {
                         auto* L = func.state();
                         std::vector<LuaRef> args{
@@ -404,7 +404,7 @@ namespace darmok
                 constructor.RegisterTransformFunc(name, [mainFunc](const Rml::VariantList& variants)
                 {
                     Rml::Variant r;
-                    StreamUtils::tryLog([&]
+                    tryLog([&]
                     {
                         std::vector<LuaRef> args;
                         LuaRmluiUtils::getVariantList(mainFunc.state(), args, variants);

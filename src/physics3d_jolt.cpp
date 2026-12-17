@@ -595,7 +595,7 @@ namespace darmok::physics3d
         bx::vsnprintf(buffer, sizeof(buffer), fmt, list);
         va_end(list);
 
-        StreamUtils::tryLog([&buffer]
+        tryLog([&buffer]
         {
             std::println("{}", buffer);
         });
@@ -606,10 +606,7 @@ namespace darmok::physics3d
     // Callback for asserts, connect this to your own assert handler if you have one
     static bool joltAssertFailed(const char* expression, const char* message, const char* file, JPH::uint line) noexcept
     {
-        std::stringstream ss;
-        ss << file << ":" << line << ": (" << expression << ") " << (message != nullptr ? message : "");
-        StreamUtils::log(ss.str(), true);
-
+        logError(std::format("JoltAssertFailed: {}:{}: ({}) {}", file, line, expression, (message != nullptr ? message : "")));
         return true; // breakpoint
     };
 

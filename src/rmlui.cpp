@@ -127,7 +127,7 @@ namespace darmok
 
     void RmluiRenderInterface::onError(std::string_view prefix, std::string_view msg) noexcept
     {
-        StreamUtils::log(StringUtils::format("RmluiRenderInterface::{}: {}", prefix, msg), true);
+       logError(StringUtils::format("RmluiRenderInterface::{}: {}", prefix, msg));
     }
 
     Rml::CompiledGeometryHandle RmluiRenderInterface::CompileGeometry(Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices) noexcept
@@ -467,7 +467,7 @@ namespace darmok
 
     void RmluiRenderInterface::CompositeLayers(Rml::LayerHandle source, Rml::LayerHandle destination, Rml::BlendMode blendMode, Rml::Span<const Rml::CompiledFilterHandle> filters) noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             if(!_encoder)
             {
@@ -2172,7 +2172,7 @@ namespace darmok
 
     void RmluiEventForwarder::remove() noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             for(const auto& [name, attr] : _element.GetAttributes())
             {
@@ -2367,7 +2367,7 @@ namespace darmok
             auto result = canvas->getImpl().init(_app.value(), *this);
             if(!result)
             {
-                StreamUtils::log(StringUtils::format("rmlui canvas init {}: {}", entt::to_integral(entity), result.error()), true);
+                logError(StringUtils::format("rmlui canvas init {}: {}", entt::to_integral(entity), result.error()));
             }
         }
     }
@@ -2383,7 +2383,7 @@ namespace darmok
             auto result = canvas->getImpl().shutdown();
             if(!result)
             {
-                StreamUtils::log(StringUtils::format("rmlui canvas shutdown {}: {}", entity, result.error()), true);
+                logError(StringUtils::format("rmlui canvas shutdown {}: {}", entity, result.error()));
             }
         }
     }

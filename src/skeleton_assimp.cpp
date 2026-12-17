@@ -1100,7 +1100,7 @@ namespace darmok
         auto result = converter.update(animationName, *animation);
         if(!result)
         {
-            StreamUtils::log(result.error(), true);
+            logError(std::format("Failed to import animation '{}': {}", animationName, result.error()));
             return false;
         }
         return true;

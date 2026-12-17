@@ -98,6 +98,10 @@ namespace darmok
 
     expected<void, std::string> TextureDefinitionWrapper::loadSource(const protobuf::TextureSource& src, bx::AllocatorI& alloc, bool generateMips) noexcept
     {
+        if (src.data().empty())
+        {
+            return unexpected{"empty source"};
+        }
         return catchExceptions([&] -> expected<void, std::string>
         {
             auto createResult = ConstTextureSourceWrapper{src}.createImage(alloc);

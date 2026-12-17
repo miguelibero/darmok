@@ -262,7 +262,7 @@ namespace darmok::physics3d
 
     void JoltPhysicsDebugRenderer::onError(std::string_view prefix, std::string_view message) noexcept
     {
-        StreamUtils::log(StringUtils::format("JoltPhysicsDebugRenderer::{}: {}", prefix, message), true);
+        logError(std::format("JoltPhysicsDebugRenderer::{}: {}", prefix, message));
     }
 
     void JoltPhysicsDebugRenderer::DrawTriangle(JPH::RVec3Arg v1, JPH::RVec3Arg v2, JPH::RVec3Arg v3, JPH::ColorArg color, ECastShadow castShadow) noexcept

@@ -393,7 +393,7 @@ namespace darmok
 
     void FrustumCuller::updateCulled() noexcept
     {
-        StreamUtils::tryLog([&]
+        tryLog([&]
         {
             auto& scene = *_scene;
             auto const entities = _cam->getEntities(CullingUtils::getEntityFilter());
