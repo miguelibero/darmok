@@ -10,6 +10,7 @@
 #include <darmok/window.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/task.hpp>
+#include <darmok/progress.hpp>
 
 #include <filesystem>
 #include <unordered_map>
@@ -39,6 +40,7 @@ namespace darmok::editor
 
         expected<void, std::string> reloadScene() noexcept;
         expected<void, std::string> updateScene() noexcept;
+        Task<expected<void, std::string>> updateSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept;
         void requestResetScene() noexcept;
 
         bool commitHistory() noexcept;
@@ -247,7 +249,7 @@ namespace darmok::editor
         AssetPack& getAssets() noexcept;
         const AssetPack& getAssets() const noexcept;
 
-        Task<expected<Scene::Definition, std::string>> importSceneFile(std::stop_token stop, const std::filesystem::path& path) noexcept;
+        Task<expected<Scene::Definition, std::string>> importSceneFile(std::stop_token stop, const std::filesystem::path& path, LoadProgress& progress) noexcept;
 
     private:
         App& _app;
@@ -261,6 +263,7 @@ namespace darmok::editor
         bool _requestReset;
         SceneHistory _history;
         std::string _loadError;
+        std::optional<LoadProgress> _loadProgress;
         std::filesystem::path _path;
         std::filesystem::path _exportPath;
 
@@ -268,6 +271,8 @@ namespace darmok::editor
         static const FileDialogOptions _importDialogOptions;
 
         expected<void, std::string> configureEditorScene(Scene& scene) noexcept;
+        expected<void, std::string> finishUpdateScene(SceneLoader::EntityResult loadResult) noexcept;
+        Task<expected<void, std::string>> reloadSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept;
 
         expected<void, std::string> doResetScene() noexcept;
         expected<void, std::string> doSaveScene() noexcept;

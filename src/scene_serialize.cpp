@@ -920,6 +920,11 @@ namespace darmok
         _queue = queue;
     }
 
+    LoadProgress& SceneLoaderImpl::getProgress() noexcept
+    {
+        return _progress;
+    }
+
     Task<SceneLoaderImpl::EntityResult> SceneLoaderImpl::load(std::stop_token stop, const Scene::Definition& sceneDef, Scene& scene) noexcept
     {
         if(_scene.ptr() != &scene || _sceneDefRef.ptr() != &sceneDef)
@@ -935,8 +940,12 @@ namespace darmok
 
         _loader.get<entt::entity>(*this);
 
+        LoadProgress loadProgress{_progress, 0.F, 0.7F};
+        LoadProgress postLoadProgress{_progress, 0.7F, 1.F};
+        size_t step = 0;
         for(auto const& func : _loadFuncs)
         {
+            loadProgress.report(step++, _loadFuncs.size(), "Loading components");
             auto result = func();
             if(!result)
             {
@@ -957,8 +966,10 @@ namespace darmok
 
         ConstSceneDefinitionWrapper const sceneWrap{sceneDef};
 
+        step = 0;
         for(auto const& func : _postLoadFuncs)
         {
+            postLoadProgress.report(step++, _postLoadFuncs.size(), "Finalizing scene");
             auto result = func();
             if(!result)
             {
@@ -1186,6 +1197,11 @@ namespace darmok
     {
         _impl->setWorkCallQueue(queue);
         return *this;
+    }
+
+    LoadProgress& SceneLoader::getProgress() noexcept
+    {
+        return _impl->getProgress();
     }
 
     Task<SceneLoader::EntityResult> SceneLoader::loadAsync(std::stop_token stop, const Definition& sceneDef, Scene& scene) noexcept

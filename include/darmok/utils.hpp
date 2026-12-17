@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -19,6 +20,27 @@ namespace darmok
     {
         return static_cast<std::underlying_type_t<E>>(e);
     }
+
+    template <typename F>
+    class Finally final
+    {
+      public:
+        explicit Finally(F&& func) noexcept
+            : _func{std::move(func)}
+        {
+        }
+
+        ~Finally() noexcept
+        {
+            _func();
+        }
+
+        Finally(const Finally&) = delete;
+        Finally& operator=(const Finally&) = delete;
+
+      private:
+        F _func;
+    };
 
     [[nodiscard]] std::optional<std::string> checkError(bx::Error const& err) noexcept;
 

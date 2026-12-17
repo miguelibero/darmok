@@ -76,6 +76,8 @@ namespace darmok
                                            bx::AllocatorI& alloc, OptionalRef<ITextureSourceLoader> texLoader = nullptr, OptionalRef<IProgramSourceLoader> progLoader = nullptr) noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
         void addTexture(const std::string& path, const TextureSource& source) noexcept;
+        LoadProgress& getProgress() noexcept;
+        void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
         Task<expected<void, std::string>> run(std::stop_token stop) noexcept;
 
       private:
@@ -86,6 +88,8 @@ namespace darmok
         const aiScene& _assimpScene;
         SceneDefinitionWrapper _scene;
         ImportConfig _config;
+        LoadProgress _progress;
+        OptionalRef<ICallQueue> _queue;
 
         struct AssimpMaterialTexture final
         {

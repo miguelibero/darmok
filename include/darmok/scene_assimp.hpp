@@ -52,6 +52,8 @@ namespace darmok
         ~AssimpSceneDefinitionConverter() noexcept;
         static std::vector<std::string> getDependencies(const aiScene& scene) noexcept;
         AssimpSceneDefinitionConverter& addTexture(const std::string& path, const protobuf::TextureSource& source) noexcept;
+        [[nodiscard]] LoadProgress& getProgress() noexcept;
+        AssimpSceneDefinitionConverter& setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
         Task<expected<void, std::string>> run(std::stop_token stop) noexcept;
 
       private:

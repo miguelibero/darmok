@@ -282,7 +282,9 @@ namespace darmok
                 {
                     co_return unexpected{std::move(result).error()};
                 }
+                _progress.report(i + 1, _assimpScene.mNumMeshes, "Converting meshes");
                 co_await stopPoint();
+                co_await scheduleOn(_queue);
             }
             co_return expected<void, std::string>{};
         }
@@ -294,6 +296,18 @@ namespace darmok
             EntityId parent;
         };
         std::vector<Pending> pending{{.node = _assimpScene.mRootNode, .parent = 0}};
+        size_t total = 0;
+        {
+            std::vector<const aiNode*> nodes{_assimpScene.mRootNode};
+            while(!nodes.empty())
+            {
+                auto const node = nodes.back();
+                nodes.pop_back();
+                ++total;
+                nodes.insert(nodes.end(), node->mChildren, node->mChildren + node->mNumChildren);
+            }
+        }
+        size_t done = 0;
         while(!pending.empty())
         {
             auto [node, parent] = pending.back();
@@ -318,6 +332,7 @@ namespace darmok
                 pending.push_back({.node = node->mChildren[i - 1], .parent = entity});
             }
             co_await stopPoint();
+            _progress.report(++done, total, "Converting nodes");
         }
         co_return expected<void, std::string>{};
     }
@@ -606,6 +621,16 @@ namespace darmok
         _loadedTextures.insert_or_assign(path, source);
     }
 
+    LoadProgress& AssimpSceneDefinitionConverterImpl::getProgress() noexcept
+    {
+        return _progress;
+    }
+
+    void AssimpSceneDefinitionConverterImpl::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
+    {
+        _queue = queue;
+    }
+
     const std::vector<AssimpSceneDefinitionConverterImpl::AssimpMaterialTexture> AssimpSceneDefinitionConverterImpl::_materialTextures =
         {
             {AI_MATKEY_BASE_COLOR_TEXTURE, Material::TextureDefinition::BaseColor},
@@ -884,6 +909,17 @@ namespace darmok
     AssimpSceneDefinitionConverter& AssimpSceneDefinitionConverter::addTexture(const std::string& path, const protobuf::TextureSource& source) noexcept
     {
         _impl->addTexture(path, source);
+        return *this;
+    }
+
+    LoadProgress& AssimpSceneDefinitionConverter::getProgress() noexcept
+    {
+        return _impl->getProgress();
+    }
+
+    AssimpSceneDefinitionConverter& AssimpSceneDefinitionConverter::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
+    {
+        _impl->setWorkCallQueue(queue);
         return *this;
     }
 

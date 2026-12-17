@@ -6,6 +6,7 @@
 #include <darmok/export.h>
 #include <darmok/loader.hpp>
 #include <darmok/program_core.hpp>
+#include <darmok/progress.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/render_scene.hpp>
@@ -643,6 +644,7 @@ namespace darmok
         SceneLoader& setParent(Entity entity) noexcept;
         SceneLoader& setAssetPackConfig(AssetPackConfig assetConfig) noexcept;
         SceneLoader& setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
+        [[nodiscard]] LoadProgress& getProgress() noexcept;
 
         template <typename T>
         SceneLoader& addComponentListener(std::function<void(const typename T::Definition&, Entity)>&& func) noexcept

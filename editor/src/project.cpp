@@ -15,6 +15,7 @@
 #include <darmok/assimp.hpp>
 #include <darmok/scene_assimp.hpp>
 #include <darmok/coroutine.hpp>
+#include <darmok/utils.hpp>
 
 // default scene
 #include <darmok/scene_serialize.hpp>
@@ -37,7 +38,7 @@ namespace darmok::editor
 
     const FileDialogOptions EditorProject::_importDialogOptions =
     {
-        .filters = {"*.glb", "*.fbx"},
+        .filters = {"*.glb", "*.gltf", "*.fbx"},
         .filterDesc = "Import Project Files",
     };
 
@@ -159,11 +160,33 @@ namespace darmok::editor
     {
         const char* confirmNewPopup = "Confirm New Project";
         const char* loadErrorPopup = "Scene Load Error";
+        const char* loadingPopup = "Loading Scene";
 
         if (_requestReset)
         {
             _requestReset = false;
             ImGui::OpenPopup(confirmNewPopup);
+        }
+        if (_loadProgress)
+        {
+            ImGui::OpenPopup(loadingPopup);
+        }
+        auto const& io = ImGui::GetIO();
+        ImGui::SetNextWindowPos(
+            ImVec2{io.DisplaySize.x / io.DisplayFramebufferScale.x * 0.5F, io.DisplaySize.y / io.DisplayFramebufferScale.y * 0.5F},
+            ImGuiCond_Always, ImVec2{0.5F, 0.5F});
+        if (ImGui::BeginPopupModal(loadingPopup, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
+        {
+            if (_loadProgress)
+            {
+                ImGui::TextUnformatted(_loadProgress->getLabel().c_str());
+                ImGui::ProgressBar(_loadProgress->getFraction(), ImVec2{300.F, 0.F});
+            }
+            else
+            {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
         }
         if (!_loadError.empty())
         {
@@ -341,7 +364,28 @@ namespace darmok::editor
         {
             _app.addAssetsRootPath(_path.parent_path());
         }
-        auto loadResult = _sceneLoader.load(_sceneDef, *_scene);
+        return finishUpdateScene(_sceneLoader.load(_sceneDef, *_scene));
+    }
+
+    Task<expected<void, std::string>> EditorProject::updateSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept
+    {
+        if (_path.has_parent_path())
+        {
+            _app.addAssetsRootPath(_path.parent_path());
+        }
+        _sceneLoader.setWorkCallQueue(_app.getMainCallQueue());
+        _sceneLoader.getProgress().setParent(progress);
+        Finally const finally{[this]
+        {
+            _sceneLoader.setWorkCallQueue(nullptr);
+            _sceneLoader.getProgress().resetParent();
+        }};
+        auto loadResult = co_await _sceneLoader.loadAsync(stop, _sceneDef, *_scene);
+        co_return finishUpdateScene(std::move(loadResult));
+    }
+
+    expected<void, std::string> EditorProject::finishUpdateScene(SceneLoader::EntityResult loadResult) noexcept
+    {
         if (!loadResult)
         {
             _loadError = loadResult.error();
@@ -371,6 +415,20 @@ namespace darmok::editor
         return updateScene();
     }
 
+    Task<expected<void, std::string>> EditorProject::reloadSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept
+    {
+        if (_path.empty())
+        {
+            co_return expected<void, std::string>{};
+        }
+        progress.report(0, 1, "Reading scene");
+        co_await scheduleOn(_app.getMainCallQueue());
+        DARMOK_CO_TRY(protobuf::read(_sceneDef, _path));
+        _history.reset(_sceneDef);
+        LoadProgress sceneProgress{progress, 0.05F, 1.F};
+        co_return co_await updateSceneAsync(stop, sceneProgress);
+    }
+
     Task<expected<void, std::string>> EditorProject::openSceneAsync(std::stop_token stop) noexcept
     {
 		auto options = _dialogOptions;
@@ -393,7 +451,9 @@ namespace darmok::editor
         }
         clearPath();
         _path = path;
-        co_return reloadScene();
+        _loadProgress.emplace();
+        Finally const finally{[this] { _loadProgress.reset(); }};
+        co_return co_await reloadSceneAsync(stop, *_loadProgress);
     }
     
     Task<expected<void, std::string>> EditorProject::importSceneAsync(std::stop_token stop) noexcept
@@ -414,22 +474,30 @@ namespace darmok::editor
         {
             co_return unexpected<std::string>{"path does not exist"};
         }
-        auto sceneResult = co_await importSceneFile(std::stop_token{}, path);
+        _loadProgress.emplace();
+        Finally const finally{[this] { _loadProgress.reset(); }};
+        auto& progress = *_loadProgress;
+        LoadProgress importProgress{progress, 0.F, 0.7F};
+        auto sceneResult = co_await importSceneFile(stop, path, importProgress);
         DARMOK_CO_TRY_PREFIX(sceneResult, "importing scene file");
         clearPath();
         _path = path;
         _sceneDef = std::move(sceneResult).value();
         _history.reset(_sceneDef);
-        DARMOK_CO_TRY_PREFIX(updateScene(), "updating scene");
+        LoadProgress sceneProgress{progress, 0.7F, 1.F};
+        DARMOK_CO_TRY_PREFIX(co_await updateSceneAsync(stop, sceneProgress), "updating scene");
         co_return expected<void, std::string>{};
     }
 
-    Task<expected<Scene::Definition, std::string>> EditorProject::importSceneFile(std::stop_token stop, const std::filesystem::path& path) noexcept
+    Task<expected<Scene::Definition, std::string>> EditorProject::importSceneFile(std::stop_token stop, const std::filesystem::path& path, LoadProgress& progress) noexcept
     {
         auto& assets = _app.getAssets();
+        progress.report(0, 1, "Reading scene file");
         auto dataResult = co_await assets.getDataLoader().loadAsync(stop, path);
         DARMOK_CO_TRY_PREFIX(dataResult, "loading scene file");
 
+        progress.report(1, 10, "Parsing scene");
+        co_await scheduleOn(_app.getMainCallQueue());
         AssimpLoader loader;
         AssimpLoader::Config config;
         config.setPath(path);
@@ -449,6 +517,8 @@ namespace darmok::editor
 
         auto scene = Scene::Definition{};
         AssimpSceneDefinitionConverter converter{*assimpScene, scene, importConfig, assets.getAllocator(), texLoader, progLoader};
+        converter.getProgress().setParent(progress, 0.2F, 1.F);
+        converter.setWorkCallQueue(_app.getMainCallQueue());
         auto convertOutcome = co_await converter.run(stop);
         DARMOK_CO_TRY_PREFIX(convertOutcome, "converting scene");
 

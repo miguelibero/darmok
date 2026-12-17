@@ -206,6 +206,7 @@ set(CORE_HEADERS
 set(SOURCES
   platform.cpp
   asset.cpp
+  progress.cpp
 
   app.cpp
   coroutine.cpp
