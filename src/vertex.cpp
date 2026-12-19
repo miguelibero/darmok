@@ -94,21 +94,18 @@ namespace darmok
 
     expected<TransientVertexBuffer, std::string> TransientVertexBuffer::create(DataView data, const bgfx::VertexLayout& layout) noexcept
     {
-        return catchExceptions([&] -> expected<TransientVertexBuffer, std::string>
+        auto const stride = layout.getStride();
+        if(stride == 0)
         {
-            auto const stride = layout.getStride();
-            if(stride == 0)
-            {
-                return unexpected<std::string>{"empty vertex layout"};
-            }
-            auto const vertNum = static_cast<uint32_t>(data.size()) / stride;
-            auto result = create(vertNum, layout);
-            if(result)
-            {
-                result.value().data().fill(data);
-            }
-            return result;
-        });
+            return unexpected<std::string>{"empty vertex layout"};
+        }
+        auto const vertNum = static_cast<uint32_t>(data.size()) / stride;
+        auto result = create(vertNum, layout);
+        if(result)
+        {
+            result->data().fill(data);
+        }
+        return result;
     }
 
     TransientIndexBuffer::TransientIndexBuffer(bgfx::TransientIndexBuffer bgfx) noexcept
@@ -140,17 +137,14 @@ namespace darmok
 
     expected<TransientIndexBuffer, std::string> TransientIndexBuffer::create(DataView data, bool index32) noexcept
     {
-        return catchExceptions([&] -> expected<TransientIndexBuffer, std::string>
+        auto const idxSize = index32 ? 4 : sizeof(VertexIndex);
+        auto const idxNum = static_cast<uint32_t>(data.size() / idxSize);
+        auto result = create(idxNum, index32);
+        if(result)
         {
-            auto const idxSize = index32 ? 4 : sizeof(VertexIndex);
-            auto const idxNum = static_cast<uint32_t>(data.size() / idxSize);
-            auto result = create(idxNum, index32);
-            if(result)
-            {
-                result.value().data().fill(data);
-            }
-            return result;
-        });
+            result->data().fill(data);
+        }
+        return result;
     }
 
     const bgfx::TransientIndexBuffer& TransientIndexBuffer::get() const noexcept

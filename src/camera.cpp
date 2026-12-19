@@ -322,32 +322,29 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> Camera::renderReset(bgfx::ViewId viewId) noexcept
     {
-        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
+        updateProjection();
+        auto beforeResult = _renderChain.beforeRenderReset(viewId);
+        if(!beforeResult)
         {
-            updateProjection();
-            auto beforeResult = _renderChain.beforeRenderReset(viewId);
-            if(!beforeResult)
-            {
-                return unexpected{std::move(beforeResult).error()};
-            }
-            viewId = beforeResult.value();
-            for(auto const& comp : copyComponents())
-            {
-                auto result = comp->renderReset(viewId);
-                if(!result)
-                {
-                    return result;
-                }
-                viewId = result.value();
-            }
-            auto result = _renderChain.renderReset(viewId);
+            return unexpected{std::move(beforeResult).error()};
+        }
+        viewId = *beforeResult;
+        for(auto const& comp : copyComponents())
+        {
+            auto result = comp->renderReset(viewId);
             if(!result)
             {
                 return result;
             }
-            viewId = result.value();
-            return viewId;
-        });
+            viewId = *result;
+        }
+        auto result = _renderChain.renderReset(viewId);
+        if(!result)
+        {
+            return result;
+        }
+        viewId = *result;
+        return viewId;
     }
 
     expected<void, std::string> Camera::render() noexcept
@@ -400,45 +397,42 @@ namespace darmok
 
     expected<void, std::string> Camera::update(float deltaTime) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(_updateEnabled)
         {
-            if(_updateEnabled)
-            {
-                _enabled = _updateEnabled.value();
-                _updateEnabled.reset();
-            }
-            // refresh the projection first so that the components use an up to date one
-            updateProjection();
-            std::vector<std::string> errors;
-            for(auto const& comp : copyComponents())
-            {
-                auto result = comp->update(deltaTime);
-                if(!result)
-                {
-                    errors.push_back(std::move(result).error());
-                }
-            }
-            auto result = _renderChain.update(deltaTime);
+            _enabled = *_updateEnabled;
+            _updateEnabled.reset();
+        }
+        // refresh the projection first so that the components use an up to date one
+        updateProjection();
+        std::vector<std::string> errors;
+        for(auto const& comp : copyComponents())
+        {
+            auto result = comp->update(deltaTime);
             if(!result)
             {
                 errors.push_back(std::move(result).error());
             }
+        }
+        auto result = _renderChain.update(deltaTime);
+        if(!result)
+        {
+            errors.push_back(std::move(result).error());
+        }
 
-            auto const view = getViewMatrix();
-            if(_view != view)
-            {
-                _view = view;
-                _transformChanged = true;
-            }
+        auto const view = getViewMatrix();
+        if(_view != view)
+        {
+            _view = view;
+            _transformChanged = true;
+        }
 
-            if(_transformChanged)
-            {
-                _transformChanged = false;
-                onTransformChanged();
-            }
+        if(_transformChanged)
+        {
+            _transformChanged = false;
+            onTransformChanged();
+        }
 
-            return StringUtils::joinExpectedErrors(errors);
-        });
+        return StringUtils::joinExpectedErrors(errors);
     }
 
     std::string Camera::getViewName(std::string_view baseName) const noexcept
@@ -565,27 +559,24 @@ namespace darmok
 
     expected<void, std::string> Camera::addComponent(std::unique_ptr<ICameraComponent> component) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(auto type = component->getCameraComponentType())
         {
-            if(auto type = component->getCameraComponentType())
+            auto result = removeComponent(type->hash());
+            if(!result)
             {
-                auto result = removeComponent(type->hash());
-                if(!result)
-                {
-                    return unexpected{std::move(result).error()};
-                }
+                return unexpected{std::move(result).error()};
             }
-            if(_scene)
+        }
+        if(_scene)
+        {
+            auto result = component->init(*this, *_scene, *_app);
+            if(!result)
             {
-                auto result = component->init(*this, _scene.value(), _app.value());
-                if(!result)
-                {
-                    return result;
-                }
+                return result;
             }
-            _components.push_back(std::move(component));
-            return {};
-        });
+        }
+        _components.push_back(std::move(component));
+        return {};
     }
 
     struct CameraComponentTypeHashFinder final

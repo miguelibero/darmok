@@ -252,97 +252,91 @@ namespace darmok
 
     expected<void, std::string> ShadowRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        _cam = cam;
+        _scene = scene;
+        _app = app;
+
+        const auto* caps = bgfx::getCaps();
+        const float sy = caps->originBottomLeft ? 0.5F : -0.5F;
+        const float sz = caps->homogeneousDepth ? 0.5F : 1.0F;
+        const float tz = caps->homogeneousDepth ? 0.5F : 0.0F;
+        _crop = {
+            0.5F,
+            0.0F,
+            0.0F,
+            0.0F,
+            0.0F,
+            sy,
+            0.0F,
+            0.0F,
+            0.0F,
+            0.0F,
+            sz,
+            0.0F,
+            0.5F,
+            0.5F,
+            tz,
+            1.0F,
+        };
+
+        auto progResult = Program::loadStaticMem(darmok_program_shadow);
+        if(!progResult)
         {
-            _cam = cam;
-            _scene = scene;
-            _app = app;
+            return unexpected{std::move(progResult).error()};
+        }
+        _program = std::make_unique<Program>(std::move(*progResult));
 
-            const auto* caps = bgfx::getCaps();
-            const float sy = caps->originBottomLeft ? 0.5F : -0.5F;
-            const float sz = caps->homogeneousDepth ? 0.5F : 1.0F;
-            const float tz = caps->homogeneousDepth ? 0.5F : 0.0F;
-            _crop = {
-                0.5F,
-                0.0F,
-                0.0F,
-                0.0F,
-                0.0F,
-                sy,
-                0.0F,
-                0.0F,
-                0.0F,
-                0.0F,
-                sz,
-                0.0F,
-                0.5F,
-                0.5F,
-                tz,
-                1.0F,
-            };
+        auto defResult = doLoad();
+        if(!defResult)
+        {
+            return defResult;
+        }
 
-            auto progResult = Program::loadStaticMem(darmok_program_shadow);
-            if(!progResult)
-            {
-                return unexpected{std::move(progResult).error()};
-            }
-            _program = std::make_unique<Program>(std::move(progResult).value());
+        _shadowMapUniform = {"s_shadowMap", bgfx::UniformType::Sampler};
+        _shadowData1Uniform = {"u_shadowData1", bgfx::UniformType::Vec4};
+        _shadowData2Uniform = {"u_shadowData2", bgfx::UniformType::Vec4};
+        _shadowTransBuffer = {1, _shadowTransLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
 
-            auto defResult = doLoad();
-            if(!defResult)
-            {
-                return defResult;
-            }
-
-            _shadowMapUniform = {"s_shadowMap", bgfx::UniformType::Sampler};
-            _shadowData1Uniform = {"u_shadowData1", bgfx::UniformType::Vec4};
-            _shadowData2Uniform = {"u_shadowData2", bgfx::UniformType::Vec4};
-            _shadowTransBuffer = {1, _shadowTransLayout, BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_ALLOW_RESIZE};
-
-            return {};
-        });
+        return {};
     }
 
     expected<void, std::string> ShadowRenderer::doLoad() noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        glm::uvec2 const size{_def.map_size()};
+        if(!_tex || _tex->getSize() != size)
         {
-            glm::uvec2 const size{_def.map_size()};
-            if(!_tex || _tex->getSize() != size)
-            {
-                Texture::Config texConfig;
-                *texConfig.mutable_size() = convert<protobuf::Uvec2>(size);
-                texConfig.set_layers(_def.max_pass_amount());
-                texConfig.set_format(Texture::Definition::D16);
-                texConfig.set_type(Texture::Definition::Texture2D);
+            Texture::Config texConfig;
+            *texConfig.mutable_size() = convert<protobuf::Uvec2>(size);
+            texConfig.set_layers(_def.max_pass_amount());
+            texConfig.set_format(Texture::Definition::D16);
+            texConfig.set_type(Texture::Definition::Texture2D);
 
-                auto texResult = Texture::load(texConfig,
-                                               BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL |
-                                                   BGFX_SAMPLER_MAG_POINT |
-                                                   // BGFX_SAMPLER_MAG_ANISOTROPIC |
-                                                   BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP |
-                                                   BGFX_SAMPLER_U_BORDER | BGFX_SAMPLER_V_BORDER | BGFX_SAMPLER_BORDER_COLOR(2));
-                if(!texResult)
-                {
-                    return unexpected{std::move(texResult).error()};
-                }
-                _tex = std::make_unique<Texture>(std::move(texResult).value());
-            }
-
-            for(auto& pass : _passes)
+            auto texResult = Texture::load(texConfig,
+                                           BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL |
+                                               BGFX_SAMPLER_MAG_POINT |
+                                               // BGFX_SAMPLER_MAG_ANISOTROPIC |
+                                               BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP |
+                                               BGFX_SAMPLER_U_BORDER | BGFX_SAMPLER_V_BORDER | BGFX_SAMPLER_BORDER_COLOR(2));
+            if(!texResult)
             {
-                pass.shutdown();
+                return unexpected{std::move(texResult).error()};
             }
-            _passes.clear();
-            _passes.reserve(_def.max_pass_amount());
-            for(uint16_t index = 0; index < _def.max_pass_amount(); ++index)
-            {
-                auto& pass = _passes.emplace_back();
-                pass.init(*this, index);
-            }
+            _tex = std::make_unique<Texture>(std::move(*texResult));
+        }
 
-            return {};
-        });
+        for(auto& pass : _passes)
+        {
+            pass.shutdown();
+        }
+        _passes.clear();
+        _passes.reserve(_def.max_pass_amount());
+        for(uint16_t index = 0; index < _def.max_pass_amount(); ++index)
+        {
+            auto& pass = _passes.emplace_back();
+            pass.init(*this, index);
+        }
+
+        return {};
     }
 
     expected<void, std::string> ShadowRenderer::shutdown() noexcept

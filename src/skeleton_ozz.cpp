@@ -920,22 +920,19 @@ namespace darmok
 
     expected<void, std::string> SkeletalAnimatorImpl::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        auto& assets = ctxt.getAssets();
+
+        auto skelResult = assets.getSkeletonLoader().load(def.skeleton_path());
+        if(!skelResult)
         {
-            auto& assets = ctxt.getAssets();
+            return unexpected{skelResult.error()};
+        }
+        ConstSkeletalAnimatorDefinitionWrapper const anim{def};
+        auto animations = anim.loadAnimations(assets.getSkeletalAnimationLoader());
 
-            auto skelResult = assets.getSkeletonLoader().load(def.skeleton_path());
-            if(!skelResult)
-            {
-                return unexpected{skelResult.error()};
-            }
-            ConstSkeletalAnimatorDefinitionWrapper const anim{def};
-            auto animations = anim.loadAnimations(assets.getSkeletalAnimationLoader());
+        load(*skelResult, std::move(animations), def);
 
-            load(skelResult.value(), std::move(animations), def);
-
-            return {};
-        });
+        return {};
     }
 
     SkeletalAnimator::~SkeletalAnimator() noexcept = default;

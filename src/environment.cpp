@@ -35,40 +35,34 @@ namespace darmok
 
     expected<void, std::string> SkyboxRenderer::init(Camera& cam, Scene& /*scene*/, App& /*app*/) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        _cam = cam;
+        auto progResult = Program::loadStaticMem(darmok_program_skybox);
+        if(!progResult)
         {
-            _cam = cam;
-            auto progResult = Program::loadStaticMem(darmok_program_skybox);
-            if(!progResult)
-            {
-                return unexpected{std::move(progResult).error()};
-            }
-            _program = std::make_unique<Program>(std::move(progResult).value());
-            _texUniform = {"s_texColor", bgfx::UniformType::Sampler};
+            return unexpected{std::move(progResult).error()};
+        }
+        _program = std::make_unique<Program>(std::move(*progResult));
+        _texUniform = {"s_texColor", bgfx::UniformType::Sampler};
 
-            static const Cube screen{glm::uvec3{2}};
-            auto meshResult = MeshData{screen}.createMesh(_program->getVertexLayout());
-            if(!meshResult)
-            {
-                return unexpected{std::move(meshResult).error()};
-            }
-            _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
-            return {};
-        });
+        static const Cube screen{glm::uvec3{2}};
+        auto meshResult = MeshData{screen}.createMesh(_program->getVertexLayout());
+        if(!meshResult)
+        {
+            return unexpected{std::move(meshResult).error()};
+        }
+        _mesh = std::make_unique<Mesh>(std::move(*meshResult));
+        return {};
     }
 
     expected<void, std::string> SkyboxRenderer::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        auto texResult = context.getAssets().getTextureLoader().load(def.texture_path());
+        if(!texResult)
         {
-            auto texResult = context.getAssets().getTextureLoader().load(def.texture_path());
-            if(!texResult)
-            {
-                return unexpected{std::move(texResult).error()};
-            }
-            _texture = texResult.value();
-            return {};
-        });
+            return unexpected{std::move(texResult).error()};
+        }
+        _texture = *texResult;
+        return {};
     }
 
     expected<void, std::string> SkyboxRenderer::shutdown() noexcept
@@ -154,34 +148,31 @@ namespace darmok
 
     expected<void, std::string> GridRenderer::init(Camera& cam, Scene& /*scene*/, App& /*app*/) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        auto progResult = Program::loadStaticMem(darmok_program_grid);
+        if(!progResult)
         {
-            auto progResult = Program::loadStaticMem(darmok_program_grid);
-            if(!progResult)
-            {
-                return unexpected{std::move(progResult).error()};
-            }
-            _program = std::make_unique<Program>(std::move(progResult).value());
+            return unexpected{std::move(progResult).error()};
+        }
+        _program = std::make_unique<Program>(std::move(*progResult));
 
-            _majorColorUniform = {"u_majorGridColor", bgfx::UniformType::Vec4};
-            _minorColorUniform = {"u_minorGridColor", bgfx::UniformType::Vec4};
-            _xColorUniform = {"u_axisXColor", bgfx::UniformType::Vec4};
-            _zColorUniform = {"u_axisZColor", bgfx::UniformType::Vec4};
-            _gridParamsUniform = {"u_gridParams", bgfx::UniformType::Vec4};
-            _depthParamsUniform = {"u_depthParams", bgfx::UniformType::Vec4};
-            _fadeParamsUniform = {"u_fadeParams", bgfx::UniformType::Vec4};
+        _majorColorUniform = {"u_majorGridColor", bgfx::UniformType::Vec4};
+        _minorColorUniform = {"u_minorGridColor", bgfx::UniformType::Vec4};
+        _xColorUniform = {"u_axisXColor", bgfx::UniformType::Vec4};
+        _zColorUniform = {"u_axisZColor", bgfx::UniformType::Vec4};
+        _gridParamsUniform = {"u_gridParams", bgfx::UniformType::Vec4};
+        _depthParamsUniform = {"u_depthParams", bgfx::UniformType::Vec4};
+        _fadeParamsUniform = {"u_fadeParams", bgfx::UniformType::Vec4};
 
-            static const Rectangle rect{glm::vec2{2.0F}};
-            MeshData const meshData{rect};
-            auto meshResult = meshData.createMesh(_program->getVertexLayout());
-            if(!meshResult)
-            {
-                return unexpected{std::move(meshResult).error()};
-            }
-            _mesh = std::make_unique<Mesh>(std::move(meshResult).value());
-            _cam = cam;
-            return {};
-        });
+        static const Rectangle rect{glm::vec2{2.0F}};
+        MeshData const meshData{rect};
+        auto meshResult = meshData.createMesh(_program->getVertexLayout());
+        if(!meshResult)
+        {
+            return unexpected{std::move(meshResult).error()};
+        }
+        _mesh = std::make_unique<Mesh>(std::move(*meshResult));
+        _cam = cam;
+        return {};
     }
 
     expected<void, std::string> GridRenderer::shutdown() noexcept

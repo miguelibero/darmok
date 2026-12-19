@@ -100,58 +100,55 @@ namespace darmok
 
     expected<Program, std::string> Program::load(const Definition& def) noexcept
     {
-        return catchExceptions([&] -> expected<Program, std::string>
+        auto result = ConstProgramDefinitionWrapper{def}.getCurrent();
+        if(!result)
         {
-            auto result = ConstProgramDefinitionWrapper{def}.getCurrent();
+            return unexpected{std::move(result).error()};
+        }
+
+        const auto& rendererProgram = result->get();
+
+        Handles handles;
+
+        auto fragResult = createShaders(rendererProgram.fragment_shaders(), def.name());
+        if(!fragResult)
+        {
+            return unexpected{std::move(fragResult).error()};
+        }
+        handles.fragmentHandles = std::move(*fragResult);
+        auto vertResult = createShaders(rendererProgram.vertex_shaders(), def.name());
+        if(!vertResult)
+        {
+            return unexpected{std::move(vertResult).error()};
+        }
+        handles.vertexHandles = std::move(*vertResult);
+
+        for(auto& [defines, vertHandle] : handles.vertexHandles)
+        {
+            auto const fragHandle = findBestShader(defines, handles.fragmentHandles);
+            auto result = createHandle(defines, vertHandle, fragHandle);
             if(!result)
             {
                 return unexpected{std::move(result).error()};
             }
-
-            const auto& rendererProgram = result.value().get();
-
-            Handles handles;
-
-            auto fragResult = createShaders(rendererProgram.fragment_shaders(), def.name());
-            if(!fragResult)
+            handles.programHandles[defines] = *result;
+        }
+        for(auto& [defines, fragHandle] : handles.fragmentHandles)
+        {
+            if(handles.programHandles.find(defines) != handles.programHandles.end())
             {
-                return unexpected{std::move(fragResult).error()};
+                continue;
             }
-            handles.fragmentHandles = std::move(fragResult.value());
-            auto vertResult = createShaders(rendererProgram.vertex_shaders(), def.name());
-            if(!vertResult)
+            auto const vertHandle = findBestShader(defines, handles.vertexHandles);
+            auto result = createHandle(defines, vertHandle, fragHandle);
+            if(!result)
             {
-                return unexpected{std::move(vertResult).error()};
+                return unexpected{std::move(result).error()};
             }
-            handles.vertexHandles = std::move(vertResult.value());
-
-            for(auto& [defines, vertHandle] : handles.vertexHandles)
-            {
-                auto const fragHandle = findBestShader(defines, handles.fragmentHandles);
-                auto result = createHandle(defines, vertHandle, fragHandle);
-                if(!result)
-                {
-                    return unexpected{std::move(result).error()};
-                }
-                handles.programHandles[defines] = result.value();
-            }
-            for(auto& [defines, fragHandle] : handles.fragmentHandles)
-            {
-                if(handles.programHandles.find(defines) != handles.programHandles.end())
-                {
-                    continue;
-                }
-                auto const vertHandle = findBestShader(defines, handles.vertexHandles);
-                auto result = createHandle(defines, vertHandle, fragHandle);
-                if(!result)
-                {
-                    return unexpected{std::move(result).error()};
-                }
-                handles.programHandles[defines] = result.value();
-            }
-            auto vertexLayout = ConstVertexLayoutWrapper{def.varying().vertex()}.getBgfx();
-            return Program{std::move(vertexLayout), std::move(handles)};
-        });
+            handles.programHandles[defines] = *result;
+        }
+        auto vertexLayout = ConstVertexLayoutWrapper{def.varying().vertex()}.getBgfx();
+        return Program{std::move(vertexLayout), std::move(handles)};
     }
 
     expected<bgfx::ProgramHandle, std::string> Program::createHandle(const Defines& defines, bgfx::ShaderHandle vertHandle, bgfx::ShaderHandle fragHandle) noexcept
@@ -224,15 +221,12 @@ namespace darmok
 
     expected<bgfx::VertexLayout, std::string> StandardProgramLoader::loadDefaultVertexLayout() noexcept
     {
-        return catchExceptions([&] -> expected<bgfx::VertexLayout, std::string>
+        auto result = loadDefinition(protobuf::StandardProgram::Forward);
+        if(!result)
         {
-            auto result = loadDefinition(protobuf::StandardProgram::Forward);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            return ConstVertexLayoutWrapper{result.value()->varying().vertex()}.getBgfx();
-        });
+            return unexpected{std::move(result).error()};
+        }
+        return ConstVertexLayoutWrapper{(*result)->varying().vertex()}.getBgfx();
     }
 
     expected<std::shared_ptr<Program::Definition>, std::string> StandardProgramLoader::loadDefinition(Type type) noexcept
@@ -258,30 +252,27 @@ namespace darmok
 
     expected<std::shared_ptr<Program>, std::string> StandardProgramLoader::load(Type type) noexcept
     {
-        return catchExceptions([&] -> expected<std::shared_ptr<Program>, std::string>
+        auto const itr = _cache.find(type);
+        if(itr != _cache.end())
         {
-            auto const itr = _cache.find(type);
-            if(itr != _cache.end())
+            if(auto prog = itr->second.lock())
             {
-                if(auto prog = itr->second.lock())
-                {
-                    return prog;
-                }
+                return prog;
             }
-            auto defResult = loadDefinition(type);
-            if(!defResult)
-            {
-                return unexpected{std::move(defResult).error()};
-            }
-            auto progResult = Program::load(*defResult.value());
-            if(!progResult)
-            {
-                return unexpected{std::move(progResult).error()};
-            }
-            auto prog = std::make_shared<Program>(std::move(progResult).value());
-            _cache[type] = prog;
-            return prog;
-        });
+        }
+        auto defResult = loadDefinition(type);
+        if(!defResult)
+        {
+            return unexpected{std::move(defResult).error()};
+        }
+        auto progResult = Program::load(**defResult);
+        if(!progResult)
+        {
+            return unexpected{std::move(progResult).error()};
+        }
+        auto prog = std::make_shared<Program>(std::move(*progResult));
+        _cache[type] = prog;
+        return prog;
     }
 
     std::optional<StandardProgramLoader::Type> StandardProgramLoader::getType(const std::shared_ptr<Program>& prog) noexcept

@@ -377,31 +377,28 @@ namespace darmok
 
     expected<AssimpOzzAnimationConverter::Animation, std::string> AssimpOzzAnimationConverter::createAnimation(const std::string& name) noexcept
     {
-        return catchExceptions([&] -> expected<AssimpOzzAnimationConverter::Animation, std::string>
+        RawAnimation rawAnim;
+        if(!update(name, rawAnim))
         {
-            RawAnimation rawAnim;
-            if(!update(name, rawAnim))
-            {
-                return unexpected<std::string>{"failed to update the raw animation"};
-            }
-            if(!rawAnim.Validate())
-            {
-                return unexpected<std::string>{"created an invalid raw skeleton"};
-            }
+            return unexpected<std::string>{"failed to update the raw animation"};
+        }
+        if(!rawAnim.Validate())
+        {
+            return unexpected<std::string>{"created an invalid raw skeleton"};
+        }
 
-            if(auto optimizedAnim = optimize(rawAnim))
-            {
-                rawAnim = optimizedAnim.value();
-            }
+        if(auto optimizedAnim = optimize(rawAnim))
+        {
+            rawAnim = *optimizedAnim;
+        }
 
-            ozz::animation::offline::AnimationBuilder const builder;
-            auto animation = builder(rawAnim);
-            if(!animation)
-            {
-                return unexpected<std::string>{"failed to build the animation"};
-            }
-            return std::move(*animation);
-        });
+        ozz::animation::offline::AnimationBuilder const builder;
+        auto animation = builder(rawAnim);
+        if(!animation)
+        {
+            return unexpected<std::string>{"failed to build the animation"};
+        }
+        return std::move(*animation);
     }
 
     expected<AssimpOzzAnimationConverter::Animation, std::string> AssimpOzzAnimationConverter::createAnimation() noexcept
@@ -995,23 +992,20 @@ namespace darmok
 
     expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string> AssimpSkeletalAnimationFileImporterImpl::readAnimation(const std::filesystem::path& /*path*/, const std::string& animationName) noexcept
     {
-        return catchExceptions([&] -> expected<AssimpSkeletalAnimationFileImporterImpl::OzzAnimation, std::string>
+        AssimpOzzAnimationConverter converter(*_currentScene, _log);
+        if(_currentSkeleton)
         {
-            AssimpOzzAnimationConverter converter(*_currentScene, _log);
-            if(_currentSkeleton)
-            {
-                converter.setSkeleton(_currentSkeleton.value());
-            }
-            if(_currentOptimization)
-            {
-                converter.setOptimization(_currentOptimization.value());
-            }
-            if(_currentMinKeyframeDuration)
-            {
-                converter.setMinKeyframeDuration(_currentMinKeyframeDuration.value());
-            }
-            return converter.createAnimation(animationName);
-        });
+            converter.setSkeleton(*_currentSkeleton);
+        }
+        if(_currentOptimization)
+        {
+            converter.setOptimization(*_currentOptimization);
+        }
+        if(_currentMinKeyframeDuration)
+        {
+            converter.setMinKeyframeDuration(*_currentMinKeyframeDuration);
+        }
+        return converter.createAnimation(animationName);
     }
 
     const std::string& AssimpSkeletalAnimationFileImporterImpl::getName() const noexcept

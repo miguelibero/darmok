@@ -1253,15 +1253,12 @@ namespace darmok
 
     SceneLoader::EntityResult SceneLoader::load(const Definition& sceneDef, Scene& scene) noexcept
     {
-        return catchExceptions([&] -> EntityResult
+        auto outcome = blockOn(loadAsync(std::stop_token{}, sceneDef, scene));
+        if(!outcome)
         {
-            auto outcome = blockOn(loadAsync(std::stop_token{}, sceneDef, scene));
-            if(!outcome)
-            {
-                return unexpected<std::string>{"task stopped"};
-            }
-            return std::move(outcome).value();
-        });
+            return unexpected<std::string>{"task stopped"};
+        }
+        return std::move(*outcome);
     }
 
     SceneArchive& SceneLoader::getArchive() noexcept

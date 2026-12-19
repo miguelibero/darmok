@@ -48,26 +48,23 @@ namespace darmok
 
     expected<void, std::string> ForwardRenderer::init(Camera& cam, Scene& scene, App& app) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        _cam = cam;
+        _scene = scene;
+        _app = app;
+        auto result = app.getOrAddComponent<MaterialAppComponent>(Material::RenderConfig::createDefault(_pbr));
+        if(!result)
         {
-            _cam = cam;
-            _scene = scene;
-            _app = app;
-            auto result = app.getOrAddComponent<MaterialAppComponent>(Material::RenderConfig::createDefault(_pbr));
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            _materials = result.value().get();
+            return unexpected{std::move(result).error()};
+        }
+        _materials = result->get();
 
-            auto progResult = StandardProgramLoader::load(_pbr ? Program::Standard::Forward : Program::Standard::ForwardBasic);
-            if(!progResult)
-            {
-                return unexpected{"failed to load forward program: " + std::move(progResult).error()};
-            }
-            _prog = std::move(progResult).value();
-            return {};
-        });
+        auto progResult = StandardProgramLoader::load(_pbr ? Program::Standard::Forward : Program::Standard::ForwardBasic);
+        if(!progResult)
+        {
+            return unexpected{"failed to load forward program: " + std::move(progResult).error()};
+        }
+        _prog = std::move(*progResult);
+        return {};
     }
 
     expected<void, std::string> ForwardRenderer::load(const Definition& /*def*/) noexcept

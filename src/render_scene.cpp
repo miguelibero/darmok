@@ -87,29 +87,26 @@ namespace darmok
 
     expected<void, std::string> Renderable::load(const Definition& def, IComponentLoadContext& ctxt) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(!def.mesh_path().empty())
         {
-            if(!def.mesh_path().empty())
+            auto meshResult = ctxt.getAssets().getMeshLoader().load(def.mesh_path());
+            if(!meshResult)
             {
-                auto meshResult = ctxt.getAssets().getMeshLoader().load(def.mesh_path());
-                if(!meshResult)
-                {
-                    return unexpected{"mesh " + def.mesh_path() + ": " + meshResult.error()};
-                }
-                _mesh = meshResult.value();
+                return unexpected{"mesh " + def.mesh_path() + ": " + meshResult.error()};
             }
-            if(!def.material_path().empty())
+            _mesh = *meshResult;
+        }
+        if(!def.material_path().empty())
+        {
+            auto matResult = ctxt.getAssets().getMaterialLoader().load(def.material_path());
+            if(!matResult)
             {
-                auto matResult = ctxt.getAssets().getMaterialLoader().load(def.material_path());
-                if(!matResult)
-                {
-                    return unexpected{"material " + def.material_path() + ": " + matResult.error()};
-                }
-                _material = matResult.value();
+                return unexpected{"material " + def.material_path() + ": " + matResult.error()};
             }
+            _material = *matResult;
+        }
 
-            return {};
-        });
+        return {};
     }
 
     Renderable::Definition Renderable::createDefinition() noexcept
