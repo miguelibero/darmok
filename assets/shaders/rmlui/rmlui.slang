@@ -28,7 +28,7 @@ uniform float4 u_rmluiData;
 VSOutput vert(VSInput IN)
 {
     VSOutput OUT;
-    OUT.position = mul(u_modelViewProj, float4(IN.a_position.xy, 0.0, 1.0));
+    OUT.position = bgfxMul(u_modelViewProj, float4(IN.a_position.xy, 0.0, 1.0));
     if(u_rmluiForceDepth)
     {
         OUT.position.z = u_rmluiDepth;

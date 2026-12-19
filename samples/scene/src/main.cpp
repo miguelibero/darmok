@@ -34,7 +34,7 @@ namespace
 		bool v; // entt does not accept empty structs
 	};
 
-	Task<expected<void, std::string>> screenBounce(std::stop_token, FrameCoroutine& coro, Window& win, Transform& trans, glm::vec2 size, float speed)
+	Task<void> screenBounce(std::stop_token, FrameCoroutine& coro, Window& win, Transform& trans, glm::vec2 size, float speed)
 	{
 		glm::vec2 dir{ speed };
 		while (true)
@@ -68,7 +68,7 @@ namespace
 		}
 	}
 
-	Task<expected<void, std::string>> rotate(std::stop_token, FrameCoroutine& coro, Transform& trans, float speed)
+	Task<void> rotate(std::stop_token, FrameCoroutine& coro, Transform& trans, float speed)
 	{
 		while (true)
 		{
@@ -170,7 +170,7 @@ namespace
 			scene.addComponent<Culling2D>(spriteBorder);
 
 			scene.addComponent<Culling2D>(sprite);
-			_app.startCoroutine([&win, &trans, size](std::stop_token stop, FrameCoroutine& coro)
+			_app.startCoroutine([&win, &trans, size](std::stop_token stop, FrameCoroutine& coro) -> Task<void>
 			{
 				return screenBounce(stop, coro, win, trans, size, 100.f);
 			});

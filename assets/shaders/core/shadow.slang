@@ -31,7 +31,7 @@ VSOutput vert(VSInput IN)
 	float4 pos = float4(IN.a_position, 1.0);
 	pos = applySkinning(pos, IN.a_indices, IN.a_weight);
     VSOutput OUT;
-	OUT.position = mul(u_modelViewProj, pos);
+	OUT.position = bgfxMul(u_modelViewProj, pos);
     OUT.v_texcoord0 = IN.a_texcoord0;
     return OUT;
 }

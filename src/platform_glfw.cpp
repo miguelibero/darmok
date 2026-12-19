@@ -1011,10 +1011,8 @@ namespace darmok
     {
     }
 
-    Platform::~Platform() noexcept
-    {
-        // empty on purpose
-    }
+    // forward declared impl unique_ptr
+    Platform::~Platform() noexcept = default;
 
     std::unique_ptr<PlatformEvent> Platform::pollEvent() noexcept
     {

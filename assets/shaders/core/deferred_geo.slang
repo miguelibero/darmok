@@ -39,13 +39,12 @@ VSOutput vert(VSInput IN)
     pos     = applySkinning(pos,     IN.a_indices, IN.a_weight);
     norm    = applySkinning(norm,    IN.a_indices, IN.a_weight);
     tangent = applySkinning(tangent, IN.a_indices, IN.a_weight);
-    pos = mul(u_model[0], pos);
+    pos = bgfxMul(u_model[0], pos);
 
-    OUT.position    = mul(u_viewProj, pos);
-    float3 N = normalize(mul(u_normalMatrix, norm.xyz));
-    float3 T = normalize(mul(u_normalMatrix, tangent.xyz));
-    // Gram-Schmidt
-    T = normalize(T - N * dot(N, T));
+    OUT.position    = bgfxMul(u_viewProj, pos);
+    float3 N = normalize(bgfxMul(u_normalMatrix, norm.xyz));
+    float3 T = orthogonalTangent(N, mul(u_normalMatrix, tangent.xyz));
+
     OUT.v_normal    = N;
     OUT.v_tangent   = float4(T, handedness);
     OUT.v_texcoord0 = IN.a_texcoord0;
@@ -65,7 +64,7 @@ PSOutput frag(VSOutput IN)
 
     // Transform world-space normal to view space for compact storage.
     // packNormal encodes the hemisphere facing the camera correctly in view space.
-    float3 viewN = normalize(mul(float3x3(u_view), N));
+    float3 viewN = normalize(bgfxMul(float3x3(u_view), N));
 
     float matFlags = 0.0;
     matFlags = setBitfieldValue(matFlags, 0, mat.applyLight);

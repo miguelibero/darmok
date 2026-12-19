@@ -24,7 +24,7 @@ SamplerState s_texColorState;
 VSOutput vert(VSInput IN)
 {
     VSOutput OUT;
-    OUT.position = mul(u_modelViewProj, float4(IN.a_position.xy, 0.0, 1.0));
+    OUT.position = bgfxMul(u_modelViewProj, float4(IN.a_position.xy, 0.0, 1.0));
     OUT.v_texcoord0 = IN.a_texcoord0;
     OUT.v_color0 = IN.a_color0;
     return OUT;

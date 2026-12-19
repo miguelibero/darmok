@@ -48,7 +48,7 @@ VSOutput vert(VSInput input)
 
 float3 getCameraPosition()
 {
-    return mul(
+    return bgfxMul(
         u_invView,
         float4(0.0, 0.0, 0.0, 1.0)
     ).xyz;
@@ -58,7 +58,7 @@ float3 reconstructWorldRay(float2 pixelPosition)
 {
     float3 ndc = screenToNdc(float3(pixelPosition, 1.0));
 
-    float4 farWorld = mul(
+    float4 farWorld = bgfxMul(
         u_invViewProj,
         float4(ndc, 1.0)
     );
@@ -109,7 +109,7 @@ PSOutput frag(VSOutput input)
 
     float3 worldPos = cameraPosition + rayDirection * t;
 
-    float4 gridClip = mul(
+    float4 gridClip = bgfxMul(
         u_viewProj,
         float4(worldPos, 1.0)
     );

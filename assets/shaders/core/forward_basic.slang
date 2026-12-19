@@ -27,13 +27,13 @@ VSOutput vert(VSInput IN)
     float4 norm = float4(IN.a_normal, 0.0);
     pos = applySkinning(pos, IN.a_indices, IN.a_weight);
     norm = applySkinning(norm, IN.a_indices, IN.a_weight);
-    pos = mul(u_model[0], pos);
+    pos = bgfxMul(u_model[0], pos);
 
     OUT.v_position = pos.xyz;
-    OUT.v_normal = mul(u_normalMatrix, norm.xyz);
+    OUT.v_normal = bgfxMul(u_normalMatrix, norm.xyz);
     OUT.v_viewDir = u_camPos.xyz - OUT.v_position;
     OUT.v_texcoord0 = IN.a_texcoord0;
-    OUT.position = mul(u_viewProj, pos);
+    OUT.position = bgfxMul(u_viewProj, pos);
     return OUT;
 }
 

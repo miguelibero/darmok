@@ -278,6 +278,8 @@ namespace darmok::editor
         expected<void, std::string> doSaveScene() noexcept;
         void clearPath() noexcept;
         expected<void, std::string> applyHistoryStep(const SceneHistoryStep& step, bool forward) noexcept;
+
+        FrameCoroutine& startLoadCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept;
     };
 
 

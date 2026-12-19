@@ -20,7 +20,7 @@ VSOutput vert(VSInput IN)
     VSOutput OUT;
 
 	// As a direction, the vertex ignores view translation while retaining camera rotation.
-	float4 pos = mul(u_viewProj, float4(IN.a_position, 0.0));
+	float4 pos = bgfxMul(u_viewProj, float4(IN.a_position, 0.0));
 
 	OUT.position = float4(pos.xy, pos.w, pos.w);
 	OUT.v_texcoord0 = IN.a_position;

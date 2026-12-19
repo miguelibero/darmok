@@ -32,13 +32,15 @@ struct DarmokVertexAsIntAttribute
 
 #ifdef DARMOK_GLSL
 // invert the matrix multiply in glsl because bgfx works that way
-#define mul(M, v) ::mul(v, M)
+#define bgfxMul(M, v) mul(v, M)
+#else
+#define bgfxMul(M, v) mul(M, v)
 #endif
 
 float2 getFramebufferCoordinates(float2 coords)
 {
 #ifdef DARMOK_GLSL
-    coords.y = -coords.y;
+    coords.y = 1.0 - coords.y;
 #endif
     return coords;
 }
@@ -79,7 +81,7 @@ float4 screen2Eye(float4 coord)
     float3 ndc = screenToNdc(coord.xyz);
 
     // https://stackoverflow.com/a/16597492/862300
-    float4 eye = mul(u_invProj, float4(ndc, 1.0));
+    float4 eye = bgfxMul(u_invProj, float4(ndc, 1.0));
     eye = eye / eye.w;
     return eye;
 }
@@ -100,6 +102,20 @@ float screen2EyeDepth(float depth, float near, float far)
     float eye = far * near / (far + ndc * (near - far));
 #endif
     return eye;
+}
+
+// Gram-Schmidt orthogonalization of the tangent against the normal
+// degenerate tangents (zero length, e.g. from meshes with degenerate uvs)
+// would produce NaNs, so an arbitrary perpendicular vector is used instead
+float3 orthogonalTangent(float3 normal, float3 tangent)
+{
+    tangent = tangent - normal * dot(normal, tangent);
+    if(dot(tangent, tangent) < 1e-8)
+    {
+        float3 axis = abs(normal.y) < 0.99 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0);
+        tangent = cross(axis, normal);
+    }
+    return normalize(tangent);
 }
 
 // handedness of the tangent space: -1 when the bitangent is mirrored
@@ -129,7 +145,7 @@ float3 convertTangentNormal(float3 normal_ref, float4 tangent_ref, float3 normal
 
 float2 packNormal(float3 normal)
 {
-    float f = sqrt(8.0 * -normal.z + 8.0);
+    float f = sqrt(max(8.0 * -normal.z + 8.0, 1e-4));
     return normal.xy / f + 0.5;
 }
 

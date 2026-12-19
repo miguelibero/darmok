@@ -158,22 +158,22 @@ namespace darmok
                 break;
             }
 
-            return _fseeki64(_file, static_cast<__int64>(offset), whence) == 0
+            return std::fseek(_file, offset, whence) == 0
                        ? aiReturn_SUCCESS
                        : aiReturn_FAILURE;
         }
 
         size_t Tell() const override
         {
-            return static_cast<size_t>(_ftelli64(_file));
+            return std::ftell(_file);
         }
 
         size_t FileSize() const override
         {
-            auto position = _ftelli64(_file);
-            _fseeki64(_file, 0, SEEK_END);
-            auto size = _ftelli64(_file);
-            _fseeki64(_file, position, SEEK_SET);
+            auto position = std::ftell(_file);
+            std::fseek(_file, 0, SEEK_END);
+            auto size = std::ftell(_file);
+            std::fseek(_file, position, SEEK_SET);
             return static_cast<size_t>(size);
         }
 
@@ -252,7 +252,6 @@ namespace darmok
         [[nodiscard]] Result loadFromMemory(DataView data, const Config& config = {}) const noexcept;
 
       private:
-        static unsigned int getImporterFlags(const Config& config = {}) noexcept;
         static std::shared_ptr<aiScene> fixScene(Assimp::Importer& importer) noexcept;
     };
 
@@ -262,38 +261,13 @@ namespace darmok
         return importer.IsExtensionSupported(path.extension().string());
     }
 
-    unsigned int AssimpLoaderImpl::getImporterFlags(const Config& config) noexcept
-    {
-        auto flags = // aiProcess_CalcTangentSpace | // produces weird tangents, we use mikktspace instead
-            aiProcess_Triangulate |
-            aiProcess_JoinIdenticalVertices |
-            aiProcess_SortByPType |
-            aiProcess_GenSmoothNormals |
-            aiProcess_GenBoundingBoxes |
-            aiProcess_LimitBoneWeights |
-            aiProcess_FlipUVs |
-            // apply UnitScaleFactor to everything
-            aiProcess_GlobalScale;
-
-        if(config.leftHanded)
-        {
-            // assimp (and opengl) is right handed (+Z points towards the camera)
-            // while bgfx (and darmok and directx) is left handed (+Z points away from the camera)
-            flags |= aiProcess_MakeLeftHanded;
-        }
-        if(config.populateArmature)
-        {
-            flags |= aiProcess_PopulateArmatureData;
-        }
-        return flags;
-    }
-
     AssimpLoader::Result AssimpLoaderImpl::loadFromFile(const std::filesystem::path& path, const Config& config) const noexcept
     {
         return catchExceptions([&] -> Result
         {
             Assimp::Importer importer;
-            if(!config.format.empty() && importer.GetImporter(config.format.c_str()) != nullptr)
+            auto format = config.getImporterFormat();
+            if(!format.empty() && importer.GetImporter(format.c_str()) != nullptr)
             {
                 // a scene read directly with the hint importer is not owned by the importer, so it would
                 // not get the post processing, read it from memory with the format as a hint instead
@@ -309,39 +283,24 @@ namespace darmok
                 }
                 return loadFromMemory(dataResult.value(), memConfig);
             }
-            const aiScene* ptr = importer.ReadFile(path.string(), getImporterFlags(config));
+            const aiScene* ptr = importer.ReadFile(path.string(), config.getImporterFlags());
             if(ptr == nullptr)
             {
                 return unexpected{importer.GetErrorString()};
             }
             return fixScene(importer);
         });
-    }
+    }    
 
     AssimpLoader::Result AssimpLoaderImpl::loadFromMemory(DataView data, const Config& config) const noexcept
     {
-        static const std::string_view extSep = ".";
         Assimp::Importer importer;
-        if(!config.basePath.empty())
-        {
-            auto path = std::filesystem::path(config.basePath) / "file";
-            if(!config.format.empty())
-            {
-                if(!config.format.starts_with(extSep))
-                {
-                    path += extSep;
-                }
-                path += config.format;
-            }
-            importer.SetPropertyString("sourceFilePath", path.string());
-
-            importer.SetIOHandler(
-                new RelativeAssimpIOSystem(config.basePath));
-        }
+        
+        config.setupImporter(importer);
 
         return catchExceptions([&] -> Result
         {
-            const auto* ptr = importer.ReadFileFromMemory(data.ptr(), data.size(), getImporterFlags(config), config.format.c_str());
+            const auto* ptr = importer.ReadFileFromMemory(data.ptr(), data.size(), config.getImporterFlags(), config.getImporterFormat().c_str());
             if(ptr == nullptr)
             {
                 return unexpected{importer.GetErrorString()};
@@ -377,6 +336,51 @@ namespace darmok
             light->mAttenuationQuadratic /= scale * scale;
         }
         return std::shared_ptr<aiScene>(scene);
+    }
+
+    void AssimpLoader::Config::setupImporter(Assimp::Importer& importer) const noexcept
+    {
+        if(!basePath.empty())
+        {
+            importer.SetIOHandler(new RelativeAssimpIOSystem(basePath));
+        }
+    }
+
+    std::string AssimpLoader::Config::getImporterFormat() const noexcept
+    {
+        static const std::string_view extSep = ".";
+        auto val = format;
+        if(val.starts_with(extSep))
+        {
+            val = val.substr(extSep.size());
+        }
+        return val;
+    }
+
+    unsigned int AssimpLoader::Config::getImporterFlags() const noexcept
+    {
+        auto flags = // aiProcess_CalcTangentSpace | // produces weird tangents, we use mikktspace instead
+            aiProcess_Triangulate |
+            aiProcess_JoinIdenticalVertices |
+            aiProcess_SortByPType |
+            aiProcess_GenSmoothNormals |
+            aiProcess_GenBoundingBoxes |
+            aiProcess_LimitBoneWeights |
+            aiProcess_FlipUVs |
+            // apply UnitScaleFactor to everything
+            aiProcess_GlobalScale;
+
+        if(leftHanded)
+        {
+            // assimp (and opengl) is right handed (+Z points towards the camera)
+            // while bgfx (and darmok and directx) is left handed (+Z points away from the camera)
+            flags |= aiProcess_MakeLeftHanded;
+        }
+        if(populateArmature)
+        {
+            flags |= aiProcess_PopulateArmatureData;
+        }
+        return flags;
     }
 
     void AssimpLoader::Config::setPath(const std::filesystem::path& path) noexcept

@@ -128,13 +128,11 @@ namespace darmok
         [[nodiscard]] const AssetContext& getAssets() const noexcept;
         [[nodiscard]] Platform& getPlatform() noexcept;
         [[nodiscard]] const Platform& getPlatform() const noexcept;
-        [[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
-        [[nodiscard]] std::stop_token getStopToken() const noexcept;
-        // runs a task that returns nothing as a coroutine result
-        [[nodiscard]] static Task<expected<void, std::string>> runVoidCoroutine(std::stop_token stop, std::function<Task<void>(std::stop_token)> func);
-        [[nodiscard]] ICallQueue& getWorkerCallQueue();
         [[nodiscard]] tf::Executor& getTaskExecutor();
         [[nodiscard]] const tf::Executor& getTaskExecutor() const;
+        [[nodiscard]] ICallQueue& getMainCallQueue() noexcept;
+        [[nodiscard]] ICallQueue& getWorkerCallQueue();
+        [[nodiscard]] std::stop_token getStopToken() const noexcept;
 
 #ifdef DARMOK_MINIAUDIO
         AudioSystem& getAudio() noexcept;

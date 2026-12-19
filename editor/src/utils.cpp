@@ -646,7 +646,7 @@ namespace darmok::editor
             std::vector<std::string> defaultOptions;
             if(!options)
             {
-                auto enumDesc = refl->GetEnum(msg, &field)->type();
+                const auto* enumDesc = field.enum_type();
                 defaultOptions = protobuf::getEnumValues(*enumDesc);
                 std::ranges::transform(defaultOptions,
                                        defaultOptions.begin(), [](auto& v)
@@ -689,15 +689,22 @@ namespace darmok::editor
         {
             if(auto tex = buffer.getTexture())
             {
-                drawTexture(*tex, size);
+                drawTexture(*tex, size, true);
             }
         }
 
-        void drawTexture(const Texture& tex, const glm::uvec2& size) noexcept
+        void drawTexture(const Texture& tex, const glm::uvec2& size, bool buffer) noexcept
         {
             ImTextureRef texRef{tex.getHandle().get().idx};
             auto fsize = size == glm::uvec2{0} ? tex.getSize() : size;
-            ImGui::Image(texRef, convert<ImVec2>(fsize));
+            auto imsize = convert<ImVec2>(fsize);
+            ImVec2 uv0{0.F, 0.F};
+            ImVec2 uv1{1.F, 1.F};
+            if(buffer && bgfx::getCaps()->originBottomLeft)
+            {
+                std::swap(uv0.y, uv1.y);
+            }
+            ImGui::Image(texRef, imsize, uv0, uv1);
         }
 
         bool drawToggleButton(const char* label, bool* active) noexcept

@@ -35,7 +35,7 @@ float3 linearToSRGB(float3 color)
 VSOutput vert(VSInput IN)
 {
     VSOutput OUT;
-    OUT.position = mul(
+    OUT.position = bgfxMul(
         u_modelViewProj,
         float4(IN.a_position, 0.0, 1.0)
     );

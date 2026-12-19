@@ -146,7 +146,7 @@ namespace darmok
         _app = app;
         _inTransparentPass = false;
 
-        auto matResult = app.getOrAddComponent<MaterialAppComponent>();
+        auto matResult = app.getOrAddComponent<MaterialAppComponent>(Material::RenderConfig::createDefault(true));
         if(!matResult)
         {
             return unexpected{std::move(matResult).error()};

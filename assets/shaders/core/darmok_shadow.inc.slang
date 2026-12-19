@@ -18,7 +18,7 @@ uniform float4 u_shadowData2; // x: dir amount, y: spot amount, z: point amount,
 
 #ifdef DARMOK_VARIANT_SHADOW_ENABLED
 
-// light shadow maps ordered by type: directional (cascaded), spot, point
+// cascaded shadow maps ordered by type: directional, spot, point
 uniform Texture2DArray<float> s_shadowMap : register(t13);
 SamplerComparisonState s_shadowMapCmp : register(s13);
 
@@ -80,7 +80,7 @@ int findShadowMap(uint startIdx, uint countIdx, float3 fragPos)
 	for(uint i = startIdx; i < startIdx + countIdx; ++i)
 	{
 		float4x4 trans = getShadowTransform(i);
-		float4 shadowCoord = mul(trans, float4(fragPos, 1.0f));
+		float4 shadowCoord = bgfxMul(trans, float4(fragPos, 1.0f));
 		// If w <= 0 the fragment is behind the light/camera projection, treat as outside
 		if(shadowCoord.w <= 0.0f) continue;
 
@@ -97,7 +97,7 @@ int findShadowMap(uint startIdx, uint countIdx, float3 fragPos)
 float sampleShadowMap(uint mapIdx, float3 fragPos, float3 texOffset)
 {
 	float4x4 trans = getShadowTransform(mapIdx);
-	float4 shadowCoord = mul(trans, float4(fragPos, 1.0f));
+	float4 shadowCoord = bgfxMul(trans, float4(fragPos, 1.0f));
 	// If w <= 0 the fragment is behind the light/camera projection, treat as outside
 	if(shadowCoord.w <= 0.0f)
 	{
@@ -132,7 +132,7 @@ float softShadow(uint startIdx, uint countIdx, float3 fragPos, float bias)
 	float texelSize = u_shadowTexelSize;
 	// Precompute base texCoord once to avoid rebuilding the transform for each tap
 	float4x4 trans = getShadowTransform(idx);
-	float4 shadowCoord = mul(trans, float4(fragPos, 1.0f));
+	float4 shadowCoord = bgfxMul(trans, float4(fragPos, 1.0f));
 	if(shadowCoord.w <= 0.0f) return 1.0f;
 	float3 baseTex = shadowCoord.xyz / shadowCoord.w;
 

@@ -85,27 +85,40 @@ namespace darmok::editor
         return protobuf::write(_sceneDef, _path);
     }
 
+    FrameCoroutine& EditorProject::startLoadCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept
+    {
+        return _app.startCoroutine([this, func = std::move(func)](std::stop_token stop) -> Task <expected<void, std::string>>
+        {
+            auto result = co_await func(stop);
+            if (!result)
+            {
+                _loadError = result.error();
+            }
+            co_return result;
+        });
+    }
+
     FrameCoroutine& EditorProject::saveSceneSpawn(bool forceNewPath) noexcept
     {
-        return _app.startCoroutine([this, forceNewPath](std::stop_token stop)
+        return startLoadCoroutine([this, forceNewPath](std::stop_token stop)
                             { return saveSceneAsync(stop, forceNewPath); });
     }
 
     FrameCoroutine& EditorProject::openSceneSpawn() noexcept
     {
-        return _app.startCoroutine([this](std::stop_token stop)
+        return startLoadCoroutine([this](std::stop_token stop)
                                    { return openSceneAsync(stop); });
     }
 
     FrameCoroutine& EditorProject::importSceneSpawn() noexcept
     {
-        return _app.startCoroutine([this](std::stop_token stop)
+        return startLoadCoroutine([this](std::stop_token stop)
                                    { return importSceneAsync(stop); });
     }
 
     FrameCoroutine& EditorProject::exportSceneSpawn() noexcept
     {
-        return _app.startCoroutine([this](std::stop_token stop)
+        return startLoadCoroutine([this](std::stop_token stop)
                                    { return exportSceneAsync(stop); });
     }
 

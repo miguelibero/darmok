@@ -30,6 +30,11 @@ template <typename TReal>
 class aiMatrix4x4t;
 typedef aiMatrix4x4t<ai_real> aiMatrix4x4;
 
+namespace Assimp
+{
+    class Importer;
+}
+
 namespace darmok
 {
     namespace AssimpUtils
@@ -103,6 +108,10 @@ namespace darmok
             std::string format = {};
 
             void setPath(const std::filesystem::path& path) noexcept;
+            void setupImporter(Assimp::Importer& importer) const noexcept;
+
+            unsigned int getImporterFlags() const noexcept;
+            std::string getImporterFormat() const noexcept;
         };
 
         using Result = expected<std::shared_ptr<aiScene>, std::string>;

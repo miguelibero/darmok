@@ -62,11 +62,11 @@ float4 frag(VSOutput IN) : SV_Target
 
     // Reconstruct world-space position from depth buffer
     float4 viewPos = screen2Eye(float4(IN.position.xy, depth, 1.0));
-    float3 worldPos = mul(u_invView, viewPos).xyz;
+    float3 worldPos = bgfxMul(u_invView, viewPos).xyz;
 
     // Normals were stored in view space; rotate back to world space
     float3 viewN = unpackNormal(normalRoughnessOcclusion.rg);
-    float3 N = normalize(mul(float3x3(u_invView), viewN));
+    float3 N = normalize(bgfxMul(float3x3(u_invView), viewN));
 
     // Reconstruct Material
     Material mat;

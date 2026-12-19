@@ -330,12 +330,6 @@ namespace darmok
         return _coroutineStop.get_token();
     }
 
-    Task<expected<void, std::string>> AppImpl::runVoidCoroutine(std::stop_token stop, std::function<Task<void>(std::stop_token)> func)
-    {
-        co_await func(stop);
-        co_return expected<void, std::string>{};
-    }
-
     ICallQueue& AppImpl::getMainCallQueue() noexcept
     {
         return _mainQueue;
@@ -1306,9 +1300,19 @@ namespace darmok
 
     FrameCoroutine& App::startCoroutine(std::function<Task<void>(std::stop_token)> func) noexcept
     {
-        return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&)
+        return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine&) -> Task<expected<void, std::string>>
         {
-            return AppImpl::runVoidCoroutine(std::move(stop), func);
+            co_await func(stop);
+            co_return expected<void, std::string>{};
+        });
+    }
+
+    FrameCoroutine& App::startCoroutine(std::function<Task<void>(std::stop_token, FrameCoroutine&)> func) noexcept
+    {
+        return startCoroutine([func = std::move(func)](std::stop_token stop, FrameCoroutine& coro) -> Task<expected<void, std::string>>
+        {
+            co_await func(stop, coro);
+            co_return expected<void, std::string>{};
         });
     }
 

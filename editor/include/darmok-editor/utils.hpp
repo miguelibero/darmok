@@ -134,7 +134,7 @@ namespace darmok::editor
         bool drawProtobufEnumInput(const char* label, const char* field, Message& msg, std::optional<ComboOptions> options = std::nullopt) noexcept;
 
         void drawBuffer(const FrameBuffer& buffer, const glm::uvec2& size = {}) noexcept;
-        void drawTexture(const Texture& tex, const glm::uvec2& size = {}) noexcept;
+        void drawTexture(const Texture& tex, const glm::uvec2& size = {}, bool buffer = false) noexcept;
         void drawTexturePreview(const Texture& tex, const glm::uvec2& maxSize = {}) noexcept;
         bool drawToggleButton(const char* label, bool* active) noexcept;
         void drawError(const char* msg) noexcept;
