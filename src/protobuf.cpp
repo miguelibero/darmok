@@ -132,20 +132,17 @@ namespace darmok
 
         expected<void, std::string> readJson(Message& msg, std::istream& input) noexcept
         {
-            return catchExceptions([&] -> expected<void, std::string>
+            auto readResult = StreamUtils::readString(input);
+            if(!readResult)
             {
-                auto readResult = StreamUtils::readString(input);
-                if(!readResult)
-                {
-                    return unexpected{readResult.error()};
-                }
-                auto const status = google::protobuf::util::JsonStringToMessage(readResult.value(), &msg);
-                if(!status.ok())
-                {
-                    return unexpected{"got protobuf error status " + status.ToString()};
-                }
-                return {};
-            });
+                return unexpected{readResult.error()};
+            }
+            auto const status = google::protobuf::util::JsonStringToMessage(*readResult, &msg);
+            if(!status.ok())
+            {
+                return unexpected{"got protobuf error status " + status.ToString()};
+            }
+            return {};
         }
 
         expected<void, std::string> readJson(Message& msg, const nlohmann::json& json) noexcept

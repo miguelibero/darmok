@@ -263,33 +263,30 @@ namespace darmok
 
     AssimpLoader::Result AssimpLoaderImpl::loadFromFile(const std::filesystem::path& path, const Config& config) const noexcept
     {
-        return catchExceptions([&] -> Result
+        Assimp::Importer importer;
+        auto format = config.getImporterFormat();
+        if(!format.empty() && importer.GetImporter(format.c_str()) != nullptr)
         {
-            Assimp::Importer importer;
-            auto format = config.getImporterFormat();
-            if(!format.empty() && importer.GetImporter(format.c_str()) != nullptr)
+            // a scene read directly with the hint importer is not owned by the importer, so it would
+            // not get the post processing, read it from memory with the format as a hint instead
+            auto dataResult = Data::fromFile(path);
+            if(!dataResult)
             {
-                // a scene read directly with the hint importer is not owned by the importer, so it would
-                // not get the post processing, read it from memory with the format as a hint instead
-                auto dataResult = Data::fromFile(path);
-                if(!dataResult)
-                {
-                    return unexpected{dataResult.error()};
-                }
-                auto memConfig = config;
-                if(memConfig.basePath.empty())
-                {
-                    memConfig.basePath = path.parent_path().string();
-                }
-                return loadFromMemory(dataResult.value(), memConfig);
+                return unexpected{dataResult.error()};
             }
-            const aiScene* ptr = importer.ReadFile(path.string(), config.getImporterFlags());
-            if(ptr == nullptr)
+            auto memConfig = config;
+            if(memConfig.basePath.empty())
             {
-                return unexpected{importer.GetErrorString()};
+                memConfig.basePath = path.parent_path().string();
             }
-            return fixScene(importer);
-        });
+            return loadFromMemory(*dataResult, memConfig);
+        }
+        const aiScene* ptr = importer.ReadFile(path.string(), config.getImporterFlags());
+        if(ptr == nullptr)
+        {
+            return unexpected{importer.GetErrorString()};
+        }
+        return fixScene(importer);
     }    
 
     AssimpLoader::Result AssimpLoaderImpl::loadFromMemory(DataView data, const Config& config) const noexcept

@@ -140,22 +140,19 @@ namespace darmok::physics3d
 
     expected<void, std::string> JoltPhysicsDebugRenderer::renderMesh(MeshData& meshData, EDrawMode mode, const Color& color) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(meshData.empty())
         {
-            if(meshData.empty())
-            {
-                return {};
-            }
+            return {};
+        }
 
-            auto meshResult = meshData.createMesh(_program->getVertexLayout());
-            if(!meshResult)
-            {
-                return unexpected{std::move(meshResult).error()};
-            }
+        auto meshResult = meshData.createMesh(_program->getVertexLayout());
+        if(!meshResult)
+        {
+            return unexpected{std::move(meshResult).error()};
+        }
 
-            meshData.clear();
-            return renderMesh(meshResult.value(), mode, color);
-        });
+        meshData.clear();
+        return renderMesh(*meshResult, mode, color);
     }
 
     expected<void, std::string> JoltPhysicsDebugRenderer::renderText() noexcept
@@ -206,46 +203,40 @@ namespace darmok::physics3d
 
     expected<void, std::string> JoltPhysicsDebugRenderer::renderMesh(const Mesh& mesh, EDrawMode mode, const Color& color) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(!_encoder)
         {
-            if(!_encoder)
-            {
-                return {};
-            }
-            auto& encoder = _encoder.value();
-            if(mesh.render(encoder))
-            {
-                return renderSubmit(mode, color);
-            }
             return {};
-        });
+        }
+        auto& encoder = *_encoder;
+        if(mesh.render(encoder))
+        {
+            return renderSubmit(mode, color);
+        }
+        return {};
     }
 
     expected<void, std::string> JoltPhysicsDebugRenderer::renderSubmit(EDrawMode mode, const Color& color) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(!_encoder)
         {
-            if(!_encoder)
-            {
-                return unexpected<std::string>{"missing encoder"};
-            }
-            if(!_viewId)
-            {
-                return unexpected<std::string>{"missing view id"};
-            }
-            auto v = Colors::normalize(color);
-            _encoder->setUniform(_colorUniform, glm::value_ptr(v));
+            return unexpected<std::string>{"missing encoder"};
+        }
+        if(!_viewId)
+        {
+            return unexpected<std::string>{"missing view id"};
+        }
+        auto v = Colors::normalize(color);
+        _encoder->setUniform(_colorUniform, glm::value_ptr(v));
 
-            uint64_t state = BGFX_STATE_DEFAULT;
-            if(mode == EDrawMode::Wireframe)
-            {
-                state |= BGFX_STATE_PT_LINES;
-            }
+        uint64_t state = BGFX_STATE_DEFAULT;
+        if(mode == EDrawMode::Wireframe)
+        {
+            state |= BGFX_STATE_PT_LINES;
+        }
 
-            _encoder->setState(state);
-            _encoder->submit(_viewId.value(), _program->getHandle());
-            return {};
-        });
+        _encoder->setState(state);
+        _encoder->submit(*_viewId, _program->getHandle());
+        return {};
     }
 
     void JoltPhysicsDebugRenderer::DrawLine(JPH::RVec3Arg from, JPH::RVec3Arg to, JPH::ColorArg color) noexcept
@@ -411,25 +402,22 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsDebugRendererImpl::doInit() noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(!_app)
         {
-            if(!_app)
+            return unexpected<std::string>{"missing app ref"};
+        }
+        _app->getInput().addListener("enable", _def.enable_events(), *this);
+        const auto& fontPath = _def.font_path();
+        if(!fontPath.empty())
+        {
+            auto fontResult = _app->getAssets().getFontLoader().load(fontPath);
+            if(!fontResult)
             {
-                return unexpected<std::string>{"missing app ref"};
+                return unexpected<std::string>{StringUtils::format("failed to load font '{}': {}", fontPath, fontResult.error())};
             }
-            _app->getInput().addListener("enable", _def.enable_events(), *this);
-            const auto& fontPath = _def.font_path();
-            if(!fontPath.empty())
-            {
-                auto fontResult = _app->getAssets().getFontLoader().load(fontPath);
-                if(!fontResult)
-                {
-                    return unexpected<std::string>{StringUtils::format("failed to load font '{}': {}", fontPath, fontResult.error())};
-                }
-                _font = fontResult.value();
-            }
-            return {};
-        });
+            _font = *fontResult;
+        }
+        return {};
     }
 
     expected<void, std::string> PhysicsDebugRendererImpl::init(Camera& cam, Scene& scene, App& app) noexcept
@@ -457,29 +445,26 @@ namespace darmok::physics3d
 
     expected<void, std::string> PhysicsDebugRendererImpl::afterRender(const CameraRenderContext& ctx) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(!_enabled)
         {
-            if(!_enabled)
-            {
-                return {};
-            }
-            if(!_jolt)
-            {
-                return unexpected<std::string>{"missing jolt debug renderer"};
-            }
-            auto const system = _scene->getSceneComponent<PhysicsSystem>();
-            if(!system)
-            {
-                return unexpected<std::string>{"missing physics system scene component"};
-            }
-            auto const joltSystem = system->getImpl().getJolt();
-            if(!joltSystem)
-            {
-                return unexpected<std::string>{"uninitialized jolt system"};
-            }
+            return {};
+        }
+        if(!_jolt)
+        {
+            return unexpected<std::string>{"missing jolt debug renderer"};
+        }
+        auto const system = _scene->getSceneComponent<PhysicsSystem>();
+        if(!system)
+        {
+            return unexpected<std::string>{"missing physics system scene component"};
+        }
+        auto const joltSystem = system->getImpl().getJolt();
+        if(!joltSystem)
+        {
+            return unexpected<std::string>{"uninitialized jolt system"};
+        }
 
-            return _jolt->render(_def, _font, joltSystem.value(), ctx.viewId, ctx.encoder);
-        });
+        return _jolt->render(_def, _font, *joltSystem, ctx.viewId, ctx.encoder);
     }
 
     expected<void, std::string> PhysicsDebugRendererImpl::onInputEvent(const std::string& /*tag*/) noexcept

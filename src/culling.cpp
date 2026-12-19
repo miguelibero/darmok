@@ -94,25 +94,22 @@ namespace darmok
 
     expected<void, std::string> OcclusionCuller::init(Camera& cam, Scene& scene, App& /*app*/) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        _cam = cam;
+        _scene = scene;
+        auto progResult = StandardProgramLoader::load(Program::Standard::Shadow);
+        if(!progResult)
         {
-            _cam = cam;
-            _scene = scene;
-            auto progResult = StandardProgramLoader::load(Program::Standard::Shadow);
-            if(!progResult)
-            {
-                return unexpected{std::move(progResult).error()};
-            }
-            _prog = progResult.value();
-            auto boxResult = MeshData{Cube{}}.createMesh(_prog->getVertexLayout());
-            if(!boxResult)
-            {
-                return unexpected{std::move(boxResult).error()};
-            }
-            _boxMesh = std::make_unique<Mesh>(std::move(boxResult).value());
-            scene.onDestroyComponent<Renderable>().connect<&OcclusionCuller::onRenderableDestroyed>(*this);
-            return {};
-        });
+            return unexpected{std::move(progResult).error()};
+        }
+        _prog = *progResult;
+        auto boxResult = MeshData{Cube{}}.createMesh(_prog->getVertexLayout());
+        if(!boxResult)
+        {
+            return unexpected{std::move(boxResult).error()};
+        }
+        _boxMesh = std::make_unique<Mesh>(std::move(*boxResult));
+        scene.onDestroyComponent<Renderable>().connect<&OcclusionCuller::onRenderableDestroyed>(*this);
+        return {};
     }
 
     expected<void, std::string> OcclusionCuller::load(const Definition& def) noexcept
@@ -133,32 +130,29 @@ namespace darmok
 
     expected<bgfx::ViewId, std::string> OcclusionCuller::renderReset(bgfx::ViewId viewId) noexcept
     {
-        return catchExceptions([&] -> expected<bgfx::ViewId, std::string>
+        _viewId.reset();
+        if(!_cam)
         {
-            _viewId.reset();
-            if(!_cam)
-            {
-                _frameBuffer.reset();
-                return viewId;
-            }
-            _viewId = viewId;
-            _cam->configureView(viewId, "Occlusion Culling");
+            _frameBuffer.reset();
+            return viewId;
+        }
+        _viewId = viewId;
+        _cam->configureView(viewId, "Occlusion Culling");
 
-            auto const vp = _cam->getCombinedViewport();
-            auto const size = vp.origin + vp.size;
-            if(!_frameBuffer || _frameBuffer->getSize() != size)
+        auto const vp = _cam->getCombinedViewport();
+        auto const size = vp.origin + vp.size;
+        if(!_frameBuffer || _frameBuffer->getSize() != size)
+        {
+            auto fbResult = FrameBuffer::load(size);
+            if(!fbResult)
             {
-                auto fbResult = FrameBuffer::load(size);
-                if(!fbResult)
-                {
-                    return unexpected{std::move(fbResult).error()};
-                }
-                _frameBuffer = std::make_unique<FrameBuffer>(std::move(fbResult).value());
+                return unexpected{std::move(fbResult).error()};
             }
-            _frameBuffer->configureView(viewId);
+            _frameBuffer = std::make_unique<FrameBuffer>(std::move(*fbResult));
+        }
+        _frameBuffer->configureView(viewId);
 
-            return ++viewId;
-        });
+        return ++viewId;
     }
 
     expected<void, std::string> OcclusionCuller::shutdown() noexcept
@@ -197,122 +191,116 @@ namespace darmok
 
     expected<void, std::string> OcclusionCuller::updateQueries() noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(!_scene || !_viewId || !_cam || !_cam->isEnabled())
         {
-            if(!_scene || !_viewId || !_cam || !_cam->isEnabled())
-            {
-                return {};
-            }
-            if((bgfx::getCaps()->supported & BGFX_CAPS_OCCLUSION_QUERY) == 0U)
-            {
-                return unexpected<std::string>{"occlusion queries are not supported by the renderer"};
-            }
+            return {};
+        }
+        if((bgfx::getCaps()->supported & BGFX_CAPS_OCCLUSION_QUERY) == 0U)
+        {
+            return unexpected<std::string>{"occlusion queries are not supported by the renderer"};
+        }
 
-            // Boxes are used as occluders too, so the depth written by an entity
-            // is a shrunk version of its bounds (_def.occluder_scale()) to avoid hiding visible entities behind it.
-            // The query box is not culled so that it also counts when the camera is inside of it.
-            static const uint64_t queryState = BGFX_STATE_DEPTH_TEST_LEQUAL;
-            static const uint64_t occluderState = BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_WRITE_Z | BGFX_STATE_CULL_CW;
+        // Boxes are used as occluders too, so the depth written by an entity
+        // is a shrunk version of its bounds (_def.occluder_scale()) to avoid hiding visible entities behind it.
+        // The query box is not culled so that it also counts when the camera is inside of it.
+        static const uint64_t queryState = BGFX_STATE_DEPTH_TEST_LEQUAL;
+        static const uint64_t occluderState = BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_WRITE_Z | BGFX_STATE_CULL_CW;
 
-            auto const viewId = _viewId.value();
-            auto& encoder = *bgfx::begin();
-            auto& scene = _scene.value();
-            _cam->setViewTransform(viewId);
-            auto const view = _cam->getViewMatrix();
-            const Frustum camFrust{_cam->getViewProjectionMatrix()};
+        auto const viewId = *_viewId;
+        auto& encoder = *bgfx::begin();
+        auto& scene = *_scene;
+        _cam->setViewTransform(viewId);
+        auto const view = _cam->getViewMatrix();
+        const Frustum camFrust{_cam->getViewProjectionMatrix()};
 
-            // sort the entities from near to far so that the near ones occlude the far ones
-            struct Candidate
+        // sort the entities from near to far so that the near ones occlude the far ones
+        struct Candidate
+        {
+            Entity entity;
+            BoundingBox bounds;
+            float depth;
+        };
+        std::vector<Candidate> candidates;
+        for(auto entity : _cam->getEntities(CullingUtils::getEntityFilter()))
+        {
+            if(auto bounds = CullingUtils::getEntityBounds(scene, entity))
             {
-                Entity entity;
-                BoundingBox bounds;
-                float depth;
-            };
-            std::vector<Candidate> candidates;
-            for(auto entity : _cam->getEntities(CullingUtils::getEntityFilter()))
-            {
-                if(auto bounds = CullingUtils::getEntityBounds(scene, entity))
+                if(!CullingUtils::canSee(scene, entity, *bounds, camFrust))
                 {
-                    if(!CullingUtils::canSee(scene, entity, bounds.value(), camFrust))
+                    // out of the frustum the query result is meaningless, it will not be valid
+                    // for a few frames after the entity is back in view
+                    if(auto const itr = _queries.find(entity); itr != _queries.end())
                     {
-                        // out of the frustum the query result is meaningless, it will not be valid
-                        // for a few frames after the entity is back in view
-                        if(auto const itr = _queries.find(entity); itr != _queries.end())
-                        {
-                            itr->second.graceFrames = _def.grace_period();
-                            itr->second.invisibleFrames = 0;
-                        }
-                        continue;
+                        itr->second.graceFrames = _def.grace_period();
+                        itr->second.invisibleFrames = 0;
                     }
-                    glm::mat4 world{1.F};
-                    if(auto const trans = scene.getComponentInParent<const Transform>(entity))
-                    {
-                        world = trans->getWorldMatrix();
-                    }
-                    auto const center = glm::vec3{view * world * glm::vec4{((bounds->min + bounds->max) * 0.5F), 1.F}};
-                    candidates.push_back({.entity = entity, .bounds = bounds.value(), .depth = center.z});
-                }
-            }
-            std::ranges::sort(candidates, [](auto& a, auto& b)
-            {
-                return a.depth < b.depth;
-            });
-
-            std::vector<std::string> errors;
-            for(auto const& candidate : candidates)
-            {
-                auto& query = getQuery(candidate.entity);
-                updateQueryState(query);
-                auto queryResult = submitBox(encoder, viewId, candidate.entity, candidate.bounds, queryState, query.handle);
-                if(!queryResult)
-                {
-                    errors.push_back(std::move(queryResult).error());
                     continue;
                 }
-                auto const center = (candidate.bounds.min + candidate.bounds.max) * 0.5F;
-                auto const size = candidate.bounds.size() * _def.occluder_scale();
-                BoundingBox const occluder{center - size * 0.5F, center + size * 0.5F};
-                auto occluderResult = submitBox(encoder, viewId, candidate.entity, occluder, occluderState);
-                if(!occluderResult)
+                glm::mat4 world{1.F};
+                if(auto const trans = scene.getComponentInParent<const Transform>(entity))
                 {
-                    errors.push_back(std::move(occluderResult).error());
+                    world = trans->getWorldMatrix();
                 }
+                auto const center = glm::vec3{view * world * glm::vec4{((bounds->min + bounds->max) * 0.5F), 1.F}};
+                candidates.push_back({.entity = entity, .bounds = *bounds, .depth = center.z});
             }
-
-            bgfx::end(&encoder);
-            return StringUtils::joinExpectedErrors(errors);
+        }
+        std::ranges::sort(candidates, [](auto& a, auto& b)
+        {
+            return a.depth < b.depth;
         });
+
+        std::vector<std::string> errors;
+        for(auto const& candidate : candidates)
+        {
+            auto& query = getQuery(candidate.entity);
+            updateQueryState(query);
+            auto queryResult = submitBox(encoder, viewId, candidate.entity, candidate.bounds, queryState, query.handle);
+            if(!queryResult)
+            {
+                errors.push_back(std::move(queryResult).error());
+                continue;
+            }
+            auto const center = (candidate.bounds.min + candidate.bounds.max) * 0.5F;
+            auto const size = candidate.bounds.size() * _def.occluder_scale();
+            BoundingBox const occluder{center - size * 0.5F, center + size * 0.5F};
+            auto occluderResult = submitBox(encoder, viewId, candidate.entity, occluder, occluderState);
+            if(!occluderResult)
+            {
+                errors.push_back(std::move(occluderResult).error());
+            }
+        }
+
+        bgfx::end(&encoder);
+        return StringUtils::joinExpectedErrors(errors);
     }
 
     expected<void, std::string> OcclusionCuller::submitBox(bgfx::Encoder& encoder, bgfx::ViewId viewId, Entity entity,
                                                            const BoundingBox& bounds, uint64_t state, std::optional<bgfx::OcclusionQueryHandle> query) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(!_boxMesh)
         {
-            if(!_boxMesh)
-            {
-                return unexpected<std::string>{"box mesh not loaded"};
-            }
-            // the unit box is moved and scaled to the bounds instead of creating a mesh per entity
-            auto boxTrans = glm::translate(glm::mat4{1.F}, (bounds.min + bounds.max) * 0.5F) * glm::scale(glm::mat4{1.F}, bounds.size());
-            _cam->setEntityTransform(entity, encoder, boxTrans);
-            auto renderResult = _boxMesh->render(encoder);
-            if(!renderResult)
-            {
-                return renderResult;
-            }
-            encoder.setState(state);
-            auto const prog = _prog->getHandle();
-            if(query)
-            {
-                encoder.submit(viewId, prog, query.value());
-            }
-            else
-            {
-                encoder.submit(viewId, prog);
-            }
-            return {};
-        });
+            return unexpected<std::string>{"box mesh not loaded"};
+        }
+        // the unit box is moved and scaled to the bounds instead of creating a mesh per entity
+        auto boxTrans = glm::translate(glm::mat4{1.F}, (bounds.min + bounds.max) * 0.5F) * glm::scale(glm::mat4{1.F}, bounds.size());
+        _cam->setEntityTransform(entity, encoder, boxTrans);
+        auto renderResult = _boxMesh->render(encoder);
+        if(!renderResult)
+        {
+            return renderResult;
+        }
+        encoder.setState(state);
+        auto const prog = _prog->getHandle();
+        if(query)
+        {
+            encoder.submit(viewId, prog, *query);
+        }
+        else
+        {
+            encoder.submit(viewId, prog);
+        }
+        return {};
     }
 
     OcclusionCuller::QueryData& OcclusionCuller::getQuery(Entity entity) noexcept
@@ -449,19 +437,36 @@ namespace darmok
 
     expected<void, std::string> CullingDebugRenderer::afterRender(const RenderContext& ctx) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
-        {
-            uint8_t debugColor = 0;
-            MeshData meshData;
+        uint8_t debugColor = 0;
+        MeshData meshData;
 
-            auto const mainCam = _mainCam ? _mainCam : _cam;
-            if(mainCam)
+        auto const mainCam = _mainCam ? _mainCam : _cam;
+        if(mainCam)
+        {
+            const Frustum frust{mainCam->getViewProjectionMatrix()};
+            for(auto const& plane : frust.getPlanes())
             {
-                const Frustum frust{mainCam->getViewProjectionMatrix()};
-                for(auto const& plane : frust.getPlanes())
+                meshData += MeshData{plane, Mesh::Definition::FillOutline};
+                auto renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, false);
+                if(!renderResult)
                 {
-                    meshData += MeshData{plane, Mesh::Definition::FillOutline};
-                    auto renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, false);
+                    return unexpected{std::move(renderResult).error()};
+                }
+                ++debugColor;
+            }
+        }
+
+        if(_cam && _scene)
+        {
+            auto& scene = *_scene;
+            auto const entities = _cam->getEntities(CullingUtils::getEntityFilter());
+            for(auto entity : entities)
+            {
+                if(auto bbox = CullingUtils::getEntityBounds(scene, entity))
+                {
+                    meshData += MeshData{Cube{*bbox}, Mesh::Definition::FillOutline};
+                    _cam->setEntityTransform(entity, ctx.encoder);
+                    auto renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, true);
                     if(!renderResult)
                     {
                         return unexpected{std::move(renderResult).error()};
@@ -469,27 +474,7 @@ namespace darmok
                     ++debugColor;
                 }
             }
-
-            if(_cam && _scene)
-            {
-                auto& scene = _scene.value();
-                auto const entities = _cam->getEntities(CullingUtils::getEntityFilter());
-                for(auto entity : entities)
-                {
-                    if(auto bbox = CullingUtils::getEntityBounds(scene, entity))
-                    {
-                        meshData += MeshData{Cube{*bbox}, Mesh::Definition::FillOutline};
-                        _cam->setEntityTransform(entity, ctx.encoder);
-                        auto renderResult = _debugRender.renderMesh(meshData, ctx.viewId, ctx.encoder, debugColor, true);
-                        if(!renderResult)
-                        {
-                            return unexpected{std::move(renderResult).error()};
-                        }
-                        ++debugColor;
-                    }
-                }
-            }
-            return {};
-        });
+        }
+        return {};
     }
 } // namespace darmok

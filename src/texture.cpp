@@ -98,30 +98,27 @@ namespace darmok
 
     expected<void, std::string> TextureDefinitionWrapper::loadSource(const protobuf::TextureSource& src, bx::AllocatorI& alloc, bool generateMips) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        auto createResult = ConstTextureSourceWrapper{src}.createImage(alloc);
+        if(!createResult)
         {
-            auto createResult = ConstTextureSourceWrapper{src}.createImage(alloc);
-            if(!createResult)
+            return unexpected{createResult.error()};
+        }
+        auto img = std::move(*createResult);
+        if(generateMips && img.getMipCount() == 1)
+        {
+            auto mipsResult = img.generateMips();
+            if(!mipsResult)
             {
-                return unexpected{createResult.error()};
+                return unexpected{mipsResult.error()};
             }
-            auto img = std::move(createResult).value();
-            if(generateMips && img.getMipCount() == 1)
-            {
-                auto mipsResult = img.generateMips();
-                if(!mipsResult)
-                {
-                    return unexpected{mipsResult.error()};
-                }
-                img = std::move(mipsResult).value();
-            }
-            auto loadResult = loadImage(img);
-            if(loadResult && src.mips())
-            {
-                _def.mutable_config()->set_mips(true);
-            }
-            return loadResult;
-        });
+            img = std::move(*mipsResult);
+        }
+        auto loadResult = loadImage(img);
+        if(loadResult && src.mips())
+        {
+            _def.mutable_config()->set_mips(true);
+        }
+        return loadResult;
     }
 
     expected<void, std::string> TextureDefinitionWrapper::loadImage(const Image& img) noexcept
@@ -466,15 +463,12 @@ namespace darmok
 
     expected<Texture, std::string> Texture::load(const Config& cfg, uint64_t flags) noexcept
     {
-        return catchExceptions([&] -> expected<Texture, std::string>
+        auto result = createTextureHandle(cfg, flags);
+        if(!result)
         {
-            auto result = createTextureHandle(cfg, flags);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            return Texture{std::move(result).value(), cfg};
-        });
+            return unexpected{std::move(result).error()};
+        }
+        return Texture{std::move(*result), cfg};
     }
 
     expected<Texture, std::string> Texture::load(const Image& img, uint64_t flags) noexcept
@@ -488,17 +482,14 @@ namespace darmok
         {
             return Texture{{}, cfg};
         }
-        return catchExceptions([&] -> expected<Texture, std::string>
+        // copying the memory of the image because bgfx needs to maintain the memory for some frames
+        const auto* const mem = data.copyMem();
+        auto result = createTextureHandle(cfg, flags, mem);
+        if(!result)
         {
-            // copying the memory of the image because bgfx needs to maintain the memory for some frames
-            const auto* const mem = data.copyMem();
-            auto result = createTextureHandle(cfg, flags, mem);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            return Texture{std::move(result).value(), cfg};
-        });
+            return unexpected{std::move(result).error()};
+        }
+        return Texture{std::move(*result), cfg};
     }
 
     expected<Texture, std::string> Texture::load(const Definition& def) noexcept

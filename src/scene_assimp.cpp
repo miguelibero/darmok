@@ -211,56 +211,53 @@ namespace darmok
 
     expected<void, std::string> AssimpSceneDefinitionConverterImpl::addMeshComponents(EntityId entity, int index, bool addChild) noexcept
     {
-        return catchExceptions([&] -> expected<void, std::string>
+        if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
-            if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
-            {
-                return unexpected<std::string>{"invalid mesh index"};
-            }
-            auto const* assimpMesh = _assimpScene.mMeshes[index];
-            auto meshResult = getMesh(index);
-            if(!meshResult)
-            {
-                return unexpected{meshResult.error()};
-            }
-            auto& meshPath = meshResult.value();
-            auto matPath = getMaterial(assimpMesh->mMaterialIndex);
+            return unexpected<std::string>{"invalid mesh index"};
+        }
+        auto const* assimpMesh = _assimpScene.mMeshes[index];
+        auto meshResult = getMesh(index);
+        if(!meshResult)
+        {
+            return unexpected{meshResult.error()};
+        }
+        auto& meshPath = *meshResult;
+        auto matPath = getMaterial(assimpMesh->mMaterialIndex);
 
-            if(addChild)
-            {
-                auto const childEntity = _scene.createEntity();
-                TransformDefinition trans;
-                trans.set_name(convert<std::string>(assimpMesh->mName));
-                trans.set_parent(entt::to_integral(entity));
-                *trans.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{1.F});
-                _scene.setComponent(childEntity, trans);
-                entity = childEntity;
-            }
+        if(addChild)
+        {
+            auto const childEntity = _scene.createEntity();
+            TransformDefinition trans;
+            trans.set_name(convert<std::string>(assimpMesh->mName));
+            trans.set_parent(entt::to_integral(entity));
+            *trans.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{1.F});
+            _scene.setComponent(childEntity, trans);
+            entity = childEntity;
+        }
 
-            BoundingBox::Definition bounds;
-            auto const& assimpAabb = assimpMesh->mAABB;
-            *bounds.mutable_min() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMin));
-            *bounds.mutable_max() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMax));
-            _scene.setComponent(entity, bounds);
+        BoundingBox::Definition bounds;
+        auto const& assimpAabb = assimpMesh->mAABB;
+        *bounds.mutable_min() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMin));
+        *bounds.mutable_max() = convert<protobuf::Vec3>(convert<glm::vec3>(assimpAabb.mMax));
+        _scene.setComponent(entity, bounds);
 
-            if(!meshPath.empty())
-            {
-                RenderableDefinition renderable;
-                renderable.set_mesh_path(meshPath);
-                renderable.set_material_path(matPath);
-                _scene.setComponent(entity, renderable);
-            }
+        if(!meshPath.empty())
+        {
+            RenderableDefinition renderable;
+            renderable.set_mesh_path(meshPath);
+            renderable.set_material_path(matPath);
+            _scene.setComponent(entity, renderable);
+        }
 
-            auto armPath = getArmature(index);
-            if(!armPath.empty())
-            {
-                SkinnableDefinition skinnable;
-                skinnable.set_armature_path(armPath);
-                _scene.setComponent(entity, skinnable);
-            }
+        auto armPath = getArmature(index);
+        if(!armPath.empty())
+        {
+            SkinnableDefinition skinnable;
+            skinnable.set_armature_path(armPath);
+            _scene.setComponent(entity, skinnable);
+        }
 
-            return {};
-        });
+        return {};
     }
 
     Task<expected<void, std::string>> AssimpSceneDefinitionConverterImpl::run(std::stop_token stop) noexcept
@@ -797,41 +794,38 @@ namespace darmok
 
     expected<std::string, std::string> AssimpSceneDefinitionConverterImpl::getMesh(int index) noexcept
     {
-        return catchExceptions([&] -> expected<std::string, std::string>
+        if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
         {
-            if(index < 0 || std::cmp_greater_equal(index, _assimpScene.mNumMeshes))
-            {
-                return {};
-            }
-            const aiMesh* assimpMesh = _assimpScene.mMeshes[index];
-            auto const itr = _meshPaths.find(assimpMesh);
-            if(itr != _meshPaths.end())
-            {
-                return itr->second;
-            }
-            Mesh::Source meshSrc;
-            auto result = updateMesh(meshSrc, *assimpMesh);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            if(!result.value())
-            {
-                return std::string{};
-            }
-            auto const path = "mesh_" + std::to_string(index);
-            if(meshSrc.name().empty())
-            {
-                meshSrc.set_name(convert<std::string>(assimpMesh->mName));
-            }
-            _meshPaths.emplace(assimpMesh, path);
-            auto assetResult = _scene.addAsset(path, meshSrc);
-            if(!assetResult)
-            {
-                return unexpected{std::move(assetResult).error()};
-            }
-            return assetResult->string();
-        });
+            return {};
+        }
+        const aiMesh* assimpMesh = _assimpScene.mMeshes[index];
+        auto const itr = _meshPaths.find(assimpMesh);
+        if(itr != _meshPaths.end())
+        {
+            return itr->second;
+        }
+        Mesh::Source meshSrc;
+        auto result = updateMesh(meshSrc, *assimpMesh);
+        if(!result)
+        {
+            return unexpected{std::move(result).error()};
+        }
+        if(!*result)
+        {
+            return std::string{};
+        }
+        auto const path = "mesh_" + std::to_string(index);
+        if(meshSrc.name().empty())
+        {
+            meshSrc.set_name(convert<std::string>(assimpMesh->mName));
+        }
+        _meshPaths.emplace(assimpMesh, path);
+        auto assetResult = _scene.addAsset(path, meshSrc);
+        if(!assetResult)
+        {
+            return unexpected{std::move(assetResult).error()};
+        }
+        return assetResult->string();
     }
 
     std::string AssimpSceneDefinitionConverterImpl::getArmature(int index) noexcept
