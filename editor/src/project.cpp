@@ -238,6 +238,17 @@ namespace darmok::editor
         return true;
     }
 
+    expected<bool, std::string> EditorProject::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
+    {
+        auto& scene = getSceneDefinition();
+        auto result = scene.reparentEntity(childEntity, parentEntity);
+        if(result && *result)
+        {
+            onSceneChanged();
+        }
+        return result;
+    }
+
     bool EditorProject::commitHistory() noexcept
     {
         return _history.commit(_sceneDef);
@@ -607,8 +618,15 @@ namespace darmok::editor
 		auto result = _sceneDefWrapper.addAsset(path, asset);
         if (result)
         {
+            onSceneChanged();
             _sceneLoader.reload();
         }
         return result;
     }
-}
+
+    void EditorProject::onSceneChanged() noexcept
+    {
+        commitHistory();
+    }
+
+} // namespace darmok::editor

@@ -1,26 +1,30 @@
-#include "detail/audio_mini.hpp"
-#include <bx/bx.h>
-#include <darmok/audio.hpp>
-#include <fstream>
-#include <stdexcept>
 
 #ifdef __APPLE__
 #define MA_NO_RUNTIME_LINKING
 #endif
 #define MINIAUDIO_IMPLEMENTATION
+
+#include <darmok/audio.hpp>
 #include <darmok/audio_fwd.hpp>
 #include <darmok/audio_mini.hpp>
 #include <darmok/data.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/loader.hpp>
 #include <darmok/optional_ref.hpp>
+
+#include "detail/audio_mini.hpp"
+
+#include <fstream>
+#include <stdexcept>
 #include <filesystem>
 #include <functional>
-#include <glm/ext/vector_float3.hpp>
 #include <memory>
-#include <miniaudio.h>
 #include <string>
 #include <utility>
+
+#include <miniaudio.h>
+#include <glm/ext/vector_float3.hpp>
+#include <bx/bx.h>
 
 namespace darmok
 {
@@ -43,21 +47,18 @@ namespace darmok
 
     expected<SoundImpl, std::string> SoundImpl::create(Data data) noexcept
     {
-        return catchExceptions([&] -> expected<SoundImpl, std::string>
+        auto result = MiniaudioDecoder::create(data);
+        if(!result)
         {
-            auto result = MiniaudioDecoder::create(data);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            auto decoder = std::move(result).value();
-            auto duration = decoder.getDuration();
-            if(!duration)
-            {
-                return unexpected{std::move(duration).error()};
-            }
-            return SoundImpl{std::move(data), std::move(decoder), duration.value()};
-        });
+            return unexpected{std::move(result).error()};
+        }
+        auto decoder = std::move(result).value();
+        auto duration = decoder.getDuration();
+        if(!duration)
+        {
+            return unexpected{std::move(duration).error()};
+        }
+        return SoundImpl{std::move(data), std::move(decoder), *duration};
     }
 
     float SoundImpl::getDuration() const noexcept

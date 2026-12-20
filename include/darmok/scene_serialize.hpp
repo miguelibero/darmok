@@ -51,6 +51,7 @@ namespace darmok
         [[nodiscard]] OptionalRef<const RegistryComponents> getTypeComponents(IdType typeId) const noexcept;
         [[nodiscard]] std::vector<std::reference_wrapper<const Any>> getComponents(EntityId entity) const noexcept;
         [[nodiscard]] OptionalRef<const Any> getComponent(EntityId entity, IdType typeId) const noexcept;
+        [[nodiscard]] bool isDescendant(EntityId entity1, EntityId entity2) const noexcept;
         [[nodiscard]] EntityId getEntity(const Any& anyComp) const noexcept;
         [[nodiscard]] bool hasComponent(EntityId entity, IdType typeId) const noexcept;
         [[nodiscard]] size_t getComponentCount(IdType typeId) const noexcept;
@@ -276,6 +277,7 @@ namespace darmok
         OptionalRef<RegistryComponents> getTypeComponents(IdType typeId) noexcept;
         OptionalRef<Any> getComponent(EntityId entity, IdType typeId) noexcept;
         bool destroyEntity(EntityId entity) noexcept;
+        expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept;
         bool removeComponent(EntityId entity, IdType typeId) noexcept;
         bool removeComponent(const Any& anyComp) noexcept;
         void clearEntities() noexcept;

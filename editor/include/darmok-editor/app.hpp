@@ -239,7 +239,6 @@ namespace darmok::editor
 
         expected<void, std::string> renderMainMenu() noexcept;
         expected<void, std::string> handleHistoryShortcuts() noexcept;
-        void updateHistory() noexcept;
         expected<void, std::string> renderMainToolbar() noexcept;
         void renderDockspace() noexcept;
         expected<bool, std::string> renderSceneTree() noexcept;
@@ -247,7 +246,7 @@ namespace darmok::editor
 
         using TransformDefinition = protobuf::Transform;
 
-        bool renderEntityDragDropTarget(EntityId entityId) noexcept;
+        expected<bool, std::string> renderEntityDragDropTarget(EntityId entityId) noexcept;
         bool renderSceneTreeBranch(EntityId entityId) noexcept;
         void onSceneTreeEntityClicked(EntityId entityId) noexcept;
         void onSceneTreeEntityFocused(EntityId entityId) noexcept;

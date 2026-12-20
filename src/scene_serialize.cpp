@@ -185,6 +185,27 @@ namespace darmok
         return protobuf::pairsToSortedVector(comps);
     }
 
+    bool ConstSceneDefinitionWrapper::isDescendant(EntityId entity1, EntityId entity2) const noexcept
+    {
+        static const size_t kMaxAncestor = 1024;
+        bool isDescendant = false;
+        for (size_t i = 0; entity1 != 0 && i < kMaxAncestor; ++i)
+        {
+            if (entity1 == entity2)
+            {
+                isDescendant = true;
+                break;
+            }
+            auto ancestorTrans = getComponent<Transform>(entity1);
+            if (!ancestorTrans)
+            {
+                break;
+            }
+            entity1 = ancestorTrans->parent();
+        }
+        return isDescendant;
+    }
+
     OptionalRef<const ConstSceneDefinitionWrapper::Any> ConstSceneDefinitionWrapper::getComponent(EntityId entity, IdType typeId) const noexcept
     {
         auto const typeComps = getTypeComponents(typeId);
@@ -711,6 +732,23 @@ namespace darmok
             }
         }
         return found;
+    }
+
+    expected<bool, std::string> SceneDefinitionWrapper::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
+    {
+        if (isDescendant(parentEntity, childEntity))
+        {
+            return unexpected{"an entity cannot become a child of one of its own descendants"};
+        }
+        auto trans = getOrAddComponent<Transform>(childEntity);
+        bool changed = false;
+        if (trans.parent() != parentEntity)
+        {
+            trans.set_parent(parentEntity);
+            setComponent(childEntity, trans);
+            changed = true;
+        }
+        return changed;
     }
 
     bool SceneDefinitionWrapper::removeComponent(EntityId entity, IdType typeId) noexcept

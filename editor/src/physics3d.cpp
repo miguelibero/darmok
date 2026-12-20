@@ -1,5 +1,3 @@
-#pragma once
-
 #include <darmok-editor/physics3d.hpp>
 #include <darmok/physics3d.hpp>
 #include <darmok/physics3d_character.hpp>

@@ -580,8 +580,8 @@ namespace darmok::editor
 
     expected<bool, std::string> EditorApp::renderSceneTree() noexcept
     {
+        expected<bool, std::string> result = false;
         auto& sceneDef = _proj.getSceneDefinition();
-        auto changed = false;
         if (ImGui::Begin(_sceneTreeWindowName))
         {
             ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
@@ -600,41 +600,37 @@ namespace darmok::editor
             }
             if (ImGui::TreeNodeEx(sceneName.c_str(), flags))
             {
-                if (renderEntityDragDropTarget(nullEntityId))
+                result = result = renderEntityDragDropTarget(nullEntityId);
+                if(result)
                 {
-                    changed = true;
-                }
-                if (ImGui::IsItemClicked())
-                {
-                    onSceneTreeSceneClicked();
-                }
-                for (auto entityId : sceneDef.getRootEntities())
-                {
-                    if (renderSceneTreeBranch(entityId))
+                    if (ImGui::IsItemClicked())
                     {
-                        changed = true;
+                        onSceneTreeSceneClicked();
+                    }
+                    for (auto entityId : sceneDef.getRootEntities())
+                    {
+                        if (renderSceneTreeBranch(entityId))
+                        {
+                            result = true;
+                        }
                     }
                 }
+
                 ImGui::TreePop();
             }
             if (ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_Delete))
             {
                 auto entity = _inspectorView.getSelectedEntity();
-                auto destroyResult = _proj.destroyEntity(entity);
-                if (!destroyResult)
-                {
-                    return unexpected{ std::move(destroyResult).error() };
-                }
-                if (destroyResult.value())
+                result = _proj.destroyEntity(entity);
+                if (result && *result)
                 {
                     onObjectSelected(nullEntityId);
-                    changed = true;
                 }
             }
             _revealEntity = nullEntityId;
         }
         ImGui::End();
-        return changed;
+        return result;
     }
 
     bool EditorApp::renderSceneTreeBranch(EntityId entityId) noexcept
@@ -719,51 +715,28 @@ namespace darmok::editor
         return changed;
     }
 
-    bool EditorApp::renderEntityDragDropTarget(EntityId entityId) noexcept
+    expected<bool, std::string> EditorApp::renderEntityDragDropTarget(EntityId entityId) noexcept
     {
+        expected<bool, std::string> result = false;
         if (!ImGui::BeginDragDropTarget())
         {
-            return false;
+            return result;
         }
-        const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(entityDragType);
-        bool changed = false;
+        const ImGuiPayload* payload = ImGui::GetDragDropPayload();
         if (payload)
         {
             IM_ASSERT(payload->DataSize == sizeof(EntityId));
             auto droppedEntity = *static_cast<EntityId*>(payload->Data);
-            auto& scene = _proj.getSceneDefinition();
-            // an entity can not become a child of one of its own descendants
-            auto isDescendant = false;
-            auto ancestor = entityId;
-            for (size_t i = 0; ancestor != 0 && i < 1024; ++i)
+            if(!_proj.getSceneDefinition().isDescendant(entityId, droppedEntity))
             {
-                if (ancestor == droppedEntity)
+                if(ImGui::AcceptDragDropPayload(entityDragType))
                 {
-                    isDescendant = true;
-                    break;
-                }
-                auto ancestorTrans = scene.getComponent<Transform::Definition>(ancestor);
-                if (!ancestorTrans)
-                {
-                    break;
-                }
-                ancestor = ancestorTrans->parent();
-            }
-            if (!isDescendant)
-            {
-                if (auto trans = scene.getComponent<Transform::Definition>(droppedEntity))
-                {
-                    if (trans->parent() != entityId)
-                    {
-                        trans->set_parent(entityId);
-                        scene.setComponent(droppedEntity, *trans);
-                        changed = true;
-                    }
+                    result = _proj.reparentEntity(droppedEntity, entityId);
                 }
             }
         }
         ImGui::EndDragDropTarget();
-        return changed;
+        return result;
     }
 
     void EditorApp::focusNextWindowOnPlaybackChange(bool played) noexcept
@@ -793,28 +766,6 @@ namespace darmok::editor
             return _proj.undo();
         }
         return {};
-    }
-
-    void EditorApp::updateHistory() noexcept
-    {
-        auto busy = ImGui::IsAnyItemActive();
-        for (int i = 0; i < ImGuiMouseButton_COUNT && !busy; ++i)
-        {
-            busy = ImGui::IsMouseDown(i);
-        }
-        for (int key = ImGuiKey_NamedKey_BEGIN; key < ImGuiKey_NamedKey_END && !busy; ++key)
-        {
-            busy = ImGui::IsKeyDown(static_cast<ImGuiKey>(key));
-        }
-        if (busy)
-        {
-            _historyPending = true;
-        }
-        else if (_historyPending)
-        {
-            _historyPending = false;
-            _proj.commitHistory();
-        }
     }
 
     expected<void, std::string> EditorApp::imguiRender() noexcept
@@ -849,7 +800,6 @@ namespace darmok::editor
             _errorPopup.clear();
         }
 
-        updateHistory();
         return {};
     }
 

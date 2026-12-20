@@ -1248,7 +1248,7 @@ namespace darmok
         auto const path = src.name() + ".slang";
         Slang::ComPtr<slang::IBlob> diagnostics;
 
-        addLog("loading program source...");
+        // addLog("loading program source...");
         Slang::ComPtr<slang::IModule> const module{session.loadModuleFromSourceString(src.name().c_str(), path.c_str(), src.data().c_str(), diagnostics.writeRef())};
         if(module == nullptr)
         {

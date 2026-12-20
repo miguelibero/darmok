@@ -156,6 +156,8 @@ namespace darmok
             case aiOrigin_END:
                 whence = SEEK_END;
                 break;
+            default:
+                break;
             }
 
             return std::fseek(_file, offset, whence) == 0
@@ -170,9 +172,9 @@ namespace darmok
 
         size_t FileSize() const override
         {
-            auto position = std::ftell(_file);
+            const auto position = std::ftell(_file);
             std::fseek(_file, 0, SEEK_END);
-            auto size = std::ftell(_file);
+            const auto size = std::ftell(_file);
             std::fseek(_file, position, SEEK_SET);
             return static_cast<size_t>(size);
         }
