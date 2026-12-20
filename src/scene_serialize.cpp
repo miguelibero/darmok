@@ -189,15 +189,15 @@ namespace darmok
     {
         static const size_t kMaxAncestor = 1024;
         bool isDescendant = false;
-        for (size_t i = 0; entity1 != 0 && i < kMaxAncestor; ++i)
+        for(size_t i = 0; entity1 != 0 && i < kMaxAncestor; ++i)
         {
-            if (entity1 == entity2)
+            if(entity1 == entity2)
             {
                 isDescendant = true;
                 break;
             }
             auto ancestorTrans = getComponent<Transform>(entity1);
-            if (!ancestorTrans)
+            if(!ancestorTrans)
             {
                 break;
             }
@@ -736,13 +736,13 @@ namespace darmok
 
     expected<bool, std::string> SceneDefinitionWrapper::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
     {
-        if (isDescendant(parentEntity, childEntity))
+        if(isDescendant(parentEntity, childEntity))
         {
             return unexpected{"an entity cannot become a child of one of its own descendants"};
         }
         auto trans = getOrAddComponent<Transform>(childEntity);
         bool changed = false;
-        if (trans.parent() != parentEntity)
+        if(trans.parent() != parentEntity)
         {
             trans.set_parent(parentEntity);
             setComponent(childEntity, trans);

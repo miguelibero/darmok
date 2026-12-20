@@ -14,17 +14,17 @@
 
 #include "detail/audio_mini.hpp"
 
-#include <fstream>
-#include <stdexcept>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
-#include <miniaudio.h>
-#include <glm/ext/vector_float3.hpp>
 #include <bx/bx.h>
+#include <glm/ext/vector_float3.hpp>
+#include <miniaudio.h>
 
 namespace darmok
 {

@@ -289,12 +289,12 @@ namespace darmok
             return unexpected{importer.GetErrorString()};
         }
         return fixScene(importer);
-    }    
+    }
 
     AssimpLoader::Result AssimpLoaderImpl::loadFromMemory(DataView data, const Config& config) const noexcept
     {
         Assimp::Importer importer;
-        
+
         config.setupImporter(importer);
 
         return catchExceptions([&] -> Result
