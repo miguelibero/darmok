@@ -40,8 +40,8 @@ namespace darmok
         }
     }; // namespace MiniaudioDetail
 
-    SoundImpl::SoundImpl(Data data, MiniaudioDecoder decoder, float duration) noexcept
-        : _data{std::move(data)}, _decoder{std::move(decoder)}, _duration{duration}
+    SoundImpl::SoundImpl(Data data, float duration) noexcept
+        : _data{std::move(data)}, _duration{duration}
     {
     }
 
@@ -52,13 +52,12 @@ namespace darmok
         {
             return unexpected{std::move(result).error()};
         }
-        auto decoder = std::move(*result);
-        auto duration = decoder.getDuration();
+        auto duration = result->getDuration();
         if(!duration)
         {
             return unexpected{std::move(duration).error()};
         }
-        return SoundImpl{std::move(data), std::move(decoder), *duration};
+        return SoundImpl{std::move(data), *duration};
     }
 
     float SoundImpl::getDuration() const noexcept
@@ -93,8 +92,8 @@ namespace darmok
         return *_impl;
     }
 
-    MusicImpl::MusicImpl(Data data, MiniaudioDecoder decoder, float duration) noexcept
-        : _data{std::move(data)}, _decoder{std::move(decoder)}, _duration{duration}
+    MusicImpl::MusicImpl(Data data, float duration) noexcept
+        : _data{std::move(data)}, _duration{duration}
     {
     }
 
@@ -105,13 +104,12 @@ namespace darmok
         {
             return unexpected{std::move(result).error()};
         }
-        auto decoder = std::move(*result);
-        auto duration = decoder.getDuration();
+        auto duration = result->getDuration();
         if(!duration)
         {
             return unexpected{std::move(duration).error()};
         }
-        return MusicImpl{std::move(data), std::move(decoder), *duration};
+        return MusicImpl{std::move(data), *duration};
     }
 
     float MusicImpl::getDuration() const noexcept
@@ -153,7 +151,7 @@ namespace darmok
 
     MiniaudioSoundLoader::Result MiniaudioSoundLoader::decode(const std::filesystem::path& /*path*/, Data&& data) noexcept
     {
-        auto implResult = SoundImpl::create(data);
+        auto implResult = SoundImpl::create(std::move(data));
         if(!implResult)
         {
             return unexpected{std::move(implResult).error()};
@@ -169,7 +167,7 @@ namespace darmok
 
     MiniaudioMusicLoader::Result MiniaudioMusicLoader::decode(const std::filesystem::path& /*path*/, Data&& data) noexcept
     {
-        auto implResult = MusicImpl::create(data);
+        auto implResult = MusicImpl::create(std::move(data));
         if(!implResult)
         {
             return unexpected{std::move(implResult).error()};
@@ -214,6 +212,10 @@ namespace darmok
 
     MiniaudioDecoder& MiniaudioDecoder::operator=(MiniaudioDecoder&& other) noexcept
     {
+        if(this == &other)
+        {
+            return *this;
+        }
         uninit();
         _decoder = std::move(other)._decoder;
         return *this;
@@ -259,6 +261,10 @@ namespace darmok
 
     MiniaudioSoundGroup& MiniaudioSoundGroup::operator=(MiniaudioSoundGroup&& other) noexcept
     {
+        if(this == &other)
+        {
+            return *this;
+        }
         uninit();
         _group = std::move(other)._group;
         return *this;
@@ -349,6 +355,10 @@ namespace darmok
 
     MiniaudioSound& MiniaudioSound::operator=(MiniaudioSound&& other) noexcept
     {
+        if(this == &other)
+        {
+            return *this;
+        }
         uninit();
         _sound = std::move(other)._sound;
         _decoder = std::move(other)._decoder;
@@ -435,7 +445,7 @@ namespace darmok
             return unexpected{std::move(groupResult).error()};
         }
         _soundGroup = std::move(*groupResult);
-        groupResult = MiniaudioSoundGroup::create(*_engine, MA_SOUND_FLAG_STREAM);
+        groupResult = MiniaudioSoundGroup::create(*_engine);
         if(!groupResult)
         {
             return unexpected{std::move(groupResult).error()};
@@ -481,6 +491,16 @@ namespace darmok
         return std::ref(elm.miniaudio);
     }
 
+    expected<void, std::string> AudioSystemImpl::startLastSound() noexcept
+    {
+        auto result = _sounds.back().miniaudio.start();
+        if(!result)
+        {
+            _sounds.pop_back();
+        }
+        return result;
+    }
+
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Sound>& sound) noexcept
     {
         auto result = createMiniaudioSound(sound);
@@ -488,8 +508,7 @@ namespace darmok
         {
             return unexpected{std::move(result).error()};
         }
-        auto& maSound = result->get();
-        return maSound.start();
+        return startLastSound();
     }
 
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Sound>& sound, const glm::vec3& pos) noexcept
@@ -499,9 +518,8 @@ namespace darmok
         {
             return unexpected{std::move(result).error()};
         }
-        auto& maSound = result->get();
-        maSound.setPosition(pos);
-        return maSound.start();
+        result->get().setPosition(pos);
+        return startLastSound();
     }
 
     expected<void, std::string> AudioSystemImpl::play(const std::shared_ptr<Music>& music) noexcept
@@ -516,10 +534,14 @@ namespace darmok
         {
             return unexpected{std::move(result).error()};
         }
+        result->setLooping(true);
+        auto startResult = result->start();
+        if(!startResult)
+        {
+            return unexpected{std::move(startResult).error()};
+        }
         _music = {.miniaudio = std::move(*result), .darmok = music};
-        auto& maSound = _music->miniaudio;
-        maSound.setLooping(true);
-        return maSound.start();
+        return {};
     }
 
     float AudioSystemImpl::getVolume(AudioGroup group) const noexcept

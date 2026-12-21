@@ -45,9 +45,8 @@ namespace darmok
 
       private:
         Data _data;
-        MiniaudioDecoder _decoder;
         float _duration;
-        SoundImpl(Data data, MiniaudioDecoder decoder, float duration) noexcept;
+        SoundImpl(Data data, float duration) noexcept;
     };
 
     class MusicImpl final
@@ -59,9 +58,8 @@ namespace darmok
 
       private:
         Data _data;
-        MiniaudioDecoder _decoder;
         float _duration;
-        MusicImpl(Data data, MiniaudioDecoder decoder, float duration) noexcept;
+        MusicImpl(Data data, float duration) noexcept;
     };
 
     class MiniaudioSoundGroup final
@@ -135,6 +133,7 @@ namespace darmok
         std::optional<MiniaudioSoundGroup> _soundGroup;
         std::optional<MiniaudioSoundGroup> _musicGroup;
 
+        expected<void, std::string> startLastSound() noexcept;
         expected<std::reference_wrapper<MiniaudioSound>, std::string> createMiniaudioSound(const std::shared_ptr<Sound>& sound) noexcept;
 
         struct MusicElement
