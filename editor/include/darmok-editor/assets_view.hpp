@@ -26,6 +26,7 @@ namespace darmok::editor
         virtual std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept = 0;
         virtual void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept = 0;
         virtual void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept = 0;
+        virtual expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
     };
 
     class EditorAssetsView final
@@ -62,7 +63,7 @@ namespace darmok::editor
             _assetTypes.emplace(typeId, type);
         };
 
-        bool drawFolder(const std::filesystem::path& path, bool selected) noexcept;
+        expected<bool, std::string> drawFolder(const std::filesystem::path& path, bool selected) noexcept;
         bool drawAsset(const google::protobuf::Any& asset, const std::filesystem::path& path, bool selected) noexcept;
         AssetType getAssetType(const google::protobuf::Any& asset) const noexcept;
     };

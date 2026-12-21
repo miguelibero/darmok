@@ -211,6 +211,7 @@ namespace darmok::editor
     expected<EntityId, std::string> EditorProject::addEntity(EntityId parentEntityId) noexcept
     {
         auto entityId = _sceneDefWrapper.createEntity();
+        expected<EntityId, std::string> result = entityId;
         auto transDef = Transform::createDefinition();
         transDef.set_name("New Entity");
         transDef.set_parent(parentEntityId);
@@ -218,9 +219,14 @@ namespace darmok::editor
 
         if (_scene)
         {
-            DARMOK_TRY(_sceneLoader.load(_sceneDef, *_scene));
+            auto loadResult = _sceneLoader.load(_sceneDef, *_scene);
+            if (!loadResult)
+            {
+                result = unexpected{std::move(loadResult).error()};
+            }
         }
-        return entityId;
+        onSceneChanged();
+        return result;
     }
 
     expected<bool, std::string> EditorProject::destroyEntity(EntityId entityId) noexcept
@@ -229,12 +235,12 @@ namespace darmok::editor
         {
             return false;
         }
-        if (!_scene)
+        if (_scene)
         {
-            return unexpected<std::string>{"missing scene"};
+            auto entity = getComponentLoadContext().getEntity(entityId);
+            _scene->destroyEntity(entity);
         }
-        auto entity = getComponentLoadContext().getEntity(entityId);
-        _scene->destroyEntity(entity);
+        onSceneChanged();
         return true;
     }
 
@@ -243,6 +249,28 @@ namespace darmok::editor
         auto& scene = getSceneDefinition();
         auto result = scene.reparentEntity(childEntity, parentEntity);
         if(result && *result)
+        {
+            onSceneChanged();
+        }
+        return result;
+    }
+
+    expected<std::filesystem::path, std::string> EditorProject::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    {
+        auto& scene = getSceneDefinition();
+        auto result = scene.changeAssetPath(oldPath, newPath);
+        if(result)
+        {
+            onSceneChanged();
+        }
+        return result;
+    }
+
+    expected<bool, std::string> EditorProject::removeAsset(const std::filesystem::path& path) noexcept
+    {
+        auto& scene = getSceneDefinition();
+        auto result = scene.removeAsset(path);
+        if(result)
         {
             onSceneChanged();
         }

@@ -300,8 +300,8 @@ namespace darmok::editor
             auto& path = *_path;
             if (ImGui::Button("Remove Asset"))
             {
-                auto& sceneDef = BaseObjectEditor::getSceneDefinition();
-                if (!sceneDef.removeAsset(path))
+                auto& proj = BaseObjectEditor::getProject();
+                if(!proj.removeAsset(path))
                 {
                     return unexpected{ "failed to remove scene definition asset" };
                 }

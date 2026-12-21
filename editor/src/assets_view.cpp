@@ -59,8 +59,7 @@ namespace darmok::editor
         {
             return unexpected<std::string>{ "scene not loaded" };
         }
-        bool changed = false;
-
+        expected<bool, std::string> result = false;
         std::string title{ "Assets" };
         if (!_currentPath.empty())
         {
@@ -76,17 +75,18 @@ namespace darmok::editor
         }
 
         int i = 0;
-        auto drawItem = [&i, this, &selectedPath](const std::filesystem::path& path, OptionalRef<SceneDefinitionWrapper::Any> asset)
+        auto drawItem = [this, &i, &selectedPath, &result](const std::filesystem::path& path, OptionalRef<google::protobuf::Any> asset)
         {
             ImGui::PushID(i);
             ImGui::TableNextColumn();
+            auto selected = selectedPath == path;
             if (!asset)
             {
-                drawFolder(path, selectedPath == path);
+                result = drawFolder(path, selected);
             }
             else
             {
-                drawAsset(*asset, path, selectedPath == path);
+                result = drawAsset(*asset, path, selected);
             }
             ImGui::PopID();
             ++i;
@@ -101,14 +101,20 @@ namespace darmok::editor
             {
                 ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, cellPadding);
                 ImGui::BeginTable("main", cols);
-                auto assets = _scene->getAssets(_currentPath);
                 if (!_currentPath.empty())
                 {
                     drawItem("..", nullptr);
                 }
-                for (auto [path, asset] : assets)
+                if (result)
                 {
-                    drawItem(path, asset);
+                    for(auto [path, asset] : _scene->getAssets(_currentPath))
+                    {
+                        drawItem(path, asset);
+                        if (!result || *result)
+                        {
+                            break;
+                        }
+                    }
                 }
                 ImGui::TableNextColumn();
                 ImGui::EndTable();
@@ -116,10 +122,10 @@ namespace darmok::editor
             }
         }
         ImGui::End();
-        return changed;
+        return result;
     }
 
-    bool EditorAssetsView::drawFolder(const std::filesystem::path& path, bool selected) noexcept
+    expected<bool, std::string> EditorAssetsView::drawFolder(const std::filesystem::path& path, bool selected) noexcept
     {
         std::string name = path.filename().string();
         auto selectionChanged = false;
@@ -141,7 +147,29 @@ namespace darmok::editor
 			}
             _delegate->onAssetFolderEntered(_currentPath);
         }
-        return selected;
+        expected<bool, std::string> result = false;
+        if(ImGui::BeginDragDropTarget())
+        {
+            for(auto [typeId, assetName] : _assetNames)
+            {
+                if(auto assetPathStr = ImguiUtils::acceptAssetDragDrop(StringUtils::toUpper(assetName)))
+                {
+                    std::filesystem::path assetPath{*assetPathStr};
+                    auto newPath = (_currentPath / path / assetPath.filename()).lexically_normal();
+                    auto changeResult = _delegate->changeAssetPath(assetPath, newPath);
+                    if (!changeResult)
+                    {
+                        result = prefixError("changing asset path", changeResult.error());
+                    }
+                    else
+                    {
+                        result = true;
+                    }
+                }
+            }
+            ImGui::EndDragDropTarget();
+        }
+        return result;
     }
 
     AssetType EditorAssetsView::getAssetType(const google::protobuf::Any& asset) const noexcept
@@ -180,7 +208,7 @@ namespace darmok::editor
         {
 			_delegate->onAssetPathSelected(path);
         }
-        return selected;
+        return false;
     }
 
     std::optional<std::string> EditorAssetsView::getAssetTypeName(uint32_t assetType) const noexcept

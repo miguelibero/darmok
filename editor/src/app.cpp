@@ -600,7 +600,7 @@ namespace darmok::editor
             }
             if (ImGui::TreeNodeEx(sceneName.c_str(), flags))
             {
-                result = result = renderEntityDragDropTarget(nullEntityId);
+                result = renderEntityDragDropTarget(nullEntityId);
                 if(result)
                 {
                     if (ImGui::IsItemClicked())
@@ -609,16 +609,17 @@ namespace darmok::editor
                     }
                     for (auto entityId : sceneDef.getRootEntities())
                     {
-                        if (renderSceneTreeBranch(entityId))
+                        result = renderSceneTreeBranch(entityId);
+                        if (!result)
                         {
-                            result = true;
+                            break;
                         }
                     }
                 }
 
                 ImGui::TreePop();
             }
-            if (ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_Delete))
+            if(result && ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_Delete))
             {
                 auto entity = _inspectorView.getSelectedEntity();
                 result = _proj.destroyEntity(entity);
@@ -633,7 +634,7 @@ namespace darmok::editor
         return result;
     }
 
-    bool EditorApp::renderSceneTreeBranch(EntityId entityId) noexcept
+    expected<bool, std::string> EditorApp::renderSceneTreeBranch(EntityId entityId) noexcept
     {
         auto& scene = _proj.getSceneDefinition();
         std::string name;
@@ -673,7 +674,7 @@ namespace darmok::editor
         }
 
         auto treeExpanded = ImGui::TreeNodeEx(name.c_str(), flags);
-        auto changed = false;
+        expected<bool, std::string> result = false;
         if (revealed)
         {
             ImGui::SetScrollHereY();
@@ -687,10 +688,7 @@ namespace darmok::editor
         }
         else
         {
-            if (renderEntityDragDropTarget(entityId))
-            {
-                changed = true;
-            }
+            result = renderEntityDragDropTarget(entityId);
         }
         if (treeExpanded)
         {
@@ -704,15 +702,35 @@ namespace darmok::editor
             }
             for (auto& child : children)
             {
-                if (renderSceneTreeBranch(child))
+                result = renderSceneTreeBranch(child);
+                if(!result)
                 {
-                    changed = true;
+                    break;
                 }
             }
             ImGui::TreePop();
         }
 
-        return changed;
+        if(ImGui::BeginPopupContextItem())
+        {
+            if(ImGui::MenuItem("Delete Entity", "Del"))
+            {
+                result = _proj.destroyEntity(entityId);
+                if(result && entityId == getSelectedEntity())
+                {
+                    onObjectSelected(nullEntityId);
+                }
+            }
+
+            if(ImGui::MenuItem("Add Child"))
+            {
+                result = _proj.addEntity(entityId);
+            }
+
+            ImGui::EndPopup();
+        }
+
+        return result;
     }
 
     expected<bool, std::string> EditorApp::renderEntityDragDropTarget(EntityId entityId) noexcept
@@ -927,5 +945,10 @@ namespace darmok::editor
 
     void EditorApp::onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept
     {
+    }
+
+    expected<std::filesystem::path, std::string> EditorApp::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    {
+        return _proj.changeAssetPath(oldPath, newPath);
     }
 }

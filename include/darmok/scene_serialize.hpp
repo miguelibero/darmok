@@ -271,7 +271,7 @@ namespace darmok
 
         EntityId createEntity() noexcept;
         bool setAsset(const std::filesystem::path& path, const Message& asset) noexcept;
-        std::expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& pathPrefix, const Message& asset) noexcept;
+        expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& pathPrefix, const Message& asset) noexcept;
         bool setComponent(EntityId entity, const Message& comp) noexcept;
         std::vector<std::reference_wrapper<Any>> getComponents(EntityId entity) noexcept;
         OptionalRef<RegistryComponents> getTypeComponents(IdType typeId) noexcept;
@@ -287,6 +287,7 @@ namespace darmok
         OptionalRef<Any> getAsset(const std::filesystem::path& path);
         bool removeAsset(const std::filesystem::path& path) noexcept;
         bool removeAsset(const Any& anyAsset) noexcept;
+        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
         void clearAssets() noexcept;
 
         void applyPrefabs() noexcept;

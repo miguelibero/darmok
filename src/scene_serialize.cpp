@@ -858,6 +858,22 @@ namespace darmok
         return true;
     }
 
+    expected<std::filesystem::path, std::string> SceneDefinitionWrapper::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    {
+        auto assetRef = getAsset(oldPath);
+        if(!assetRef)
+        {
+            return unexpected{"could not find asset"};
+        }
+        // we add it before deleting the old one
+        auto result = addAsset(newPath, *assetRef);
+        if(result)
+        {
+            removeAsset(oldPath);
+        }
+        return result;
+    }
+
     Scene SceneLoaderImpl::_emptyScene{};
 
     SceneLoaderImpl::SceneLoaderImpl() noexcept

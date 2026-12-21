@@ -236,6 +236,7 @@ namespace darmok::editor
         std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept override;
         void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept override;
         void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept override;
+        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
 
         expected<void, std::string> renderMainMenu() noexcept;
         expected<void, std::string> handleHistoryShortcuts() noexcept;
@@ -247,7 +248,7 @@ namespace darmok::editor
         using TransformDefinition = protobuf::Transform;
 
         expected<bool, std::string> renderEntityDragDropTarget(EntityId entityId) noexcept;
-        bool renderSceneTreeBranch(EntityId entityId) noexcept;
+        expected<bool, std::string> renderSceneTreeBranch(EntityId entityId) noexcept;
         void onSceneTreeEntityClicked(EntityId entityId) noexcept;
         void onSceneTreeEntityFocused(EntityId entityId) noexcept;
         void onSceneTreeSceneClicked() noexcept;

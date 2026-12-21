@@ -143,6 +143,16 @@ namespace darmok::editor
             ImGui::PopStyleColor();
         }
 
+        std::optional<std::string> acceptAssetDragDrop(const std::string& dragType) noexcept
+        {
+            if(const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(dragType.c_str()))
+            {
+                std::string::size_type len = payload->DataSize / sizeof(std::string::value_type);
+                return std::string{static_cast<const char*>(payload->Data), len};
+            }
+            return std::nullopt;
+        }
+
         ReferenceInputAction handleAssetReferenceInput(std::string& assetPath, const char* dragType)
         {
             if(ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
@@ -164,10 +174,9 @@ namespace darmok::editor
             {
                 for(auto dragTypePart : StringUtils::split(',', dragType))
                 {
-                    if(const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(dragTypePart.c_str()))
+                    if(auto result = acceptAssetDragDrop(dragTypePart))
                     {
-                        std::string::size_type len = payload->DataSize / sizeof(std::string::value_type);
-                        assetPath = std::string{static_cast<const char*>(payload->Data), len};
+                        assetPath = *result;
                         action = ReferenceInputAction::Changed;
                         break;
                     }

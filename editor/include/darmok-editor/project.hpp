@@ -54,6 +54,10 @@ namespace darmok::editor
         expected<bool, std::string> destroyEntity(EntityId entity) noexcept;
         expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept;
 
+
+        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
+        expected<bool, std::string> removeAsset(const std::filesystem::path& path) noexcept;
+
         template<typename T, typename Def = T::Definition>
         expected<void, std::string> addSceneComponent(const Def& def) noexcept
         {
