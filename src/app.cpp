@@ -505,7 +505,7 @@ namespace darmok
             return unexpected<std::string>{"assets: " + assetsResult.error()};
         }
 #ifdef DARMOK_MINIAUDIO
-        auto audioResult = _audio.getImpl().init();
+        auto audioResult = _audio.getImpl().init(*_taskExecutor);
         if(!audioResult)
         {
             return unexpected<std::string>{"audio: " + audioResult.error()};
