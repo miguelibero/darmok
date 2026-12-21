@@ -14,8 +14,10 @@
 
 #include "detail/audio_mini.hpp"
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <functional>
 #include <memory>
 #include <stdexcept>
@@ -426,11 +428,23 @@ namespace darmok
         shutdown();
     }
 
-    expected<void, std::string> AudioSystemImpl::init() noexcept
+    expected<void, std::string> AudioSystemImpl::init(tf::Executor& executor) noexcept
     {
         shutdown();
+        _executor = executor;
+        _resourceManager = std::make_unique<ma_resource_manager>();
+        auto rmConfig = ma_resource_manager_config_init();
+        rmConfig.jobThreadCount = 0;
+        rmConfig.flags = MA_RESOURCE_MANAGER_FLAG_NON_BLOCKING;
+        auto rmResult = MiniaudioDetail::wrapExpected(ma_resource_manager_init(&rmConfig, _resourceManager.get()));
+        if(!rmResult)
+        {
+            _resourceManager.reset();
+            return unexpected{std::move(rmResult).error()};
+        }
         _engine = std::make_unique<ma_engine>();
-        ma_engine_config const config = ma_engine_config_init();
+        auto config = ma_engine_config_init();
+        config.pResourceManager = _resourceManager.get();
         auto const maResult = ma_engine_init(&config, _engine.get());
         auto initResult = MiniaudioDetail::wrapExpected(maResult);
         if(!initResult)
@@ -454,8 +468,41 @@ namespace darmok
         return {};
     }
 
+    void AudioSystemImpl::waitJobs() noexcept
+    {
+        if(_jobs.valid())
+        {
+            _jobs.wait();
+            _jobs = {};
+        }
+    }
+
+    void AudioSystemImpl::processJobs() noexcept
+    {
+        if(!_executor || !_resourceManager)
+        {
+            return;
+        }
+        if(_jobs.valid())
+        {
+            if(_jobs.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+            {
+                return;
+            }
+            _jobs = {};
+        }
+        auto& manager = *_resourceManager;
+        _jobs = _executor->async([&manager]
+        {
+            while(ma_resource_manager_process_next_job(&manager) == MA_SUCCESS)
+            {
+            }
+        });
+    }
+
     void AudioSystemImpl::shutdown() noexcept
     {
+        waitJobs();
         _sounds.clear();
         _music.reset();
         _soundGroup.reset();
@@ -465,10 +512,17 @@ namespace darmok
             ma_engine_uninit(&*_engine);
             _engine.reset();
         }
+        if(_resourceManager)
+        {
+            ma_resource_manager_uninit(_resourceManager.get());
+            _resourceManager.reset();
+        }
+        _executor.reset();
     }
 
     void AudioSystemImpl::update() noexcept
     {
+        processJobs();
         std::erase_if(_sounds, [](auto& elm)
         {
             return elm.miniaudio.atEnd();

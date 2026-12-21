@@ -2,11 +2,15 @@
 #include <darmok/audio_mini.hpp>
 #include <darmok/data.hpp>
 #include <darmok/optional_ref.hpp>
-#include <glm/glm.hpp>
+
+#include <future>
 #include <memory>
-#include <miniaudio.h>
 #include <optional>
 #include <vector>
+
+#include <glm/glm.hpp>
+#include <miniaudio.h>
+#include <taskflow/taskflow.hpp>
 
 namespace bx
 {
@@ -115,7 +119,7 @@ namespace darmok
         AudioSystemImpl(const AudioSystemImpl& other) = delete;
         AudioSystemImpl& operator=(const AudioSystemImpl& other) = delete;
 
-        expected<void, std::string> init() noexcept;
+        expected<void, std::string> init(tf::Executor& executor) noexcept;
         void shutdown() noexcept;
         void update() noexcept;
         expected<void, std::string> play(const std::shared_ptr<Sound>& sound) noexcept;
@@ -129,11 +133,16 @@ namespace darmok
         [[nodiscard]] MusicState getMusicState() const noexcept;
 
       private:
+        OptionalRef<tf::Executor> _executor;
+        std::unique_ptr<ma_resource_manager> _resourceManager;
+        std::future<void> _jobs;
         std::unique_ptr<ma_engine> _engine;
         std::optional<MiniaudioSoundGroup> _soundGroup;
         std::optional<MiniaudioSoundGroup> _musicGroup;
 
         expected<void, std::string> startLastSound() noexcept;
+        void waitJobs() noexcept;
+        void processJobs() noexcept;
         expected<std::reference_wrapper<MiniaudioSound>, std::string> createMiniaudioSound(const std::shared_ptr<Sound>& sound) noexcept;
 
         struct MusicElement
