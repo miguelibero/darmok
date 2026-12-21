@@ -15,7 +15,7 @@
 
 namespace darmok::editor
 {
-    expected<void, std::string> EditorAssetsView::init(SceneDefinitionWrapper& scene, IEditorAssetsViewDelegate& delegate) noexcept
+    expected<void, std::string> EditorAssetsView::init(const ConstSceneDefinitionWrapper& scene, IEditorAssetsViewDelegate& delegate) noexcept
     {
         _scene = scene;
         _delegate = delegate;
@@ -75,7 +75,7 @@ namespace darmok::editor
         }
 
         int i = 0;
-        auto drawItem = [this, &i, &selectedPath, &result](const std::filesystem::path& path, OptionalRef<google::protobuf::Any> asset)
+        auto drawItem = [this, &i, &selectedPath, &result](const std::filesystem::path& path, OptionalRef<const google::protobuf::Any> asset)
         {
             ImGui::PushID(i);
             ImGui::TableNextColumn();

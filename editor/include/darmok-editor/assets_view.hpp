@@ -14,7 +14,7 @@
 
 namespace darmok
 {
-    class SceneDefinitionWrapper;
+    class ConstSceneDefinitionWrapper;
 }
 
 namespace darmok::editor
@@ -37,7 +37,7 @@ namespace darmok::editor
 
         static const std::string& getWindowName() noexcept;
 
-        expected<void, std::string> init(SceneDefinitionWrapper& scene, IEditorAssetsViewDelegate& delegate) noexcept;
+        expected<void, std::string> init(const ConstSceneDefinitionWrapper& scene, IEditorAssetsViewDelegate& delegate) noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<bool, std::string> render() noexcept;
         void focus() noexcept;
@@ -48,7 +48,7 @@ namespace darmok::editor
         std::filesystem::path getNewAssetPath(const Message& asset) noexcept;
 
     private:
-        OptionalRef<SceneDefinitionWrapper> _scene;
+        OptionalRef<const ConstSceneDefinitionWrapper> _scene;
         OptionalRef<IEditorAssetsViewDelegate> _delegate;
 		std::filesystem::path _currentPath;
 

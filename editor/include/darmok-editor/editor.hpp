@@ -20,6 +20,7 @@ namespace darmok::editor
     public:
         using Message = google::protobuf::Message;
         using RenderResult = expected<bool, std::string>;
+        using ParentId = SelectableObject;
         virtual ~IObjectEditor() = default;
         virtual expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept { return {}; }
         virtual expected<void, std::string> shutdown() noexcept { return {}; }
@@ -27,6 +28,7 @@ namespace darmok::editor
         virtual std::string getObjectTypeUrl() const noexcept = 0;
         virtual bool canRender(const Message& msg) const noexcept = 0;
         virtual RenderResult render(Message& msg) noexcept { return false; }
+        virtual void setParentId(const ParentId& id = nullEntityId) noexcept {};
     };
 
     class BaseObjectEditor : public IObjectEditor
@@ -47,8 +49,7 @@ namespace darmok::editor
         const EditorApp& getApp() const noexcept;
         Scene& getScene() noexcept;
         const Scene& getScene() const noexcept;
-        SceneDefinitionWrapper& getSceneDefinition() noexcept;
-        const SceneDefinitionWrapper& getSceneDefinition() const noexcept;
+        const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept;
 		IComponentLoadContext& getComponentLoadContext() noexcept;
 
         expected<void, std::string> reloadAsset(const std::filesystem::path& path) noexcept;
@@ -67,9 +68,27 @@ namespace darmok::editor
 		using Any = BaseObjectEditor::Any;
     protected:
         virtual RenderResult renderType(T& obj) noexcept { return false; };
-		virtual RenderResult beforeRenderAny(Any& any, T& obj) noexcept { return false; }
-        virtual RenderResult afterRenderAny(Any& any, T& obj, bool changed) noexcept { return false; }
+		virtual RenderResult beforeRender(T& obj) noexcept { return false; }
+        virtual RenderResult afterRender(T& obj, bool changed) noexcept { return changed; }
 
+    private:
+        RenderResult doRender(T& obj) noexcept
+        {
+            auto changed = false;
+            auto result = beforeRender(obj);
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            changed |= *result;
+            result = renderType(obj);
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            changed |= *result;
+            return afterRender(obj, changed);
+        };
     public:
 
         std::string getTitle() const noexcept override
@@ -91,7 +110,7 @@ namespace darmok::editor
         {
             if (!protobuf::isAny(msg))
             {
-				return renderType(static_cast<T&>(msg));
+                return doRender(static_cast<T&>(msg));
             }
 
             T obj;
@@ -101,38 +120,19 @@ namespace darmok::editor
                 return unexpected<std::string>{"failed to unpack any"};
             }
 
-            auto changed = false;
-			auto result = beforeRenderAny(any, obj);
-            if(!result)
-            {
-                return unexpected{ std::move(result).error() };
-			}
-            changed |= *result;
-            result = renderType(obj);
+            auto result = doRender(obj);
             if (!result)
             {
-                return unexpected{ std::move(result).error() };
+                return unexpected{std::move(result).error()};
             }
-            changed |= *result;
-			std::optional<Any> oldAny;
-            if (changed)
+            auto changed = *result;
+            if(changed)
             {
-				oldAny.emplace().CopyFrom(any);
-                if (!any.PackFrom(obj))
+                if(!any.PackFrom(obj))
                 {
                     return unexpected<std::string>{"failed to pack any"};
                 }
             }
-            result = afterRenderAny(any, obj, changed);
-            if (!result)
-            {
-                if(oldAny)
-                {
-                    any.CopyFrom(*oldAny);
-				}
-                return unexpected{ std::move(result).error() };
-            }
-            changed |= *result;
             return changed;
         }
     };
@@ -145,10 +145,9 @@ namespace darmok::editor
         using Definition = Def;
         using RenderResult = ObjectEditor<Definition>::RenderResult;
         using Message = ObjectEditor<Definition>::Message;
-        using Any = ObjectEditor<Definition>::Any;
     private:
 
-        RenderResult afterRenderAny(Any& any, Definition& def, bool changed) noexcept override
+        RenderResult afterRender(Definition& def, bool changed) noexcept override
         {
             auto& proj = BaseObjectEditor::getProject();
             if (ImGui::Button("Remove Component"))
@@ -168,7 +167,7 @@ namespace darmok::editor
 					return unexpected{ std::move(updateResult).error() };
                 }
             }
-            return ObjectEditor<Definition>::afterRenderAny(any, def, changed);
+            return ObjectEditor<Definition>::afterRender(def, changed);
         }
     };
 
@@ -179,17 +178,21 @@ namespace darmok::editor
         using Definition = Def;
         using RenderResult = ObjectEditor<Definition>::RenderResult;
         using Message = ObjectEditor<Definition>::Message;
-        using Any = ObjectEditor<Definition>::Any;
+        using ParentId = ObjectEditor<Definition>::ParentId;
+
+        void setParentId(const ParentId& id) noexcept override
+        {
+            _entityId.reset();
+            if (auto entityId = std::get_if<EntityId>(&id))
+            {
+                _entityId = *entityId;
+            }
+        }
+
     private:
         std::optional<EntityId> _entityId;
 
-        RenderResult beforeRenderAny(Any& any, Definition& def) noexcept override
-        {
-            _entityId = BaseObjectEditor::getEntityId(any);
-            return ObjectEditor<Definition>::beforeRenderAny(any, def);
-        }
-
-        RenderResult afterRenderAny(Any& any, Definition& def, bool changed) noexcept override
+        RenderResult afterRender(Definition& def, bool changed) noexcept override
         {
             if (!_entityId)
             {
@@ -214,7 +217,7 @@ namespace darmok::editor
                     return unexpected{ std::move(updateResult).error() };
                 }
             }
-            return ObjectEditor<Definition>::afterRenderAny(any, def, changed);
+            return ObjectEditor<Definition>::afterRender(def, changed);
         }
     };
 
@@ -226,18 +229,21 @@ namespace darmok::editor
         using Definition = Def;
         using RenderResult = ObjectEditor<Definition>::RenderResult;
         using Message = ObjectEditor<Definition>::Message;
-        using Any = ObjectEditor<Definition>::Any;
+        using ParentId = ObjectEditor<Definition>::ParentId;
+
+        void setParentId(const ParentId& id) noexcept override
+        {
+            _entityId.reset();
+            if(auto entityId = std::get_if<EntityId>(&id))
+            {
+                _entityId = *entityId;
+            }
+        }
 
     private:
         std::optional<EntityId> _entityId;
 
-        RenderResult beforeRenderAny(Any& any, Definition& def) noexcept override
-        {
-            _entityId = BaseObjectEditor::getEntityId(any);
-            return ObjectEditor<Definition>::beforeRenderAny(any, def);
-        }
-
-        RenderResult afterRenderAny(Any& any, Definition& def, bool changed) noexcept override
+        RenderResult afterRender(Definition& def, bool changed) noexcept override
         {
             if (!_entityId)
             {
@@ -263,7 +269,7 @@ namespace darmok::editor
                 }
             }
 
-            return ObjectEditor<Definition>::afterRenderAny(any, def, changed);
+            return ObjectEditor<Definition>::afterRender(def, changed);
         }
     };
 
@@ -274,7 +280,16 @@ namespace darmok::editor
     public:
         using RenderResult = ObjectEditor<T>::RenderResult;
         using Message = ObjectEditor<T>::Message;
-        using Any = ObjectEditor<T>::Any;
+        using ParentId = ObjectEditor<T>::ParentId;
+
+        void setParentId(const ParentId& id) noexcept override
+        {
+            _path.reset();
+            if(auto path = std::get_if<std::filesystem::path>(&id))
+            {
+                _path = *path;
+            }
+        }
 
     protected:
         virtual expected<void, std::string> afterAssetRemoved(const std::filesystem::path& path) noexcept
@@ -285,13 +300,7 @@ namespace darmok::editor
     private:
         std::optional<std::filesystem::path> _path;
 
-        RenderResult beforeRenderAny(Any& any, T& def) noexcept override
-        {
-            _path = BaseObjectEditor::getAssetPath(any);
-            return ObjectEditor<T>::beforeRenderAny(any, def);
-        }
-
-        RenderResult afterRenderAny(Any& any, T& def, bool changed) noexcept override
+        RenderResult afterRender(T& def, bool changed) noexcept override
         {
             if (!_path)
             {
@@ -320,7 +329,7 @@ namespace darmok::editor
                     return unexpected{ std::move(result).error() };
                 }
             }
-            return ObjectEditor<T>::afterRenderAny(any, def, changed);
+            return ObjectEditor<T>::afterRender(def, changed);
         }
     };
 
@@ -341,8 +350,9 @@ namespace darmok::editor
         }
 
         using RenderResult = expected<bool, std::string>;
+        using ParentId = SelectableObject;
 
-        RenderResult render(google::protobuf::Message& obj, bool withTitle = false) const noexcept;
+        RenderResult render(google::protobuf::Message& obj, const ParentId& parentId = nullEntityId, bool withTitle = false) const noexcept;
         expected<void, std::string> add(std::unique_ptr<IObjectEditor> editor) noexcept;
         expected<void, std::string> init(EditorApp& app) noexcept;
         expected<void, std::string> shutdown() noexcept;

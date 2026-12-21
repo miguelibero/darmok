@@ -112,22 +112,23 @@ namespace darmok::editor
         }
         bool changed = false;
         int i = 0;
-        for (auto& comp : _sceneDef->getComponents(entity))
+        for (auto& compRef : _sceneDef->getComponents(entity))
         {
-            ImGui::PushID(i);
+            ImGui::PushID(i);            
+            auto comp = compRef.get(); // component copy on purpose since the editor may modify it
             auto result = _editors.render(comp, true);
             ImGui::PopID();
             if (!result)
             {
                 ImguiUtils::drawProtobufError(comp, result.error());
             }
-            else if (result.value())
+            else if (*result)
             {
                 changed = true;
             }
             ++i;
         }
-        return {};
+        return changed;
     }
 
     EditorInspectorView::RenderResult EditorInspectorView::renderAsset(std::filesystem::path path) noexcept
@@ -136,12 +137,13 @@ namespace darmok::editor
         {
             return unexpected<std::string>{ "inspector view not initialized" };
         }
-        auto asset = _sceneDef->getAsset(std::move(path));
-        if(!asset)
+        auto assetRef = _sceneDef->getAsset(std::move(path));
+        if(!assetRef)
         {
             return {};
 		}
-        return _editors.render(*asset, true);
+        auto asset = *assetRef; // copy asset on purpose since the editor may modify it
+        return _editors.render(asset, true);
     }
 
     EditorInspectorView::RenderResult EditorInspectorView::render() noexcept
@@ -166,7 +168,8 @@ namespace darmok::editor
                 }
                 else 
                 {
-                    result = _editors.render(_sceneDef->getDefinition(), true);
+                    auto sceneDef = _sceneDef->getDefinition();  // copy scene on purpose since the editor may modify it
+                    result = _editors.render(sceneDef, true);
                 }
             }
         }

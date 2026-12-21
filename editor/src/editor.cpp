@@ -38,12 +38,7 @@ namespace darmok::editor
         return *getProject().getScene();
     }
 
-    SceneDefinitionWrapper& BaseObjectEditor::getSceneDefinition() noexcept
-    {
-        return getProject().getSceneDefinition();
-    }
-
-    const SceneDefinitionWrapper& BaseObjectEditor::getSceneDefinition() const noexcept
+    const ConstSceneDefinitionWrapper& BaseObjectEditor::getSceneDefinition() const noexcept
     {
         return getProject().getSceneDefinition();
     }
@@ -93,7 +88,7 @@ namespace darmok::editor
         return getProject().getSceneDefinition().getAssetPath(anyAsset);
     }
 
-    ObjectEditorContainer::RenderResult ObjectEditorContainer::render(google::protobuf::Message& obj, bool withTitle) const noexcept
+    ObjectEditorContainer::RenderResult ObjectEditorContainer::render(google::protobuf::Message& obj, const ParentId& parentId, bool withTitle) const noexcept
     {
 		auto typeUrl = protobuf::getTypeUrl(obj);
         auto itr = _editors.find(typeUrl);
@@ -110,7 +105,9 @@ namespace darmok::editor
                     ImguiUtils::endFrame();
                     return false;
                 }
+                editor->setParentId(parentId);
                 auto result = editor->render(obj);
+                editor->setParentId();
                 if (withTitle)
                 {
                     ImguiUtils::endFrame();

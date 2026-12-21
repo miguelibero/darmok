@@ -54,7 +54,7 @@ namespace darmok::editor
         ObjectEditorContainer _editors;
         static const std::string _windowName;
         SelectableObject _selected;
-        OptionalRef<SceneDefinitionWrapper> _sceneDef;
+        OptionalRef<const ConstSceneDefinitionWrapper> _sceneDef;
 
         RenderResult renderEntity(EntityId entity) noexcept;
         RenderResult renderAsset(std::filesystem::path path) noexcept;

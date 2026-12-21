@@ -258,7 +258,7 @@ namespace darmok::editor
             return drawProtobufAssetReferenceInput(label, *field, msg, dragType);
         }
 
-        ReferenceInputAction drawEntityReferenceInput(const char* label, EntityId& entity, OptionalRef<ConstSceneDefinitionWrapper> sceneDef) noexcept
+        ReferenceInputAction drawEntityReferenceInput(const char* label, EntityId& entity, OptionalRef<const ConstSceneDefinitionWrapper> sceneDef) noexcept
         {
             std::string name;
             if(entity != entt::null)
@@ -302,7 +302,7 @@ namespace darmok::editor
             return action;
         }
 
-        ReferenceInputAction drawProtobufEntityReferenceInput(const char* label, const FieldDescriptor& field, Message& msg, OptionalRef<ConstSceneDefinitionWrapper> sceneDef) noexcept
+        ReferenceInputAction drawProtobufEntityReferenceInput(const char* label, const FieldDescriptor& field, Message& msg, OptionalRef<const ConstSceneDefinitionWrapper> sceneDef) noexcept
         {
             auto refl = msg.GetReflection();
             if(field.cpp_type() != FieldDescriptor::CPPTYPE_UINT32)
@@ -326,7 +326,7 @@ namespace darmok::editor
             return result;
         }
 
-        ReferenceInputAction drawProtobufEntityReferenceInput(const char* label, const char* fieldName, Message& msg, OptionalRef<ConstSceneDefinitionWrapper> sceneDef) noexcept
+        ReferenceInputAction drawProtobufEntityReferenceInput(const char* label, const char* fieldName, Message& msg, OptionalRef<const ConstSceneDefinitionWrapper> sceneDef) noexcept
         {
             auto field = msg.GetDescriptor()->FindFieldByName(fieldName);
             if(!field)

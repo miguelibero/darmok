@@ -279,8 +279,7 @@ namespace darmok::editor
 
         std::shared_ptr<Scene> getScene() noexcept;
         std::shared_ptr<const Scene> getScene() const noexcept;
-        SceneDefinitionWrapper& getSceneDefinition() noexcept;
-        const SceneDefinitionWrapper& getSceneDefinition() const noexcept;
+        const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept;
         OptionalRef<Camera> getCamera() noexcept;
         OptionalRef<const Camera> getCamera() const noexcept;
         IComponentLoadContext& getComponentLoadContext() noexcept;

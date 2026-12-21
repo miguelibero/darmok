@@ -4,6 +4,7 @@
 #include <darmok/render_scene.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/material.hpp>
+#include <darmok/input.hpp>
 
 #include <array>
 #include <optional>
@@ -20,6 +21,7 @@ namespace darmok
 namespace darmok::editor
 {
     class EditorApp;
+    class EditorProject;
     class EditorSceneView;
 
     enum class SceneViewMouseMode
@@ -37,13 +39,39 @@ namespace darmok::editor
         Scale
     };
 
-    class SceneGizmosRenderer;
+    class ISceneSnapDelegate
+    {
+      public:
+        virtual ~ISceneSnapDelegate() = default;
+        virtual glm::vec3 snapPosition(const glm::vec3& pos) const noexcept;
+        virtual glm::quat snapRotation(const glm::quat& rot) const noexcept;
+        virtual glm::vec3 snapScale(const glm::vec3& scale) const noexcept;
+    };
+
+    class ISceneGizmoDelegate : public ISceneSnapDelegate
+    {
+      public:
+        virtual ~ISceneGizmoDelegate() = default;
+        virtual EntityId getSelectedEntityId() const noexcept = 0;
+        virtual bgfx::VertexLayout getGizmoVertexLayout() const noexcept = 0;
+        virtual glm::vec2 getViewportSize() const noexcept = 0;
+        virtual glm::vec2 getViewportMousePosition() const noexcept = 0;
+        virtual SceneViewMouseMode getMouseMode() const noexcept = 0;
+        virtual bool checkInputEvents(const InputEvents& events) const noexcept = 0;
+        virtual EditorProject& getProject() noexcept = 0;
+        virtual const EditorProject& getProject() const noexcept = 0;
+        virtual expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Material& material, std::optional<glm::mat4> transform = std::nullopt) noexcept = 0;
+
+        virtual Entity getSelectedEntity() const noexcept;
+        virtual expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Color& color, std::optional<glm::mat4> transform = std::nullopt) noexcept;
+        virtual expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Color& color, Material::PrimitiveType prim, std::optional<glm::mat4> transform = std::nullopt) noexcept;
+    };
 
     class BX_NO_VTABLE ISceneGizmo
     {
     public:
         virtual ~ISceneGizmo() = default;
-        virtual expected<void, std::string> init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept { return {}; }
+        virtual expected<void, std::string> init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept { return {}; }
         virtual expected<void, std::string> shutdown() noexcept { return {}; }
         virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; }
         virtual expected<void, std::string> render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept { return {}; }
@@ -54,7 +82,7 @@ namespace darmok::editor
     public:
         using Mode = SceneViewTransformMode;
 
-        expected<void, std::string> init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept override;
+        expected<void, std::string> init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> update(float deltaTime) noexcept override;
         expected<void, std::string> render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept override;
@@ -77,7 +105,7 @@ namespace darmok::editor
 
             Movement update(const glm::vec2& mousePos, Mode mode, const glm::quat& entityRot) noexcept;
 
-            void apply(Transform& trans, const EditorSceneView& sceneView, Mode mode, const Movement& move) noexcept;
+            void apply(Transform& trans, Mode mode, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate = nullptr) noexcept;
 
             std::optional<glm::vec3> position;
             std::optional<glm::quat> rotation;
@@ -91,13 +119,13 @@ namespace darmok::editor
 
             glm::mat3 getAxes(Mode mode, const glm::quat& entityRot) const noexcept;
             glm::vec2 getScreenDirection(const glm::vec3& axis, Mode mode) const noexcept;
-            void applyTranslate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
-            void applyRotate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
-            void applyScale(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept;
+            void applyTranslate(Transform& trans, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate = nullptr) noexcept;
+            void applyRotate(Transform& trans, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate = nullptr) noexcept;
+            void applyScale(Transform& trans, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate = nullptr) noexcept;
         };
 
         Mode _mode;
-        OptionalRef<SceneGizmosRenderer> _renderer;
+        OptionalRef<ISceneGizmoDelegate> _delegate;
         OptionalRef<Scene> _scene;
         OptionalRef<Camera> _cam;
         std::unique_ptr<Mesh> _transMesh;
@@ -105,39 +133,38 @@ namespace darmok::editor
         std::unique_ptr<Mesh> _scaleMesh;
         std::optional<DragState> _drag;
 
-        void updateMode(Input& input) noexcept;
-        bool isDragging(Input& input) const noexcept;
-        void startDrag(Input& input, const Transform& trans) noexcept;
-        // the axis whose line through the object origin is nearest to the mouse on the screen
+        void updateMode() noexcept;
+        bool isDragging() const noexcept;
+        void startDrag(const Transform& trans) noexcept;
         size_t chooseAxis(const Camera& cam, const Transform& camTrans, const Transform& trans) const noexcept;
-        void updateDefinition(const Transform& trans) noexcept;
+        expected<void, std::string> updateDefinition(const Transform& trans) noexcept;
     };
 
     class CameraGizmo final : public ISceneGizmo
     {
     public:
-        expected<void, std::string> init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept override;
+        expected<void, std::string> init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept override;
     private:
-        OptionalRef<SceneGizmosRenderer> _renderer;
+        OptionalRef<ISceneGizmoDelegate> _delegate;
         OptionalRef<Scene> _scene;
     };
 
     class BoundingBoxGizmo final : public ISceneGizmo
     {
     public:
-        expected<void, std::string> init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept override;
+        expected<void, std::string> init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept override;
     private:
-        OptionalRef<SceneGizmosRenderer> _renderer;
+        OptionalRef<ISceneGizmoDelegate> _delegate;
         OptionalRef<Scene> _scene;
 
-        std::optional<BoundingBox> getSelectedBoundingBox() const noexcept;
+        BoundingBox getSelectedBoundingBox() const noexcept;
     };
 
-    class SceneGizmosRenderer final : public ITypeCameraComponent<SceneGizmosRenderer>
+    class SceneGizmosRenderer final : public ITypeCameraComponent<SceneGizmosRenderer>, public ISceneGizmoDelegate
     {
     public:
         SceneGizmosRenderer(EditorApp& app) noexcept;
@@ -146,12 +173,6 @@ namespace darmok::editor
         expected<void, std::string> shutdown() noexcept override;
         expected<bgfx::ViewId, std::string> renderReset(bgfx::ViewId viewId) noexcept override;
         expected<void, std::string> render() noexcept override;
-
-        EditorApp& getEditorApp() noexcept;
-        const EditorApp& getEditorApp() const noexcept;
-
-        bgfx::VertexLayout getVertexLayout() const noexcept;
-
         expected<void, std::string> add(std::unique_ptr<ISceneGizmo> gizmo) noexcept;
 
         template<typename T, typename... A>
@@ -167,10 +188,16 @@ namespace darmok::editor
             return std::ref(ref);
         }
 
-        expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Material& material, std::optional<glm::mat4> transform = std::nullopt) noexcept;
-        expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Color& color, std::optional<glm::mat4> transform = std::nullopt) noexcept;
-        expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Color& color, Material::PrimitiveType prim, std::optional<glm::mat4> transform = std::nullopt) noexcept;
-        Entity getSelectedEntity() const noexcept;
+        // ISceneGizmoDelegate
+        EntityId getSelectedEntityId() const noexcept override;
+        bgfx::VertexLayout getGizmoVertexLayout() const noexcept override;
+        glm::vec2 getViewportSize() const noexcept override;
+        glm::vec2 getViewportMousePosition() const noexcept override;
+        SceneViewMouseMode getMouseMode() const noexcept override;
+        bool checkInputEvents(const InputEvents& events) const noexcept override;
+        EditorProject& getProject() noexcept override;
+        const EditorProject& getProject() const noexcept override;
+        expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Material& material, std::optional<glm::mat4> transform = std::nullopt) noexcept override;
 
     private:
         EditorApp& _app;
@@ -208,10 +235,10 @@ namespace darmok::editor
         EditorSceneView& setSnapToGrid(bool enabled) noexcept;
         float getGridSize() const noexcept;
         EditorSceneView& setGridSize(float size) noexcept;
-        glm::vec3 snapPosition(const glm::vec3& pos) const noexcept;
         // size of the camera image in the scene view window and the mouse position relative to it
         glm::vec2 getViewportSize() const noexcept;
         glm::vec2 getViewportMousePosition() const noexcept;
+        glm::vec3 snapPosition(const glm::vec3& pos) const noexcept;
         glm::quat snapRotation(const glm::quat& rot) const noexcept;
         glm::vec3 snapScale(const glm::vec3& scale) const noexcept;
 

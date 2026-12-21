@@ -17,11 +17,11 @@ namespace darmok::editor
     class Physics3dShapeGizmo final : public ISceneGizmo
     {
     public:
-        expected<void, std::string> init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept override;
+        expected<void, std::string> init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         expected<void, std::string> render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept override;
     private:
-        OptionalRef<SceneGizmosRenderer> _renderer;
+        OptionalRef<ISceneGizmoDelegate> _delegate;
         OptionalRef<Scene> _scene;
     };
 }

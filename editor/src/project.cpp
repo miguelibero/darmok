@@ -246,8 +246,7 @@ namespace darmok::editor
 
     expected<bool, std::string> EditorProject::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
     {
-        auto& scene = getSceneDefinition();
-        auto result = scene.reparentEntity(childEntity, parentEntity);
+        auto result = _sceneDefWrapper.reparentEntity(childEntity, parentEntity);
         if(result && *result)
         {
             onSceneChanged();
@@ -257,8 +256,7 @@ namespace darmok::editor
 
     expected<std::filesystem::path, std::string> EditorProject::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
     {
-        auto& scene = getSceneDefinition();
-        auto result = scene.changeAssetPath(oldPath, newPath);
+        auto result = _sceneDefWrapper.changeAssetPath(oldPath, newPath);
         if(result)
         {
             onSceneChanged();
@@ -268,8 +266,7 @@ namespace darmok::editor
 
     expected<bool, std::string> EditorProject::removeAsset(const std::filesystem::path& path) noexcept
     {
-        auto& scene = getSceneDefinition();
-        auto result = scene.removeAsset(path);
+        auto result = _sceneDefWrapper.removeAsset(path);
         if(result)
         {
             onSceneChanged();
@@ -578,12 +575,7 @@ namespace darmok::editor
         return _scene;
     }
 
-    SceneDefinitionWrapper& EditorProject::getSceneDefinition() noexcept
-    {
-        return _sceneDefWrapper;
-    }
-
-    const SceneDefinitionWrapper& EditorProject::getSceneDefinition() const noexcept
+    const ConstSceneDefinitionWrapper& EditorProject::getSceneDefinition() const noexcept
     {
 		return _sceneDefWrapper;
     }

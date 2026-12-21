@@ -24,14 +24,49 @@
 
 namespace darmok::editor
 {
-    expected<void, std::string> TransformGizmo::init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept
+    glm::vec3 ISceneSnapDelegate::snapPosition(const glm::vec3& pos) const noexcept
+    {
+        return pos;
+    }
+
+    glm::quat ISceneSnapDelegate::snapRotation(const glm::quat& rot) const noexcept
+    {
+        return rot;
+    }
+
+    glm::vec3 ISceneSnapDelegate::snapScale(const glm::vec3& scale) const noexcept
+    {
+        return scale;
+    }
+
+    Entity ISceneGizmoDelegate::getSelectedEntity() const noexcept
+    {
+        return getProject().getComponentLoadContext().getEntity(getSelectedEntityId());
+    }
+
+    expected<void, std::string> ISceneGizmoDelegate::renderMesh(Entity entity, const Mesh& mesh, const Color& color, std::optional<glm::mat4> transform) noexcept
+    {
+        return renderMesh(entity, mesh, color, Material::Definition::Triangle, transform);
+    }
+
+    expected<void, std::string> ISceneGizmoDelegate::renderMesh(Entity entity, const Mesh& mesh, const Color& color, Material::PrimitiveType prim, std::optional<glm::mat4> transform) noexcept
+    {
+        Material material{color, Material::Definition::Unlit};
+        material.depthTest = Material::Definition::DepthNoTest;
+        material.writeDepth = false;
+        material.primitiveType = prim;
+        // material.twoSided = true;
+        return renderMesh(entity, mesh, material, transform);
+    }
+
+    expected<void, std::string> TransformGizmo::init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept
     {
         _drag.reset();
         _cam = cam;
         _scene = scene;
-        _renderer = renderer;
+        _delegate = delegate;
 
-        auto layout = _renderer->getVertexLayout();
+        auto layout = _delegate->getGizmoVertexLayout();
 
         {
             auto meshResult = MeshData{ Line{}, Mesh::Definition::Arrow }.createMesh(layout);
@@ -71,47 +106,46 @@ namespace darmok::editor
         _scaleMesh.reset();
         _cam.reset();
         _scene.reset();
-        _renderer.reset();
+        _delegate.reset();
         return {};
     }
 
     expected<void, std::string> TransformGizmo::update(float deltaTime) noexcept
     {
-        if (!_renderer)
+        if(!_delegate)
         {
-            return unexpected<std::string>{"uninitialized renderer"};
+            return unexpected<std::string>{"uninitialized delegate"};
         }
         if (!_scene)
         {
             return unexpected<std::string>{"uninitialized scene"};
         }
-        auto trans = _scene->getComponent<Transform>(_renderer->getSelectedEntity());
+        auto entity = _delegate->getSelectedEntity();
+        auto trans = _scene->getComponent<Transform>(entity);
         if (!trans)
         {
             _mode = Mode::Grab;
             return {};
         }
 
-        auto& input = _renderer->getEditorApp().getInput();
-        updateMode(input);
+        updateMode();
 
-        if (!isDragging(input))
+        if (!isDragging())
         {
             _drag.reset();
             return {};
         }
         if (!_drag)
         {
-            startDrag(input, *trans);
+            startDrag(*trans);
             return {};
         }
-        auto movement = _drag->update(input.getMouse().getPosition(), _mode, trans->getRotation());
-        _drag->apply(*trans, _renderer->getEditorApp().getSceneView(), _mode, movement);
-        updateDefinition(*trans);
-        return {};
+        auto movement = _drag->update(_delegate->getViewportMousePosition(), _mode, trans->getRotation());
+        _drag->apply(*trans, _mode, movement, *_delegate);
+        return updateDefinition(*trans);
     }
 
-    void TransformGizmo::updateMode(Input& input) noexcept
+    void TransformGizmo::updateMode() noexcept
     {
         // Q selects the grab mode, W is translate, like most scene editors
         static const InputEvents grabEvents = {
@@ -126,35 +160,49 @@ namespace darmok::editor
         static const InputEvents scaleEvents = {
             Keyboard::createInputEvent(Keyboard::Definition::KeyR)
         };
+        if (!_delegate)
+        {
+            return;
+        }
 
-        if (input.checkEvents(grabEvents))
+        if(_delegate->checkInputEvents(grabEvents))
         {
             _mode = Mode::Grab;
         }
-        else if (input.checkEvents(translateEvents))
+        else if(_delegate->checkInputEvents(translateEvents))
         {
             _mode = Mode::Translate;
         }
-        else if (input.checkEvents(rotateEvents))
+        else if(_delegate->checkInputEvents(rotateEvents))
         {
             _mode = Mode::Rotate;
         }
-        else if (input.checkEvents(scaleEvents))
+        else if(_delegate->checkInputEvents(scaleEvents))
         {
             _mode = Mode::Scale;
         }
     }
 
-    bool TransformGizmo::isDragging(Input& input) const noexcept
+    bool TransformGizmo::isDragging() const noexcept
     {
-        auto& sceneView = _renderer->getEditorApp().getSceneView();
-        return input.getMouse().getButton(Mouse::Definition::ButtonLeft)
-            && sceneView.getMouseMode() == SceneViewMouseMode::Drag
+        if (!_delegate)
+        {
+            return true;
+        }
+
+        static const InputEvents dragEvent{Mouse::createInputEvent(MouseButton::Mouse_Button_ButtonLeft)};
+
+        return _delegate->checkInputEvents(dragEvent)
+            && _delegate->getMouseMode() == SceneViewMouseMode::Drag
             && _mode != Mode::Grab && _cam;
     }
 
-    void TransformGizmo::startDrag(Input& input, const Transform& trans) noexcept
+    void TransformGizmo::startDrag(const Transform& trans) noexcept
     {
+        if (!_delegate || !_cam)
+        {
+            return;
+        }
         auto camTrans = _cam->getTransform();
         if (!camTrans)
         {
@@ -162,14 +210,13 @@ namespace darmok::editor
         }
         auto distance = glm::distance(camTrans->getPosition(), trans.getPosition());
         auto axisIndex = chooseAxis(*_cam, *camTrans, trans);
-        _drag.emplace(input.getMouse().getPosition(), camTrans->getRotation(), distance, axisIndex);
+        _drag.emplace(_delegate->getViewportMousePosition(), camTrans->getRotation(), distance, axisIndex);
     }
 
     size_t TransformGizmo::chooseAxis(const Camera& cam, const Transform& camTrans, const Transform& trans) const noexcept
     {
-        auto& sceneView = _renderer->getEditorApp().getSceneView();
-        auto size = sceneView.getViewportSize();
-        auto mouse = sceneView.getViewportMousePosition();
+        auto size = _delegate->getViewportSize();
+        auto mouse = _delegate->getViewportMousePosition();
         auto project = [&cam, &size](const glm::vec3& p)
         {
             return glm::vec2{ cam.worldToViewportPoint(p) } * size;
@@ -201,18 +248,22 @@ namespace darmok::editor
         return best;
     }
 
-    void TransformGizmo::updateDefinition(const Transform& trans) noexcept
+    expected<void, std::string> TransformGizmo::updateDefinition(const Transform& trans) noexcept
     {
-        auto& app = _renderer->getEditorApp();
-        auto entityId = app.getSelectedEntity();
-        auto& sceneDef = app.getProject().getSceneDefinition();
-        if (auto def = sceneDef.getComponent<Transform::Definition>(entityId))
+        if (!_delegate)
+        {
+            return {};
+        }
+        auto entityId = _delegate->getSelectedEntityId();
+        auto& proj = _delegate->getProject();
+        if(auto def = proj.getSceneDefinition().getComponent<Transform::Definition>(entityId))
         {
             *def->mutable_position() = convert<protobuf::Vec3>(trans.getPosition());
             *def->mutable_rotation() = convert<protobuf::Quat>(trans.getRotation());
             *def->mutable_scale() = convert<protobuf::Vec3>(trans.getScale());
-            sceneDef.setComponent(entityId, *def);
+            return proj.updateEntityComponent<Transform>(entityId, *def);
         }
+        return {};
     }
 
     TransformGizmo::DragState::DragState(const glm::vec2& mousePos, const glm::quat& camRot, float distance, size_t axisIndex) noexcept
@@ -223,25 +274,25 @@ namespace darmok::editor
     {
     }
 
-    void TransformGizmo::DragState::apply(Transform& trans, const EditorSceneView& sceneView, Mode mode, const Movement& move) noexcept
+    void TransformGizmo::DragState::apply(Transform& trans, Mode mode, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate) noexcept
     {
         switch (mode)
         {
         case Mode::Translate:
-            applyTranslate(trans, sceneView, move);
+            applyTranslate(trans, move, delegate);
             break;
         case Mode::Rotate:
-            applyRotate(trans, sceneView, move);
+            applyRotate(trans, move, delegate);
             break;
         case Mode::Scale:
-            applyScale(trans, sceneView, move);
+            applyScale(trans, move, delegate);
             break;
         default:
             break;
         }
     }
 
-    void TransformGizmo::DragState::applyTranslate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept
+    void TransformGizmo::DragState::applyTranslate(Transform& trans, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate) noexcept
     {
         if (!position)
         {
@@ -249,10 +300,14 @@ namespace darmok::editor
         }
         auto scale = std::max(_distance, 0.1f) * 0.002f;
         *position += move.axis * (move.amount * scale);
-        trans.setPosition(sceneView.snapPosition(*position));
+        if(delegate)
+        {
+            position = delegate->snapPosition(*position);
+        }
+        trans.setPosition(*position);
     }
 
-    void TransformGizmo::DragState::applyRotate(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept
+    void TransformGizmo::DragState::applyRotate(Transform& trans, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate) noexcept
     {
         if (!rotation)
         {
@@ -260,10 +315,14 @@ namespace darmok::editor
         }
         static const float sensitivity = glm::radians(0.5f);
         rotation = glm::normalize(glm::angleAxis(move.amount * sensitivity, move.axis) * *rotation);
-        trans.setRotation(sceneView.snapRotation(*rotation));
+        if (delegate)
+        {
+            rotation = delegate->snapRotation(*rotation);
+        }
+        trans.setRotation(*rotation);
     }
 
-    void TransformGizmo::DragState::applyScale(Transform& trans, const EditorSceneView& sceneView, const Movement& move) noexcept
+    void TransformGizmo::DragState::applyScale(Transform& trans, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate) noexcept
     {
         if (!scale)
         {
@@ -271,7 +330,11 @@ namespace darmok::editor
         }
         auto factor = std::max(1.f + move.amount * 0.005f, 0.01f);
         (*scale)[move.axisIndex] *= factor;
-        trans.setScale(sceneView.snapScale(*scale));
+        if(delegate)
+        {
+            scale = delegate->snapScale(*scale);
+        }
+        trans.setScale(*scale);
     }
 
     glm::mat3 TransformGizmo::DragState::getAxes(Mode mode, const glm::quat& entityRot) const noexcept
@@ -312,11 +375,11 @@ namespace darmok::editor
 
     expected<void, std::string> TransformGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
     {
-        if (!_scene || !_cam || !_renderer)
+        if (!_scene || !_cam || !_delegate)
         {
             return {};
         }
-        auto entity = _renderer->getSelectedEntity();
+        auto entity = _delegate->getSelectedEntity();
         if (entity == entt::null)
         {
             return {};
@@ -328,19 +391,19 @@ namespace darmok::editor
             {
                 return unexpected<std::string>{"missing mesh"};
             }
-            auto result = _renderer->renderMesh(entity, *mesh, Colors::green());
+            auto result = _delegate->renderMesh(entity, *mesh, Colors::green());
             if (!result)
             {
                 return result;
             }
             glm::quat rot{ glm::radians(glm::vec3{-90, 0, -90}) };
-            result = _renderer->renderMesh(entity, *mesh, Colors::blue(), glm::mat4_cast(rot));
+            result = _delegate->renderMesh(entity, *mesh, Colors::blue(), glm::mat4_cast(rot));
             if (!result)
             {
                 return result;
             }
             rot = glm::quat{ glm::radians(glm::vec3{90, 90, 0}) };
-            return _renderer->renderMesh(entity, *mesh, Colors::red(), glm::mat4_cast(rot));
+            return _delegate->renderMesh(entity, *mesh, Colors::red(), glm::mat4_cast(rot));
         };
 
         auto renderPlanes = [this, entity](const std::unique_ptr<Mesh>& mesh) -> expected<void, std::string>
@@ -349,19 +412,19 @@ namespace darmok::editor
             {
                 return unexpected<std::string>{"missing mesh"};
             }
-            auto result = _renderer->renderMesh(entity, *mesh, Colors::green(), Material::Definition::Line);
+            auto result = _delegate->renderMesh(entity, *mesh, Colors::green(), Material::Definition::Line);
             if (!result)
             {
                 return result;
             }
             glm::quat rot{ glm::radians(glm::vec3{0, 90, 0}) };
-            result = _renderer->renderMesh(entity, *mesh, Colors::blue(), Material::Definition::Line, glm::mat4_cast(rot));
+            result = _delegate->renderMesh(entity, *mesh, Colors::blue(), Material::Definition::Line, glm::mat4_cast(rot));
             if (!result)
             {
                 return result;
             }
             rot = glm::quat{ glm::radians(glm::vec3{90, 0, 0}) };
-            return _renderer->renderMesh(entity, *mesh, Colors::red(), Material::Definition::Line, glm::mat4_cast(rot));
+            return _delegate->renderMesh(entity, *mesh, Colors::red(), Material::Definition::Line, glm::mat4_cast(rot));
         };
 
         switch (_mode)
@@ -387,36 +450,36 @@ namespace darmok::editor
         _mode = mode;
     }
 
-    expected<void, std::string> CameraGizmo::init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept
+    expected<void, std::string> CameraGizmo::init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept
     {
         _scene = scene;
-        _renderer = renderer;
+        _delegate = delegate;
         return {};
     }
 
     expected<void, std::string> CameraGizmo::shutdown() noexcept
     {
         _scene.reset();
-        _renderer.reset();
+        _delegate.reset();
         return {};
     }
 
     expected<void, std::string> CameraGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
     {
-        if (!_renderer)
+        if(!_delegate)
         {
-            return unexpected<std::string>{"renderer not initialized"};
+            return unexpected<std::string>{"delegate not initialized"};
         }
         if (!_scene)
         {
             return unexpected<std::string>{"scene not initialized"};
         }
-        auto layout = _renderer->getVertexLayout();
+        auto layout = _delegate->getGizmoVertexLayout();
         if (layout.getStride() == 0)
         {
             return unexpected<std::string>{"empty vertex layout"};
         }
-        auto entity = _renderer->getSelectedEntity();
+        auto entity = _delegate->getSelectedEntity();
         auto cam = _scene->getComponent<Camera>(entity);
         if (!cam)
         {
@@ -428,53 +491,39 @@ namespace darmok::editor
         {
             return unexpected{ std::move(meshResult).error() };
         }
-        return _renderer->renderMesh(entity, meshResult.value(), Colors::red(), Material::Definition::Line);
+        return _delegate->renderMesh(entity, meshResult.value(), Colors::red(), Material::Definition::Line);
     }   
 
-    expected<void, std::string> BoundingBoxGizmo::init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept
+    expected<void, std::string> BoundingBoxGizmo::init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept
     {
         _scene = scene;
-        _renderer = renderer;
+        _delegate = delegate;
         return {};
     }
 
     expected<void, std::string> BoundingBoxGizmo::shutdown() noexcept
     {
         _scene.reset();
-        _renderer.reset();
+        _delegate.reset();
         return {};
     }
 
-    std::optional<BoundingBox> BoundingBoxGizmo::getSelectedBoundingBox() const noexcept
+    BoundingBox BoundingBoxGizmo::getSelectedBoundingBox() const noexcept
     {
-        auto entity = _renderer->getSelectedEntity();
-        if(entity == entt::null)
+        if (!_delegate)
         {
-            return std::nullopt;
+            return {};
         }
 
-        if(auto comp = _scene->getComponent<BoundingBox>(entity))
-        {
-            return *comp;
-        }
-        auto& app = _renderer->getEditorApp();
-        auto entityId = app.getSelectedEntity();
-        auto& sceneDef = app.getProject().getSceneDefinition();
-        if(auto renderable = sceneDef.getComponent<Renderable::Definition>(entityId))
-        {
-            if (auto mesh = sceneDef.getAsset<Mesh::Source>(renderable->mesh_path()))
-            {
-                return ConstMeshSourceWrapper{*mesh}.getBoundingBox();
-            }
-        }
-        return std::nullopt;
+        auto entityId = _delegate->getSelectedEntityId();
+        return _delegate->getProject().getSceneDefinition().getEntityBounds(entityId);
     }
 
     expected<void, std::string> BoundingBoxGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
     {
-        if (!_renderer)
+        if (!_delegate)
         {
-            return unexpected<std::string>{"renderer not initialized"};
+            return unexpected<std::string>{"delegate not initialized"};
         }
         if (!_scene)
         {
@@ -483,22 +532,22 @@ namespace darmok::editor
 
         auto bbox = getSelectedBoundingBox();
         
-        if (!bbox)
+        if (bbox.empty())
         {
             return {};
         }
-        auto layout = _renderer->getVertexLayout();
+        auto layout = _delegate->getGizmoVertexLayout();
         if (layout.getStride() == 0)
         {
             return unexpected<std::string>{"empty vertex layout"};
         }
-        MeshData meshData{ *bbox, Mesh::Definition::FillOutline };
+        MeshData meshData{ bbox, Mesh::Definition::FillOutline };
         auto meshResult = meshData.createMesh(layout, { .type = Mesh::Definition::Transient });
         if (!meshResult)
         {
             return unexpected{ std::move(meshResult).error() };
         }
-        return _renderer->renderMesh(_renderer->getSelectedEntity(), meshResult.value(), Colors::yellow(), Material::Definition::Line);
+        return _delegate->renderMesh(_delegate->getSelectedEntity(), meshResult.value(), Colors::yellow(), Material::Definition::Line);
     }
 
     SceneGizmosRenderer::SceneGizmosRenderer(EditorApp& app) noexcept
@@ -528,15 +577,6 @@ namespace darmok::editor
             }
         }
         return StringUtils::joinExpectedErrors(errors);
-    }
-
-    bgfx::VertexLayout SceneGizmosRenderer::getVertexLayout() const noexcept
-    {
-        if(_program)
-        {
-            return _program->getVertexLayout();
-        }
-        return {};
     }
 
     expected<void, std::string> SceneGizmosRenderer::update(float deltaTime) noexcept
@@ -604,20 +644,62 @@ namespace darmok::editor
         return StringUtils::joinExpectedErrors(errors);
     }
 
-    EditorApp& SceneGizmosRenderer::getEditorApp() noexcept
+    expected<void, std::string> SceneGizmosRenderer::add(std::unique_ptr<ISceneGizmo> gizmo) noexcept
     {
-        return _app;
+        if(_cam && _scene)
+        {
+            auto result = gizmo->init(*_cam, *_scene, *this);
+            if(!result)
+            {
+                return result;
+            }
+        }
+        _gizmos.push_back(std::move(gizmo));
+        return {};
     }
 
-    const EditorApp& SceneGizmosRenderer::getEditorApp() const noexcept
+    bgfx::VertexLayout SceneGizmosRenderer::getGizmoVertexLayout() const noexcept
     {
-        return _app;
+        if(_program)
+        {
+            return _program->getVertexLayout();
+        }
+        return {};
     }
 
-    Entity SceneGizmosRenderer::getSelectedEntity() const noexcept
+    EntityId SceneGizmosRenderer::getSelectedEntityId() const noexcept
     {
-        auto entityId = _app.getSelectedEntity();
-        return _app.getProject().getComponentLoadContext().getEntity(entityId);
+        return _app.getSelectedEntity();
+    }
+
+    glm::vec2 SceneGizmosRenderer::getViewportSize() const noexcept
+    {
+        return _app.getSceneView().getViewportSize();
+    }
+
+    glm::vec2 SceneGizmosRenderer::getViewportMousePosition() const noexcept
+    {
+        return _app.getSceneView().getViewportMousePosition();
+    }
+
+    SceneViewMouseMode SceneGizmosRenderer::getMouseMode() const noexcept
+    {
+        return _app.getSceneView().getMouseMode();
+    }
+
+    bool SceneGizmosRenderer::checkInputEvents(const InputEvents& events) const noexcept
+    {
+        return _app.getInput().checkEvents(events);
+    }
+
+    EditorProject& SceneGizmosRenderer::getProject() noexcept
+    {
+        return _app.getProject();
+    }
+
+    const EditorProject& SceneGizmosRenderer::getProject() const noexcept
+    {
+        return _app.getProject();
     }
 
     expected<void, std::string> SceneGizmosRenderer::renderMesh(Entity entity, const Mesh& mesh, const Material& material, std::optional<glm::mat4> transform) noexcept
@@ -642,35 +724,6 @@ namespace darmok::editor
             _cam->beforeRenderSubmit({*_viewId, *_encoder});
         }
         _encoder->submit(*_viewId, _program->getHandle());
-        return {};
-    }
-
-    expected<void, std::string> SceneGizmosRenderer::renderMesh(Entity entity, const Mesh& mesh, const Color& color, std::optional<glm::mat4> transform) noexcept
-    {
-        return renderMesh(entity, mesh, color, Material::Definition::Triangle, transform);
-    }
-
-    expected<void, std::string> SceneGizmosRenderer::renderMesh(Entity entity, const Mesh& mesh, const Color& color, Material::PrimitiveType prim, std::optional<glm::mat4> transform) noexcept
-    {
-        Material material{ color, Material::Definition::Unlit };
-        material.depthTest = Material::Definition::DepthNoTest;
-        material.writeDepth = false;
-        material.primitiveType = prim;
-        // material.twoSided = true;
-        return renderMesh(entity, mesh, material, transform);
-    }
-
-    expected<void, std::string> SceneGizmosRenderer::add(std::unique_ptr<ISceneGizmo> gizmo) noexcept
-    {
-        if (_cam && _scene)
-        {
-            auto result = gizmo->init(*_cam, *_scene, *this);
-            if (!result)
-            {
-                return result;
-            }
-        }
-        _gizmos.push_back(std::move(gizmo));
         return {};
     }
 

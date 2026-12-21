@@ -54,33 +54,33 @@ namespace darmok::editor
         return {};
     }
 
-    expected<void, std::string> Physics3dShapeGizmo::init(Camera& cam, Scene& scene, SceneGizmosRenderer& renderer) noexcept
+    expected<void, std::string> Physics3dShapeGizmo::init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept
     {
         _scene = scene;
-        _renderer = renderer;
+        _delegate = delegate;
         return {};
     }
 
     expected<void, std::string> Physics3dShapeGizmo::shutdown() noexcept
     {
         _scene.reset();
-        _renderer.reset();
+        _delegate.reset();
         return {};
     }
 
     expected<void, std::string> Physics3dShapeGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
     {
-        if (!_renderer)
+        if(!_delegate)
         {
-            return unexpected<std::string>{"renderer not initialized"};
+            return unexpected<std::string>{"delegate not initialized"};
         }
-        auto layout = _renderer->getVertexLayout();
+        auto layout = _delegate->getGizmoVertexLayout();
         if (layout.getStride() == 0)
         {
             return unexpected<std::string>{"empty vertex layout"};
         }
         using namespace physics3d;
-        auto entity = _renderer->getSelectedEntity();
+        auto entity = _delegate->getSelectedEntity();
         std::optional<PhysicsShape> shape;
         if (auto body = _scene->getComponent<PhysicsBody>(entity))
         {
@@ -122,6 +122,6 @@ namespace darmok::editor
         {
             return unexpected{ std::move(meshResult).error() };
         }
-        return _renderer->renderMesh(entity, meshResult.value(), Colors::red(), Material::Definition::Line);
+        return _delegate->renderMesh(entity, meshResult.value(), Colors::red(), Material::Definition::Line);
     }
 }
