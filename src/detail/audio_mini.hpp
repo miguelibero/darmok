@@ -3,7 +3,7 @@
 #include <darmok/data.hpp>
 #include <darmok/optional_ref.hpp>
 
-#include <future>
+#include <atomic>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -111,6 +111,25 @@ namespace darmok
         bool uninit() noexcept;
     };
 
+    class MiniaudioJobSystemTaskflow final
+    {
+      public:
+        MiniaudioJobSystemTaskflow() noexcept;
+        ~MiniaudioJobSystemTaskflow() noexcept;
+        MiniaudioJobSystemTaskflow(const MiniaudioJobSystemTaskflow& other) = delete;
+        MiniaudioJobSystemTaskflow& operator=(const MiniaudioJobSystemTaskflow& other) = delete;
+
+        void init(tf::Executor& executor, ma_resource_manager& resourceManager) noexcept;
+        void shutdown() noexcept;
+        void update() noexcept;
+
+      private:
+        OptionalRef<tf::Executor> _taskExecutor;
+        OptionalRef<ma_resource_manager> _resourceManager;
+        // 1 while a task that processes the jobs is running on the executor
+        std::atomic<uint32_t> _pendingJobs;
+    };
+
     class AudioSystemImpl final
     {
       public:
@@ -133,16 +152,13 @@ namespace darmok
         [[nodiscard]] MusicState getMusicState() const noexcept;
 
       private:
-        OptionalRef<tf::Executor> _executor;
         std::unique_ptr<ma_resource_manager> _resourceManager;
-        std::future<void> _jobs;
+        std::optional<MiniaudioJobSystemTaskflow> _jobSystem;
         std::unique_ptr<ma_engine> _engine;
         std::optional<MiniaudioSoundGroup> _soundGroup;
         std::optional<MiniaudioSoundGroup> _musicGroup;
 
         expected<void, std::string> startLastSound() noexcept;
-        void waitJobs() noexcept;
-        void processJobs() noexcept;
         expected<std::reference_wrapper<MiniaudioSound>, std::string> createMiniaudioSound(const std::shared_ptr<Sound>& sound) noexcept;
 
         struct MusicElement

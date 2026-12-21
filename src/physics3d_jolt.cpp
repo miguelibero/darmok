@@ -20,7 +20,6 @@
 #include <cstdarg>
 #include <sstream>
 #include <stdexcept>
-#include <thread>
 #include <utility>
 
 #include <Jolt/Core/Factory.h>
@@ -351,9 +350,9 @@ namespace darmok::physics3d
 
     void JoltJobSystemTaskflow::shutdown() noexcept
     {
-        while(_pendingJobs.load() > 0)
+        for(auto pending = _pendingJobs.load(); pending > 0; pending = _pendingJobs.load())
         {
-            std::this_thread::yield();
+            _pendingJobs.wait(pending);
         }
         _taskExecutor.reset();
     }
@@ -391,7 +390,10 @@ namespace darmok::physics3d
         {
             job->Execute();
             job->Release();
-            --_pendingJobs;
+            if(--_pendingJobs == 0)
+            {
+                _pendingJobs.notify_all();
+            }
         });
     }
 
