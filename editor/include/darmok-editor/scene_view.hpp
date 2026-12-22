@@ -17,12 +17,12 @@ namespace darmok
 {
     class Mesh;
     class FrameBuffer;
+    class Transform;
+    class ConstSceneDefinitionWrapper;
 }
 
 namespace darmok::editor
 {
-    class EditorApp;
-    class EditorProject;
     class EditorSceneView;
 
     enum class SceneViewMouseMode
@@ -49,6 +49,20 @@ namespace darmok::editor
         virtual glm::vec3 snapScale(const glm::vec3& scale) const noexcept;
     };
 
+    class BX_NO_VTABLE IEditorSceneViewDelegate
+    {
+    public:
+        virtual ~IEditorSceneViewDelegate() = default;
+        virtual Entity getEntity(EntityId entityId) const noexcept = 0;
+        virtual EntityId getSelectedEntity() const noexcept = 0;
+        virtual void selectEntity(EntityId entityId) noexcept = 0;
+        virtual expected<void, std::string> updateEntityTransform(EntityId entityId, const Transform& trans) noexcept = 0;
+        virtual bool checkInputEvents(const InputEvents& events) const noexcept = 0;
+        virtual glm::vec2 getMousePosition() const noexcept = 0;
+        virtual float getInputAxis(const InputAxis& axis) const noexcept = 0;
+        virtual void requestRenderReset() noexcept = 0;
+    };
+
     class BX_NO_VTABLE ISceneGizmoDelegate : public ISceneSnapDelegate
     {
       public:
@@ -59,8 +73,9 @@ namespace darmok::editor
         virtual glm::vec2 getViewportMousePosition() const noexcept = 0;
         virtual SceneViewMouseMode getMouseMode() const noexcept = 0;
         virtual bool checkInputEvents(const InputEvents& events) const noexcept = 0;
-        virtual EditorProject& getProject() noexcept = 0;
-        virtual const EditorProject& getProject() const noexcept = 0;
+        virtual const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept = 0;
+        virtual Entity getEntity(EntityId entityId) const noexcept = 0;
+        virtual expected<void, std::string> updateEntityTransform(EntityId entityId, const Transform& trans) noexcept = 0;
         virtual expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Material& material, std::optional<glm::mat4> transform = std::nullopt) noexcept = 0;
 
         virtual Entity getSelectedEntity() const noexcept;
@@ -168,7 +183,7 @@ namespace darmok::editor
     class SceneGizmosRenderer final : public ITypeCameraComponent<SceneGizmosRenderer>, public ISceneGizmoDelegate
     {
     public:
-        SceneGizmosRenderer(EditorApp& app) noexcept;
+        SceneGizmosRenderer(EditorSceneView& view, const ConstSceneDefinitionWrapper& sceneDef, IEditorSceneViewDelegate& delegate) noexcept;
         expected<void, std::string> init(Camera& cam, Scene& scene, App& app) noexcept override;
         expected<void, std::string> update(float deltaTime) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
@@ -196,12 +211,15 @@ namespace darmok::editor
         glm::vec2 getViewportMousePosition() const noexcept override;
         SceneViewMouseMode getMouseMode() const noexcept override;
         bool checkInputEvents(const InputEvents& events) const noexcept override;
-        EditorProject& getProject() noexcept override;
-        const EditorProject& getProject() const noexcept override;
+        const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept override;
+        Entity getEntity(EntityId entityId) const noexcept override;
+        expected<void, std::string> updateEntityTransform(EntityId entityId, const Transform& trans) noexcept override;
         expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Material& material, std::optional<glm::mat4> transform = std::nullopt) noexcept override;
 
     private:
-        EditorApp& _app;
+        EditorSceneView& _view;
+        IEditorSceneViewDelegate& _delegate;
+        const ConstSceneDefinitionWrapper& _sceneDef;
         OptionalRef<Camera> _cam;
         OptionalRef<Scene> _scene;
         std::shared_ptr<Program> _program;
@@ -216,8 +234,8 @@ namespace darmok::editor
         using TransformMode = SceneViewTransformMode;
         using MouseMode = SceneViewMouseMode;
 
-        EditorSceneView(EditorApp& app) noexcept;
-        expected<void, std::string> init(std::shared_ptr<Scene> scene, Camera& cam) noexcept;
+        EditorSceneView(IEditorSceneViewDelegate& delegate) noexcept;
+        expected<void, std::string> init(std::shared_ptr<Scene> scene, const ConstSceneDefinitionWrapper& sceneDef, Camera& cam) noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<void, std::string> beforeRender() noexcept;
         expected<void, std::string> render() noexcept;
@@ -260,7 +278,7 @@ namespace darmok::editor
 
     private:
         static const std::string _windowName;
-        EditorApp& _app;
+        IEditorSceneViewDelegate& _delegate;
         std::shared_ptr<Scene> _scene;
         OptionalRef<Camera> _cam;
         MouseMode _mouseMode;
@@ -272,6 +290,7 @@ namespace darmok::editor
         Entity _selectedEntity;
         OptionalRef<SceneGizmosRenderer> _gizmos;
         OptionalRef<TransformGizmo> _transformGizmo;
+        OptionalRef<const ConstSceneDefinitionWrapper> _sceneDef;
 
         expected<void, std::string> updateSize(const glm::uvec2& size) noexcept;
         void updateCamera(float deltaTime) noexcept;

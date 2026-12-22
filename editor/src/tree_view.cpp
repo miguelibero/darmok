@@ -1,14 +1,15 @@
 #include <darmok-editor/tree_view.hpp>
-#include <darmok-editor/app.hpp>
 
 #include <darmok/transform.hpp>
+#include <darmok/scene_serialize.hpp>
 
 #include <imgui.h>
 
 namespace darmok::editor
 {
-    EditorTreeView::EditorTreeView(EditorApp& app) noexcept
-        : _app{ app }
+    EditorTreeView::EditorTreeView(IEditorTreeViewDelegate& delegate, const ConstSceneDefinitionWrapper& sceneDef) noexcept
+        : _delegate{ delegate }
+        , _sceneDef{ sceneDef }
         , _revealEntity{ nullEntityId }
     {
     }
@@ -26,13 +27,11 @@ namespace darmok::editor
     expected<bool, std::string> EditorTreeView::render() noexcept
     {
         expected<bool, std::string> result = false;
-        auto& proj = _app.getProject();
-        auto& inspector = _app.getInspectorView();
-        auto& sceneDef = proj.getSceneDefinition();
+        auto& sceneDef = _sceneDef;
         if (ImGui::Begin(getWindowName()))
         {
             ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
-            if (inspector.isSceneSelected())
+            if (_delegate.isSceneSelected())
             {
                 flags |= ImGuiTreeNodeFlags_Selected;
             }
@@ -52,7 +51,7 @@ namespace darmok::editor
                 {
                     if (ImGui::IsItemClicked())
                     {
-                        _app.onObjectSelected(nullEntityId);
+                        _delegate.onTreeEntitySelected(nullEntityId);
                     }
                     for (auto entityId : sceneDef.getRootEntities())
                     {
@@ -68,11 +67,11 @@ namespace darmok::editor
             }
             if (result && ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_Delete))
             {
-                auto entity = inspector.getSelectedEntity();
-                result = proj.destroyEntity(entity);
+                auto entity = _delegate.getSelectedEntity();
+                result = _delegate.destroyEntity(entity);
                 if (result && *result)
                 {
-                    _app.onObjectSelected(nullEntityId);
+                    _delegate.onTreeEntitySelected(nullEntityId);
                 }
             }
             _revealEntity = nullEntityId;
@@ -83,8 +82,7 @@ namespace darmok::editor
 
     expected<bool, std::string> EditorTreeView::renderBranch(EntityId entityId) noexcept
     {
-        auto& proj = _app.getProject();
-        auto& scene = proj.getSceneDefinition();
+        auto& scene = _sceneDef;
         std::string name;
         if (auto trans = scene.getComponent<Transform::Definition>(entityId))
         {
@@ -103,7 +101,7 @@ namespace darmok::editor
         {
             flags |= ImGuiTreeNodeFlags_Leaf;
         }
-        if (_app.getSelectedEntity() == entityId)
+        if (_delegate.getSelectedEntity() == entityId)
         {
             flags |= ImGuiTreeNodeFlags_Selected;
         }
@@ -131,7 +129,7 @@ namespace darmok::editor
         if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
         {
             ImGui::TextUnformatted(name.c_str());
-            ImGui::SetDragDropPayload(EditorApp::entityDragType, &entityId, sizeof(Entity));
+            ImGui::SetDragDropPayload(entityDragType, &entityId, sizeof(Entity));
             ImGui::EndDragDropSource();
         }
         else
@@ -142,12 +140,11 @@ namespace darmok::editor
         {
             if (ImGui::IsItemClicked())
             {
-                _app.onObjectSelected(entityId);
+                _delegate.onTreeEntitySelected(entityId);
             }
             if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
             {
-                auto entity = proj.getComponentLoadContext().getEntity(entityId);
-                _app.getSceneView().focusEntity(entity);
+                _delegate.onTreeEntityFocused(entityId);
             }
             for (auto& child : children)
             {
@@ -164,16 +161,16 @@ namespace darmok::editor
         {
             if (ImGui::MenuItem("Delete Entity", "Del"))
             {
-                result = proj.destroyEntity(entityId);
-                if (result && entityId == _app.getSelectedEntity())
+                result = _delegate.destroyEntity(entityId);
+                if (result && entityId == _delegate.getSelectedEntity())
                 {
-                    _app.onObjectSelected(nullEntityId);
+                    _delegate.onTreeEntitySelected(nullEntityId);
                 }
             }
 
             if (ImGui::MenuItem("Add Child"))
             {
-                result = proj.addEntity(entityId);
+                result = _delegate.addEntity(entityId);
             }
 
             ImGui::EndPopup();
@@ -194,11 +191,11 @@ namespace darmok::editor
         {
             IM_ASSERT(payload->DataSize == sizeof(EntityId));
             auto droppedEntity = *static_cast<EntityId*>(payload->Data);
-            if (!_app.getProject().getSceneDefinition().isDescendant(entityId, droppedEntity))
+            if (!_sceneDef.isDescendant(entityId, droppedEntity))
             {
-                if (ImGui::AcceptDragDropPayload(EditorApp::entityDragType))
+                if (ImGui::AcceptDragDropPayload(entityDragType))
                 {
-                    result = _app.getProject().reparentEntity(droppedEntity, entityId);
+                    result = _delegate.reparentEntity(droppedEntity, entityId);
                 }
             }
         }

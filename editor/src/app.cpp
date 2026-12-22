@@ -33,7 +33,7 @@ namespace darmok::editor
     EditorApp::EditorApp(App& app) noexcept
         : _app{ app }
         , _sceneView{ *this }
-        , _treeView{ *this }
+        , _treeView{ *this, _proj.getSceneDefinition() }
         , _playerView{ *this, app }
         , _proj{app}
         , _dockLeftId{0}
@@ -79,9 +79,10 @@ namespace darmok::editor
 
         DARMOK_TRY_VALUE_PREFIX(_imgui, _app.getOrAddComponent<ImguiAppComponent>(*this), "imgui component");
         DARMOK_TRY_PREFIX(_proj.init(_progCompConfig), "project");
-        DARMOK_TRY_PREFIX(_sceneView.init(_proj.getScene(), _proj.getCamera().value()), "scene view");
+        DARMOK_TRY_PREFIX(_sceneView.init(_proj.getScene(), _proj.getSceneDefinition(), _proj.getCamera().value()), "scene view");
         DARMOK_TRY_PREFIX(_playerView.init(_proj.getScene()), "player view");
-        DARMOK_TRY_PREFIX(_inspectorView.init(*this), "inspector view");
+        DARMOK_TRY_PREFIX(_inspectorView.init(_proj.getSceneDefinition()), "inspector view");
+        DARMOK_TRY_PREFIX(_inspectorView.getObjectEditorContainer().init(*this), "inspector editors");
         DARMOK_TRY_PREFIX(_assetsView.init(_proj.getSceneDefinition(), *this), "assets view");
 
         std::vector<std::string> compErrors;
@@ -538,6 +539,53 @@ namespace darmok::editor
         _treeView.reveal(entityId);
     }
 
+    bool EditorApp::isSceneSelected() const noexcept
+    {
+        return _inspectorView.isSceneSelected();
+    }
+
+    void EditorApp::onTreeEntitySelected(EntityId entityId) noexcept
+    {
+        onObjectSelected(entityId);
+    }
+
+    void EditorApp::onTreeEntityFocused(EntityId entityId) noexcept
+    {
+        _sceneView.focusEntity(getEntity(entityId));
+    }
+
+    expected<EntityId, std::string> EditorApp::addEntity(EntityId parentEntity) noexcept
+    {
+        return _proj.addEntity(parentEntity);
+    }
+
+    expected<bool, std::string> EditorApp::destroyEntity(EntityId entityId) noexcept
+    {
+        return _proj.destroyEntity(entityId);
+    }
+
+    expected<bool, std::string> EditorApp::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
+    {
+        return _proj.reparentEntity(childEntity, parentEntity);
+    }
+
+    Entity EditorApp::getEntity(EntityId entityId) const noexcept
+    {
+        return _proj.getComponentLoadContext().getEntity(entityId);
+    }
+
+    expected<void, std::string> EditorApp::updateEntityTransform(EntityId entityId, const Transform& trans) noexcept
+    {
+        if (auto def = _proj.getSceneDefinition().getComponent<Transform::Definition>(entityId))
+        {
+            *def->mutable_position() = convert<protobuf::Vec3>(trans.getPosition());
+            *def->mutable_rotation() = convert<protobuf::Quat>(trans.getRotation());
+            *def->mutable_scale() = convert<protobuf::Vec3>(trans.getScale());
+            return _proj.updateEntityComponent<Transform>(entityId, *def);
+        }
+        return {};
+    }
+
     void EditorApp::onObjectSelected(const SelectableObject& obj) noexcept
     {
         _inspectorView.selectObject(obj);
@@ -665,6 +713,21 @@ namespace darmok::editor
     Window& EditorApp::getWindow() noexcept
     {
         return _app.getWindow();
+    }
+
+    bool EditorApp::checkInputEvents(const InputEvents& events) const noexcept
+    {
+        return _app.getInput().checkEvents(events);
+    }
+
+    glm::vec2 EditorApp::getMousePosition() const noexcept
+    {
+        return _app.getInput().getMouse().getPosition();
+    }
+
+    float EditorApp::getInputAxis(const InputAxis& axis) const noexcept
+    {
+        return _app.getInput().getAxis(axis);
     }
 
     const Input& EditorApp::getInput() const noexcept

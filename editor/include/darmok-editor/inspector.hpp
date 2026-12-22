@@ -14,8 +14,6 @@ namespace darmok
 
 namespace darmok::editor
 {
-    class EditorApp;
-
     class EditorInspectorView final
     {
     public:
@@ -23,7 +21,7 @@ namespace darmok::editor
 
         EditorInspectorView() noexcept;
         expected<void, std::string> setup() noexcept;
-        expected<void, std::string> init(EditorApp& app) noexcept;
+        expected<void, std::string> init(const ConstSceneDefinitionWrapper& scene) noexcept;
         expected<void, std::string> shutdown() noexcept;
         RenderResult render() noexcept;
 
@@ -34,6 +32,9 @@ namespace darmok::editor
 		std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept;
 
         static const std::string& getWindowName() noexcept;
+
+        ObjectEditorContainer& getObjectEditorContainer() noexcept;
+        const ObjectEditorContainer& getObjectEditorContainer() const noexcept;
 
         expected<void, std::string> addEditor(std::unique_ptr<IObjectEditor> editor) noexcept;
 
