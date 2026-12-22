@@ -74,16 +74,26 @@ namespace darmok::editor
         return {};
     }
 
-    expected<void, std::string> EditorInspectorView::init(EditorApp& app) noexcept
+    expected<void, std::string> EditorInspectorView::init(const ConstSceneDefinitionWrapper& scene) noexcept
     {
-		_sceneDef = app.getProject().getSceneDefinition();
-        return _editors.init(app);
+		_sceneDef = scene;
+        return {};
     }
 
     expected<void, std::string> EditorInspectorView::shutdown() noexcept
     {
         _sceneDef.reset();
         return _editors.shutdown();
+    }
+
+    ObjectEditorContainer& EditorInspectorView::getObjectEditorContainer() noexcept
+    {
+        return _editors;
+    }
+
+    const ObjectEditorContainer& EditorInspectorView::getObjectEditorContainer() const noexcept
+    {
+        return _editors;
     }
 
     void EditorInspectorView::selectObject(const SelectableObject& obj) noexcept

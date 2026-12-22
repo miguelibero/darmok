@@ -1,7 +1,6 @@
 #include <darmok-editor/scene_view.hpp>
-#include <darmok-editor/app.hpp>
-#include <darmok-editor/project.hpp>
 #include <darmok/protobuf/scene.pb.h>
+#include <darmok/scene_serialize.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/app.hpp>
 #include <darmok/imgui.hpp>
@@ -41,7 +40,7 @@ namespace darmok::editor
 
     Entity ISceneGizmoDelegate::getSelectedEntity() const noexcept
     {
-        return getProject().getComponentLoadContext().getEntity(getSelectedEntityId());
+        return getEntity(getSelectedEntityId());
     }
 
     expected<void, std::string> ISceneGizmoDelegate::renderMesh(Entity entity, const Mesh& mesh, const Color& color, std::optional<glm::mat4> transform) noexcept
@@ -254,16 +253,7 @@ namespace darmok::editor
         {
             return {};
         }
-        auto entityId = _delegate->getSelectedEntityId();
-        auto& proj = _delegate->getProject();
-        if(auto def = proj.getSceneDefinition().getComponent<Transform::Definition>(entityId))
-        {
-            *def->mutable_position() = convert<protobuf::Vec3>(trans.getPosition());
-            *def->mutable_rotation() = convert<protobuf::Quat>(trans.getRotation());
-            *def->mutable_scale() = convert<protobuf::Vec3>(trans.getScale());
-            return proj.updateEntityComponent<Transform>(entityId, *def);
-        }
-        return {};
+        return _delegate->updateEntityTransform(_delegate->getSelectedEntityId(), trans);
     }
 
     TransformGizmo::DragState::DragState(const glm::vec2& mousePos, const glm::quat& camRot, float distance, size_t axisIndex) noexcept
@@ -516,7 +506,7 @@ namespace darmok::editor
         }
 
         auto entityId = _delegate->getSelectedEntityId();
-        return _delegate->getProject().getSceneDefinition().getEntityBounds(entityId);
+        return _delegate->getSceneDefinition().getEntityBounds(entityId);
     }
 
     expected<void, std::string> BoundingBoxGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
@@ -550,8 +540,10 @@ namespace darmok::editor
         return _delegate->renderMesh(_delegate->getSelectedEntity(), meshResult.value(), Colors::yellow(), Material::Definition::Line);
     }
 
-    SceneGizmosRenderer::SceneGizmosRenderer(EditorApp& app) noexcept
-        : _app{ app }
+    SceneGizmosRenderer::SceneGizmosRenderer(EditorSceneView& view, const ConstSceneDefinitionWrapper& sceneDef, IEditorSceneViewDelegate& delegate) noexcept
+        : _view{ view }
+        , _delegate{ delegate }
+        , _sceneDef{ sceneDef }
     {
     }
 
@@ -669,37 +661,42 @@ namespace darmok::editor
 
     EntityId SceneGizmosRenderer::getSelectedEntityId() const noexcept
     {
-        return _app.getSelectedEntity();
+        return _delegate.getSelectedEntity();
     }
 
     glm::vec2 SceneGizmosRenderer::getViewportSize() const noexcept
     {
-        return _app.getSceneView().getViewportSize();
+        return _view.getViewportSize();
     }
 
     glm::vec2 SceneGizmosRenderer::getViewportMousePosition() const noexcept
     {
-        return _app.getSceneView().getViewportMousePosition();
+        return _view.getViewportMousePosition();
     }
 
     SceneViewMouseMode SceneGizmosRenderer::getMouseMode() const noexcept
     {
-        return _app.getSceneView().getMouseMode();
+        return _view.getMouseMode();
     }
 
     bool SceneGizmosRenderer::checkInputEvents(const InputEvents& events) const noexcept
     {
-        return _app.getInput().checkEvents(events);
+        return _delegate.checkInputEvents(events);
     }
 
-    EditorProject& SceneGizmosRenderer::getProject() noexcept
+    const ConstSceneDefinitionWrapper& SceneGizmosRenderer::getSceneDefinition() const noexcept
     {
-        return _app.getProject();
+        return _sceneDef;
     }
 
-    const EditorProject& SceneGizmosRenderer::getProject() const noexcept
+    Entity SceneGizmosRenderer::getEntity(EntityId entityId) const noexcept
     {
-        return _app.getProject();
+        return _delegate.getEntity(entityId);
+    }
+
+    expected<void, std::string> SceneGizmosRenderer::updateEntityTransform(EntityId entityId, const Transform& trans) noexcept
+    {
+        return _delegate.updateEntityTransform(entityId, trans);
     }
 
     expected<void, std::string> SceneGizmosRenderer::renderMesh(Entity entity, const Mesh& mesh, const Material& material, std::optional<glm::mat4> transform) noexcept
@@ -729,8 +726,8 @@ namespace darmok::editor
 
     const std::string EditorSceneView::_windowName = "Scene View";
 
-    EditorSceneView::EditorSceneView(EditorApp& app) noexcept
-        : _app{ app }
+    EditorSceneView::EditorSceneView(IEditorSceneViewDelegate& delegate) noexcept
+        : _delegate{ delegate }
         , _mouseMode{ MouseMode::None }
         , _focused{ false }
         , _snapToGrid{ false }
@@ -739,14 +736,15 @@ namespace darmok::editor
     {
     }
 
-    expected<void, std::string> EditorSceneView::init(std::shared_ptr<Scene> scene, Camera& cam) noexcept
+    expected<void, std::string> EditorSceneView::init(std::shared_ptr<Scene> scene, const ConstSceneDefinitionWrapper& sceneDef, Camera& cam) noexcept
     {
-        DARMOK_TRY_VALUE(_gizmos, cam.addComponent<SceneGizmosRenderer>(_app));
+        DARMOK_TRY_VALUE(_gizmos, cam.addComponent<SceneGizmosRenderer>(*this, sceneDef, _delegate));
         DARMOK_TRY_VALUE(_transformGizmo, _gizmos->add<TransformGizmo>());
         DARMOK_TRY(_gizmos->add<CameraGizmo>());
         DARMOK_TRY(_gizmos->add<BoundingBoxGizmo>());
 
         _scene = scene;
+        _sceneDef = sceneDef;
         _cam = cam;
         
         return {};
@@ -769,6 +767,7 @@ namespace darmok::editor
         _focused = false;
         _mouseMode = MouseMode::None;
         _transformGizmo.reset();
+        _sceneDef.reset();
         return {};
     }
 
@@ -868,7 +867,7 @@ namespace darmok::editor
 
     glm::vec2 EditorSceneView::getViewportMousePosition() const noexcept
     {
-        return _app.getInput().getMouse().getPosition() - _viewportMin;
+        return _delegate.getMousePosition() - _viewportMin;
     }
 
     glm::quat EditorSceneView::snapRotation(const glm::quat& rot) const noexcept
@@ -910,7 +909,7 @@ namespace darmok::editor
         }
         if (result.value())
         {
-            _app.requestRenderReset();
+            _delegate.requestRenderReset();
         }
         return {};
     }
@@ -927,7 +926,13 @@ namespace darmok::editor
             return;
         }
 
-        auto& input = _app.getInput();
+        auto getAxis = [this](auto& v, const std::array<InputAxis, 2>& axes)
+        {
+            for (glm::length_t i = 0; i < 2; ++i)
+            {
+                v[i] = _delegate.getInputAxis(axes[i]);
+            }
+        };
 
         // TODO: could be configured
         static const std::array<InputAxis, 2> lookAxis = {
@@ -957,7 +962,7 @@ namespace darmok::editor
         auto rot = trans->getRotation();
 
         glm::vec2 look;
-        input.getAxis(look, lookAxis);
+        getAxis(look, lookAxis);
         look.y = Math::clamp(look.y, -90.F, 90.F);
         look = glm::radians(look) * lookSensitivity;
 
@@ -969,7 +974,7 @@ namespace darmok::editor
         if (_mouseMode == MouseMode::Drag && getTransformMode() == TransformMode::Grab)
         {
             glm::vec2 drag;
-            input.getAxis(drag, lookAxis);
+            getAxis(drag, lookAxis);
             drag *= dragSensitivity;
             auto dir = rot * glm::vec3(-drag.x, -drag.y, 0.F);
             trans->setPosition(trans->getPosition() + dir);
@@ -978,7 +983,7 @@ namespace darmok::editor
         if (_focused)
         {
             glm::vec2 move;
-            input.getAxis(move, moveAxis);
+            getAxis(move, moveAxis);
             move *= moveSensitivity;
             auto dir = rot * glm::vec3(move.x, 0.F, move.y);
             trans->setPosition(trans->getPosition() + dir);
@@ -987,8 +992,8 @@ namespace darmok::editor
 
     void EditorSceneView::updateSelectedEntity() noexcept
     {
-        auto& mouse = _app.getInput().getMouse();
-        if (!_focused || !_cam || !mouse.getButtonClick(Mouse::Definition::ButtonLeft))
+        static const InputEvents clickEvents{ Mouse::createInputEvent(MouseButton::Mouse_Button_ButtonLeft) };
+        if (!_focused || !_cam || !_sceneDef || !_delegate.checkInputEvents(clickEvents))
         {
             return;
         }
@@ -1000,14 +1005,13 @@ namespace darmok::editor
         }
         auto ray = _cam->screenPointToRay({pos, 0.f});
 
-        auto& inspector = _app.getInspectorView();
-        if (auto hit = _app.getProject().getSceneDefinition().raycast(ray))
+        if (auto hit = _sceneDef->raycast(ray))
         {
-            _app.selectEntity(hit->entity);
+            _delegate.selectEntity(hit->entity);
         }
-        else if(inspector.getSelectedEntity())
+        else if(_delegate.getSelectedEntity())
         {
-            _app.selectEntity(nullEntityId);
+            _delegate.selectEntity(nullEntityId);
         }
     }
 

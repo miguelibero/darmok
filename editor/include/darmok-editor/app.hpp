@@ -59,7 +59,8 @@ namespace darmok::editor
 
     class EditorApp final : 
         public IAppDelegate, public IImguiRenderer,
-        IEditorAssetsViewDelegate
+        IEditorAssetsViewDelegate, IEditorTreeViewDelegate,
+        IEditorSceneViewDelegate
     {
     public:
         using MainMenuSection = EditorAppMainMenuSection;
@@ -67,7 +68,7 @@ namespace darmok::editor
 		EditorApp(App& app) noexcept;
         ~EditorApp() noexcept;
 
-        static constexpr const char* entityDragType = "Entity";
+        static constexpr const char* entityDragType = EditorTreeView::entityDragType;
 
         // IAppDelegate
         expected<int32_t, std::string> setup(const CmdArgs& args) noexcept override;
@@ -93,7 +94,7 @@ namespace darmok::editor
         const Input& getInput() const noexcept;
         Input& getInput() noexcept;
 
-        void requestRenderReset() noexcept;
+        void requestRenderReset() noexcept override;
 
         template<typename T>
         std::optional<std::string> getAssetDragType() const noexcept
@@ -102,9 +103,8 @@ namespace darmok::editor
         }
 
         bool drawFileInput(const char* label, std::filesystem::path& path, FileDialogOptions options) noexcept;
-        EntityId getSelectedEntity() const noexcept;
-        void selectEntity(EntityId entityId) noexcept;
-        void onObjectSelected(const SelectableObject& obj) noexcept;
+        EntityId getSelectedEntity() const noexcept override;
+        void selectEntity(EntityId entityId) noexcept override;
 
         expected<void, std::string> addComponent(std::unique_ptr<IEditorAppComponent> comp) noexcept;
 
@@ -204,6 +204,23 @@ namespace darmok::editor
         static const ImGuiWindowFlags _fixedFlags;
         std::vector<std::unique_ptr<IEditorAppComponent>> _comps;
         std::string _errorPopup;
+
+        // IEditorTreeViewDelegate
+        bool isSceneSelected() const noexcept override;
+        void onTreeEntitySelected(EntityId entityId) noexcept override;
+        void onTreeEntityFocused(EntityId entityId) noexcept override;
+        expected<EntityId, std::string> addEntity(EntityId parentEntity) noexcept override;
+        expected<bool, std::string> destroyEntity(EntityId entityId) noexcept override;
+        expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
+
+        // IEditorSceneViewDelegate
+        bool checkInputEvents(const InputEvents& events) const noexcept override;
+        glm::vec2 getMousePosition() const noexcept override;
+        float getInputAxis(const InputAxis& axis) const noexcept override;
+        Entity getEntity(EntityId entityId) const noexcept override;
+        expected<void, std::string> updateEntityTransform(EntityId entityId, const Transform& trans) noexcept override;
+
+        void onObjectSelected(const SelectableObject& obj) noexcept;
 
         // IEditorAssetsViewDelegate
         std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept override;
