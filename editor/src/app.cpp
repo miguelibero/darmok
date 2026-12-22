@@ -19,6 +19,7 @@
 #include <darmok/culling.hpp>
 #include <darmok/scene_serialize.hpp>
 #include <darmok/freelook.hpp>
+#include <darmok/anim.hpp>
 #include <darmok/stream.hpp>
 #include <darmok/lua_script.hpp>
 
@@ -329,6 +330,7 @@ namespace darmok::editor
                     {
                         DARMOK_TRY(drawSceneComponentMenu<FreelookController>("Freelook Controller"));
                         DARMOK_TRY(drawSceneComponentMenu<LuaScriptRunner>("Lua Script Runner"));
+                        DARMOK_TRY(drawSceneComponentMenu<FrameAnimationUpdater>("Frame Animation Updater"));
                         DARMOK_TRY(onMainMenuRender(MainMenuSection::AddSceneComponent));
                         ImGui::EndMenu();
                     }
@@ -357,6 +359,7 @@ namespace darmok::editor
                         {
                             DARMOK_TRY(drawCameraComponentMenu<CullingDebugRenderer>("Culling Debug"));
                             DARMOK_TRY(drawCameraComponentMenu<ShadowDebugRenderer>("Shadow Debug"));
+                            DARMOK_TRY(drawCameraComponentMenu<GridRenderer>("Grid"));
                             ImGui::EndMenu();
                         }
                         DARMOK_TRY(drawCameraComponentMenu<LightingRenderComponent>("Lighting"));

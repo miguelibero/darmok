@@ -15,6 +15,9 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<Physics3dBodyInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<Physics3dCharacterControllerInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<Physics3dSystemInspectorEditor>());
+#ifdef _DEBUG
+        DARMOK_TRY(inspector.addEditor<Physics3dDebugRendererInspectorEditor>());
+#endif
         DARMOK_TRY(app.getSceneView().addGizmo<Physics3dShapeGizmo>());
         return {};
     }

@@ -1,4 +1,5 @@
 #include <darmok-editor/rmlui.hpp>
+#include <darmok-editor/utils.hpp>
 
 namespace darmok::editor
 {
@@ -18,10 +19,41 @@ namespace darmok::editor
         return "Rmlui Canvas";
     }
 
-    RmluiCanvasInspectorEditor::RenderResult RmluiCanvasInspectorEditor::renderType(RmluiCanvas::Definition& text) noexcept
+    RmluiCanvasInspectorEditor::RenderResult RmluiCanvasInspectorEditor::renderType(RmluiCanvas::Definition& def) noexcept
     {
         auto changed = false;
+        if (ImguiUtils::drawProtobufInput("Name", "name", def))
+        {
+            changed = true;
+        }
+        auto customSize = def.has_size();
+        if (ImGui::Checkbox("Custom Size", &customSize))
+        {
+            if (customSize)
+            {
+                def.mutable_size();
+            }
+            else
+            {
+                def.clear_size();
+            }
+            changed = true;
+        }
+        if (customSize && ImguiUtils::drawProtobufInput("Size", "size", def))
+        {
+            changed = true;
+        }
         return changed;
+    }
+
+    std::string RmluiSceneComponentInspectorEditor::getTitle() const noexcept
+    {
+        return "Rmlui";
+    }
+
+    RmluiSceneComponentInspectorEditor::RenderResult RmluiSceneComponentInspectorEditor::renderType(RmluiSceneComponent::Definition& def) noexcept
+    {
+        return false;
     }
 
     expected<void, std::string> RmluiEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
@@ -33,6 +65,10 @@ namespace darmok::editor
         else if (section == MainMenuSection::AddEntityComponent)
         {
             DARMOK_TRY(_app->drawEntityComponentMenu<RmluiCanvas>("Rmlui Canvas"));
+        }
+        else if (section == MainMenuSection::AddSceneComponent)
+        {
+            DARMOK_TRY(_app->drawSceneComponentMenu<RmluiSceneComponent>("Rmlui"));
         }
         else if (section == MainMenuSection::AddCameraComponent)
         {
@@ -47,6 +83,7 @@ namespace darmok::editor
         auto& inspector = app.getInspectorView();
         DARMOK_TRY(inspector.addEditor<RmluiRendererInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<RmluiCanvasInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<RmluiSceneComponentInspectorEditor>());
         return {};
     }
 

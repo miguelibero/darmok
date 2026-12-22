@@ -5,6 +5,8 @@
 #include <darmok/glm.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/protobuf/program.pb.h>
+#include <darmok/protobuf/input.pb.h>
+#include <google/protobuf/repeated_ptr_field.h>
 #include <darmok-editor/asset_fwd.hpp>
 
 #include <imgui.h>
@@ -134,6 +136,9 @@ namespace darmok::editor
         bool drawProtobufSliderInput(const char* label, const char* field, Message& msg, double min, double max) noexcept;
         bool drawProtobufEnumInput(const char* label, const FieldDescriptor& field, Message& msg, std::optional<ComboOptions> options = std::nullopt) noexcept;
         bool drawProtobufEnumInput(const char* label, const char* field, Message& msg, std::optional<ComboOptions> options = std::nullopt) noexcept;
+
+        bool drawInputEvents(const char* label, google::protobuf::RepeatedPtrField<protobuf::InputEvent>& events) noexcept;
+        bool drawInputDirs(const char* label, google::protobuf::RepeatedPtrField<protobuf::InputDir>& dirs) noexcept;
 
         void drawBuffer(const FrameBuffer& buffer, const glm::uvec2& size = {}) noexcept;
         void drawTexture(const Texture& tex, const glm::uvec2& size = {}, bool buffer = false) noexcept;

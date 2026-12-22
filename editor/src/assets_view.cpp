@@ -28,6 +28,7 @@ namespace darmok::editor
         addAsset<Mesh::Definition>("mesh", AssetType::Mesh);
         addAsset<Material::Definition>("material", AssetType::Material);
         addAsset<Armature::Definition>("armature", AssetType::Armature);
+        addAsset<SkeletalAnimator::Definition>("skeletal_animator", AssetType::SkeletalAnimator);
         addAsset<protobuf::FreetypeFont>("freetype_font", AssetType::FreetypeFont);
         addAsset<protobuf::Scene>("scene", AssetType::Scene);
         return {};

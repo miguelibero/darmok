@@ -40,6 +40,7 @@ namespace darmok
     class IFont;
     class Skeleton;
     class SkeletalAnimation;
+    class SkeletalAnimator;
     class Sound;
     class Music;
     class Scene;
@@ -102,6 +103,10 @@ namespace darmok
             else if constexpr(std::is_same_v<T, SkeletalAnimation>)
             {
                 return getSkeletalAnimationLoader();
+            }
+            else if constexpr(std::is_same_v<T, SkeletalAnimator>)
+            {
+                return getSkeletalAnimatorDefinitionLoader();
             }
             else if constexpr(std::is_same_v<T, Sound>)
             {

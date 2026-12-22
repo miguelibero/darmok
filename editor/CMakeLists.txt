@@ -38,6 +38,7 @@ set(EDITOR_HEADERS
   inspector/physics3d.hpp
   inspector/text.hpp
   inspector/script.hpp
+  inspector/scene_component.hpp
 )
 
 set(EDITOR_SOURCES
@@ -69,6 +70,7 @@ set(EDITOR_SOURCES
   inspector/physics3d.cpp
   inspector/text.cpp
   inspector/script.cpp
+  inspector/scene_component.cpp
 )
 
 set(EDITOR_ASSETS

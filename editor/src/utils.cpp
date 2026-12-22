@@ -14,6 +14,7 @@
 
 #include <imgui_stdlib.h>
 #include <format>
+#include <algorithm>
 
 namespace darmok::editor
 {
@@ -41,6 +42,8 @@ namespace darmok::editor
                 return ICON_MD_PALETTE;
             case AssetType::Armature:
                 return ICON_MD_ACCOUNT_TREE;
+            case AssetType::SkeletalAnimator:
+                return ICON_MD_DIRECTIONS_RUN;
             case AssetType::FreetypeFont:
                 return ICON_MD_FONT_DOWNLOAD;
             case AssetType::Scene:
@@ -833,6 +836,191 @@ namespace darmok::editor
                 }
             }
             drawError(StringUtils::format("{}: {}", name, error).c_str());
+        }
+
+        namespace InputEditorUtils
+        {
+            static const std::vector<std::string> inputEventKinds = { "Keyboard", "Mouse", "Gamepad Button", "Gamepad Stick" };
+            static const std::vector<std::string> inputDirKinds = { "Mouse", "Gamepad", "Event" };
+
+            bool drawKeyboardModifiers(protobuf::Keyboard::InputEvent& ev) noexcept
+            {
+                static const std::pair<protobuf::Keyboard::Modifier, const char*> mods[] =
+                {
+                    { protobuf::Keyboard::ModifierAlt, "Alt" },
+                    { protobuf::Keyboard::ModifierCtrl, "Ctrl" },
+                    { protobuf::Keyboard::ModifierShift, "Shift" },
+                    { protobuf::Keyboard::ModifierMeta, "Meta" },
+                };
+                auto changed = false;
+                for (auto& [mod, name] : mods)
+                {
+                    auto& list = *ev.mutable_modifiers();
+                    auto itr = std::find(list.begin(), list.end(), mod);
+                    auto active = itr != list.end();
+                    if (ImGui::Checkbox(name, &active))
+                    {
+                        if (active)
+                        {
+                            ev.add_modifiers(mod);
+                        }
+                        else
+                        {
+                            list.erase(itr);
+                        }
+                        changed = true;
+                    }
+                    ImGui::SameLine();
+                }
+                ImGui::NewLine();
+                return changed;
+            }
+
+            bool drawInputEvent(protobuf::InputEvent& ev) noexcept
+            {
+                auto changed = false;
+                size_t kind = 0;
+                if (ev.has_mouse())
+                {
+                    kind = 1;
+                }
+                else if (ev.has_gamepad())
+                {
+                    kind = 2;
+                }
+                else if (ev.has_gamepad_stick())
+                {
+                    kind = 3;
+                }
+                if (drawListCombo("Kind", kind, inputEventKinds))
+                {
+                    ev.clear_event();
+                    switch (kind)
+                    {
+                    case 0: ev.mutable_keyboard(); break;
+                    case 1: ev.mutable_mouse(); break;
+                    case 2: ev.mutable_gamepad(); break;
+                    case 3: ev.mutable_gamepad_stick(); break;
+                    }
+                    changed = true;
+                }
+                if (ev.has_keyboard())
+                {
+                    auto& kb = *ev.mutable_keyboard();
+                    changed |= drawProtobufEnumInput("Key", "key", kb);
+                    changed |= drawKeyboardModifiers(kb);
+                }
+                else if (ev.has_mouse())
+                {
+                    auto& mouse = *ev.mutable_mouse();
+                    changed |= drawProtobufEnumInput("Button", "button", mouse);
+                    changed |= drawProtobufInput("Click", "click", mouse);
+                }
+                else if (ev.has_gamepad())
+                {
+                    auto& pad = *ev.mutable_gamepad();
+                    changed |= drawProtobufEnumInput("Button", "button", pad);
+                    changed |= drawProtobufInput("Gamepad", "gamepad", pad);
+                }
+                else if (ev.has_gamepad_stick())
+                {
+                    auto& stick = *ev.mutable_gamepad_stick();
+                    changed |= drawProtobufEnumInput("Stick", "stick", stick);
+                    changed |= drawProtobufEnumInput("Direction", "dir", stick);
+                    changed |= drawProtobufInput("Gamepad", "gamepad", stick);
+                }
+                return changed;
+            }
+
+            bool drawInputDir(protobuf::InputDir& dir) noexcept
+            {
+                auto changed = false;
+                size_t kind = 0;
+                if (dir.has_gamepad())
+                {
+                    kind = 1;
+                }
+                else if (dir.has_event())
+                {
+                    kind = 2;
+                }
+                if (drawListCombo("Kind", kind, inputDirKinds))
+                {
+                    dir.clear_dir();
+                    switch (kind)
+                    {
+                    case 0: dir.mutable_mouse(); break;
+                    case 1: dir.mutable_gamepad(); break;
+                    case 2: dir.mutable_event(); break;
+                    }
+                    changed = true;
+                }
+                if (dir.has_mouse())
+                {
+                    auto& mouse = *dir.mutable_mouse();
+                    changed |= drawProtobufEnumInput("Analog", "analog", mouse);
+                    changed |= drawProtobufEnumInput("Direction", "type", mouse);
+                }
+                else if (dir.has_gamepad())
+                {
+                    auto& pad = *dir.mutable_gamepad();
+                    changed |= drawProtobufEnumInput("Stick", "stick", pad);
+                    changed |= drawProtobufEnumInput("Direction", "type", pad);
+                    changed |= drawProtobufInput("Gamepad", "gamepad", pad);
+                }
+                else if (dir.has_event())
+                {
+                    changed |= drawInputEvent(*dir.mutable_event());
+                }
+                return changed;
+            }
+
+            template<typename T, typename F>
+            bool drawRepeatedList(const char* label, google::protobuf::RepeatedPtrField<T>& items, F&& drawItem) noexcept
+            {
+                auto changed = false;
+                ImGui::PushID(label);
+                ImGui::SeparatorText(label);
+                int removeIdx = -1;
+                for (int i = 0; i < items.size(); ++i)
+                {
+                    ImGui::PushID(i);
+                    ImGui::BeginGroup();
+                    if (drawItem(*items.Mutable(i)))
+                    {
+                        changed = true;
+                    }
+                    if (ImGui::SmallButton("Remove"))
+                    {
+                        removeIdx = i;
+                    }
+                    ImGui::EndGroup();
+                    ImGui::Separator();
+                    ImGui::PopID();
+                }
+                if (removeIdx >= 0)
+                {
+                    items.DeleteSubrange(removeIdx, 1);
+                    changed = true;
+                }
+                if (ImGui::SmallButton("Add"))
+                {
+                    items.Add();
+                    changed = true;
+                }
+                ImGui::PopID();
+                return changed;
+            }
+        }
+
+        bool drawInputEvents(const char* label, google::protobuf::RepeatedPtrField<protobuf::InputEvent>& events) noexcept
+        {
+            return InputEditorUtils::drawRepeatedList(label, events, [](auto& ev) { return InputEditorUtils::drawInputEvent(ev); });
+        }
+
+        bool drawInputDirs(const char* label, google::protobuf::RepeatedPtrField<protobuf::InputDir>& dirs) noexcept
+        {
+            return InputEditorUtils::drawRepeatedList(label, dirs, [](auto& dir) { return InputEditorUtils::drawInputDir(dir); });
         }
 
         const float frameIndent = 10.f;

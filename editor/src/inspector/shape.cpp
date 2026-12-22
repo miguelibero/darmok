@@ -110,6 +110,10 @@ namespace darmok::editor
         {
             poly = convert<Polygon::Definition>(*_meshInput.mesh);
         }
+        if (ImguiUtils::drawProtobufInput("Origin", "origin", poly))
+        {
+            changed = true;
+        }
         if (poly.triangles_size() > 0)
         {
             ImGui::Text("%d triangles", poly.triangles_size());
@@ -153,6 +157,10 @@ namespace darmok::editor
         {
             changed = true;
         }
+        if (ImguiUtils::drawProtobufInput("Origin", "origin", cone))
+        {
+            changed = true;
+        }
         return changed;
     }
 
@@ -169,6 +177,10 @@ namespace darmok::editor
             changed = true;
         }
         if (ImguiUtils::drawProtobufInput("Radius", "radius", cylinder))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Origin", "origin", cylinder))
         {
             changed = true;
         }
