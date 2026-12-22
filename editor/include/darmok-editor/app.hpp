@@ -9,6 +9,7 @@
 #include <darmok-editor/player_view.hpp>
 #include <darmok-editor/inspector.hpp>
 #include <darmok-editor/assets_view.hpp>
+#include <darmok-editor/tree_view.hpp>
 #include <darmok-editor/asset_fwd.hpp>
 
 #include <imgui.h>
@@ -103,6 +104,7 @@ namespace darmok::editor
         bool drawFileInput(const char* label, std::filesystem::path& path, FileDialogOptions options) noexcept;
         EntityId getSelectedEntity() const noexcept;
         void selectEntity(EntityId entityId) noexcept;
+        void onObjectSelected(const SelectableObject& obj) noexcept;
 
         expected<void, std::string> addComponent(std::unique_ptr<IEditorAppComponent> comp) noexcept;
 
@@ -185,6 +187,7 @@ namespace darmok::editor
         OptionalRef<ImguiAppComponent> _imgui;
         EditorProject _proj;
         EditorSceneView _sceneView;
+        EditorTreeView _treeView;
         EditorPlayerView _playerView;
         EditorInspectorView _inspectorView;
         EditorAssetsView _assetsView;
@@ -197,10 +200,8 @@ namespace darmok::editor
         ImFont* _symbolsFont;
         float _mainToolbarHeight;
         bool _historyPending = false;
-        EntityId _revealEntity = nullEntityId;
 
         static const ImGuiWindowFlags _fixedFlags;
-        static const char* _sceneTreeWindowName;
         std::vector<std::unique_ptr<IEditorAppComponent>> _comps;
         std::string _errorPopup;
 
@@ -214,19 +215,11 @@ namespace darmok::editor
         expected<void, std::string> handleHistoryShortcuts() noexcept;
         expected<void, std::string> renderMainToolbar() noexcept;
         void renderDockspace() noexcept;
-        expected<bool, std::string> renderSceneTree() noexcept;
         void renderAboutDialog() noexcept;
 
         using TransformDefinition = protobuf::Transform;
 
-        expected<bool, std::string> renderEntityDragDropTarget(EntityId entityId) noexcept;
-        expected<bool, std::string> renderSceneTreeBranch(EntityId entityId) noexcept;
-        void onSceneTreeEntityClicked(EntityId entityId) noexcept;
-        void onSceneTreeEntityFocused(EntityId entityId) noexcept;
-        void onSceneTreeSceneClicked() noexcept;
         expected<void, std::string> onMainMenuRender(MainMenuSection section) noexcept;
-
-        void onObjectSelected(const SelectableObject& obj) noexcept;
 
         bool canAddSceneComponent(IdType typeId) const noexcept;
         bool canAddEntityComponent(IdType typeId) const noexcept;

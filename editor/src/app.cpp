@@ -5,6 +5,7 @@
 #include <darmok-editor/skeleton.hpp>
 #include <darmok-editor/text.hpp>
 #include <darmok-editor/rmlui.hpp>
+#include <darmok-editor/tree_view.hpp>
 
 #include <darmok/window.hpp>
 #include <darmok/transform.hpp>
@@ -32,6 +33,7 @@ namespace darmok::editor
     EditorApp::EditorApp(App& app) noexcept
         : _app{ app }
         , _sceneView{ *this }
+        , _treeView{ *this }
         , _playerView{ *this, app }
         , _proj{app}
         , _dockLeftId{0}
@@ -199,7 +201,7 @@ namespace darmok::editor
             _dockLeftId = ImGui::DockBuilderSplitNode(dockId, ImGuiDir_Left, 0.25F, nullptr, &dockId);
             _dockCenterId = dockId;
 
-            ImGui::DockBuilderDockWindow(_sceneTreeWindowName, _dockLeftId);
+            ImGui::DockBuilderDockWindow(EditorTreeView::getWindowName(), _dockLeftId);
             ImGui::DockBuilderDockWindow(_inspectorView.getWindowName().c_str(), _dockRightId);
             ImGui::DockBuilderDockWindow(_sceneView.getWindowName().c_str(), _dockCenterId);
             ImGui::DockBuilderDockWindow(_playerView.getWindowName().c_str(), _dockCenterId);
@@ -533,12 +535,7 @@ namespace darmok::editor
     void EditorApp::selectEntity(EntityId entityId) noexcept
     {
         onObjectSelected(entityId);
-        _revealEntity = entityId;
-    }
-
-    void EditorApp::onSceneTreeSceneClicked() noexcept
-    {
-        onObjectSelected(nullEntityId);
+        _treeView.reveal(entityId);
     }
 
     void EditorApp::onObjectSelected(const SelectableObject& obj) noexcept
@@ -547,198 +544,6 @@ namespace darmok::editor
         auto entityId = _inspectorView.getSelectedEntity();
         auto entity = _proj.getComponentLoadContext().getEntity(entityId);
         _sceneView.selectEntity(entity);
-    }
-
-    void EditorApp::onSceneTreeEntityClicked(EntityId entityId) noexcept
-    {
-        onObjectSelected(entityId);
-    }
-
-    void EditorApp::onSceneTreeEntityFocused(EntityId entityId) noexcept
-    {
-        auto entity = _proj.getComponentLoadContext().getEntity(entityId);
-        _sceneView.focusEntity(entity);
-    }
-
-    const char* EditorApp::_sceneTreeWindowName = "Scene Tree";
-
-    expected<bool, std::string> EditorApp::renderSceneTree() noexcept
-    {
-        expected<bool, std::string> result = false;
-        auto& sceneDef = _proj.getSceneDefinition();
-        if (ImGui::Begin(_sceneTreeWindowName))
-        {
-            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
-            if (_inspectorView.isSceneSelected())
-            {
-                flags |= ImGuiTreeNodeFlags_Selected;
-            }
-            std::string sceneName = sceneDef.getName();
-            if (sceneName.empty())
-            {
-                sceneName = "Scene";
-            }
-            if (_revealEntity != nullEntityId)
-            {
-                ImGui::SetNextItemOpen(true);
-            }
-            if (ImGui::TreeNodeEx(sceneName.c_str(), flags))
-            {
-                result = renderEntityDragDropTarget(nullEntityId);
-                if(result)
-                {
-                    if (ImGui::IsItemClicked())
-                    {
-                        onSceneTreeSceneClicked();
-                    }
-                    for (auto entityId : sceneDef.getRootEntities())
-                    {
-                        result = renderSceneTreeBranch(entityId);
-                        if (!result)
-                        {
-                            break;
-                        }
-                    }
-                }
-
-                ImGui::TreePop();
-            }
-            if(result && ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_Delete))
-            {
-                auto entity = _inspectorView.getSelectedEntity();
-                result = _proj.destroyEntity(entity);
-                if (result && *result)
-                {
-                    onObjectSelected(nullEntityId);
-                }
-            }
-            _revealEntity = nullEntityId;
-        }
-        ImGui::End();
-        return result;
-    }
-
-    expected<bool, std::string> EditorApp::renderSceneTreeBranch(EntityId entityId) noexcept
-    {
-        auto& scene = _proj.getSceneDefinition();
-        std::string name;
-        if (auto trans = scene.getComponent<Transform::Definition>(entityId))
-        {
-            name = trans->name();
-        }
-        if (name.empty())
-        {
-            name = "Entity";
-        }
-
-		name += "##" + std::to_string(entityId);
-        
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
-        auto children = scene.getChildren(entityId);
-        if (children.empty())
-        {
-            flags |= ImGuiTreeNodeFlags_Leaf;
-        }
-        if (_inspectorView.getSelectedEntity() == entityId)
-        {
-            flags |= ImGuiTreeNodeFlags_Selected;
-        }
-
-        auto revealed = _revealEntity == entityId;
-        if (!revealed && _revealEntity != nullEntityId)
-        {
-            auto isAncestor = scene.forEachParent(_revealEntity, [entityId](EntityId parentId, const auto&)
-            {
-                return parentId == entityId;
-            });
-            if (isAncestor)
-            {
-                ImGui::SetNextItemOpen(true);
-            }
-        }
-
-        auto treeExpanded = ImGui::TreeNodeEx(name.c_str(), flags);
-        expected<bool, std::string> result = false;
-        if (revealed)
-        {
-            ImGui::SetScrollHereY();
-        }
-
-        if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
-        {
-            ImGui::TextUnformatted(name.c_str());
-            ImGui::SetDragDropPayload(entityDragType, &entityId, sizeof(Entity));
-            ImGui::EndDragDropSource();
-        }
-        else
-        {
-            result = renderEntityDragDropTarget(entityId);
-        }
-        if (treeExpanded)
-        {
-            if (ImGui::IsItemClicked())
-            {
-                onSceneTreeEntityClicked(entityId);
-            }
-            if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-            {
-                onSceneTreeEntityFocused(entityId);
-            }
-            for (auto& child : children)
-            {
-                result = renderSceneTreeBranch(child);
-                if(!result)
-                {
-                    break;
-                }
-            }
-            ImGui::TreePop();
-        }
-
-        if(ImGui::BeginPopupContextItem())
-        {
-            if(ImGui::MenuItem("Delete Entity", "Del"))
-            {
-                result = _proj.destroyEntity(entityId);
-                if(result && entityId == getSelectedEntity())
-                {
-                    onObjectSelected(nullEntityId);
-                }
-            }
-
-            if(ImGui::MenuItem("Add Child"))
-            {
-                result = _proj.addEntity(entityId);
-            }
-
-            ImGui::EndPopup();
-        }
-
-        return result;
-    }
-
-    expected<bool, std::string> EditorApp::renderEntityDragDropTarget(EntityId entityId) noexcept
-    {
-        expected<bool, std::string> result = false;
-        if (!ImGui::BeginDragDropTarget())
-        {
-            return result;
-        }
-        const ImGuiPayload* payload = ImGui::GetDragDropPayload();
-        if (payload)
-        {
-            IM_ASSERT(payload->DataSize == sizeof(EntityId));
-            auto droppedEntity = *static_cast<EntityId*>(payload->Data);
-            if(!_proj.getSceneDefinition().isDescendant(entityId, droppedEntity))
-            {
-                if(ImGui::AcceptDragDropPayload(entityDragType))
-                {
-                    result = _proj.reparentEntity(droppedEntity, entityId);
-                }
-            }
-        }
-        ImGui::EndDragDropTarget();
-        return result;
     }
 
     void EditorApp::focusNextWindowOnPlaybackChange(bool played) noexcept
@@ -777,7 +582,7 @@ namespace darmok::editor
         DARMOK_LOG_TRY_PREFIX(renderMainMenu(), "main menu");
         renderDockspace();
         DARMOK_LOG_TRY_PREFIX(renderMainToolbar(), "main toolbar");
-        DARMOK_LOG_TRY_PREFIX(renderSceneTree(), "scene tree");
+        DARMOK_LOG_TRY_PREFIX(_treeView.render(), "scene tree");
         auto boolResult = _inspectorView.render();
         DARMOK_LOG_TRY_PREFIX(boolResult, "inspector");
         if(boolResult && boolResult.value() && getSelectedEntity() == nullEntityId)

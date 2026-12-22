@@ -19,6 +19,7 @@ set(EDITOR_HEADERS
   editor.hpp
   inspector.hpp
   assets_view.hpp
+  tree_view.hpp
   player_view.hpp
   physics3d.hpp
   skeleton.hpp
@@ -51,6 +52,7 @@ set(EDITOR_SOURCES
   editor.cpp
   inspector.cpp
   assets_view.cpp
+  tree_view.cpp
   player_view.cpp
   physics3d.cpp
   skeleton.cpp
