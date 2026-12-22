@@ -705,16 +705,6 @@ namespace darmok::editor
         return _app.getAssets();
     }
 
-    const Window& EditorApp::getWindow() const noexcept
-    {
-        return _app.getWindow();
-    }
-
-    Window& EditorApp::getWindow() noexcept
-    {
-        return _app.getWindow();
-    }
-
     bool EditorApp::checkInputEvents(const InputEvents& events) const noexcept
     {
         return _app.getInput().checkEvents(events);
@@ -728,16 +718,6 @@ namespace darmok::editor
     float EditorApp::getInputAxis(const InputAxis& axis) const noexcept
     {
         return _app.getInput().getAxis(axis);
-    }
-
-    const Input& EditorApp::getInput() const noexcept
-    {
-        return _app.getInput();
-    }
-
-    Input& EditorApp::getInput() noexcept
-    {
-        return _app.getInput();
     }
 
     void EditorApp::requestRenderReset() noexcept
