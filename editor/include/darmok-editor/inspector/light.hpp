@@ -1,6 +1,7 @@
 #pragma once
 
 #include <darmok-editor/editor.hpp>
+#include <darmok-editor/scene_view.hpp>
 #include <darmok/light.hpp>
 
 namespace darmok::editor
@@ -31,5 +32,18 @@ namespace darmok::editor
     public:
         std::string getTitle() const noexcept override;
         RenderResult renderType(AmbientLight::Definition& light) noexcept override;
+    };
+
+    class LightGizmo final : public ISceneGizmo
+    {
+    public:
+        expected<void, std::string> init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+        expected<void, std::string> render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept override;
+    private:
+        OptionalRef<ISceneGizmoDelegate> _delegate;
+        OptionalRef<Scene> _scene;
+
+        expected<void, std::string> renderMeshData(Entity entity, const MeshData& data, const Color& color, const glm::mat4& transform) noexcept;
     };
 }

@@ -903,9 +903,47 @@ namespace darmok
         };
     }
 
-    MeshData::MeshData(const Sphere& sphere, unsigned int lod) noexcept
-        : MeshData(Capsule{0.F, sphere.radius, sphere.origin}, lod)
+    MeshData::MeshData(const Sphere& sphere, unsigned int lod, FillType type) noexcept
     {
+        if(type != Mesh::Definition::FillOutline)
+        {
+            *this = MeshData{Capsule{0.F, sphere.radius, sphere.origin}, lod};
+            return;
+        }
+        lod = std::max(lod, 3U);
+        float const angleFactor = glm::two_pi<float>() / static_cast<float>(lod);
+        auto const addRing = [this, &sphere, lod, angleFactor](const glm::mat3& basis, float scale, float offset)
+        {
+            auto const ringStart = static_cast<Index>(vertices.size());
+            for(unsigned int i = 0; i < lod; ++i)
+            {
+                float const angle = angleFactor * static_cast<float>(i);
+                auto const normal = basis * glm::vec3{std::cos(angle) * scale, offset, std::sin(angle) * scale};
+                vertices.push_back({
+                    .position = sphere.origin + (normal * sphere.radius),
+                    .normal = normal,
+                });
+                indices.push_back(ringStart + i);
+                indices.push_back(ringStart + ((i + 1) % lod));
+            }
+        };
+
+        // latitude rings around the Y axis, the equator included
+        static constexpr unsigned int latitudeRings = 5;
+        for(unsigned int i = 0; i < latitudeRings; ++i)
+        {
+            float const lat = glm::pi<float>() * ((static_cast<float>(i + 1) / static_cast<float>(latitudeRings + 1)) - 0.5F);
+            addRing(glm::mat3{1.F}, std::cos(lat), std::sin(lat));
+        }
+        // meridian circles through the poles
+        static constexpr unsigned int meridians = 3;
+        for(unsigned int i = 0; i < meridians; ++i)
+        {
+            float const rot = glm::pi<float>() * static_cast<float>(i) / static_cast<float>(meridians);
+            auto const basis = glm::mat3{glm::rotate(glm::mat4{1.F}, rot, glm::vec3{0, 1, 0})};
+            // swap Y and Z so the ring lies in the XY plane before rotating around Y
+            addRing(basis * glm::mat3{1, 0, 0, 0, 0, 1, 0, 1, 0}, 1.F, 0.F);
+        }
     }
 
     MeshData::MeshData(const Capsule& capsule, unsigned int lod) noexcept
@@ -1153,11 +1191,37 @@ namespace darmok
         }
     }
 
-    MeshData::MeshData(const Cone& cone, unsigned int lod) noexcept
+    MeshData::MeshData(const Cone& cone, unsigned int lod, FillType type) noexcept
     {
         lod = std::max(lod, 3U);
         float const angleFactor = 2.0F * glm::pi<float>() / static_cast<float>(lod);
         float const halfHeight = cone.height * 0.5F;
+
+        if(type == Mesh::Definition::FillOutline)
+        {
+            for(unsigned int i = 0; i < lod; ++i)
+            {
+                float const angle = angleFactor * static_cast<float>(i);
+                vertices.push_back({
+                    .position = glm::vec3{cone.radius * std::cos(angle), -halfHeight, cone.radius * std::sin(angle)},
+                    .normal = glm::vec3{0.0F, -1.0F, 0.0F},
+                });
+                indices.push_back(i);
+                indices.push_back((i + 1) % lod);
+            }
+            auto const apexIndex = static_cast<Index>(vertices.size());
+            vertices.push_back({
+                .position = glm::vec3{0.0F, halfHeight, 0.0F},
+                .normal = glm::vec3{0.0F, 1.0F, 0.0F},
+            });
+            auto const spokeStep = std::max(lod / 4U, 1U);
+            for(unsigned int i = 0; i < lod; i += spokeStep)
+            {
+                indices.push_back(apexIndex);
+                indices.push_back(i);
+            }
+            return;
+        }
 
         vertices.reserve((lod * 3) + 2);
         indices.reserve(lod * 6);

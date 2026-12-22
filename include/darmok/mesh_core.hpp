@@ -252,7 +252,7 @@ namespace darmok
         MeshData(MeshType type = protobuf::Mesh::Static) noexcept;
         MeshData(const Cube& cube, FillType type = Mesh::Definition::FillTriangles) noexcept;
         MeshData(const BoundingBox& bbox, FillType type = Mesh::Definition::FillTriangles) noexcept;
-        MeshData(const Sphere& sphere, unsigned int lod = 32) noexcept;
+        MeshData(const Sphere& sphere, unsigned int lod = 32, FillType type = Mesh::Definition::FillTriangles) noexcept;
         MeshData(const Capsule& capsule, unsigned int lod = 32) noexcept;
         MeshData(const Rectangle& rect, FillType type = Mesh::Definition::FillTriangles) noexcept;
         MeshData(const Circle& circle, FillType type = Mesh::Definition::FillTriangles, unsigned int lod = 32) noexcept;
@@ -263,7 +263,7 @@ namespace darmok
         MeshData(const Polygon& poly) noexcept;
         MeshData(const Frustum& frust, FillType type = Mesh::Definition::FillTriangles) noexcept;
         MeshData(const Grid& grid) noexcept;
-        MeshData(const Cone& cone, unsigned int lod = 32) noexcept;
+        MeshData(const Cone& cone, unsigned int lod = 32, FillType type = Mesh::Definition::FillTriangles) noexcept;
         MeshData(const Cylinder& cylinder, unsigned int lod = 32) noexcept;
 
         MeshData(const Definition& def) noexcept;

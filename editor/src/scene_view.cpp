@@ -1,4 +1,5 @@
 #include <darmok-editor/scene_view.hpp>
+#include <darmok-editor/inspector/light.hpp>
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/scene_serialize.hpp>
 #include <darmok-editor/utils.hpp>
@@ -742,6 +743,7 @@ namespace darmok::editor
         DARMOK_TRY_VALUE(_transformGizmo, _gizmos->add<TransformGizmo>());
         DARMOK_TRY(_gizmos->add<CameraGizmo>());
         DARMOK_TRY(_gizmos->add<BoundingBoxGizmo>());
+        DARMOK_TRY(_gizmos->add<LightGizmo>());
 
         _scene = scene;
         _sceneDef = sceneDef;
@@ -992,7 +994,7 @@ namespace darmok::editor
 
     void EditorSceneView::updateSelectedEntity() noexcept
     {
-        static const InputEvents clickEvents{ Mouse::createInputEvent(MouseButton::Mouse_Button_ButtonLeft) };
+        static const InputEvents clickEvents{ Mouse::createInputEvent(MouseButton::Mouse_Button_ButtonLeft, true) };
         if (!_focused || !_cam || !_sceneDef || !_delegate.checkInputEvents(clickEvents))
         {
             return;
