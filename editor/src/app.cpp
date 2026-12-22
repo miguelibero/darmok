@@ -633,10 +633,6 @@ namespace darmok::editor
         DARMOK_LOG_TRY_PREFIX(_treeView.render(), "scene tree");
         auto boolResult = _inspectorView.render();
         DARMOK_LOG_TRY_PREFIX(boolResult, "inspector");
-        if(boolResult && boolResult.value() && getSelectedEntity() == nullEntityId)
-        {
-            DARMOK_LOG_TRY_PREFIX(_proj.updateScene(), "update scene");
-        }
 
         DARMOK_LOG_TRY_PREFIX(_proj.render(), "project");
         focusNextWindowOnPlaybackChange(false);

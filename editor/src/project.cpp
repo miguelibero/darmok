@@ -211,7 +211,6 @@ namespace darmok::editor
     expected<EntityId, std::string> EditorProject::addEntity(EntityId parentEntityId) noexcept
     {
         auto entityId = _sceneDefWrapper.createEntity();
-        expected<EntityId, std::string> result = entityId;
         auto transDef = Transform::createDefinition();
         transDef.set_name("New Entity");
         transDef.set_parent(parentEntityId);
@@ -219,14 +218,19 @@ namespace darmok::editor
 
         if (_scene)
         {
-            auto loadResult = _sceneLoader.load(_sceneDef, *_scene);
+            auto entity = _sceneLoader.addEntity(entityId);
+
+            auto& context = getComponentLoadContext();
+            auto& trans = _scene->getOrAddComponent<Transform>(entity);
+            auto loadResult = SceneArchive::loadComponent(trans, transDef, context);
             if (!loadResult)
             {
-                result = unexpected{std::move(loadResult).error()};
+                onSceneChanged();
+                return unexpected{ std::move(loadResult).error() };
             }
         }
         onSceneChanged();
-        return result;
+        return entityId;
     }
 
     expected<bool, std::string> EditorProject::destroyEntity(EntityId entityId) noexcept
@@ -356,6 +360,23 @@ namespace darmok::editor
             }
         }
         return updateScene();
+    }
+
+    expected<void, std::string> EditorProject::updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept
+    {
+        if (reload)
+        {
+            _sceneDef = def;
+            onSceneChanged();
+            return updateScene();
+        }
+        _sceneDefWrapper.setName(def.name());
+        if (_scene)
+        {
+            _scene->setName(def.name());
+        }
+        onSceneChanged();
+        return {};
     }
 
     void EditorProject::requestResetScene() noexcept
