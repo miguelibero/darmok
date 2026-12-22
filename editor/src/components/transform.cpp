@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/transform.hpp>
+#include <darmok-editor/components/transform.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok-editor/project.hpp>

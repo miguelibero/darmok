@@ -35,4 +35,12 @@ namespace darmok::editor
 		std::unordered_map<Material::TextureDefinition::Type, MaterialTextureEditor> _textureEditors;
         bool renderTextureInput(Material::Definition& mat, Material::TextureDefinition::Type type) noexcept;
     };
+
+    class MaterialAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    {
+    public:
+        MaterialAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+    protected:
+        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
+    };
 }

@@ -1,5 +1,5 @@
 #include <darmok-editor/text.hpp>
-#include <darmok-editor/inspector/text.hpp>
+#include <darmok-editor/components/text.hpp>
 #include <darmok/text.hpp>
 #include <darmok/text_freetype.hpp>
 

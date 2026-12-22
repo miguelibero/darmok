@@ -25,21 +25,21 @@ set(EDITOR_HEADERS
   skeleton.hpp
   rmlui.hpp
   text.hpp
-  inspector/transform.hpp
-  inspector/camera.hpp
-  inspector/scene.hpp
-  inspector/light.hpp
-  inspector/render.hpp
-  inspector/material.hpp
-  inspector/program.hpp
-  inspector/shape.hpp
-  inspector/mesh.hpp
-  inspector/texture.hpp
-  inspector/skeleton.hpp
-  inspector/physics3d.hpp
-  inspector/text.hpp
-  inspector/script.hpp
-  inspector/scene_component.hpp
+  components/transform.hpp
+  components/camera.hpp
+  components/scene.hpp
+  components/light.hpp
+  components/render.hpp
+  components/material.hpp
+  components/program.hpp
+  components/shape.hpp
+  components/mesh.hpp
+  components/texture.hpp
+  components/skeleton.hpp
+  components/physics3d.hpp
+  components/text.hpp
+  components/script.hpp
+  components/scene_component.hpp
 )
 
 set(EDITOR_SOURCES
@@ -58,21 +58,21 @@ set(EDITOR_SOURCES
   skeleton.cpp
   rmlui.cpp
   text.cpp
-  inspector/transform.cpp
-  inspector/camera.cpp
-  inspector/scene.cpp
-  inspector/light.cpp
-  inspector/render.cpp
-  inspector/material.cpp
-  inspector/program.cpp
-  inspector/shape.cpp
-  inspector/mesh.cpp
-  inspector/texture.cpp
-  inspector/skeleton.cpp
-  inspector/physics3d.cpp
-  inspector/text.cpp
-  inspector/script.cpp
-  inspector/scene_component.cpp
+  components/transform.cpp
+  components/camera.cpp
+  components/scene.cpp
+  components/light.cpp
+  components/render.cpp
+  components/material.cpp
+  components/program.cpp
+  components/shape.cpp
+  components/mesh.cpp
+  components/texture.cpp
+  components/skeleton.cpp
+  components/physics3d.cpp
+  components/text.cpp
+  components/script.cpp
+  components/scene_component.cpp
 )
 
 set(EDITOR_ASSETS

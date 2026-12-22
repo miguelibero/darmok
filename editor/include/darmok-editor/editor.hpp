@@ -6,6 +6,9 @@
 #include <darmok/scene.hpp>
 #include <darmok/scene_serialize.hpp>
 
+#include <algorithm>
+#include <vector>
+
 #include <bx/bx.h>
 #include <imgui.h>
 #include <google/protobuf/any.pb.h>
@@ -308,6 +311,39 @@ namespace darmok::editor
             }
             return ObjectEditor<Definition>::afterRender(def, options, changed);
         }
+    };
+
+    class EditorAssetReferenceUpdater : public IEditorAssetListener
+    {
+    public:
+        EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene, std::vector<IdType> assetTypeIds) noexcept
+            : _scene{ scene }
+            , _assetTypeIds{ std::move(assetTypeIds) }
+        {
+        }
+
+        void onAssetUpdated(const std::filesystem::path& path, const Message& asset) noexcept override {}
+        void onAssetDeleted(const std::filesystem::path& path) noexcept override {}
+
+        void onAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const Message& asset) noexcept override
+        {
+            if (std::ranges::contains(_assetTypeIds, protobuf::getTypeId(asset)))
+            {
+                updateReferences(oldPath.string(), newPath.string());
+            }
+        }
+
+    protected:
+        virtual void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept = 0;
+
+        SceneDefinitionWrapper& getScene() noexcept
+        {
+            return _scene;
+        }
+
+    private:
+        SceneDefinitionWrapper& _scene;
+        std::vector<IdType> _assetTypeIds;
     };
 
     class ObjectEditorContainer final

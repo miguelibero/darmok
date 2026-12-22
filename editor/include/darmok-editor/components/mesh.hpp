@@ -2,7 +2,7 @@
 
 #include <darmok-editor/editor.hpp>
 #include <darmok-editor/utils.hpp>
-#include <darmok-editor/inspector/scene.hpp>
+#include <darmok-editor/components/scene.hpp>
 #include <darmok/mesh.hpp>
 
 #include <filesystem>
@@ -55,5 +55,13 @@ namespace darmok::editor
         bool _index32 = false;
 
         std::expected<Mesh::Definition, std::string> loadDefinition() const noexcept;
+    };
+
+    class MeshAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    {
+    public:
+        MeshAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+    protected:
+        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }

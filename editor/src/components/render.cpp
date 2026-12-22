@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/render.hpp>
+#include <darmok-editor/components/render.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok/mesh.hpp>

@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/scene_component.hpp>
+#include <darmok-editor/components/scene_component.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 

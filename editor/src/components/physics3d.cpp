@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/physics3d.hpp>
+#include <darmok-editor/components/physics3d.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok/text_freetype.hpp>

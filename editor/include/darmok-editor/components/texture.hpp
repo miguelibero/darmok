@@ -48,4 +48,12 @@ namespace darmok::editor
       private:
         TextureFileInput _fileInput;
     };
+
+    class TextureAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    {
+    public:
+        TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+    protected:
+        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
+    };
 }

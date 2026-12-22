@@ -15,9 +15,22 @@
 #include <filesystem>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
+#include <memory>
 
 namespace darmok::editor
 {
+    class BX_NO_VTABLE IEditorAssetListener
+    {
+    public:
+        using Message = google::protobuf::Message;
+
+        virtual ~IEditorAssetListener() = default;
+        virtual void onAssetUpdated(const std::filesystem::path& path, const Message& asset) noexcept = 0;
+        virtual void onAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const Message& asset) noexcept = 0;
+        virtual void onAssetDeleted(const std::filesystem::path& path) noexcept = 0;
+    };
+
     class EditorProject final
     {
     public:
@@ -203,6 +216,10 @@ namespace darmok::editor
         expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& path, const Def& def) noexcept
         {
             auto result = _sceneDefWrapper.addAsset(path, def);
+            if (result)
+            {
+                notifyAssetUpdated(*result);
+            }
             onSceneChanged();
             return result;
         }
@@ -215,6 +232,7 @@ namespace darmok::editor
                 return unexpected{"failed to set asset definition"};
             }
             auto result = getAssets().template reloadAsset<T>(path);
+            notifyAssetUpdated(path);
             onSceneChanged();
             return result;
         }
@@ -227,15 +245,23 @@ namespace darmok::editor
                 return unexpected{"failed to remove asset definition"};
             }
             getAssets().template removeAsset<T>(path);
+            for (auto listener : _assetListeners)
+            {
+                listener->onAssetDeleted(path);
+            }
             onSceneChanged();
             return {};
         }
+
+        void addAssetListener(IEditorAssetListener& listener) noexcept;
+        bool removeAssetListener(IEditorAssetListener& listener) noexcept;
 
         expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
 
         std::shared_ptr<Scene> getScene() noexcept;
         std::shared_ptr<const Scene> getScene() const noexcept;
         const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept;
+        SceneDefinitionWrapper& getSceneDefinition() noexcept;
         OptionalRef<Camera> getCamera() noexcept;
         OptionalRef<const Camera> getCamera() const noexcept;
         IComponentLoadContext& getComponentLoadContext() noexcept;
@@ -283,6 +309,15 @@ namespace darmok::editor
 
         FrameCoroutine& startLoadCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept;
         void onSceneChanged() noexcept;
+        template<typename T>
+        void addAssetReferenceUpdater() noexcept
+        {
+            auto& updater = _assetReferenceUpdaters.emplace_back(std::make_unique<T>(_sceneDefWrapper));
+            addAssetListener(*updater);
+        }
+        void notifyAssetUpdated(const std::filesystem::path& path) noexcept;
+        std::vector<IEditorAssetListener*> _assetListeners;
+        std::vector<std::unique_ptr<IEditorAssetListener>> _assetReferenceUpdaters;
     };
 
 

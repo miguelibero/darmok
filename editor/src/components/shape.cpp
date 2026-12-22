@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/shape.hpp>
+#include <darmok-editor/components/shape.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok/assimp.hpp>
