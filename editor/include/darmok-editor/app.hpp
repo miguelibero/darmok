@@ -89,12 +89,6 @@ namespace darmok::editor
 
         AssetContext& getAssets() noexcept;
         const AssetContext& getAssets() const noexcept;
-		const Window& getWindow() const noexcept;   
-        Window& getWindow() noexcept;
-        const Input& getInput() const noexcept;
-        Input& getInput() noexcept;
-
-        void requestRenderReset() noexcept override;
 
         template<typename T>
         std::optional<std::string> getAssetDragType() const noexcept
@@ -103,8 +97,6 @@ namespace darmok::editor
         }
 
         bool drawFileInput(const char* label, std::filesystem::path& path, FileDialogOptions options) noexcept;
-        EntityId getSelectedEntity() const noexcept override;
-        void selectEntity(EntityId entityId) noexcept override;
 
         expected<void, std::string> addComponent(std::unique_ptr<IEditorAppComponent> comp) noexcept;
 
@@ -214,6 +206,9 @@ namespace darmok::editor
         expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
 
         // IEditorSceneViewDelegate
+        EntityId getSelectedEntity() const noexcept override;
+        void selectEntity(EntityId entityId) noexcept override;
+        void requestRenderReset() noexcept override;
         bool checkInputEvents(const InputEvents& events) const noexcept override;
         glm::vec2 getMousePosition() const noexcept override;
         float getInputAxis(const InputAxis& axis) const noexcept override;

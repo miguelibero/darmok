@@ -33,17 +33,10 @@ namespace darmok::editor
         FrameCoroutine& importSceneSpawn() noexcept;
         FrameCoroutine& exportSceneSpawn() noexcept;
 
-        Task<expected<void, std::string>> saveSceneAsync(std::stop_token stop, bool forceNewPath = false) noexcept;
-        Task<expected<void, std::string>> openSceneAsync(std::stop_token stop) noexcept;
-        Task<expected<void, std::string>> importSceneAsync(std::stop_token stop) noexcept;
-        Task<expected<void, std::string>> exportSceneAsync(std::stop_token stop) noexcept;
 
-        expected<void, std::string> reloadScene() noexcept;
         expected<void, std::string> updateScene() noexcept;
-        Task<expected<void, std::string>> updateSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept;
         void requestResetScene() noexcept;
 
-        bool commitHistory() noexcept;
         bool canUndo() const noexcept;
         bool canRedo() const noexcept;
         expected<void, std::string> undo() noexcept;
@@ -249,7 +242,6 @@ namespace darmok::editor
         AssetPack& getAssets() noexcept;
         const AssetPack& getAssets() const noexcept;
 
-        Task<expected<Scene::Definition, std::string>> importSceneFile(std::stop_token stop, const std::filesystem::path& path, LoadProgress& progress) noexcept;
 
     private:
         App& _app;
@@ -269,6 +261,15 @@ namespace darmok::editor
 
         static const FileDialogOptions _dialogOptions;
         static const FileDialogOptions _importDialogOptions;
+
+        Task<expected<void, std::string>> saveSceneAsync(std::stop_token stop, bool forceNewPath = false) noexcept;
+        Task<expected<void, std::string>> openSceneAsync(std::stop_token stop) noexcept;
+        Task<expected<void, std::string>> importSceneAsync(std::stop_token stop) noexcept;
+        Task<expected<void, std::string>> exportSceneAsync(std::stop_token stop) noexcept;
+        expected<void, std::string> reloadScene() noexcept;
+        Task<expected<void, std::string>> updateSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept;
+        bool commitHistory() noexcept;
+        Task<expected<Scene::Definition, std::string>> importSceneFile(std::stop_token stop, const std::filesystem::path& path, LoadProgress& progress) noexcept;
 
         expected<void, std::string> configureEditorScene(Scene& scene) noexcept;
         expected<void, std::string> finishUpdateScene(SceneLoader::EntityResult loadResult) noexcept;
