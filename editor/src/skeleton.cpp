@@ -1,5 +1,5 @@
 #include <darmok-editor/skeleton.hpp>
-#include <darmok-editor/inspector/skeleton.hpp>
+#include <darmok-editor/components/skeleton.hpp>
 
 namespace darmok::editor
 {

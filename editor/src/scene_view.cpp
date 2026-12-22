@@ -1,5 +1,5 @@
 #include <darmok-editor/scene_view.hpp>
-#include <darmok-editor/inspector/light.hpp>
+#include <darmok-editor/components/light.hpp>
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/scene_serialize.hpp>
 #include <darmok-editor/utils.hpp>

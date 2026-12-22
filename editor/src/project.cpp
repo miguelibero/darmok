@@ -1,4 +1,10 @@
 #include <darmok-editor/project.hpp>
+#include <darmok-editor/components/texture.hpp>
+#include <darmok-editor/components/program.hpp>
+#include <darmok-editor/components/mesh.hpp>
+#include <darmok-editor/components/material.hpp>
+#include <darmok-editor/components/skeleton.hpp>
+#include <darmok-editor/components/text.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/app.hpp>
 #include <darmok/asset.hpp>
@@ -51,6 +57,12 @@ namespace darmok::editor
         _sceneLoader.setAssetPackConfig({
             .fallback = app.getAssets()
         });
+        addAssetReferenceUpdater<TextureAssetReferenceUpdater>();
+        addAssetReferenceUpdater<ProgramAssetReferenceUpdater>();
+        addAssetReferenceUpdater<MeshAssetReferenceUpdater>();
+        addAssetReferenceUpdater<MaterialAssetReferenceUpdater>();
+        addAssetReferenceUpdater<ArmatureAssetReferenceUpdater>();
+        addAssetReferenceUpdater<FontAssetReferenceUpdater>();
     }
 
     expected<void, std::string> EditorProject::init(const ProgramCompilerConfig& progCompilerConfig) noexcept
@@ -261,11 +273,46 @@ namespace darmok::editor
     expected<std::filesystem::path, std::string> EditorProject::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
     {
         auto result = _sceneDefWrapper.changeAssetPath(oldPath, newPath);
-        if(result)
+        if(!result)
         {
-            onSceneChanged();
+            return result;
+        }
+        if(auto asset = _sceneDefWrapper.getAsset(*result))
+        {
+            for(auto listener : _assetListeners)
+            {
+                listener->onAssetPathChanged(oldPath, *result, *asset);
+            }
+        }
+        onSceneChanged();
+        if(_scene)
+        {
+            DARMOK_TRY(updateScene());
         }
         return result;
+    }
+
+    void EditorProject::addAssetListener(IEditorAssetListener& listener) noexcept
+    {
+        _assetListeners.push_back(&listener);
+    }
+
+    bool EditorProject::removeAssetListener(IEditorAssetListener& listener) noexcept
+    {
+        return std::erase(_assetListeners, &listener) > 0;
+    }
+
+    void EditorProject::notifyAssetUpdated(const std::filesystem::path& path) noexcept
+    {
+        auto asset = _sceneDefWrapper.getAsset(path);
+        if(!asset)
+        {
+            return;
+        }
+        for(auto listener : _assetListeners)
+        {
+            listener->onAssetUpdated(path, *asset);
+        }
     }
 
     bool EditorProject::commitHistory() noexcept
@@ -587,6 +634,11 @@ namespace darmok::editor
     }
 
     const ConstSceneDefinitionWrapper& EditorProject::getSceneDefinition() const noexcept
+    {
+		return _sceneDefWrapper;
+    }
+
+    SceneDefinitionWrapper& EditorProject::getSceneDefinition() noexcept
     {
 		return _sceneDefWrapper;
     }

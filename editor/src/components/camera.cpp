@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/camera.hpp>
+#include <darmok-editor/components/camera.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/glm_serialize.hpp>

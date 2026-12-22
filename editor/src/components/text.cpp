@@ -1,7 +1,8 @@
-#include <darmok-editor/inspector/text.hpp>
+#include <darmok-editor/components/text.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok/text_freetype.hpp>
+#include <darmok/physics3d_debug.hpp>
 
 namespace darmok::editor
 {
@@ -92,4 +93,31 @@ namespace darmok::editor
         return false;
     }
 
+    FontAssetReferenceUpdater::FontAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::FreetypeFont>() } }
+    {
+    }
+
+    void FontAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
+    {
+        auto& scene = getScene();
+        for(auto& [entity, t] : scene.getTypeComponents<protobuf::Text>())
+        {
+            if(t.font_path() == oldStr)
+            {
+                t.set_font_path(newStr);
+                scene.setComponent(entity, t);
+            }
+        }
+        for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
+        {
+            CameraDefinitionWrapper camWrap{ cam };
+            if(auto c = camWrap.getComponent<physics3d::protobuf::PhysicsDebugRenderer>(); c && c->font_path() == oldStr)
+            {
+                c->set_font_path(newStr);
+                camWrap.setComponent(*c);
+                scene.setComponent(entity, cam);
+            }
+        }
+    }
 }

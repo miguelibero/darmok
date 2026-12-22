@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/script.hpp>
+#include <darmok-editor/components/script.hpp>
 #include <imgui_stdlib.h>
 
 namespace darmok::editor

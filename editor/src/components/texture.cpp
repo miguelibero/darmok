@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/texture.hpp>
+#include <darmok-editor/components/texture.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/image.hpp>
@@ -183,5 +183,49 @@ namespace darmok::editor
     {
         _fileInput.clear();
         return {};
+    }
+
+    TextureAssetReferenceUpdater::TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Texture>(), protobuf::getTypeId<protobuf::TextureSource>() } }
+    {
+    }
+
+    void TextureAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
+    {
+        auto& scene = getScene();
+        for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
+        {
+            CameraDefinitionWrapper camWrap{ cam };
+            if(auto c = camWrap.getComponent<protobuf::SkyboxRenderer>(); c && c->texture_path() == oldStr)
+            {
+                c->set_texture_path(newStr);
+                camWrap.setComponent(*c);
+                scene.setComponent(entity, cam);
+            }
+        }
+        for(auto& [path, mat] : scene.getAssets<protobuf::Material>())
+        {
+            auto changed = false;
+            for(auto& tex : *mat.mutable_textures())
+            {
+                if(tex.texture_path() == oldStr)
+                {
+                    tex.set_texture_path(newStr);
+                    changed = true;
+                }
+            }
+            if(changed)
+            {
+                scene.setAsset(path, mat);
+            }
+        }
+        for(auto& [path, atlas] : scene.getAssets<protobuf::TextureAtlas>())
+        {
+            if(atlas.texture_path() == oldStr)
+            {
+                atlas.set_texture_path(newStr);
+                scene.setAsset(path, atlas);
+            }
+        }
     }
 }

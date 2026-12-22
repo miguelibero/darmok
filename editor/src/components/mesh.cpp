@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/mesh.hpp>
+#include <darmok-editor/components/mesh.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/assimp.hpp>
@@ -462,5 +462,23 @@ namespace darmok::editor
         }
 
         return changed;
+    }
+
+    MeshAssetReferenceUpdater::MeshAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Mesh>(), protobuf::getTypeId<protobuf::MeshSource>() } }
+    {
+    }
+
+    void MeshAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
+    {
+        auto& scene = getScene();
+        for(auto& [entity, r] : scene.getTypeComponents<protobuf::Renderable>())
+        {
+            if(r.mesh_path() == oldStr)
+            {
+                r.set_mesh_path(newStr);
+                scene.setComponent(entity, r);
+            }
+        }
     }
 }

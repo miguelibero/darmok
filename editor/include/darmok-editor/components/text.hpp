@@ -26,4 +26,12 @@ namespace darmok::editor
         std::string getTitle() const noexcept override;
         RenderResult renderType(TextRenderer::Definition& text) noexcept override;
     };
+
+    class FontAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    {
+    public:
+        FontAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+    protected:
+        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
+    };
 }

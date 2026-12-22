@@ -2,7 +2,7 @@
 #include <darmok/physics3d.hpp>
 #include <darmok/physics3d_character.hpp>
 #include <darmok/physics3d_debug.hpp>
-#include <darmok-editor/inspector/physics3d.hpp>
+#include <darmok-editor/components/physics3d.hpp>
 
 namespace darmok::editor
 {

@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/material.hpp>
+#include <darmok-editor/components/material.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 
@@ -167,4 +167,22 @@ namespace darmok::editor
         }
 		return changed;
 	}
+
+    MaterialAssetReferenceUpdater::MaterialAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Material>() } }
+    {
+    }
+
+    void MaterialAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
+    {
+        auto& scene = getScene();
+        for(auto& [entity, r] : scene.getTypeComponents<protobuf::Renderable>())
+        {
+            if(r.material_path() == oldStr)
+            {
+                r.set_material_path(newStr);
+                scene.setComponent(entity, r);
+            }
+        }
+    }
 }

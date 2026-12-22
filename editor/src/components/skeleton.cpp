@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/skeleton.hpp>
+#include <darmok-editor/components/skeleton.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok/assimp.hpp>
@@ -303,5 +303,23 @@ namespace darmok::editor
     {
         auto changed = false;
         return false;
+    }
+
+    ArmatureAssetReferenceUpdater::ArmatureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Armature>() } }
+    {
+    }
+
+    void ArmatureAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
+    {
+        auto& scene = getScene();
+        for(auto& [entity, s] : scene.getTypeComponents<protobuf::Skinnable>())
+        {
+            if(s.armature_path() == oldStr)
+            {
+                s.set_armature_path(newStr);
+                scene.setComponent(entity, s);
+            }
+        }
     }
 }

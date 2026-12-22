@@ -1,4 +1,4 @@
-#include <darmok-editor/inspector/light.hpp>
+#include <darmok-editor/components/light.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/light.hpp>
 #include <darmok/glm_serialize.hpp>

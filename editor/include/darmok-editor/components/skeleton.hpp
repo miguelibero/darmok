@@ -2,7 +2,7 @@
 
 #include <darmok-editor/editor.hpp>
 #include <darmok/skeleton.hpp>
-#include <darmok-editor/inspector/mesh.hpp>
+#include <darmok-editor/components/mesh.hpp>
 
 struct aiScene;
 
@@ -43,5 +43,13 @@ namespace darmok::editor
     public:
         std::string getTitle() const noexcept override;
         RenderResult renderType(SkeletalAnimationRenderComponent::Definition& def) noexcept override;
+    };
+
+    class ArmatureAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    {
+    public:
+        ArmatureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+    protected:
+        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }
