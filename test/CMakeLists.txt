@@ -8,6 +8,7 @@ project(
 )
 
 find_package(Catch2 3 REQUIRED)
+find_package(FakeIt CONFIG REQUIRED)
 # These tests can use the Catch2-provided main
 add_executable(${TESTS_NAME}
   src/alloc_test.cpp
@@ -20,9 +21,10 @@ add_executable(${TESTS_NAME}
   src/string_test.cpp
   src/task_test.cpp
   src/asset_test.cpp
+  src/loader_test.cpp
 )
 target_link_libraries(${TESTS_NAME}
-  PRIVATE Catch2::Catch2WithMain
+  PRIVATE Catch2::Catch2WithMain FakeIt::FakeIt-catch
   PUBLIC darmok
   )
 if(DARMOK_BUILD_LUA)

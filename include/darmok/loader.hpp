@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <stop_token>
 #include <string>
@@ -274,23 +275,23 @@ namespace darmok
         using Argument = Interface::Argument;
         using Result = Interface::Result;
 
-        std::shared_ptr<Resource> forceLoad(Argument arg) noexcept override
+        Result forceLoad(Argument arg) noexcept override
         {
-            auto res = doLoad(arg);
-            _cache[arg] = res;
-            return res;
+            auto result = doLoad(arg);
+            if(result)
+            {
+                std::scoped_lock const lock{_mutex};
+                _cache[arg] = result.value();
+            }
+            return result;
         }
 
         Task<Result> loadAsync(std::stop_token /*unused*/, Argument arg) noexcept override
         {
             co_await stopPoint();
-            auto itr = _cache.find(arg);
-            if(itr != _cache.end())
+            if(auto res = getCached(arg))
             {
-                if(auto res = itr->second.lock())
-                {
-                    co_return res;
-                }
+                co_return res;
             }
             co_return forceLoad(arg);
         }
@@ -303,6 +304,7 @@ namespace darmok
 
         bool releaseCache(Argument arg) noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto itr = _cache.find(arg);
             if(itr == _cache.end())
             {
@@ -314,6 +316,7 @@ namespace darmok
 
         bool releaseResourceCache(const Resource& res) noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto itr = std::ranges::find_if(_cache, [&res](auto& elm)
             {
                 return elm.second.lock().get() == &res;
@@ -328,14 +331,16 @@ namespace darmok
 
         void clearCache() noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             _cache.clear();
         }
 
         void pruneCache() noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             for(auto itr = _cache.begin(); itr != _cache.end();)
             {
-                if(itr->second.lock() == nullptr)
+                if(itr->second.expired())
                 {
                     itr = _cache.erase(itr);
                 }
@@ -348,12 +353,13 @@ namespace darmok
 
         bool isCached(Argument arg) const noexcept override
         {
-            auto itr = _cache.find(arg);
-            return itr != _cache.end();
+            std::scoped_lock const lock{_mutex};
+            return _cache.contains(arg);
         }
 
         bool isResourceCached(const Resource& res) const noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             return std::ranges::any_of(_cache, [&res](auto& elm)
             {
                 return elm.second.lock().get() == &res;
@@ -361,9 +367,17 @@ namespace darmok
         }
 
       protected:
-        virtual std::shared_ptr<Resource> doLoad(Argument arg) = 0;
+        virtual Result doLoad(Argument arg) noexcept = 0;
 
       private:
+        std::shared_ptr<Resource> getCached(const Argument& arg) const noexcept
+        {
+            std::scoped_lock const lock{_mutex};
+            auto const itr = _cache.find(arg);
+            return itr == _cache.end() ? nullptr : itr->second.lock();
+        }
+
+        mutable std::mutex _mutex;
         std::unordered_map<Argument, std::weak_ptr<Resource>> _cache;
     };
 
@@ -395,6 +409,33 @@ namespace darmok
                 errors.push_back(result.error());
             }
             return unexpected<Error>{StringUtils::joinErrors(errors)};
+        }
+
+        expected<bool, std::string> reloadCache(std::filesystem::path path) noexcept override
+        {
+            auto loaders = Base::getLoaders(path);
+            for(auto const loader : loaders)
+            {
+                if(loader.get().isCached(path))
+                {
+                    return loader.get().reloadCache(path);
+                }
+            }
+            std::vector<std::string> errors;
+            for(auto const loader : loaders)
+            {
+                auto result = loader.get().reloadCache(path);
+                if(result)
+                {
+                    return result;
+                }
+                errors.push_back(std::move(result).error());
+            }
+            if(errors.empty())
+            {
+                return unexpected<std::string>{"no loader for " + path.string()};
+            }
+            return unexpected<std::string>{StringUtils::joinErrors(errors)};
         }
 
         bool releaseCache(std::filesystem::path path) noexcept override
@@ -558,8 +599,33 @@ namespace darmok
             return loadResource(*defResult, true);
         }
 
+        expected<bool, std::string> reloadCache(Argument arg) noexcept override
+        {
+            auto const def = getCachedDefinition(arg);
+            if(def && getResource(*def))
+            {
+                auto result = reloadResource(*def);
+                if(result && result.value())
+                {
+                    return true;
+                }
+                if(!result && getCachedDefinition(arg) == def)
+                {
+                    return unexpected<std::string>{std::move(result).error()};
+                }
+            }
+            // nothing alive to update in place, or it was released meanwhile
+            auto result = forceLoad(std::move(arg));
+            if(!result)
+            {
+                return unexpected<std::string>{std::move(result).error()};
+            }
+            return result.value() != nullptr;
+        }
+
         bool isDefinitionCached(const Definition& def) const noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto ptr = &def;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
@@ -571,12 +637,13 @@ namespace darmok
 
         bool isCached(Argument arg) const noexcept override
         {
-            auto const itr = _defCache.find(arg);
-            return itr != _defCache.end();
+            std::scoped_lock const lock{_mutex};
+            return _defCache.contains(arg);
         }
 
         bool isResourceCached(const Resource& res) const noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto ptr = &res;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
@@ -605,6 +672,7 @@ namespace darmok
 
         std::shared_ptr<Resource> getResource(const Definition& def) const noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto ptr = &def;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
@@ -613,10 +681,7 @@ namespace darmok
             });
             if(itr != _resCache.end())
             {
-                if(auto res = itr->second.lock())
-                {
-                    return res;
-                }
+                return itr->second.lock();
             }
             return nullptr;
         }
@@ -633,6 +698,7 @@ namespace darmok
             auto result = create(def);
             if(result)
             {
+                std::scoped_lock const lock{_mutex};
                 _resCache[def] = *result;
             }
             return result;
@@ -640,66 +706,83 @@ namespace darmok
 
         DefinitionResult reloadDefinition(const Definition& def) noexcept override
         {
-            auto ptr = &def;
-            auto const itr = std::ranges::find_if(_defCache,
-                                                  [ptr](auto& elm)
+            std::optional<Argument> arg;
             {
-                return elm.second.get() == ptr;
-            });
-            if(itr == _defCache.end())
-            {
-                return unexpected<Error>{"definition not found in cache"};
+                std::scoped_lock const lock{_mutex};
+                auto ptr = &def;
+                auto const itr = std::ranges::find_if(_defCache,
+                                                      [ptr](auto& elm)
+                {
+                    return elm.second.get() == ptr;
+                });
+                if(itr == _defCache.end())
+                {
+                    return unexpected<Error>{"definition not found in cache"};
+                }
+                arg = itr->first;
             }
-            return loadDefinition(itr->first, true);
+            return loadDefinition(*arg, true);
         }
 
         Result reloadResource(const Definition& def) noexcept override
         {
-            auto ptr = &def;
-            auto const itrRes = std::ranges::find_if(_resCache,
-                                                     [ptr](auto& elm)
+            std::shared_ptr<Definition> oldDef;
+            std::shared_ptr<Resource> res;
+            std::optional<Argument> arg;
             {
-                return elm.first.get() == ptr;
-            });
-            if(itrRes == _resCache.end())
-            {
-                return nullptr;
+                std::scoped_lock const lock{_mutex};
+                auto ptr = &def;
+                auto const itrRes = std::ranges::find_if(_resCache,
+                                                         [ptr](auto& elm)
+                {
+                    return elm.first.get() == ptr;
+                });
+                if(itrRes == _resCache.end())
+                {
+                    return nullptr;
+                }
+                res = itrRes->second.lock();
+                if(!res)
+                {
+                    return nullptr;
+                }
+                oldDef = itrRes->first;
+                auto const itrDef = std::ranges::find_if(_defCache,
+                                                         [ptr](auto& elm)
+                {
+                    return elm.second.get() == ptr;
+                });
+                if(itrDef == _defCache.end())
+                {
+                    return unexpected<Error>{"definition not found in cache"};
+                }
+                arg = itrDef->first;
             }
-            auto res = itrRes->second.lock();
-            if(!res)
+            auto outcome = blockOn(_defLoader.forceLoadAsync(std::stop_token{}, *arg));
+            if(!outcome)
             {
-                return nullptr;
+                return unexpected<Error>{"task stopped"};
             }
-            auto const itrDef = std::ranges::find_if(_defCache,
-                                                     [ptr](auto& elm)
+            if(!*outcome)
             {
-                return elm.second.get() == ptr;
-            });
-            if(itrDef == _defCache.end())
-            {
-                return unexpected<Error>{"definition not found in cache"};
+                return unexpected<Error>{std::move(*outcome).error()};
             }
-            auto const arg = itrDef->first;
-            auto defResult = _defLoader.load(arg);
-            if(!defResult)
-            {
-                return unexpected<Error>{defResult.error()};
-            }
-            auto const newDef = *defResult;
+            auto const newDef = **outcome;
             auto result = load(*res, newDef);
             if(!result)
             {
                 return unexpected<Error>{result.error()};
             }
-            _resCache.erase(itrRes);
+            std::scoped_lock const lock{_mutex};
+            _resCache.erase(oldDef);
             _resCache[newDef] = res;
-            _defCache.erase(itrDef);
-            _defCache[arg] = newDef;
+            _defCache[*arg] = newDef;
             return res;
         }
 
         std::shared_ptr<Definition> getDefinition(const Resource& res) const noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto ptr = &res;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
@@ -715,6 +798,7 @@ namespace darmok
 
         bool releaseCache(Argument arg) noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto const itr = _defCache.find(arg);
             if(itr == _defCache.end())
             {
@@ -728,6 +812,7 @@ namespace darmok
 
         bool releaseResourceCache(const Resource& res) noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto ptr = &res;
             auto const itr = std::ranges::find_if(_resCache,
                                                   [ptr](auto& elm)
@@ -744,6 +829,7 @@ namespace darmok
 
         bool releaseDefinitionCache(const Definition& def) noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             auto ptr = &def;
             auto const itr = std::ranges::find_if(_defCache,
                                                   [ptr](auto& elm)
@@ -760,7 +846,6 @@ namespace darmok
             {
                 return elm.first.get() == ptr;
             });
-            ;
             if(itr2 != _resCache.end())
             {
                 found = true;
@@ -771,15 +856,17 @@ namespace darmok
 
         void clearCache() noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             _defCache.clear();
             _resCache.clear();
         }
 
         void pruneCache() noexcept override
         {
+            std::scoped_lock const lock{_mutex};
             for(auto itr = _resCache.begin(); itr != _resCache.end();)
             {
-                if(itr->second.lock() == nullptr)
+                if(itr->second.expired())
                 {
                     itr = _resCache.erase(itr);
                 }
@@ -852,6 +939,18 @@ namespace darmok
             }
         }
 
+        // tries the definition pointer first and then the definition value
+        template <typename Fn>
+        static auto tryDefinition(const std::shared_ptr<Definition>& def, Fn&& fn) noexcept
+        {
+            auto result = fn(def);
+            if(!result)
+            {
+                result = fn(*def);
+            }
+            return result;
+        }
+
       protected:
         virtual Result create(std::shared_ptr<Definition> def) noexcept
         {
@@ -859,13 +958,10 @@ namespace darmok
             {
                 return unexpected<Error>{"empty definition"};
             }
-            auto resultPtr = tryCreate(def);
-            if(resultPtr)
+            if(auto result = tryDefinition(def, [](const auto& d)
             {
-                return *resultPtr;
-            }
-            auto result = tryCreate(*def);
-            if(result)
+                return tryCreate(d);
+            }))
             {
                 return *result;
             }
@@ -874,46 +970,44 @@ namespace darmok
 
         virtual expected<void, Error> load(Resource& res, std::shared_ptr<Definition> def) noexcept
         {
+            if(!def)
             {
-                auto const result = tryLoad(res, def);
-                if(result)
-                {
-                    return {};
-                }
+                return unexpected<Error>{"empty definition"};
             }
+            if(auto result = tryDefinition(def, [&res](const auto& d)
             {
-                auto const result = tryLoad(res, *def);
-                if(result)
-                {
-                    return {};
-                }
+                return tryLoad(res, d);
+            }))
+            {
+                return *result;
             }
-            if constexpr(std::is_move_assignable_v<Resource>)
+            if constexpr(std::is_move_assignable_v<Resource> || std::is_copy_assignable_v<Resource>)
             {
                 auto result = create(def);
                 if(!result)
                 {
                     return unexpected<Error>{std::move(result).error()};
                 }
-                res = std::move(**result);
-                return {};
-            }
-            else if constexpr(std::is_copy_assignable_v<Resource>)
-            {
-                auto result = create(def);
-                if(!result)
+                if constexpr(std::is_move_assignable_v<Resource>)
                 {
-                    return unexpected<Error>{std::move(result).error()};
+                    res = std::move(**result);
                 }
-                res = *result.value();
+                else
+                {
+                    res = **result;
+                }
                 return {};
             }
-            return unexpected<Error>{"could not load resource"};
+            else
+            {
+                return unexpected<Error>{"could not load resource"};
+            }
         }
 
       private:
         std::shared_ptr<Definition> getCachedDefinition(const Argument& arg) const noexcept
         {
+            std::scoped_lock const lock{_mutex};
             auto const itr = _defCache.find(arg);
             return itr == _defCache.end() ? nullptr : itr->second;
         }
@@ -926,13 +1020,25 @@ namespace darmok
                                    : co_await _defLoader.loadAsync(stop, arg);
             if(defResult)
             {
-                _defCache[arg] = defResult.value();
+                std::scoped_lock const lock{_mutex};
+                auto& cached = _defCache[arg];
+                if(cached && cached != defResult.value())
+                {
+                    // the replaced definition no longer has a live resource to track
+                    auto const itr = _resCache.find(cached);
+                    if(itr != _resCache.end() && itr->second.expired())
+                    {
+                        _resCache.erase(itr);
+                    }
+                }
+                cached = defResult.value();
             }
             co_return defResult;
         }
 
         DefinitionLoader& _defLoader;
         AsyncObserver<Argument> _pending;
+        mutable std::mutex _mutex;
         std::unordered_map<Argument, std::shared_ptr<Definition>> _defCache;
         std::unordered_map<std::shared_ptr<Definition>, std::weak_ptr<Resource>> _resCache;
     };
@@ -1005,12 +1111,29 @@ namespace darmok
 
         Result reloadResource(const Definition& def) noexcept override
         {
+            std::vector<std::string> errors;
+            auto handled = false;
             for(auto& [loader, exts] : Base::_loaders)
             {
-                if(auto res = loader.get().reloadResource(def))
+                auto result = loader.get().reloadResource(def);
+                if(!result)
                 {
-                    return res;
+                    errors.push_back(std::move(result).error());
+                    continue;
                 }
+                if(*result)
+                {
+                    return result;
+                }
+                handled = true;
+            }
+            if(!errors.empty())
+            {
+                return unexpected<Error>{StringUtils::joinErrors(errors)};
+            }
+            if(handled)
+            {
+                return nullptr;
             }
             return unexpected<Error>{"no loaders found"};
         }
