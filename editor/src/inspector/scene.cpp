@@ -53,6 +53,7 @@ namespace darmok::editor
     SceneInspectorEditor::RenderResult SceneInspectorEditor::renderType(Scene::Definition& scene) noexcept
     {
         auto changed = false;
+        _reload = false;
  
         if (ImguiUtils::drawProtobufInput("Name", "name", scene))
         {
@@ -112,6 +113,7 @@ namespace darmok::editor
             else
             {
                 changed = true;
+                _reload = true;
             }
         }
 
@@ -122,5 +124,18 @@ namespace darmok::editor
         }
 
         return changed;
+    }
+
+    SceneInspectorEditor::RenderResult SceneInspectorEditor::afterRender(Scene::Definition& scene, const RenderOptions& options, bool changed) noexcept
+    {
+        if (changed)
+        {
+            auto result = getProject().updateSceneDefinition(scene, _reload);
+            if (!result)
+            {
+                return unexpected{ std::move(result).error() };
+            }
+        }
+        return ObjectEditor<Scene::Definition>::afterRender(scene, options, changed);
     }
 }

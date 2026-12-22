@@ -1252,6 +1252,19 @@ namespace darmok
         _impl->reload();
     }
 
+    Entity SceneLoader::addEntity(EntityId entityId) noexcept
+    {
+        using Count = std::underlying_type_t<Entity>;
+        struct Archive final
+        {
+            EntityId id;
+            void operator()(Count& count) noexcept { count = 1; }
+            void operator()(Entity& entity) noexcept { entity = Entity{ id }; }
+        } archive{ entityId };
+        _impl->getLoader().get<entt::entity>(archive);
+        return _impl->getEntity(entityId);
+    }
+
     SceneLoader& SceneLoader::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
     {
         _impl->setWorkCallQueue(queue);

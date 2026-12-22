@@ -36,6 +36,7 @@ namespace darmok::editor
 
         expected<void, std::string> updateScene() noexcept;
         void requestResetScene() noexcept;
+        expected<void, std::string> updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept;
 
         bool canUndo() const noexcept;
         bool canRedo() const noexcept;
