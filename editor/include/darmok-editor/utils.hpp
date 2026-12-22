@@ -10,6 +10,8 @@
 #include <darmok-editor/asset_fwd.hpp>
 
 #include <imgui.h>
+#include <optional>
+#include <string>
 
 namespace bgfx
 {
@@ -109,7 +111,14 @@ namespace darmok::editor
 
         const ImVec2& getAssetSize();
 
-        bool drawAsset(const char* label, bool selected = false, AssetType type = AssetType::Unknown);
+        struct AssetState
+        {
+            bool clicked = false;
+            bool renaming = false;
+            std::optional<std::string> renamedLabel;
+        };
+
+        AssetState drawAsset(const char* label, bool selected = false, AssetType type = AssetType::Unknown, bool renamable = false);
 
         using FieldDescriptor = google::protobuf::FieldDescriptor;
         using Message = google::protobuf::Message;
