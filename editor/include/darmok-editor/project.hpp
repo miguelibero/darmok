@@ -54,7 +54,6 @@ namespace darmok::editor
         expected<bool, std::string> destroyEntity(EntityId entity) noexcept;
         expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept;
 
-
         expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
         expected<bool, std::string> removeAsset(const std::filesystem::path& path) noexcept;
 
@@ -62,46 +61,42 @@ namespace darmok::editor
         expected<void, std::string> addSceneComponent(const Def& def) noexcept
         {
             _sceneDefWrapper.setSceneComponent(def);
-            if (!_scene)
+            if (_scene)
             {
-                return unexpected<std::string>{"missing scene"};
+                auto compResult = _scene->getOrAddSceneComponent<T>();
+                if(!compResult)
+                {
+                    return unexpected{std::move(compResult).error()};
+                }
+                auto loadResult = SceneArchive::loadComponent(compResult.value().get(), def, getComponentLoadContext());
+                if(!loadResult)
+                {
+                    return unexpected{std::move(loadResult).error()};
+                }
             }
-            auto compResult = _scene->getOrAddSceneComponent<T>();
-            if (!compResult)
-            {
-                return unexpected{ std::move(compResult).error() };
-            }
-            auto loadResult = SceneArchive::loadComponent(compResult.value().get(), def, getComponentLoadContext());
             onSceneChanged();
-            return loadResult;
+            return {};
         }
         
         template<typename T, typename Def = T::Definition>
         expected<void, std::string> addEntityComponent(EntityId entityId, const Def& def) noexcept
         {
             _sceneDefWrapper.setComponent(entityId, def);
-            if (!_scene)
+            if (_scene)
             {
-                return unexpected<std::string>{"missing scene"};
+                auto& context = getComponentLoadContext();
+                auto entity = context.getEntity(entityId);
+                auto& comp = _scene->getOrAddComponent<T>(entity);
+                auto loadResult = SceneArchive::loadComponent(comp, def, context);
+                if(!loadResult)
+                {
+                    return unexpected{std::move(loadResult).error()};
+                }
             }
-            auto& context = getComponentLoadContext();
-            auto entity = context.getEntity(entityId);
-            auto& comp = _scene->getOrAddComponent<T>(entity);
-            auto loadResult = SceneArchive::loadComponent(comp, def, context);
             onSceneChanged();
-            return loadResult;
-        }
-
-        template<typename Def>
-        expected<void, std::string> addEntityComponentDefinition(EntityId entityId, const Def& def) noexcept
-        {
-            if(_sceneDefWrapper.setComponent(entityId, def))
-            {
-                onSceneChanged();
-            }
             return {};
         }
-        
+
         template<typename T, typename Def = T::Definition>
         expected<void, std::string> addCameraComponent(EntityId entityId, const Def& def) noexcept
         {
@@ -109,7 +104,6 @@ namespace darmok::editor
             CameraDefinitionWrapper camDefWrapper{ camDef };
             camDefWrapper.setComponent(def);
             _sceneDefWrapper.setComponent(entityId, camDef);
-            expected<void, std::string> loadResult;
             if (_scene)
             {
                 auto& context = getComponentLoadContext();
@@ -118,15 +112,16 @@ namespace darmok::editor
                 auto compResult = cam.getOrAddComponent<T>();
                 if(!compResult)
                 {
-                    loadResult = unexpected{std::move(compResult).error()};
+                    return unexpected{std::move(compResult).error()};
                 }
-                else
+                auto loadResult = SceneArchive::loadComponent(compResult.value().get(), def, context);
+                if(!loadResult)
                 {
-                    loadResult = SceneArchive::loadComponent(compResult.value().get(), def, context);
+                    return unexpected{std::move(loadResult).error()};
                 }
             }
             onSceneChanged();
-            return loadResult;
+            return {};
         }
 
         template<typename T, typename Def = T::Definition>
@@ -136,20 +131,16 @@ namespace darmok::editor
             {
                 return unexpected{ "failed to remove scene definition component" };
             }
-            if (!_scene)
+            if (_scene)
             {
-                return unexpected<std::string>{"missing scene"};
+                auto viewResult = _scene->removeSceneComponent<T>();
+                if(!viewResult)
+                {
+                    return unexpected{std::move(viewResult).error()};
+                }
             }
-            auto viewResult = _scene->removeSceneComponent<T>();
+
             onSceneChanged();
-            if (!viewResult)
-            {
-                return unexpected{ std::move(viewResult).error() };
-            }
-            if (!viewResult.value())
-            {
-                return unexpected{ "failed to remove scene component" };
-            }
             return {};
         }
 
@@ -160,27 +151,22 @@ namespace darmok::editor
             {
                 return unexpected{ "failed to remove entity component definition" };
             }
-            if (!_scene)
+            if (_scene)
             {
-                return unexpected<std::string>{"missing scene"};
+                auto entity = getComponentLoadContext().getEntity(entityId);
+                auto viewResult = _scene->removeComponent<T>(entity);
+                if(!viewResult)
+                {
+                    return unexpected{"failed to remove entity component"};
+                }
             }
-            auto entity = getComponentLoadContext().getEntity(entityId);
-            auto viewResult = _scene->removeComponent<T>(entity);
             onSceneChanged();
-            if (!viewResult)
-            {
-                return unexpected{ "failed to remove entity component" };
-            }
             return {};
         }
 
         template<typename T, typename Def = T::Definition>
         expected<void, std::string> removeCameraComponent(EntityId entityId) noexcept
         {
-            if (!_scene)
-            {
-                return unexpected<std::string>{"missing scene"};
-            }
             auto camDef = _sceneDefWrapper.getComponent<Camera::Definition>(entityId);
             if (!camDef)
             {
@@ -191,88 +177,101 @@ namespace darmok::editor
             {
                 return unexpected{ "failed to remove camera component definition" };
             }
-            auto entity = getComponentLoadContext().getEntity(entityId);
-            expected<bool, std::string> viewResult = false;
-            if (auto cam = _scene->getComponent<Camera>(entity))
+            if (_scene)
             {
-                viewResult = cam->removeComponent<T>();
+                auto entity = getComponentLoadContext().getEntity(entityId);
+                expected<bool, std::string> viewResult = false;
+                if(auto cam = _scene->getComponent<Camera>(entity))
+                {
+                    viewResult = cam->removeComponent<T>();
+                }
+                if(!viewResult)
+                {
+                    return unexpected{std::move(viewResult).error()};
+                }
             }
             onSceneChanged();
-            if (!viewResult)
-            {
-                return unexpected{ std::move(viewResult).error() };
-            }
-            if (!viewResult.value())
-            {
-                return unexpected{ "failed to remove camera component" };
-            }
             return {};
         }
 
         template<typename T, typename Def = T::Definition>
         expected<void, std::string> updateSceneComponent(const Def& def) noexcept
         {
-            if (!_scene)
+            if(!_sceneDefWrapper.setSceneComponent(def))
             {
-                return unexpected<std::string>{"missing scene"};
+                return unexpected{"failed to update scene component definition"};
             }
-            auto compResult = _scene->getOrAddSceneComponent<T>();
-            if (!compResult)
+            if (_scene)
             {
-                return unexpected{ std::move(compResult).error() };
+                auto compResult = _scene->getOrAddSceneComponent<T>();
+                if(!compResult)
+                {
+                    return unexpected{std::move(compResult).error()};
+                }
+                auto& comp = compResult.value().get();
+                auto loadResult = SceneArchive::loadComponent(comp, def, getComponentLoadContext());
+                if(!loadResult)
+                {
+                    return unexpected{std::move(loadResult).error()};
+                }
             }
-            auto& comp = compResult.value().get();
-            auto loadResult = SceneArchive::loadComponent(comp, def, getComponentLoadContext());
-            if(loadResult)
-            {
-                onSceneChanged();
-            }
-            return loadResult;
+            onSceneChanged();
+            return {};
         }
 
         template<typename T, typename Def = T::Definition>
         expected<void, std::string> updateEntityComponent(EntityId entityId, const Def& def) noexcept
         {
-            if (!_scene)
+            if(!_sceneDefWrapper.setComponent(entityId, def))
             {
-                return unexpected<std::string>{"missing scene"};
+                return unexpected{"failed to update entity component definition"};
             }
-            auto& context = getComponentLoadContext();
-            auto entity = context.getEntity(entityId);
-			if (!_scene->isValidEntity(entity))
+            if (_scene)
             {
-                return unexpected<std::string>{"entity does not exist in scene"};
+                auto& context = getComponentLoadContext();
+                auto entity = context.getEntity(entityId);
+                auto& comp = _scene->getOrAddComponent<T>(entity);
+                auto loadResult = SceneArchive::loadComponent(comp, def, context);
+                if(!loadResult)
+                {
+                    return unexpected{std::move(loadResult).error()};
+                }
             }
-            auto& comp = _scene->getOrAddComponent<T>(entity);
-            auto loadResult = SceneArchive::loadComponent(comp, def, context);
-            if(loadResult)
-            {
-                onSceneChanged();
-            }
-            return loadResult;
+            onSceneChanged();
+            return {};
         }
 
         template<typename T, typename Def = T::Definition>
         expected<void, std::string> updateCameraComponent(EntityId entityId, const Def& def) noexcept
         {
-            if (!_scene)
+            auto camDef = _sceneDefWrapper.getComponent<Camera::Definition>(entityId);
+            if(!camDef)
             {
-                return unexpected<std::string>{"missing scene"};
+                return unexpected<std::string>{"missing camera definition"};
             }
-            auto& context = getComponentLoadContext();
-            auto entity = context.getEntity(entityId);
-            auto& cam = _scene->getOrAddComponent<Camera>(entity);
-            auto compResult = cam.getOrAddComponent<T>();
-            if (!compResult)
+            CameraDefinitionWrapper camWrap{*camDef};
+            if(!camWrap.setComponent(def))
             {
-                return unexpected{ std::move(compResult).error() };
+                return unexpected{"failed to update camera component definition"};
             }
-            auto loadResult = SceneArchive::loadComponent(compResult.value().get(), def, context);
-            if(loadResult)
+            if (_scene)
             {
-                onSceneChanged();
+                auto& context = getComponentLoadContext();
+                auto entity = context.getEntity(entityId);
+                auto& cam = _scene->getOrAddComponent<Camera>(entity);
+                auto compResult = cam.getOrAddComponent<T>();
+                if(!compResult)
+                {
+                    return unexpected{std::move(compResult).error()};
+                }
+                auto loadResult = SceneArchive::loadComponent(compResult.value().get(), def, context);
+                if(!loadResult)
+                {
+                    return unexpected{std::move(loadResult).error()};
+                }
             }
-            return loadResult;
+            onSceneChanged();
+            return {};
         }
 
         expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& path, const Message& asset) noexcept;

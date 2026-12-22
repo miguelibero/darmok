@@ -104,7 +104,7 @@ namespace darmok::editor
         return _windowName;
     }
 
-    EditorInspectorView::RenderResult EditorInspectorView::renderEntity(EntityId entity) noexcept
+    EditorInspectorView::RenderResult EditorInspectorView::renderEntity(EntityId entityId) noexcept
     {
         if (!_sceneDef)
         {
@@ -112,11 +112,11 @@ namespace darmok::editor
         }
         bool changed = false;
         int i = 0;
-        for (auto& compRef : _sceneDef->getComponents(entity))
+        for(auto& compRef : _sceneDef->getComponents(entityId))
         {
             ImGui::PushID(i);            
             auto comp = compRef.get(); // component copy on purpose since the editor may modify it
-            auto result = _editors.render(comp, true);
+            auto result = _editors.render(comp, entityId, true);
             ImGui::PopID();
             if (!result)
             {
@@ -131,19 +131,19 @@ namespace darmok::editor
         return changed;
     }
 
-    EditorInspectorView::RenderResult EditorInspectorView::renderAsset(std::filesystem::path path) noexcept
+    EditorInspectorView::RenderResult EditorInspectorView::renderAsset(const std::filesystem::path& path) noexcept
     {
         if (!_sceneDef)
         {
             return unexpected<std::string>{ "inspector view not initialized" };
         }
-        auto assetRef = _sceneDef->getAsset(std::move(path));
+        auto assetRef = _sceneDef->getAsset(path);
         if(!assetRef)
         {
             return {};
 		}
         auto asset = *assetRef; // copy asset on purpose since the editor may modify it
-        return _editors.render(asset, true);
+        return _editors.render(asset, path, true);
     }
 
     EditorInspectorView::RenderResult EditorInspectorView::render() noexcept
@@ -169,7 +169,7 @@ namespace darmok::editor
                 else 
                 {
                     auto sceneDef = _sceneDef->getDefinition();  // copy scene on purpose since the editor may modify it
-                    result = _editors.render(sceneDef, true);
+                    result = _editors.render(sceneDef, nullEntityId, true);
                 }
             }
         }

@@ -170,7 +170,7 @@ namespace darmok::editor
             if (ImGui::MenuItem(name))
             {
                 auto entity = _inspectorView.getSelectedEntity();
-                if (auto addResult = _proj.addEntityComponentDefinition<Def>(entity, def))
+                if (auto addResult = _proj.addEntityComponent<Def>(entity, def))
                 {
                     result = true;
                 }
