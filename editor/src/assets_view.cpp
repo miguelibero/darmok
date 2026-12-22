@@ -130,7 +130,7 @@ namespace darmok::editor
     {
         std::string name = path.filename().string();
         auto selectionChanged = false;
-        if (ImguiUtils::drawAsset(name.c_str(), selected, AssetType::Folder))
+        if (ImguiUtils::drawAsset(name.c_str(), selected, AssetType::Folder).clicked)
         {
             selected = !selected;
             selectionChanged = true;
@@ -184,18 +184,34 @@ namespace darmok::editor
         return AssetType::Unknown;
     }
 
-    bool EditorAssetsView::drawAsset(const google::protobuf::Any& asset, const std::filesystem::path& path, bool selected) noexcept
+    expected<bool, std::string> EditorAssetsView::drawAsset(const google::protobuf::Any& asset, const std::filesystem::path& path, bool selected) noexcept
     {
         std::string name = path.filename().string();
         auto selectionChanged = false;
         auto assetType = getAssetType(asset);
-        if (ImguiUtils::drawAsset(name.c_str(), selected, assetType))
+        auto state = ImguiUtils::drawAsset(name.c_str(), selected, assetType, true);
+        if (state.clicked)
         {
             selected = !selected;
             selectionChanged = true;
         }
+        if (state.renamedLabel)
+        {
+            auto newFilename = std::filesystem::path{ *state.renamedLabel };
+            if (newFilename.empty() || newFilename == path.filename())
+            {
+                return false;
+            }
+            auto newPath = (path.parent_path() / newFilename).lexically_normal();
+            auto result = _delegate->changeAssetPath(path, newPath);
+            if (!result)
+            {
+                return prefixError("renaming asset", result.error());
+            }
+            return true;
+        }
 		auto dragType = getAssetDragType(protobuf::getTypeId(asset));
-        if (dragType && ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
+        if (dragType && !state.renaming && ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
         {
             if (!path.empty())
             {

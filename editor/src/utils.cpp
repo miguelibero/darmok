@@ -74,8 +74,9 @@ namespace darmok::editor
             return findFont("MaterialIcons-Regular.ttf");
         }
 
-        bool drawAsset(const char* label, bool selected, AssetType type)
+        AssetState drawAsset(const char* label, bool selected, AssetType type, bool renamable)
         {
+            AssetState state;
             const ImVec2 size = getAssetSize();
             ImFont* iconFont = getSymbolsFont();
             const char* icon = getAssetTypeIcon(type);
@@ -86,8 +87,30 @@ namespace darmok::editor
             const ImVec2 totalSize(size.x, size.y + spacing + labelHeight);
             const ImVec2 pos = ImGui::GetCursorScreenPos();
 
-            const bool clicked = ImGui::InvisibleButton("asset", totalSize);
-            const bool hovered = ImGui::IsItemHovered();
+            static std::string renameBuffer;
+            auto storage = ImGui::GetStateStorage();
+            const auto renameId = ImGui::GetID("asset-rename");
+            state.renaming = renamable && storage->GetBool(renameId, false);
+
+            bool hovered = false;
+            if (state.renaming)
+            {
+                ImGui::Dummy(size);
+                hovered = ImGui::IsItemHovered();
+            }
+            else
+            {
+                state.clicked = ImGui::InvisibleButton("asset", totalSize);
+                hovered = ImGui::IsItemHovered();
+                if (renamable && hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                {
+                    storage->SetBool(renameId, true);
+                    renameBuffer = label;
+                    state.renaming = true;
+                    state.clicked = false;
+                    ImGui::SetKeyboardFocusHere(1);
+                }
+            }
 
             ImDrawList* drawList = ImGui::GetWindowDrawList();
 
@@ -123,6 +146,24 @@ namespace darmok::editor
                 ImGui::PopFont();
             }
 
+            if (state.renaming)
+            {
+                ImGui::SetNextItemWidth(size.x);
+                auto entered = ImGui::InputText("##rename", &renameBuffer, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+                if (entered)
+                {
+                    state.renamedLabel = renameBuffer;
+                    state.renaming = false;
+                    storage->SetBool(renameId, false);
+                }
+                else if (ImGui::IsItemDeactivated() || ImGui::IsKeyPressed(ImGuiKey_Escape))
+                {
+                    state.renaming = false;
+                    storage->SetBool(renameId, false);
+                }
+                return state;
+            }
+
             const ImVec2 labelSize = ImGui::CalcTextSize(label);
 
             const ImVec2 labelPos(
@@ -134,7 +175,7 @@ namespace darmok::editor
                 ImGui::GetColorU32(ImGuiCol_Text),
                 label);
 
-            return clicked;
+            return state;
         }
 
         void drawReferenceInput(const char* label, std::string& value) noexcept
