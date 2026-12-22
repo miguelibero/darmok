@@ -65,6 +65,14 @@ namespace darmok::editor
 	{
 		auto changed = false;
 
+		if (ImguiUtils::drawProtobufInput("Name", "name", mat))
+		{
+			changed = true;
+		}
+		if (ImguiUtils::drawProtobufEnumInput("Shading Model", "shading_model", mat))
+		{
+			changed = true;
+		}
 		if (ImguiUtils::drawProtobufInput("Base color", "base_color", mat))
 		{
 			changed = true;
@@ -105,7 +113,11 @@ namespace darmok::editor
 		{
 			changed = true;
 		}
-		if (ImguiUtils::drawProtobufSliderInput("Multiple scattering", "multiple_scattering", mat, 0.f, 1.f))
+		if (ImguiUtils::drawProtobufInput("Multiple scattering", "multiple_scattering", mat))
+		{
+			changed = true;
+		}
+		if (ImguiUtils::drawProtobufSliderInput("White Furnace Factor", "white_furnance_factor", mat, 0.f, 1.f))
 		{
 			changed = true;
 		}
@@ -133,7 +145,15 @@ namespace darmok::editor
 		{
 			changed = true;
 		}
-		if (ImguiUtils::drawProtobufInput("Two Sided", "twosided", mat))
+		if (ImguiUtils::drawProtobufSliderInput("Alpha Cutoff", "alpha_cutoff", mat, 0.f, 1.f))
+		{
+			changed = true;
+		}
+		if (ImguiUtils::drawProtobufEnumInput("Depth Test", "depth_test", mat))
+		{
+			changed = true;
+		}
+		if (ImguiUtils::drawProtobufInput("Two Sided", "twoSided", mat))
 		{
 			changed = true;
 		}

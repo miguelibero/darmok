@@ -116,7 +116,7 @@ namespace darmok::editor
         {
             changed = true;
         }
-        if (ImguiUtils::drawProtobufInput("Format", "format", src))
+        if (ImguiUtils::drawProtobufInput("Mips", "mips", src))
         {
             changed = true;
         }
@@ -154,6 +154,14 @@ namespace darmok::editor
         if(ImguiUtils::drawProtobufInput("Name", "name", def))
         {
             changed = true;
+        }
+
+        if (def.has_config())
+        {
+            auto& config = def.config();
+            auto desc = StringUtils::format("{}x{}, {} layers, {} mips",
+                config.size().x(), config.size().y(), config.layers(), config.mips() ? "with" : "no");
+            ImGui::Text("%s", desc.c_str());
         }
 
         _fileInput.setDefinition(def);

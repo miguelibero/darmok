@@ -1,5 +1,8 @@
 #include <darmok-editor/inspector/physics3d.hpp>
 #include <darmok-editor/utils.hpp>
+#include <darmok-editor/app.hpp>
+#include <darmok/text_freetype.hpp>
+#include <imgui_stdlib.h>
 
 namespace darmok::editor
 {
@@ -180,16 +183,159 @@ namespace darmok::editor
 
     Physics3dCharacterControllerInspectorEditor::RenderResult Physics3dCharacterControllerInspectorEditor::renderType(physics3d::CharacterController::Definition& def) noexcept
     {
-        return false;
+        auto changed = false;
+        auto result = renderChild(*def.mutable_shape(), {.withTitle = true});
+        if (!result)
+        {
+            return result;
+        }
+        changed |= *result;
+        if (ImguiUtils::drawProtobufInput("Up", "up", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::beginFrame("Supporting Plane"))
+        {
+            auto& plane = *def.mutable_supporting_plane();
+            if (ImguiUtils::drawProtobufInput("Normal", "normal", plane))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Distance", "distance", plane))
+            {
+                changed = true;
+            }
+        }
+        ImguiUtils::endFrame();
+        if (ImguiUtils::drawProtobufInput("Max Slope Angle", "max_slope_angle", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Layer", "layer", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Max Strength", "max_strength", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufEnumInput("Back Face Mode", "back_face_mode", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Padding", "padding", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Penetration Recovery Speed", "penetration_recovery_speed", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Predictive Contact Distance", "predictive_contact_distance", def))
+        {
+            changed = true;
+        }
+        return changed;
     }
 
     std::string Physics3dSystemInspectorEditor::getTitle() const noexcept
     {
         return "Physics3d System";
     }
-    
+
     Physics3dSystemInspectorEditor::RenderResult Physics3dSystemInspectorEditor::renderType(physics3d::PhysicsSystem::Definition& def) noexcept
     {
-        return false;
+        auto changed = false;
+        if (ImguiUtils::drawProtobufInput("Max Bodies", "max_bodies", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Body Mutexes", "num_body_mutexes", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Max Body Pairs", "max_body_pairs", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Max Contact Constraints", "max_contact_constraints", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Fixed Delta Time", "fixed_delta_time", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Collision Steps", "collision_steps", def))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Gravity", "gravity", def))
+        {
+            changed = true;
+        }
+
+        if (ImguiUtils::beginFrame("Layers"))
+        {
+            auto& layers = *def.mutable_layers();
+            std::optional<std::string> removeLayer;
+            for (auto& [name, value] : layers)
+            {
+                ImGui::PushID(name.c_str());
+                ImGui::Text("%s", name.c_str());
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Remove"))
+                {
+                    removeLayer = name;
+                }
+                ImGui::PopID();
+            }
+            if (removeLayer)
+            {
+                layers.erase(*removeLayer);
+                changed = true;
+            }
+            ImGui::InputText("New Layer", &_newLayerName);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Add") && !_newLayerName.empty() && !layers.contains(_newLayerName))
+            {
+                layers[_newLayerName] = static_cast<uint32_t>(layers.size());
+                _newLayerName.clear();
+                changed = true;
+            }
+        }
+        ImguiUtils::endFrame();
+        return changed;
     }
+
+#ifdef _DEBUG
+    std::string Physics3dDebugRendererInspectorEditor::getTitle() const noexcept
+    {
+        return "Physics3d Debug Renderer";
+    }
+
+    Physics3dDebugRendererInspectorEditor::RenderResult Physics3dDebugRendererInspectorEditor::renderType(physics3d::PhysicsDebugRenderer::Definition& def) noexcept
+    {
+        auto changed = false;
+        if (ImguiUtils::drawInputEvents("Enable Events", *def.mutable_enable_events()))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Mesh Batch Size", "mesh_batch_size", def))
+        {
+            changed = true;
+        }
+        auto fontDragType = getApp().getAssetDragType<protobuf::FreetypeFont>().value_or("");
+        auto result = ImguiUtils::drawProtobufAssetReferenceInput("Font", "font_path", def, fontDragType.c_str());
+        if (result == ReferenceInputAction::Changed)
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufSliderInput("Alpha", "alpha", def, 0.0, 1.0))
+        {
+            changed = true;
+        }
+        return changed;
+    }
+#endif
 }

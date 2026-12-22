@@ -70,6 +70,208 @@ namespace darmok::editor
         return changed;
     }
 
+    namespace SkeletalAnimatorEditorUtils
+    {
+        using SkeletalAnimatorDef = SkeletalAnimator::Definition;
+
+        template<typename T, typename F>
+        bool drawItemList(const char* label, google::protobuf::RepeatedPtrField<T>& items, F&& drawItem) noexcept
+        {
+            auto changed = false;
+            ImGui::PushID(label);
+            int removeIdx = -1;
+            for (int i = 0; i < items.size(); ++i)
+            {
+                ImGui::PushID(i);
+                auto& item = *items.Mutable(i);
+                std::string name;
+                if constexpr (requires { item.name(); })
+                {
+                    name = item.name();
+                }
+                if (name.empty())
+                {
+                    name = StringUtils::format("{} {}", label, i);
+                }
+                auto open = ImGui::TreeNodeEx(name.c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Remove"))
+                {
+                    removeIdx = i;
+                }
+                if (open)
+                {
+                    if (drawItem(item))
+                    {
+                        changed = true;
+                    }
+                    ImGui::TreePop();
+                }
+                ImGui::PopID();
+            }
+            if (removeIdx >= 0)
+            {
+                items.DeleteSubrange(removeIdx, 1);
+                changed = true;
+            }
+            if (ImGui::SmallButton("Add"))
+            {
+                items.Add();
+                changed = true;
+            }
+            ImGui::PopID();
+            return changed;
+        }
+
+        bool drawTween(const char* label, protobuf::SkeletalAnimatorTween& tween) noexcept
+        {
+            auto changed = false;
+            ImGui::PushID(label);
+            if (ImguiUtils::drawProtobufEnumInput("Easing", "easing", tween))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Duration", "duration", tween))
+            {
+                changed = true;
+            }
+            ImGui::PopID();
+            return changed;
+        }
+
+        bool drawAnimation(protobuf::SkeletalAnimatorAnimation& anim) noexcept
+        {
+            auto changed = false;
+            if (ImguiUtils::drawProtobufInput("Name", "name", anim))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Blend Position", "blend_position", anim))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Speed", "speed", anim))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Loop", "loop", anim))
+            {
+                changed = true;
+            }
+            return changed;
+        }
+
+        bool drawState(protobuf::SkeletalAnimatorState& state) noexcept
+        {
+            auto changed = false;
+            if (ImguiUtils::drawProtobufInput("Name", "name", state))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufEnumInput("Blend", "blend", state))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Threshold", "threshold", state))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Speed", "speed", state))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Next State", "next_state", state))
+            {
+                changed = true;
+            }
+            if (drawTween("Tween", *state.mutable_tween()))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::beginFrame("Animations"))
+            {
+                if (drawItemList("Animation", *state.mutable_animations(), drawAnimation))
+                {
+                    changed = true;
+                }
+            }
+            ImguiUtils::endFrame();
+            return changed;
+        }
+
+        bool drawTransition(protobuf::SkeletalAnimatorTransition& trans) noexcept
+        {
+            auto changed = false;
+            if (ImguiUtils::drawProtobufInput("Source State", "src_state", trans))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Destination State", "dst_state", trans))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Offset", "offset", trans))
+            {
+                changed = true;
+            }
+            if (drawTween("Tween", *trans.mutable_tween()))
+            {
+                changed = true;
+            }
+            return changed;
+        }
+
+        expected<bool, std::string> drawSkeletalAnimator(EditorApp& app, SkeletalAnimatorDef& animator) noexcept
+        {
+            auto changed = false;
+            std::filesystem::path path;
+            FileDialogOptions dialogOptions;
+            dialogOptions.filters = { "*.json" };
+            if (app.drawFileInput("Load File", path, dialogOptions))
+            {
+                auto jsonResult = StreamUtils::parseJson(path);
+                if (!jsonResult)
+                {
+                    return unexpected{ "error parsing json: " + jsonResult.error() };
+                }
+                SkeletalAnimatorDefinitionWrapper wrapper{ animator };
+                auto result = wrapper.read(*jsonResult);
+                if (!result)
+                {
+                    return unexpected{ result.error() };
+                }
+                changed = true;
+            }
+            auto armatureDragType = app.getAssetDragType<Armature::Definition>().value_or("");
+            auto refResult = ImguiUtils::drawProtobufAssetReferenceInput("Skeleton", "skeleton_path", animator, armatureDragType.c_str());
+            if (refResult == ReferenceInputAction::Changed)
+            {
+                changed = true;
+            }
+            if (ImguiUtils::drawProtobufInput("Animation Name Pattern", "animation_pattern", animator))
+            {
+                changed = true;
+            }
+            if (ImguiUtils::beginFrame("States"))
+            {
+                if (drawItemList("State", *animator.mutable_states(), drawState))
+                {
+                    changed = true;
+                }
+            }
+            ImguiUtils::endFrame();
+            if (ImguiUtils::beginFrame("Transitions"))
+            {
+                if (drawItemList("Transition", *animator.mutable_transitions(), drawTransition))
+                {
+                    changed = true;
+                }
+            }
+            ImguiUtils::endFrame();
+            return changed;
+        }
+    }
+
     std::string SkeletalAnimatorInspectorEditor::getTitle() const noexcept
     {
         return "Skeletal Animator";
@@ -77,46 +279,7 @@ namespace darmok::editor
 
     SkeletalAnimatorInspectorEditor::RenderResult SkeletalAnimatorInspectorEditor::renderType(SkeletalAnimator::Definition& animator) noexcept
     {
-        auto changed = false;
-        std::filesystem::path path;
-        FileDialogOptions dialogOptions;
-        dialogOptions.filters = { "*.json" };
-        if (getApp().drawFileInput("Load File", path, dialogOptions))
-        {
-            auto jsonResult = StreamUtils::parseJson(path);
-            if(!jsonResult)
-            {
-                return unexpected{ "error parsing json: " + jsonResult.error() };
-            }
-
-            SkeletalAnimatorDefinitionWrapper wrapper{ animator };
-            auto result = wrapper.read(*jsonResult);
-            if (!result)
-            {
-                return unexpected{ result.error() };
-            }
-            changed = true;
-        }
-        if (ImguiUtils::drawProtobufInput("Animation Name Pattern", "animation_pattern", animator))
-        {
-            changed = true;
-        }
-        if (ImguiUtils::beginFrame("States"))
-        {
-
-        }
-        ImguiUtils::endFrame();
-        if (ImguiUtils::beginFrame("Transitions"))
-        {
-
-        }
-        ImguiUtils::endFrame();
-        if(animator.states_size() > 0 || animator.transitions_size() > 0)
-        {
-            auto desc = StringUtils::format("{} states, {} transitions", animator.states_size(), animator.transitions_size());
-            ImGui::Text("%s", desc.c_str());
-		}
-        return changed;
+        return SkeletalAnimatorEditorUtils::drawSkeletalAnimator(getApp(), animator);
     }
 
     std::string SkeletalAnimationSceneComponentInspectorEditor::getTitle() const noexcept

@@ -20,6 +20,13 @@ namespace darmok::editor
         RenderResult renderType(RmluiCanvas::Definition& text) noexcept override;
     };
 
+    class RmluiSceneComponentInspectorEditor final : public SceneComponentObjectEditor<RmluiSceneComponent>
+    {
+    public:
+        std::string getTitle() const noexcept override;
+        RenderResult renderType(RmluiSceneComponent::Definition& def) noexcept override;
+    };
+
     class RmluiEditorAppComponent final : public IEditorAppComponent
     {
         expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;

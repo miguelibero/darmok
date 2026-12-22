@@ -21,6 +21,7 @@ namespace darmok::editor
         Mesh,
         Material,
         Armature,
+        SkeletalAnimator,
         FreetypeFont,
         Scene
     };

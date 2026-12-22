@@ -85,6 +85,14 @@ namespace darmok::editor
         {
             changed = true;
         }
+        if (ImguiUtils::drawProtobufEnumInput("Mesh Type", "type", src))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("32-bit Indices", "index32", src))
+        {
+            changed = true;
+        }
 
         MeshSourceValueType type = MeshSourceValueType::Data;
         if (src.has_capsule())
@@ -247,7 +255,7 @@ namespace darmok::editor
             {
                 changed = true;
             }
-            if (ImguiUtils::drawProtobufInput("Rectangle Type", "type", cubeSrc))
+            if (ImguiUtils::drawProtobufInput("Fill Type", "type", cubeSrc))
             {
                 changed = true;
             }
@@ -310,7 +318,7 @@ namespace darmok::editor
             {
                 changed = true;
             }
-            if (ImguiUtils::drawProtobufInput("Rectangle Type", "type", rectSrc))
+            if (ImguiUtils::drawProtobufInput("Fill Type", "type", rectSrc))
             {
                 changed = true;
             }

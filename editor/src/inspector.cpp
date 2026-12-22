@@ -12,6 +12,7 @@
 #include <darmok-editor/inspector/mesh.hpp>
 #include <darmok-editor/inspector/texture.hpp>
 #include <darmok-editor/inspector/script.hpp>
+#include <darmok-editor/inspector/scene_component.hpp>
 #include <darmok/scene_serialize.hpp>
 
 #include <imgui.h>
@@ -58,6 +59,18 @@ namespace darmok::editor
         DARMOK_TRY(addEditor<TextureDefinitionInspectorEditor>());
         DARMOK_TRY(addEditor<LuaScriptInspectorEditor>());
         DARMOK_TRY(addEditor<LuaScriptRunnerInspectorEditor>());
+        DARMOK_TRY(addEditor<ForwardRendererInspectorEditor>());
+        DARMOK_TRY(addEditor<DeferredRendererInspectorEditor>());
+        DARMOK_TRY(addEditor<SkyboxRendererInspectorEditor>());
+        DARMOK_TRY(addEditor<GridRendererInspectorEditor>());
+        DARMOK_TRY(addEditor<ShadowRendererInspectorEditor>());
+        DARMOK_TRY(addEditor<ShadowDebugRendererInspectorEditor>());
+        DARMOK_TRY(addEditor<FrustumCullerInspectorEditor>());
+        DARMOK_TRY(addEditor<OcclusionCullerInspectorEditor>());
+        DARMOK_TRY(addEditor<CullingDebugRendererInspectorEditor>());
+        DARMOK_TRY(addEditor<LightingRenderComponentInspectorEditor>());
+        DARMOK_TRY(addEditor<FreelookControllerInspectorEditor>());
+        DARMOK_TRY(addEditor<FrameAnimationUpdaterInspectorEditor>());
         return {};
     }
 

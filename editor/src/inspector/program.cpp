@@ -22,6 +22,14 @@ namespace darmok::editor
         {
             changed = true;
         }
+        if (ImGui::InputTextMultiline("Vertex Shader", src.mutable_vertex_shader(), ImVec2{ -FLT_MIN, 200 }, ImGuiInputTextFlags_AllowTabInput))
+        {
+            changed = true;
+        }
+        if (ImGui::InputTextMultiline("Fragment Shader", src.mutable_fragment_shader(), ImVec2{ -FLT_MIN, 200 }, ImGuiInputTextFlags_AllowTabInput))
+        {
+            changed = true;
+        }
         return changed;
     }
 

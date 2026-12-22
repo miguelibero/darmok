@@ -3,6 +3,9 @@
 #include <darmok-editor/editor.hpp>
 #include <darmok/physics3d.hpp>
 #include <darmok/physics3d_character.hpp>
+#ifdef _DEBUG
+#include <darmok/physics3d_debug.hpp>
+#endif
 
 struct aiScene;
 
@@ -49,5 +52,16 @@ namespace darmok::editor
     public:
         std::string getTitle() const noexcept override;
         RenderResult renderType(physics3d::PhysicsSystem::Definition& def) noexcept override;
+    private:
+        std::string _newLayerName;
     };
+
+#ifdef _DEBUG
+    class Physics3dDebugRendererInspectorEditor final : public CameraComponentObjectEditor<physics3d::PhysicsDebugRenderer>
+    {
+    public:
+        std::string getTitle() const noexcept override;
+        RenderResult renderType(physics3d::PhysicsDebugRenderer::Definition& def) noexcept override;
+    };
+#endif
 }

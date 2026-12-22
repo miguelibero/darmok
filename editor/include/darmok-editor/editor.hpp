@@ -15,17 +15,19 @@ namespace darmok::editor
     class ObjectEditorContainer;
     class EditorApp;
 
+    struct ObjectEditorRenderOptions final
+    {
+        SelectableObject parentId = nullEntityId;
+        bool withTitle = false;
+    };
+
     class BX_NO_VTABLE IObjectEditor
     {
     public:
         using Message = google::protobuf::Message;
         using RenderResult = expected<bool, std::string>;
 
-        struct RenderOptions final
-        {
-            SelectableObject parentId = nullEntityId;
-            bool withTitle = false;
-        };
+        using RenderOptions = ObjectEditorRenderOptions;
 
         virtual ~IObjectEditor() = default;
         virtual expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept { return {}; }

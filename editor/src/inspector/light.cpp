@@ -82,6 +82,14 @@ namespace darmok::editor
         {
             changed = true;
         }
+        if (ImguiUtils::drawProtobufInput("Inner Cone Angle", "inner_cone_angle", light))
+        {
+            changed = true;
+        }
+        if (ImguiUtils::drawProtobufInput("Cone Angle", "cone_angle", light))
+        {
+            changed = true;
+        }
         if (ImguiUtils::drawProtobufInput("Color", "color", light))
         {
             changed = true;
