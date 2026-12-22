@@ -14,7 +14,9 @@ namespace darmok
         static void bind(lua_State* L);
 
       private:
+        template <typename T>
         static void reloadAsset(AssetPack& assetPack, const std::string& path);
+        template <typename T>
         static void removeAsset(AssetPack& assetPack, const std::string& path);
     };
 } // namespace darmok
