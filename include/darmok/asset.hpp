@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <type_traits>
 
 #include <bx/allocator.h>
 #include <bx/bx.h>
@@ -30,6 +31,19 @@ namespace darmok
     class IMusicLoader;
     class IImageLoader;
 
+    class Program;
+    class Texture;
+    class Mesh;
+    struct Material;
+    class Armature;
+    struct TextureAtlas;
+    class IFont;
+    class Skeleton;
+    class SkeletalAnimation;
+    class Sound;
+    class Music;
+    class Scene;
+
     class DARMOK_EXPORT BX_NO_VTABLE IAssetContext
     {
       public:
@@ -49,6 +63,63 @@ namespace darmok
         [[nodiscard]] virtual ISkeletalAnimatorDefinitionLoader& getSkeletalAnimatorDefinitionLoader() noexcept = 0;
         [[nodiscard]] virtual ISoundLoader& getSoundLoader() noexcept = 0;
         [[nodiscard]] virtual IMusicLoader& getMusicLoader() noexcept = 0;
+
+        template <typename T>
+        [[nodiscard]] auto& getLoader() noexcept
+        {
+            if constexpr(std::is_same_v<T, Program>)
+            {
+                return getProgramLoader();
+            }
+            else if constexpr(std::is_same_v<T, Texture>)
+            {
+                return getTextureLoader();
+            }
+            else if constexpr(std::is_same_v<T, Mesh>)
+            {
+                return getMeshLoader();
+            }
+            else if constexpr(std::is_same_v<T, Material>)
+            {
+                return getMaterialLoader();
+            }
+            else if constexpr(std::is_same_v<T, Armature>)
+            {
+                return getArmatureLoader();
+            }
+            else if constexpr(std::is_same_v<T, TextureAtlas>)
+            {
+                return getTextureAtlasLoader();
+            }
+            else if constexpr(std::is_same_v<T, IFont>)
+            {
+                return getFontLoader();
+            }
+            else if constexpr(std::is_same_v<T, Skeleton>)
+            {
+                return getSkeletonLoader();
+            }
+            else if constexpr(std::is_same_v<T, SkeletalAnimation>)
+            {
+                return getSkeletalAnimationLoader();
+            }
+            else if constexpr(std::is_same_v<T, Sound>)
+            {
+                return getSoundLoader();
+            }
+            else if constexpr(std::is_same_v<T, Music>)
+            {
+                return getMusicLoader();
+            }
+            else if constexpr(std::is_same_v<T, Scene>)
+            {
+                return getSceneDefinitionLoader();
+            }
+            else
+            {
+                static_assert(!std::is_same_v<T, T>, "no loader for this asset type");
+            }
+        }
     };
 
     class AssetContextImpl;

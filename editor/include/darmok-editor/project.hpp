@@ -220,7 +220,7 @@ namespace darmok::editor
             {
                 return unexpected{"failed to set asset definition"};
             }
-            auto result = getAssets().reloadAsset(path);
+            auto result = getAssets().template reloadAsset<T>(path);
             onSceneChanged();
             return result;
         }
@@ -232,9 +232,9 @@ namespace darmok::editor
             {
                 return unexpected{"failed to remove asset definition"};
             }
-            auto result = getAssets().removeAsset(path);
+            getAssets().template removeAsset<T>(path);
             onSceneChanged();
-            return result;
+            return {};
         }
 
         expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;

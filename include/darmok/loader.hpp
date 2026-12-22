@@ -42,6 +42,11 @@ namespace darmok
         }
 
         [[nodiscard]] virtual Task<Result> loadAsync(std::stop_token, Argument arg) noexcept = 0;
+
+        [[nodiscard]] virtual Task<Result> forceLoadAsync(std::stop_token stop, Argument arg) noexcept
+        {
+            return loadAsync(std::move(stop), std::move(arg));
+        }
     };
 
     template <typename Type>
@@ -192,10 +197,22 @@ namespace darmok
 
         Task<Result> loadAsync(std::stop_token stop, std::filesystem::path path) noexcept override
         {
+            co_return co_await loadAsyncImpl(stop, std::move(path), false);
+        }
+
+        Task<Result> forceLoadAsync(std::stop_token stop, std::filesystem::path path) noexcept override
+        {
+            co_return co_await loadAsyncImpl(stop, std::move(path), true);
+        }
+
+      private:
+        Task<Result> loadAsyncImpl(std::stop_token stop, std::filesystem::path path, bool force) noexcept
+        {
             std::vector<std::string> errors;
             for(auto const loader : getLoaders(path))
             {
-                auto result = co_await loader.get().loadAsync(stop, path);
+                auto result = force ? co_await loader.get().forceLoadAsync(stop, path)
+                                    : co_await loader.get().loadAsync(stop, path);
                 if(result)
                 {
                     co_return result;
@@ -219,7 +236,7 @@ namespace darmok
 
         [[nodiscard]] virtual bool isCached(Argument arg) const noexcept = 0;
         virtual bool releaseCache(Argument arg) noexcept = 0;
-        virtual bool reloadCache(Argument arg) noexcept = 0;
+        virtual expected<bool, std::string> reloadCache(Argument arg) noexcept = 0;
         virtual void clearCache() noexcept = 0;
         virtual void pruneCache() noexcept = 0;
     };
@@ -238,9 +255,14 @@ namespace darmok
         virtual bool releaseResourceCache(const Resource& res) noexcept = 0;
         [[nodiscard]] virtual bool isResourceCached(const Resource& res) const noexcept = 0;
 
-        bool reloadCache(Argument arg) noexcept override
+        expected<bool, std::string> reloadCache(Argument arg) noexcept override
         {
-            return forceLoad(std::move(arg)) != nullptr;
+            auto result = forceLoad(std::move(arg));
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            return result.value() != nullptr;
         }
     };
 
@@ -270,6 +292,12 @@ namespace darmok
                     co_return res;
                 }
             }
+            co_return forceLoad(arg);
+        }
+
+        Task<Result> forceLoadAsync(std::stop_token /*unused*/, Argument arg) noexcept override
+        {
+            co_await stopPoint();
             co_return forceLoad(arg);
         }
 
@@ -502,12 +530,22 @@ namespace darmok
             }
             auto const pending = _pending.start(arg);
 
-            auto defResult = co_await fetchDefinition(stop, arg);
+            auto defResult = co_await fetchDefinition(stop, arg, false);
             if(!defResult)
             {
                 co_return unexpected<Error>{std::move(defResult).error()};
             }
             co_return loadResource(defResult.value());
+        }
+
+        Task<Result> forceLoadAsync(std::stop_token stop, Argument arg) noexcept override
+        {
+            auto defResult = co_await fetchDefinition(stop, arg, true);
+            if(!defResult)
+            {
+                co_return unexpected<Error>{std::move(defResult).error()};
+            }
+            co_return loadResource(defResult.value(), true);
         }
 
         Result forceLoad(Argument arg) noexcept override
@@ -557,7 +595,7 @@ namespace darmok
                     return def;
                 }
             }
-            auto outcome = blockOn(fetchDefinition(std::stop_token{}, arg));
+            auto outcome = blockOn(fetchDefinition(std::stop_token{}, arg, force));
             if(!outcome)
             {
                 return unexpected<Error>{"task stopped"};
@@ -880,9 +918,12 @@ namespace darmok
             return itr == _defCache.end() ? nullptr : itr->second;
         }
 
-        Task<DefinitionResult> fetchDefinition(std::stop_token stop, Argument arg) noexcept
+        Task<DefinitionResult> fetchDefinition(std::stop_token stop, Argument arg, bool force) noexcept
         {
-            auto defResult = co_await _defLoader.loadAsync(stop, arg);
+            // force reaches the definition loader too, so that chained
+            // loaders (e.g. source -> definition -> resource) all reload
+            auto defResult = force ? co_await _defLoader.forceLoadAsync(stop, arg)
+                                   : co_await _defLoader.loadAsync(stop, arg);
             if(defResult)
             {
                 _defCache[arg] = defResult.value();
