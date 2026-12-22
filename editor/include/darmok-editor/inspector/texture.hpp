@@ -29,7 +29,7 @@ namespace darmok::editor
         bool _changedSource = false;
     };
 
-    class TextureSourceInspectorEditor final : public AssetObjectEditor<Texture::Source>
+    class TextureSourceInspectorEditor final : public AssetObjectEditor<Texture, Texture::Source>
     {
     public:
         std::string getTitle() const noexcept override;
@@ -39,7 +39,7 @@ namespace darmok::editor
         TextureFileInput _fileInput;
     };
 
-    class TextureDefinitionInspectorEditor final : public AssetObjectEditor<Texture::Definition>
+    class TextureDefinitionInspectorEditor final : public AssetObjectEditor<Texture>
     {
       public:
         std::string getTitle() const noexcept override;

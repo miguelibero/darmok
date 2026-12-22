@@ -20,7 +20,7 @@ namespace darmok::editor
         std::string _label;
     };
 
-    class SceneInspectorEditor final : public AssetObjectEditor<Scene::Definition>
+    class SceneInspectorEditor final : public AssetObjectEditor<Scene>
     {
     public:
         std::string getTitle() const noexcept override;

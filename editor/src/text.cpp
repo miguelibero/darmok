@@ -13,7 +13,7 @@ namespace darmok::editor
         }
         if (section == MainMenuSection::AddAsset)
         {
-            DARMOK_TRY(_app->drawAssetComponentMenu("Freetype Font", FreetypeFontLoader::createDefinition()));
+            DARMOK_TRY(_app->drawAssetComponentMenu<IFont>("Freetype Font", FreetypeFontLoader::createDefinition()));
         }
         else if (section == MainMenuSection::AddEntityComponent)
         {

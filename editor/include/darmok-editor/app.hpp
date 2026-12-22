@@ -119,7 +119,21 @@ namespace darmok::editor
             return std::ref(ref);
         }
 
-        expected<bool, std::string> drawAssetComponentMenu(const char* name, const google::protobuf::Message& asset) noexcept;
+        template <typename T, typename Def = T::Definition>
+        expected<bool, std::string> drawAssetComponentMenu(const char* name, const Def& asset = T::createDefinition()) noexcept
+        {
+            if(ImGui::MenuItem(name))
+            {
+                auto path = _assetsView.getNewAssetPath(asset);
+                auto result = _proj.addAsset<T>(path, asset);
+                if (!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+                return true;
+            }
+            return false;
+        }
 
         template<typename T, typename Def = T::Definition>
         expected<bool, std::string> drawSceneComponentMenu(const char* name, const Def& def = T::createDefinition()) noexcept
@@ -128,14 +142,7 @@ namespace darmok::editor
             expected<bool, std::string> result{ false };
             if (ImGui::MenuItem(name))
             {
-                if (auto addResult = _proj.addSceneComponent<T, Def>(def))
-                {
-                    result = true;
-                }
-                else
-                {
-                    result = unexpected{ std::move(result).error() };
-                }
+                result = _proj.updateSceneComponent<T, Def>(def).transform([](){ return true; });
             }
             ImGui::EndDisabled();
             return result;
@@ -149,35 +156,7 @@ namespace darmok::editor
             if (ImGui::MenuItem(name))
             {
                 auto entity = _inspectorView.getSelectedEntity();
-                if (auto addResult = _proj.addEntityComponent<T, Def>(entity, def))
-                {
-                    result = true;
-                }
-                else
-                {
-                    result = unexpected{ std::move(addResult).error() };
-                }
-            }
-            ImGui::EndDisabled();
-            return result;
-        }
-
-        template<typename Def>
-        expected<bool, std::string> drawEntityComponentDefinitionMenu(const char* name, const Def& def = {}) noexcept
-        {
-            ImGui::BeginDisabled(!canAddEntityComponent(protobuf::getTypeId<Def>()));
-            expected<bool, std::string> result{ false };
-            if (ImGui::MenuItem(name))
-            {
-                auto entity = _inspectorView.getSelectedEntity();
-                if (auto addResult = _proj.addEntityComponent<Def>(entity, def))
-                {
-                    result = true;
-                }
-                else
-                {
-                    result = unexpected{ std::move(addResult).error() };
-                }
+                result = _proj.updateEntityComponent<T, Def>(entity, def).transform([](){ return true; });
             }
             ImGui::EndDisabled();
             return result;
@@ -191,14 +170,7 @@ namespace darmok::editor
             if (ImGui::MenuItem(name))
             {
                 auto entity = _inspectorView.getSelectedEntity();
-                if (auto addResult = _proj.addCameraComponent<T, Def>(entity, def))
-                {
-                    result = true;
-                }
-                else
-                {
-                    result = unexpected{ std::move(addResult).error() };
-                }
+                result = _proj.updateCameraComponent<T, Def>(entity, def).transform([](){ return true; });
             }
             ImGui::EndDisabled();
             return result;

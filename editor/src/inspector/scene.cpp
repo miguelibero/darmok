@@ -66,7 +66,7 @@ namespace darmok::editor
                 for (auto compRef : SceneDefinitionWrapper{ scene }.getSceneComponents())
                 {
                     auto& comp = compRef.get();
-                    auto result = renderChild(comp, true);
+                    auto result = renderChild(comp, {.withTitle = true});
                     if (!result)
                     {
                         ImguiUtils::drawProtobufError(comp, result.error());

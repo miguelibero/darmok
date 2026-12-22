@@ -25,7 +25,7 @@ namespace darmok::editor
         size_t _meshIndex = -1;
     };
 
-    class MeshSourceInspectorEditor final : public AssetObjectEditor<Mesh::Source>
+    class MeshSourceInspectorEditor final : public AssetObjectEditor<Mesh, Mesh::Source>
     {
     public:
         std::string getTitle() const noexcept override;
@@ -42,7 +42,7 @@ namespace darmok::editor
         RenderResult renderCylinder(Mesh::Source& src) noexcept;
     };
 
-    class MeshDefinitionInspectorEditor final : public AssetObjectEditor<Mesh::Definition>
+    class MeshDefinitionInspectorEditor final : public AssetObjectEditor<Mesh>
     {
       public:
         std::string getTitle() const noexcept override;

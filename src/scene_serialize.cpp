@@ -547,18 +547,19 @@ namespace darmok
         auto const typeId = protobuf::getTypeId(asset);
         auto& assetPack = *_def->mutable_assets();
         auto const result = assetPack.mutable_assets()->try_emplace(path.string());
+        auto& any = result.first->second;
         if(protobuf::isAny(asset))
         {
-            result.first->second = static_cast<const Any&>(asset);
+            any = static_cast<const Any&>(asset);
         }
         else
         {
-            if(!result.first->second.PackFrom(asset))
+            if(!any.PackFrom(asset))
             {
                 return false;
             }
         }
-        return result.second;
+        return true;
     }
 
     std::expected<std::filesystem::path, std::string> SceneDefinitionWrapper::addAsset(const std::filesystem::path& pathPrefix, const Message& asset) noexcept
@@ -673,7 +674,7 @@ namespace darmok
                 return false;
             }
         }
-        return result.second;
+        return true;
     }
 
     std::vector<std::reference_wrapper<SceneDefinitionWrapper::Any>> SceneDefinitionWrapper::getComponents(EntityId entity) noexcept

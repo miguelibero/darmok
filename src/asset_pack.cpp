@@ -168,7 +168,7 @@ namespace darmok
         auto typeId = protobuf::getTypeId(asset);
         if(typeId == protobuf::getTypeId<Texture::Source>())
         {
-            auto result = _texDefFromSrcLoader.reload(path);
+            auto result = _texDefFromSrcLoader.forceLoad(path);
             if(!result)
             {
                 return unexpected{result.error()};
@@ -177,11 +177,11 @@ namespace darmok
         }
         if(typeId == protobuf::getTypeId<Texture::Definition>())
         {
-            return AssetPackDetail::expectedVoid(_textureLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_textureLoader.forceLoad(path));
         }
         if(typeId == protobuf::getTypeId<Mesh::Source>())
         {
-            auto result = _meshDefFromSrcLoader.reload(path);
+            auto result = _meshDefFromSrcLoader.forceLoad(path);
             if(!result)
             {
                 return unexpected{result.error()};
@@ -190,11 +190,11 @@ namespace darmok
         }
         if(typeId == protobuf::getTypeId<Mesh::Definition>())
         {
-            return AssetPackDetail::expectedVoid(_meshLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_meshLoader.forceLoad(path));
         }
         if(typeId == protobuf::getTypeId<Program::Source>())
         {
-            auto result = _progDefFromSrcLoader.reload(path);
+            auto result = _progDefFromSrcLoader.forceLoad(path);
             if(!result)
             {
                 return unexpected{result.error()};
@@ -203,15 +203,15 @@ namespace darmok
         }
         if(typeId == protobuf::getTypeId<Program::Definition>())
         {
-            return AssetPackDetail::expectedVoid(_programLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_programLoader.forceLoad(path));
         }
         if(typeId == protobuf::getTypeId<Material::Definition>())
         {
-            return AssetPackDetail::expectedVoid(_materialLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_materialLoader.forceLoad(path));
         }
         if(typeId == protobuf::getTypeId<Armature::Definition>())
         {
-            return AssetPackDetail::expectedVoid(_armatureLoader.reload(path));
+            return AssetPackDetail::expectedVoid(_armatureLoader.forceLoad(path));
         }
         return {};
     }

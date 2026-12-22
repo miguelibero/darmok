@@ -37,13 +37,13 @@ namespace darmok::editor
 			name = name + " Texture";
 			_textureEditors.emplace(val, MaterialTextureEditor{ name, val });
 		}
-		return AssetObjectEditor<Material::Definition>::init(app, container);
+		return AssetObjectEditor<Material>::init(app, container);
 	}
 
 	expected<void, std::string> MaterialInspectorEditor::shutdown() noexcept
 	{
 		_textureEditors.clear();
-		return AssetObjectEditor<Material::Definition>::shutdown();
+		return AssetObjectEditor<Material>::shutdown();
 	}
 
 	std::string MaterialInspectorEditor::getTitle() const noexcept

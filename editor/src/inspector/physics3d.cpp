@@ -135,7 +135,7 @@ namespace darmok::editor
     Physics3dBodyInspectorEditor::RenderResult Physics3dBodyInspectorEditor::renderType(physics3d::PhysicsBody::Definition& def) noexcept
     {
         auto changed = false;
-        auto result = renderChild(*def.mutable_shape(), true);
+        auto result = renderChild(*def.mutable_shape(), {.withTitle = true});
         if (!result)
         {
             return result;

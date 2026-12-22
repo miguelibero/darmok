@@ -5,7 +5,7 @@
 
 namespace darmok::editor
 {
-    class ProgramSourceInspectorEditor final : public AssetObjectEditor<Program::Source>
+    class ProgramSourceInspectorEditor final : public AssetObjectEditor<Program, Program::Source>
     {
     public:
         std::string getTitle() const noexcept override;
@@ -14,7 +14,7 @@ namespace darmok::editor
         static const std::string _shaderFilter;
     };
 
-    class ProgramDefinitionInspectorEditor final : public AssetObjectEditor<Program::Definition>
+    class ProgramDefinitionInspectorEditor final : public AssetObjectEditor<Program>
     {
       public:
         std::string getTitle() const noexcept override;

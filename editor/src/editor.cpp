@@ -58,19 +58,9 @@ namespace darmok::editor
 		return getProject().getComponentLoadContext();
     }
 
-    expected<void, std::string> BaseObjectEditor::reloadAsset(const std::filesystem::path& path) noexcept
+    BaseObjectEditor::RenderResult BaseObjectEditor::renderChild(google::protobuf::Message& msg, const RenderOptions& options) noexcept
     {
-        return getProject().getAssets().reloadAsset(path);
-    }
-
-    expected<void, std::string> BaseObjectEditor::removeAsset(const std::filesystem::path& path) noexcept
-    {
-        return getProject().getAssets().removeAsset(path);
-    }
-
-    BaseObjectEditor::RenderResult BaseObjectEditor::renderChild(google::protobuf::Message& msg, bool withTitle) noexcept
-    {
-		return _container->render(msg, withTitle);
+        return _container->render(msg, options);
     }
 
     EntityId BaseObjectEditor::getEntityId(const Any& anyComp) const noexcept
@@ -88,7 +78,7 @@ namespace darmok::editor
         return getProject().getSceneDefinition().getAssetPath(anyAsset);
     }
 
-    ObjectEditorContainer::RenderResult ObjectEditorContainer::render(google::protobuf::Message& obj, const ParentId& parentId, bool withTitle) const noexcept
+    ObjectEditorContainer::RenderResult ObjectEditorContainer::render(google::protobuf::Message& obj, const RenderOptions& options) const noexcept
     {
 		auto typeUrl = protobuf::getTypeUrl(obj);
         auto itr = _editors.find(typeUrl);
@@ -100,15 +90,13 @@ namespace darmok::editor
         {
             if (editor->canRender(obj))
             {
-                if (withTitle && !ImguiUtils::beginFrame(editor->getTitle().c_str()))
+                if (options.withTitle && !ImguiUtils::beginFrame(editor->getTitle().c_str()))
                 {
                     ImguiUtils::endFrame();
                     return false;
                 }
-                editor->setParentId(parentId);
-                auto result = editor->render(obj);
-                editor->setParentId();
-                if (withTitle)
+                auto result = editor->render(obj, options);
+                if(options.withTitle)
                 {
                     ImguiUtils::endFrame();
                 }

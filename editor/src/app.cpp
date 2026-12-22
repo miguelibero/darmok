@@ -288,11 +288,11 @@ namespace darmok::editor
             {
                 if (ImGui::BeginMenu("Add"))
                 {
-                    DARMOK_TRY(drawAssetComponentMenu("Program", Program::createSource()));
-                    DARMOK_TRY(drawAssetComponentMenu("Texture", Texture::createSource()));
-                    DARMOK_TRY(drawAssetComponentMenu("Mesh", Mesh::createSource()));
-                    DARMOK_TRY(drawAssetComponentMenu("Material", Material::createDefinition()));
-                    DARMOK_TRY(drawAssetComponentMenu("Scene", SceneLoader::createDefinition(true)));
+                    DARMOK_TRY(drawAssetComponentMenu<Program>("Program", Program::createSource()));
+                    DARMOK_TRY(drawAssetComponentMenu<Texture>("Texture", Texture::createSource()));
+                    DARMOK_TRY(drawAssetComponentMenu<Mesh>("Mesh", Mesh::createSource()));
+                    DARMOK_TRY(drawAssetComponentMenu<Material>("Material"));
+                    DARMOK_TRY(drawAssetComponentMenu<Scene>("Scene", SceneLoader::createDefinition(true)));
                     DARMOK_TRY(onMainMenuRender(MainMenuSection::AddAsset));
 					ImGui::EndMenu();
                 }
@@ -306,7 +306,7 @@ namespace darmok::editor
                     if (ImGui::BeginMenu("Add"))
                     {
                         DARMOK_TRY(drawEntityComponentMenu<Renderable>("Renderable"));
-                        DARMOK_TRY(drawEntityComponentDefinitionMenu<protobuf::Prefab>("Prefab"));
+                        DARMOK_TRY(drawEntityComponentMenu<protobuf::Prefab>("Prefab", protobuf::Prefab{}));
                         DARMOK_TRY(drawEntityComponentMenu<Camera>("Camera"));
                         DARMOK_TRY(drawEntityComponentMenu<LuaScript>("Lua Script"));
                         if (ImGui::BeginMenu("Light"))
@@ -400,26 +400,7 @@ namespace darmok::editor
             }
         }
         return StringUtils::joinExpectedErrors(errors);
-    }
-
-    expected<bool, std::string> EditorApp::drawAssetComponentMenu(const char* name, const google::protobuf::Message& asset) noexcept
-    {
-        if (ImGui::MenuItem(name))
-        {
-            auto path = _assetsView.getNewAssetPath(asset);
-            auto addResult = _proj.addAsset(path, asset);
-            if (addResult)
-            {
-                path = std::move(addResult).value();
-                return true;
-            }
-            else
-            {
-                return unexpected{std::move(addResult).error()};
-            }
-        }
-        return false;
-    }
+    }    
 
     bool EditorApp::canAddSceneComponent(IdType typeId) const noexcept
     {

@@ -264,16 +264,6 @@ namespace darmok::editor
         return result;
     }
 
-    expected<bool, std::string> EditorProject::removeAsset(const std::filesystem::path& path) noexcept
-    {
-        auto result = _sceneDefWrapper.removeAsset(path);
-        if(result)
-        {
-            onSceneChanged();
-        }
-        return result;
-    }
-
     bool EditorProject::commitHistory() noexcept
     {
         return _history.commit(_sceneDef);
@@ -631,17 +621,6 @@ namespace darmok::editor
         DARMOK_TRY(cam.addComponent<FrustumCuller>());
         _cam = cam;
         return {};
-    }
-
-    std::expected<std::filesystem::path, std::string> EditorProject::addAsset(const std::filesystem::path& path, const Message& asset) noexcept
-    {
-		auto result = _sceneDefWrapper.addAsset(path, asset);
-        if (result)
-        {
-            onSceneChanged();
-            _sceneLoader.reload();
-        }
-        return result;
     }
 
     void EditorProject::onSceneChanged() noexcept

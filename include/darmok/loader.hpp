@@ -210,8 +210,24 @@ namespace darmok
         }
     };
 
+    template <typename Arg = std::filesystem::path>
+    class DARMOK_EXPORT BX_NO_VTABLE IBasicLoaderCache
+    {
+      public:
+        using Argument = Arg;
+        virtual ~IBasicLoaderCache() = default;
+
+        [[nodiscard]] virtual bool isCached(Argument arg) const noexcept = 0;
+        virtual bool releaseCache(Argument arg) noexcept = 0;
+        virtual bool reloadCache(Argument arg) noexcept = 0;
+        virtual void clearCache() noexcept = 0;
+        virtual void pruneCache() noexcept = 0;
+    };
+
+    using ILoaderCache = IBasicLoaderCache<>;
+
     template <typename Interface>
-    class DARMOK_EXPORT BX_NO_VTABLE ICachedLoader : public Interface
+    class DARMOK_EXPORT BX_NO_VTABLE ICachedLoader : public Interface, public IBasicLoaderCache<typename Interface::Argument>
     {
       public:
         using Argument = Interface::Argument;
@@ -219,14 +235,13 @@ namespace darmok
         using Resource = Interface::Resource;
 
         virtual Result forceLoad(Argument arg) noexcept = 0;
-
-        virtual bool releaseCache(Argument arg) noexcept = 0;
         virtual bool releaseResourceCache(const Resource& res) noexcept = 0;
-        virtual void clearCache() noexcept = 0;
-        virtual void pruneCache() noexcept = 0;
-
-        [[nodiscard]] virtual bool isCached(Argument arg) const noexcept = 0;
         [[nodiscard]] virtual bool isResourceCached(const Resource& res) const noexcept = 0;
+
+        bool reloadCache(Argument arg) noexcept override
+        {
+            return forceLoad(std::move(arg)) != nullptr;
+        }
     };
 
     template <typename Interface>
@@ -236,6 +251,7 @@ namespace darmok
         using Resource = Interface::Resource;
         using Argument = Interface::Argument;
         using Result = Interface::Result;
+
         std::shared_ptr<Resource> forceLoad(Argument arg) noexcept override
         {
             auto res = doLoad(arg);
@@ -440,16 +456,6 @@ namespace darmok
         virtual DefinitionResult loadDefinition(Argument arg, bool force = false) noexcept = 0;
         virtual bool releaseDefinitionCache(const Definition& def) noexcept = 0;
         [[nodiscard]] virtual bool isDefinitionCached(const Definition& def) const noexcept = 0;
-
-        Result reload(Argument arg, bool forceDefinition = false) noexcept
-        {
-            auto defResult = loadDefinition(std::move(arg), forceDefinition);
-            if(!defResult)
-            {
-                return unexpected{std::move(defResult).error()};
-            }
-            return loadResource(*defResult, true);
-        }
     };
 
     template <typename T, typename Def = T::Definition>

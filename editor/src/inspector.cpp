@@ -116,7 +116,7 @@ namespace darmok::editor
         {
             ImGui::PushID(i);            
             auto comp = compRef.get(); // component copy on purpose since the editor may modify it
-            auto result = _editors.render(comp, entityId, true);
+            auto result = _editors.render(comp, {.parentId = entityId, .withTitle = true});
             ImGui::PopID();
             if (!result)
             {
@@ -143,7 +143,7 @@ namespace darmok::editor
             return {};
 		}
         auto asset = *assetRef; // copy asset on purpose since the editor may modify it
-        return _editors.render(asset, path, true);
+        return _editors.render(asset, {.parentId = path, .withTitle = true});
     }
 
     EditorInspectorView::RenderResult EditorInspectorView::render() noexcept
@@ -169,7 +169,7 @@ namespace darmok::editor
                 else 
                 {
                     auto sceneDef = _sceneDef->getDefinition();  // copy scene on purpose since the editor may modify it
-                    result = _editors.render(sceneDef, nullEntityId, true);
+                    result = _editors.render(sceneDef, {.withTitle = true});
                 }
             }
         }

@@ -24,7 +24,7 @@ namespace darmok::editor
         std::unordered_map<std::string, std::shared_ptr<Texture>> _textures;
     };
 
-    class MaterialInspectorEditor final : public AssetObjectEditor<Material::Definition>
+    class MaterialInspectorEditor final : public AssetObjectEditor<Material>
     {
     public:
         expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept override;

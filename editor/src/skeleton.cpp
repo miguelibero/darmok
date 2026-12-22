@@ -13,8 +13,8 @@ namespace darmok::editor
         {
             if (ImGui::BeginMenu("Animation"))
             {
-                DARMOK_TRY(_app->drawAssetComponentMenu("Armature", Armature::createDefinition()));
-                DARMOK_TRY(_app->drawAssetComponentMenu("Animator", SkeletalAnimator::createDefinition()));
+                DARMOK_TRY(_app->drawAssetComponentMenu<Armature>("Armature"));
+                DARMOK_TRY(_app->drawAssetComponentMenu<SkeletalAnimator>("Animator"));
                 ImGui::EndMenu();
             }
         }

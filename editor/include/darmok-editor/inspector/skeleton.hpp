@@ -8,7 +8,7 @@ struct aiScene;
 
 namespace darmok::editor
 {
-    class ArmatureInspectorEditor final : public AssetObjectEditor<Armature::Definition>
+    class ArmatureInspectorEditor final : public AssetObjectEditor<Armature>
     {
     public:
         std::string getTitle() const noexcept override;

@@ -6,7 +6,7 @@
 
 namespace darmok::editor
 {
-    class FreetypeFontInspectorEditor final : public AssetObjectEditor<protobuf::FreetypeFont>
+    class FreetypeFontInspectorEditor final : public AssetObjectEditor<IFont, protobuf::FreetypeFont>
     {
     public:
         std::string getTitle() const noexcept override;

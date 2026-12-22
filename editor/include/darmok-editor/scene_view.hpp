@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 
+#include <bx/bx.h>
 
 namespace darmok
 {
@@ -39,7 +40,7 @@ namespace darmok::editor
         Scale
     };
 
-    class ISceneSnapDelegate
+    class BX_NO_VTABLE ISceneSnapDelegate
     {
       public:
         virtual ~ISceneSnapDelegate() = default;
@@ -48,7 +49,7 @@ namespace darmok::editor
         virtual glm::vec3 snapScale(const glm::vec3& scale) const noexcept;
     };
 
-    class ISceneGizmoDelegate : public ISceneSnapDelegate
+    class BX_NO_VTABLE ISceneGizmoDelegate : public ISceneSnapDelegate
     {
       public:
         virtual ~ISceneGizmoDelegate() = default;
