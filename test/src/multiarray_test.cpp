@@ -6,7 +6,7 @@
 #include <numeric>
 #include <type_traits>
 
-    namespace darmok
+namespace darmok::tests
 {
 
     TEST_CASE("MultiArray default construction", "[multi_array]")
@@ -365,4 +365,4 @@
         REQUIRE(slice[2][3] == 123);
     }
 
-} // namespace darmok
+} // namespace darmok::tests
