@@ -111,14 +111,21 @@ namespace darmok::editor
 
         const ImVec2& getAssetSize();
 
-        struct AssetState
+        struct AssetDrawState
         {
-            bool clicked = false;
-            bool renaming = false;
+            enum class Action
+            {
+                None,
+                Click,
+                Rename,
+                Delete,
+            };
+
+            Action action = Action::None;
             std::optional<std::string> renamedLabel;
         };
 
-        AssetState drawAsset(const char* label, bool selected = false, AssetType type = AssetType::Unknown, bool renamable = false);
+        AssetDrawState drawAsset(const char* label, bool selected = false, AssetType type = AssetType::Unknown, bool editable = false);
 
         using FieldDescriptor = google::protobuf::FieldDescriptor;
         using Message = google::protobuf::Message;
