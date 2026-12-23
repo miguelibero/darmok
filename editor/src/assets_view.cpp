@@ -76,14 +76,14 @@ namespace darmok::editor
         }
 
         int i = 0;
-        auto drawItem = [this, &i, &selectedPath, &result](const std::filesystem::path& path, OptionalRef<const google::protobuf::Any> asset)
+        auto drawItem = [this, &i, &selectedPath, &result](const std::filesystem::path& path, OptionalRef<const google::protobuf::Any> asset, bool editable = true)
         {
             ImGui::PushID(i);
             ImGui::TableNextColumn();
             auto selected = selectedPath == path;
             if (!asset)
             {
-                result = drawFolder(path, selected);
+                result = drawFolder(path, selected, editable);
             }
             else
             {
@@ -104,7 +104,7 @@ namespace darmok::editor
                 ImGui::BeginTable("main", cols);
                 if (!_currentPath.empty())
                 {
-                    drawItem("..", nullptr);
+                    drawItem("..", nullptr, false);
                 }
                 if (result)
                 {
@@ -126,14 +126,52 @@ namespace darmok::editor
         return result;
     }
 
-    expected<bool, std::string> EditorAssetsView::drawFolder(const std::filesystem::path& path, bool selected) noexcept
+    expected<bool, std::string> EditorAssetsView::drawFolder(const std::filesystem::path& path, bool selected, bool editable) noexcept
     {
         std::string name = path.filename().string();
         auto selectionChanged = false;
-        if (ImguiUtils::drawAsset(name.c_str(), selected, AssetType::Folder).action == ImguiUtils::AssetDrawState::Action::Click)
+        auto state = ImguiUtils::drawAsset(name.c_str(), selected, AssetType::Folder, editable);
+        if (state.action == ImguiUtils::AssetDrawState::Action::Click)
         {
             selected = !selected;
             selectionChanged = true;
+        }
+        if (state.action == ImguiUtils::AssetDrawState::Action::Delete)
+        {
+            auto folderPath = (_currentPath / path).lexically_normal();
+            for (auto& assetPath : _scene->getFolderAssetPaths(folderPath))
+            {
+                auto asset = _scene->getAsset(assetPath);
+                if (!asset)
+                {
+                    continue;
+                }
+                auto result = _delegate->deleteAsset(assetPath, getAssetType(*asset));
+                if (!result)
+                {
+                    return prefixError("deleting folder", result.error());
+                }
+            }
+            return true;
+        }
+        if (state.action == ImguiUtils::AssetDrawState::Action::Rename && state.renamedLabel)
+        {
+            auto folderPath = (_currentPath / path).lexically_normal();
+            auto newFilename = std::filesystem::path{ *state.renamedLabel };
+            if (newFilename.empty() || newFilename == folderPath.filename())
+            {
+                return false;
+            }
+            auto result = _delegate->changeAssetPath(folderPath, (folderPath.parent_path() / newFilename).lexically_normal());
+            if (!result)
+            {
+                return prefixError("renaming folder", result.error());
+            }
+            return true;
+        }
+        if (state.renamedLabel)
+        {
+            return false;
         }
         if (selectionChanged && selected)
         {

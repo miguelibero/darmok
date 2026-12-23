@@ -315,6 +315,7 @@ namespace darmok::editor
             auto& updater = _assetReferenceUpdaters.emplace_back(std::make_unique<T>(_sceneDefWrapper));
             addAssetListener(*updater);
         }
+        void notifyAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
         void notifyAssetUpdated(const std::filesystem::path& path) noexcept;
         std::vector<IEditorAssetListener*> _assetListeners;
         std::vector<std::unique_ptr<IEditorAssetListener>> _assetReferenceUpdaters;

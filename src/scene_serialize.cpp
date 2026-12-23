@@ -409,6 +409,22 @@ namespace darmok
         return pathStr.substr(pos, endPos == std::string::npos ? endPos : endPos - pos);
     }
 
+    std::vector<std::filesystem::path> ConstSceneDefinitionWrapper::getFolderAssetPaths(const std::filesystem::path& folderPath) const noexcept
+    {
+        std::vector<std::filesystem::path> paths;
+        auto const folder = folderPath.lexically_normal();
+        for(const auto& [pathStr, any] : _def->assets().assets())
+        {
+            std::filesystem::path const path{pathStr};
+            auto const relative = path.lexically_normal().lexically_relative(folder);
+            if(!relative.empty() && relative != "." && *relative.begin() != "..")
+            {
+                paths.push_back(path);
+            }
+        }
+        return paths;
+    }
+
     std::unordered_map<std::filesystem::path, OptionalRef<const ConstSceneDefinitionWrapper::Any>> ConstSceneDefinitionWrapper::getAssets(IdType typeId) const noexcept
     {
         const auto& assetPack = _def->assets();
@@ -839,7 +855,17 @@ namespace darmok
 
     bool SceneDefinitionWrapper::removeAsset(const std::filesystem::path& path) noexcept
     {
-        return _def->mutable_assets()->mutable_assets()->erase(path.string()) > 0;
+        auto& assets = *_def->mutable_assets()->mutable_assets();
+        if(assets.erase(path.string()) > 0)
+        {
+            return true;
+        }
+        auto removed = false;
+        for(auto const& childPath : getFolderAssetPaths(path))
+        {
+            removed |= assets.erase(childPath.string()) > 0;
+        }
+        return removed;
     }
 
     bool SceneDefinitionWrapper::removeAsset(const Any& anyAsset) noexcept
@@ -864,7 +890,7 @@ namespace darmok
         auto assetRef = getAsset(oldPath);
         if(!assetRef)
         {
-            return unexpected{"could not find asset"};
+            return changeFolderPath(oldPath, newPath);
         }
         // we add it before deleting the old one
         auto result = addAsset(newPath, *assetRef);
@@ -873,6 +899,38 @@ namespace darmok
             removeAsset(oldPath);
         }
         return result;
+    }
+
+    expected<std::filesystem::path, std::string> SceneDefinitionWrapper::changeFolderPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    {
+        auto const oldFolder = oldPath.lexically_normal();
+        auto const newFolder = newPath.lexically_normal();
+        auto const childPaths = getFolderAssetPaths(oldFolder);
+        if(childPaths.empty())
+        {
+            return unexpected{"could not find asset"};
+        }
+        std::vector<std::pair<std::filesystem::path, std::filesystem::path>> changes;
+        for(auto const& childPath : childPaths)
+        {
+            auto const childNewPath = (newFolder / childPath.lexically_normal().lexically_relative(oldFolder)).lexically_normal();
+            if(hasAsset(childNewPath))
+            {
+                return unexpected{std::format("asset already exists: {}", childNewPath.string())};
+            }
+            changes.emplace_back(childPath, childNewPath);
+        }
+        for(auto const& [childOldPath, childNewPath] : changes)
+        {
+            auto const asset = *getAsset(childOldPath);
+            auto result = addAsset(childNewPath, asset);
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+            removeAsset(childOldPath);
+        }
+        return newFolder;
     }
 
     Scene SceneLoaderImpl::_emptyScene{};

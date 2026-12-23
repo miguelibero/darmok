@@ -272,17 +272,24 @@ namespace darmok::editor
 
     expected<std::filesystem::path, std::string> EditorProject::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
     {
+        std::vector<std::filesystem::path> childPaths;
+        if(!_sceneDefWrapper.hasAsset(oldPath))
+        {
+            childPaths = _sceneDefWrapper.getFolderAssetPaths(oldPath);
+        }
         auto result = _sceneDefWrapper.changeAssetPath(oldPath, newPath);
         if(!result)
         {
             return result;
         }
-        if(auto asset = _sceneDefWrapper.getAsset(*result))
+        if(childPaths.empty())
         {
-            for(auto listener : _assetListeners)
-            {
-                listener->onAssetPathChanged(oldPath, *result, *asset);
-            }
+            notifyAssetPathChanged(oldPath, *result);
+        }
+        for(auto const& childPath : childPaths)
+        {
+            auto childNewPath = (*result / childPath.lexically_normal().lexically_relative(oldPath.lexically_normal())).lexically_normal();
+            notifyAssetPathChanged(childPath, childNewPath);
         }
         onSceneChanged();
         if(_scene)
@@ -300,6 +307,19 @@ namespace darmok::editor
     bool EditorProject::removeAssetListener(IEditorAssetListener& listener) noexcept
     {
         return std::erase(_assetListeners, &listener) > 0;
+    }
+
+    void EditorProject::notifyAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    {
+        auto asset = _sceneDefWrapper.getAsset(newPath);
+        if(!asset)
+        {
+            return;
+        }
+        for(auto listener : _assetListeners)
+        {
+            listener->onAssetPathChanged(oldPath, newPath, *asset);
+        }
     }
 
     void EditorProject::notifyAssetUpdated(const std::filesystem::path& path) noexcept
