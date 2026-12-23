@@ -775,6 +775,31 @@ namespace darmok::editor
     {
     }
 
+    expected<void, std::string> EditorApp::deleteAsset(const std::filesystem::path& path, AssetType type) noexcept
+    {
+        switch (type)
+        {
+        case AssetType::Program:
+            return _proj.removeAsset<Program>(path);
+        case AssetType::Texture:
+            return _proj.removeAsset<Texture>(path);
+        case AssetType::Mesh:
+            return _proj.removeAsset<Mesh>(path);
+        case AssetType::Material:
+            return _proj.removeAsset<Material>(path);
+        case AssetType::Armature:
+            return _proj.removeAsset<Armature>(path);
+        case AssetType::SkeletalAnimator:
+            return _proj.removeAsset<SkeletalAnimator>(path);
+        case AssetType::FreetypeFont:
+            return _proj.removeAsset<IFont, protobuf::FreetypeFont>(path);
+        case AssetType::Scene:
+            return _proj.removeAsset<Scene>(path);
+        default:
+            return unexpected{ "unsupported asset type" };
+        }
+    }
+
     expected<std::filesystem::path, std::string> EditorApp::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
     {
         return _proj.changeAssetPath(oldPath, newPath);

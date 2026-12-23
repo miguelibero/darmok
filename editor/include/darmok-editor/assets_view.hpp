@@ -26,6 +26,7 @@ namespace darmok::editor
         virtual std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept = 0;
         virtual void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept = 0;
         virtual void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept = 0;
+        virtual expected<void, std::string> deleteAsset(const std::filesystem::path& path, AssetType type) noexcept = 0;
         virtual expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
     };
 

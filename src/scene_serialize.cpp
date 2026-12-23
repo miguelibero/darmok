@@ -1258,9 +1258,15 @@ namespace darmok
         struct Archive final
         {
             EntityId id;
-            void operator()(Count& count) noexcept { count = 1; }
-            void operator()(Entity& entity) noexcept { entity = Entity{ id }; }
-        } archive{ entityId };
+            void operator()(Count& count) noexcept
+            {
+                count = 1;
+            }
+            void operator()(Entity& entity) noexcept
+            {
+                entity = Entity{id};
+            }
+        } archive{entityId};
         _impl->getLoader().get<entt::entity>(archive);
         return _impl->getEntity(entityId);
     }

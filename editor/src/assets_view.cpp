@@ -130,7 +130,7 @@ namespace darmok::editor
     {
         std::string name = path.filename().string();
         auto selectionChanged = false;
-        if (ImguiUtils::drawAsset(name.c_str(), selected, AssetType::Folder).clicked)
+        if (ImguiUtils::drawAsset(name.c_str(), selected, AssetType::Folder).action == ImguiUtils::AssetDrawState::Action::Click)
         {
             selected = !selected;
             selectionChanged = true;
@@ -190,12 +190,21 @@ namespace darmok::editor
         auto selectionChanged = false;
         auto assetType = getAssetType(asset);
         auto state = ImguiUtils::drawAsset(name.c_str(), selected, assetType, true);
-        if (state.clicked)
+        if (state.action == ImguiUtils::AssetDrawState::Action::Click)
         {
             selected = !selected;
             selectionChanged = true;
         }
-        if (state.renamedLabel)
+        if (state.action == ImguiUtils::AssetDrawState::Action::Delete)
+        {
+            auto result = _delegate->deleteAsset(path, assetType);
+            if (!result)
+            {
+                return prefixError("deleting asset", result.error());
+            }
+            return true;
+        }
+        if (state.action == ImguiUtils::AssetDrawState::Action::Rename && state.renamedLabel)
         {
             auto newFilename = std::filesystem::path{ *state.renamedLabel };
             if (newFilename.empty() || newFilename == path.filename())
@@ -211,7 +220,7 @@ namespace darmok::editor
             return true;
         }
 		auto dragType = getAssetDragType(protobuf::getTypeId(asset));
-        if (dragType && !state.renaming && ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
+        if (dragType && !state.renamedLabel && ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
         {
             if (!path.empty())
             {

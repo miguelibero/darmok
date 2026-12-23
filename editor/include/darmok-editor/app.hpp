@@ -221,6 +221,7 @@ namespace darmok::editor
         std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept override;
         void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept override;
         void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept override;
+        expected<void, std::string> deleteAsset(const std::filesystem::path& path, AssetType type) noexcept override;
         expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
 
         expected<void, std::string> renderMainMenu() noexcept;

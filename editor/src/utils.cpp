@@ -74,9 +74,9 @@ namespace darmok::editor
             return findFont("MaterialIcons-Regular.ttf");
         }
 
-        AssetState drawAsset(const char* label, bool selected, AssetType type, bool renamable)
+        AssetDrawState drawAsset(const char* label, bool selected, AssetType type, bool editable)
         {
-            AssetState state;
+            AssetDrawState state;
             const ImVec2 size = getAssetSize();
             ImFont* iconFont = getSymbolsFont();
             const char* icon = getAssetTypeIcon(type);
@@ -90,25 +90,43 @@ namespace darmok::editor
             static std::string renameBuffer;
             auto storage = ImGui::GetStateStorage();
             const auto renameId = ImGui::GetID("asset-rename");
-            state.renaming = renamable && storage->GetBool(renameId, false);
+            const auto renameFocusId = ImGui::GetID("asset-rename-focus");
+            if (editable && storage->GetBool(renameId, false))
+            {
+                state.renamedLabel = renameBuffer;
+            }
 
             bool hovered = false;
-            if (state.renaming)
+            if (state.renamedLabel)
             {
                 ImGui::Dummy(size);
                 hovered = ImGui::IsItemHovered();
             }
             else
             {
-                state.clicked = ImGui::InvisibleButton("asset", totalSize);
-                hovered = ImGui::IsItemHovered();
-                if (renamable && hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                if (ImGui::InvisibleButton("asset", totalSize))
                 {
-                    storage->SetBool(renameId, true);
-                    renameBuffer = label;
-                    state.renaming = true;
-                    state.clicked = false;
-                    ImGui::SetKeyboardFocusHere(1);
+                    state.action = AssetDrawState::Action::Click;
+                }
+                hovered = ImGui::IsItemHovered();
+                if (editable && selected && ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_Delete))
+                {
+                    state.action = AssetDrawState::Action::Delete;
+                }
+                if (editable && ImGui::BeginPopupContextItem())
+                {
+                    if (ImGui::MenuItem("Rename"))
+                    {
+                        storage->SetBool(renameId, true);
+                        storage->SetBool(renameFocusId, true);
+                        renameBuffer = label;
+                        state.renamedLabel = renameBuffer;
+                    }
+                    if (ImGui::MenuItem("Delete"))
+                    {
+                        state.action = AssetDrawState::Action::Delete;
+                    }
+                    ImGui::EndPopup();
                 }
             }
 
@@ -146,19 +164,24 @@ namespace darmok::editor
                 ImGui::PopFont();
             }
 
-            if (state.renaming)
+            if (state.renamedLabel)
             {
                 ImGui::SetNextItemWidth(size.x);
+                if (storage->GetBool(renameFocusId, false))
+                {
+                    ImGui::SetKeyboardFocusHere();
+                    storage->SetBool(renameFocusId, false);
+                }
                 auto entered = ImGui::InputText("##rename", &renameBuffer, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+                state.renamedLabel = renameBuffer;
                 if (entered)
                 {
-                    state.renamedLabel = renameBuffer;
-                    state.renaming = false;
+                    state.action = AssetDrawState::Action::Rename;
                     storage->SetBool(renameId, false);
                 }
                 else if (ImGui::IsItemDeactivated() || ImGui::IsKeyPressed(ImGuiKey_Escape))
                 {
-                    state.renaming = false;
+                    state.renamedLabel.reset();
                     storage->SetBool(renameId, false);
                 }
                 return state;
