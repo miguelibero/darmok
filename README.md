@@ -33,6 +33,7 @@ currently using:
 * [magic_enum](https://github.com/Neargye/magic_enum) automatically convert enum types
 * [utfcpp](https://github.com/nemtrif/utfcpp) for unicode string encoding
 * [asio](https://think-async.com/Asio/) for network communications
+* [fakeit](https://github.com/eranpeer/FakeIt) for mocks in unit tests
 
 planned to use:
 * [recast navigation](http://recastnav.com/) for pathfinding
@@ -114,8 +115,10 @@ Some philosophical decisions (could be controversial)
 
 #### In the future
 * more unit tests
-* performance profiling
+* performance
+    * profiling
     * unify use of allocators everywhere
+    * multithreaded updates ([Ubisoft](https://www.youtube.com/watch?v=X1T3IQ4N-3g))
 * more renderer features
     * bloom
     * SSAO
@@ -125,17 +128,20 @@ Some philosophical decisions (could be controversial)
 * physics 
     * 2d physics with box2d
     * 3d physics materials
-* multithreaded updates ([Ubisoft](https://www.youtube.com/watch?v=X1T3IQ4N-3g))
-* custom UI module (rmlui is nice but slow)
 * spine animations
-* particle systems (maybe effekseer)
+* particle systems (probably effekseer)
 * more sound options (spatialization, effects)
-* animation root motion & inverse kinematics
+* animations
+    * animation root motion & inverse kinematics
+    * timeline animations on component properties
+* maybe separate the imgui dependence in the editor to create a Qt editor?
 * [openusd](https://github.com/PixarAnimationStudios/OpenUSD) scene format support
-* streamed scene loading for open world games
+* far future: open wold maps
+    * streamed scene loading
+    * heightmaps and other tools for mapping
 
 ## Interesting Related Projects
-* [SuperNovaEngine](https://github.com/skaarj1989/SupernovaEngine) a very similar engine but much more advanced
+* [SuperNovaEngine](https://github.com/skaarj1989/SupernovaEngine) a very similar engine
 * [Cluster](https://github.com/pezcode/Cluster) - PBR shaders for bgfx
 * [dome engine](https://github.com/domeengine/dome) - minimalist engine with wren as the scripting language
 * [RaZ engine](https://github.com/Razakhel/RaZ) - C++17 game engine

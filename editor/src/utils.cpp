@@ -734,6 +734,8 @@ namespace darmok::editor
                 }
                 return false;
             }
+            default:
+                return false;
             }
             return false;
         }

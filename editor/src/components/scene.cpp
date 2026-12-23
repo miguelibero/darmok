@@ -120,7 +120,7 @@ namespace darmok::editor
 		auto transCount = wrapper.getComponentCount<protobuf::Transform>();
         if (transCount > 0)
         {
-			ImGui::Text("%d transforms", transCount);
+			ImGui::Text("%zu transforms", transCount);
         }
 
         return changed;

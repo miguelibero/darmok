@@ -109,6 +109,7 @@ namespace darmok::editor
                 scene.setComponent(entity, t);
             }
         }
+#ifdef _DEBUG
         for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
         {
             CameraDefinitionWrapper camWrap{ cam };
@@ -119,5 +120,6 @@ namespace darmok::editor
                 scene.setComponent(entity, cam);
             }
         }
+#endif
     }
 }

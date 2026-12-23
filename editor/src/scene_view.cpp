@@ -426,6 +426,8 @@ namespace darmok::editor
             return renderPlanes(_rotMesh);
         case Mode::Scale:
             return renderAxes(_scaleMesh);
+        case Mode::Grab:
+            break;
         }
        
         return {};

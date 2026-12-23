@@ -103,7 +103,7 @@ namespace darmok::editor
                 return result;
             }
         }
-        ImGui::Text(StringUtils::format("[{}]", typeUrl).c_str());
+        ImGui::Text("[%s]", typeUrl.c_str());
         return unexpected<std::string>{"could not find an editor to render"};
     }
 
