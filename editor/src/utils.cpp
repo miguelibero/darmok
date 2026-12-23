@@ -91,6 +91,7 @@ namespace darmok::editor
             auto storage = ImGui::GetStateStorage();
             const auto renameId = ImGui::GetID("asset-rename");
             const auto renameFocusId = ImGui::GetID("asset-rename-focus");
+            const auto deleteConfirmId = ImGui::GetID("asset-delete-confirm");
             if (editable && storage->GetBool(renameId, false))
             {
                 state.renamedLabel = renameBuffer;
@@ -109,9 +110,20 @@ namespace darmok::editor
                     state.action = AssetDrawState::Action::Click;
                 }
                 hovered = ImGui::IsItemHovered();
+                auto requestDelete = [&state, storage, deleteConfirmId, type]()
+                {
+                    if (type == AssetType::Folder)
+                    {
+                        storage->SetBool(deleteConfirmId, true);
+                    }
+                    else
+                    {
+                        state.action = AssetDrawState::Action::Delete;
+                    }
+                };
                 if (editable && selected && ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_Delete))
                 {
-                    state.action = AssetDrawState::Action::Delete;
+                    requestDelete();
                 }
                 if (editable && ImGui::BeginPopupContextItem())
                 {
@@ -124,7 +136,27 @@ namespace darmok::editor
                     }
                     if (ImGui::MenuItem("Delete"))
                     {
+                        requestDelete();
+                    }
+                    ImGui::EndPopup();
+                }
+                if (storage->GetBool(deleteConfirmId, false))
+                {
+                    storage->SetBool(deleteConfirmId, false);
+                    ImGui::OpenPopup("Delete Folder");
+                }
+                if (ImGui::BeginPopupModal("Delete Folder", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+                {
+                    ImGui::Text("Delete folder \"%s\" and all the assets inside it?", label);
+                    if (ImGui::Button("Delete"))
+                    {
                         state.action = AssetDrawState::Action::Delete;
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel"))
+                    {
+                        ImGui::CloseCurrentPopup();
                     }
                     ImGui::EndPopup();
                 }

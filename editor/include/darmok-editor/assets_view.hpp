@@ -64,7 +64,7 @@ namespace darmok::editor
             _assetTypes.emplace(typeId, type);
         };
 
-        expected<bool, std::string> drawFolder(const std::filesystem::path& path, bool selected) noexcept;
+        expected<bool, std::string> drawFolder(const std::filesystem::path& path, bool selected, bool editable) noexcept;
         expected<bool, std::string> drawAsset(const google::protobuf::Any& asset, const std::filesystem::path& path, bool selected) noexcept;
         AssetType getAssetType(const google::protobuf::Any& asset) const noexcept;
     };

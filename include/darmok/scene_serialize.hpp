@@ -63,6 +63,7 @@ namespace darmok
 
         [[nodiscard]] std::optional<std::filesystem::path> getAssetPath(const Any& anyAsset) const noexcept;
         [[nodiscard]] std::vector<std::filesystem::path> getAssetPaths(IdType typeId) const noexcept;
+        [[nodiscard]] std::vector<std::filesystem::path> getFolderAssetPaths(const std::filesystem::path& folderPath) const noexcept;
         [[nodiscard]] std::unordered_map<std::filesystem::path, OptionalRef<const Any>> getAssets(IdType typeId) const noexcept;
         [[nodiscard]] std::unordered_map<std::filesystem::path, OptionalRef<const Any>> getAssets(const std::filesystem::path& parentPath) const noexcept;
         [[nodiscard]] OptionalRef<const Any> getAsset(const std::filesystem::path& path) const noexcept;
@@ -375,6 +376,8 @@ namespace darmok
 
       private:
         OptionalRef<Definition> _def;
+
+        expected<std::filesystem::path, std::string> changeFolderPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE ISceneDefinitionLoader : public ILoader<protobuf::Scene>
