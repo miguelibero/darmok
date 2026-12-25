@@ -69,30 +69,40 @@ namespace darmok::tests
             co_return unexpected<std::string>{std::move(error)};
         }
 
-        // definition loader mock that returns an increasing value on every call
-        struct DefSource final
+        // definition loader fake that returns an increasing value on every call.
+        class DefSource final : public DefLoader
         {
-            fakeit::Mock<DefLoader> mock;
-            int nextValue = 1;
-            bool fail = false;
+          public:
+            std::atomic<int> nextValue = 1;
+            std::atomic<bool> fail = false;
+            std::atomic<int> loads = 0;
+            std::atomic<int> forceLoads = 0;
 
-            DefSource()
+            Task<Result> loadAsync(Stop, Path) noexcept override
             {
-                auto load = [this](Stop, Path)
-                {
-                    if(fail)
-                    {
-                        return defErr("definition error");
-                    }
-                    return defOk(nextValue++);
-                };
-                When(Method(mock, loadAsync)).AlwaysDo(load);
-                When(Method(mock, forceLoadAsync)).AlwaysDo(load);
+                ++loads;
+                return next();
+            }
+
+            Task<Result> forceLoadAsync(Stop, Path) noexcept override
+            {
+                ++forceLoads;
+                return next();
             }
 
             DefLoader& get() noexcept
             {
-                return mock.get();
+                return *this;
+            }
+
+          private:
+            Task<Result> next()
+            {
+                if(fail)
+                {
+                    return defErr("definition error");
+                }
+                return defOk(nextValue++);
             }
         };
 
@@ -114,19 +124,7 @@ namespace darmok::tests
             }
         };
 
-        // thread safe fakes for the concurrency tests, the fakeit mocks are not
-        class SafeDefLoader final : public DefLoader
-        {
-          public:
-            Task<Result> loadAsync(Stop, Path) noexcept override
-            {
-                return defOk(_next++);
-            }
-
-          private:
-            std::atomic<int> _next = 1;
-        };
-
+        // thread safe fake for the concurrency tests, the fakeit mocks are not
         class SafeCountingLoader final : public CachedLoader<IntLoader>
         {
           protected:
@@ -288,7 +286,7 @@ namespace darmok::tests
         REQUIRE(loader.isCached("x"));
         REQUIRE(loader.isResourceCached(*first.value()));
         REQUIRE(loader.getDefinition(*first.value()) != nullptr);
-        Verify(Method(src.mock, loadAsync)).Once();
+        REQUIRE(src.loads == 1);
     }
 
     TEST_CASE("from definition loader reports definition errors", "[loader]")
@@ -313,8 +311,8 @@ namespace darmok::tests
         REQUIRE(forced);
         REQUIRE(forced.value() != first.value());
         REQUIRE(forced.value()->value == 2);
-        Verify(Method(src.mock, loadAsync)).Once();
-        Verify(Method(src.mock, forceLoadAsync)).Once();
+        REQUIRE(src.loads == 1);
+        REQUIRE(src.forceLoads == 1);
         REQUIRE(loader.load("x").value() == forced.value());
     }
 
@@ -326,8 +324,8 @@ namespace darmok::tests
         auto result = syncWait(loader.forceLoadAsync(Stop{}, "x")).value();
         REQUIRE(result);
         REQUIRE(result.value()->value == 1);
-        Verify(Method(src.mock, forceLoadAsync)).Once();
-        Verify(Method(src.mock, loadAsync)).Never();
+        REQUIRE(src.forceLoads == 1);
+        REQUIRE(src.loads == 0);
     }
 
     TEST_CASE("from definition loader releases the cache", "[loader]")
@@ -371,7 +369,7 @@ namespace darmok::tests
         REQUIRE(reloaded.value() == res);
         REQUIRE(res->value == 2);
         REQUIRE(loader.getDefinition(*res) != oldDef);
-        Verify(Method(src.mock, forceLoadAsync)).Once();
+        REQUIRE(src.forceLoads == 1);
     }
 
     TEST_CASE("from definition loader reload returns the load error", "[loader]")
@@ -471,7 +469,7 @@ namespace darmok::tests
         auto forced = multi.forceLoad("x");
         REQUIRE(forced);
         REQUIRE(forced.value() != first.value());
-        Verify(Method(srcB.mock, forceLoadAsync)).Once();
+        REQUIRE(srcB.forceLoads == 1);
     }
 
     TEST_CASE("from definition loader reloadCache updates a live resource in place", "[loader]")
@@ -487,7 +485,7 @@ namespace darmok::tests
         REQUIRE(reloaded.value());
         REQUIRE(res->value == 2);
         REQUIRE(loader.load("x").value() == res);
-        Verify(Method(src.mock, forceLoadAsync)).Once();
+        REQUIRE(src.forceLoads == 1);
     }
 
     TEST_CASE("from definition loader reloadCache creates the resource when it is gone", "[loader]")
@@ -495,7 +493,7 @@ namespace darmok::tests
         DefSource src;
         ResFromDef loader{src.get()};
 
-        loader.load("x");
+        REQUIRE(loader.load("x"));
         auto reloaded = loader.reloadCache("x");
         REQUIRE(reloaded);
         REQUIRE(reloaded.value());
@@ -573,7 +571,7 @@ namespace darmok::tests
 
     TEST_CASE("from definition loader can be used from many threads", "[loader][threads]")
     {
-        SafeDefLoader src;
+        DefSource src;
         ResFromDef loader{src};
 
         auto failures = runConcurrently([&](size_t thread, size_t i)
