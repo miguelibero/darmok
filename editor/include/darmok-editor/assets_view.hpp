@@ -9,6 +9,7 @@
 #include <bx/bx.h>
 
 #include <string>
+#include <optional>
 #include <filesystem>
 #include <unordered_map>
 
@@ -52,6 +53,8 @@ namespace darmok::editor
         OptionalRef<const ConstSceneDefinitionWrapper> _scene;
         OptionalRef<IEditorAssetsViewDelegate> _delegate;
 		std::filesystem::path _currentPath;
+        std::string _filter;
+        std::optional<AssetType> _typeFilter;
 
         std::unordered_map<uint32_t, std::string> _assetNames;
         std::unordered_map<uint32_t, AssetType> _assetTypes;
