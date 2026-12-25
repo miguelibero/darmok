@@ -494,6 +494,7 @@ namespace darmok
         expected<void, std::string> setScene(const std::shared_ptr<Scene>& scene, size_t i = 0) noexcept;
         std::shared_ptr<Scene> addScene() noexcept;
         expected<void, std::string> addScene(const std::shared_ptr<Scene>& scene) noexcept;
+        expected<bool, std::string> removeScene(const std::shared_ptr<Scene>& scene) noexcept;
         [[nodiscard]] const Scenes& getScenes() const noexcept;
         [[nodiscard]] bool isPaused() const noexcept;
         SceneAppComponent& setPaused(bool paused) noexcept;

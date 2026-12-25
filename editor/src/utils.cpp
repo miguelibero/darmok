@@ -10,11 +10,20 @@
 #include <darmok/assimp.hpp>
 #include <darmok/mesh_assimp.hpp>
 #include <darmok/render_chain.hpp>
+#include <darmok/app.hpp>
+#include <darmok/camera.hpp>
+#include <darmok/light.hpp>
+#include <darmok/render_forward.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/shape.hpp>
+#include <darmok/transform.hpp>
 #include <darmok-editor/IconsMaterialDesign.h>
 
 #include <imgui_stdlib.h>
 #include <format>
 #include <algorithm>
+#include <cmath>
+#include <glm/gtc/constants.hpp>
 
 namespace darmok::editor
 {
@@ -1165,4 +1174,191 @@ namespace darmok::editor
         }
         return ConstVertexLayoutWrapper{result.value()->varying().vertex()}.getBgfx();
     };
+
+    namespace
+    {
+        constexpr float previewFovy = glm::radians(45.F);
+        constexpr float previewDragSpeed = 0.01F;
+    }
+
+    ScenePreview::ScenePreview(std::string title, const glm::uvec2& maxSize) noexcept
+        : _title{ std::move(title) }
+        , _maxSize{ maxSize }
+        , _camEntity{ entt::null }
+        , _center{ 0.F }
+        , _radius{ 1.F }
+        , _yaw{ glm::radians(35.F) }
+        , _pitch{ glm::radians(25.F) }
+        , _active{ false }
+    {
+    }
+
+    ScenePreview::~ScenePreview() noexcept = default;
+
+    expected<void, std::string> ScenePreview::init(IScenePreviewDelegate& delegate) noexcept
+    {
+        _delegate = delegate;
+        return {};
+    }
+
+    expected<void, std::string> ScenePreview::shutdown() noexcept
+    {
+        _active = false;
+        _cam.reset();
+        _camEntity = entt::null;
+        auto scene = std::move(_scene);
+        _scene.reset();
+        auto delegate = _delegate;
+        _delegate.reset();
+        if (scene && delegate)
+        {
+            return delegate->removePreviewScene(scene);
+        }
+        return {};
+    }
+
+    expected<void, std::string> ScenePreview::ensureScene() noexcept
+    {
+        if (_scene)
+        {
+            return {};
+        }
+        if (!_delegate)
+        {
+            return unexpected<std::string>{ "scene preview not initialized" };
+        }
+        std::shared_ptr<Scene> scene;
+        DARMOK_TRY_VALUE(scene, _delegate->addPreviewScene());
+
+        _camEntity = scene->createEntity();
+        scene->addComponent<Transform>(_camEntity).setName("Preview Camera");
+        auto& cam = scene->addComponent<Camera>(_camEntity);
+        cam.setPerspective(previewFovy, 0.01F, 1000.F);
+        cam.setEnabled(_active);
+        DARMOK_TRY(cam.addComponent<LightingRenderComponent>());
+        DARMOK_TRY(cam.addComponent<ForwardRenderer>());
+
+        auto lightEntity = scene->createEntity();
+        scene->addComponent<Transform>(lightEntity)
+            .setPosition(glm::vec3{ 1.F, 2.F, -1.F })
+            .lookAt(glm::vec3{ 0.F })
+            .setName("Preview Light");
+        scene->addComponent<DirectionalLight>(lightEntity, 1.F);
+        scene->addComponent<AmbientLight>(lightEntity, 0.3F);
+
+        _scene = std::move(scene);
+        _cam = cam;
+        updateCamera();
+        _delegate->requestRenderReset();
+        return {};
+    }
+
+    Scene& ScenePreview::getScene() noexcept
+    {
+        return *_scene;
+    }
+
+    const Scene& ScenePreview::getScene() const noexcept
+    {
+        return *_scene;
+    }
+
+    bool ScenePreview::hasScene() const noexcept
+    {
+        return _scene != nullptr;
+    }
+
+    void ScenePreview::setBounds(const BoundingBox& bounds) noexcept
+    {
+        _center = (bounds.min + bounds.max) * 0.5F;
+        _radius = glm::length(bounds.max - bounds.min) * 0.5F;
+        if (_radius <= 0.F)
+        {
+            _radius = 1.F;
+        }
+        updateCamera();
+    }
+
+    void ScenePreview::setActive(bool active) noexcept
+    {
+        _active = active;
+        if (_cam)
+        {
+            _cam->setEnabled(active);
+        }
+    }
+
+    bool ScenePreview::isActive() const noexcept
+    {
+        return _active;
+    }
+
+    void ScenePreview::updateCamera() noexcept
+    {
+        if (!_scene || _camEntity == entt::null)
+        {
+            return;
+        }
+        auto trans = _scene->getComponent<Transform>(_camEntity);
+        if (!trans)
+        {
+            return;
+        }
+        auto distance = 1.1F * _radius / std::sin(previewFovy * 0.5F);
+        glm::vec3 dir{
+            std::cos(_pitch) * std::sin(_yaw),
+            std::sin(_pitch),
+            -std::cos(_pitch) * std::cos(_yaw)
+        };
+        trans->setPosition(_center + dir * distance).lookAt(_center);
+    }
+
+    expected<void, std::string> ScenePreview::draw() noexcept
+    {
+        if (!_active || !_cam)
+        {
+            return {};
+        }
+        expected<void, std::string> result;
+        if (ImguiUtils::beginFrame(_title.c_str()))
+        {
+            result = drawContent();
+        }
+        ImguiUtils::endFrame();
+        return result;
+    }
+
+    expected<void, std::string> ScenePreview::drawContent() noexcept
+    {
+
+        auto avail = ImguiUtils::getAvailableContentRegion();
+        auto size = glm::max(glm::min(avail, _maxSize), glm::uvec2{ 1 });
+        auto resizeResult = _cam->setRenderOutputSize(size);
+        if (!resizeResult)
+        {
+            return unexpected{ std::move(resizeResult).error() };
+        }
+        if (*resizeResult)
+        {
+            _delegate->requestRenderReset();
+        }
+
+        auto output = _cam->getRenderOutput();
+        if (!output || !output->getTexture())
+        {
+            // not ready until the render reset happened
+            ImGui::Dummy(convert<ImVec2>(size));
+            return {};
+        }
+        ImguiUtils::drawBuffer(*output, size);
+        if (ImGui::IsItemHovered() && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+        {
+            auto delta = ImGui::GetIO().MouseDelta;
+            _yaw -= delta.x * previewDragSpeed;
+            auto limit = glm::half_pi<float>() - 0.05F;
+            _pitch = std::clamp(_pitch + delta.y * previewDragSpeed, -limit, limit);
+            updateCamera();
+        }
+        return {};
+    }
 }
