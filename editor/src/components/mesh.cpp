@@ -5,6 +5,14 @@
 #include <darmok/mesh_assimp.hpp>
 #include <darmok/shape.hpp>
 
+#include <darmok/color.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/program.hpp>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/transform.hpp>
+
 #include <imgui.h>
 #include <assimp/scene.h>
 
@@ -61,6 +69,109 @@ namespace darmok::editor
 
 
 
+    MeshPreview::MeshPreview(const glm::uvec2& maxSize) noexcept
+        : ScenePreview{ "Mesh Preview", maxSize }
+    {
+    }
+
+    expected<void, std::string> MeshPreview::shutdown() noexcept
+    {
+        clear();
+        return ScenePreview::shutdown();
+    }
+
+    expected<void, std::string> MeshPreview::setMesh(std::shared_ptr<Mesh> mesh, const BoundingBox& bounds) noexcept
+    {
+        if (!mesh)
+        {
+            clear();
+            return {};
+        }
+        DARMOK_TRY(ensureScene());
+        auto& scene = getScene();
+        _mesh = std::move(mesh);
+        if (_meshEntity == entt::null)
+        {
+            _meshEntity = scene.createEntity();
+            scene.addComponent<Transform>(_meshEntity).setName("Mesh Preview");
+            scene.addComponent<Renderable>(_meshEntity, _mesh, Colors::white());
+        }
+        else if (auto renderable = scene.getComponent<Renderable>(_meshEntity))
+        {
+            renderable->setMesh(_mesh);
+        }
+        setBounds(bounds);
+        setActive(true);
+        return {};
+    }
+
+    expected<void, std::string> MeshPreview::setSource(const Mesh::Source& src) noexcept
+    {
+        auto hash = protobuf::getHash(src);
+        if (_hash != hash)
+        {
+            _result = loadSource(src);
+            _hash = hash;
+        }
+        return _result;
+    }
+
+    expected<void, std::string> MeshPreview::setDefinition(const Mesh::Definition& def) noexcept
+    {
+        auto hash = protobuf::getHash(def);
+        if (_hash != hash)
+        {
+            _result = loadDefinition(def);
+            _hash = hash;
+        }
+        return _result;
+    }
+
+    expected<void, std::string> MeshPreview::loadSource(const Mesh::Source& src) noexcept
+    {
+        bgfx::VertexLayout layout;
+        if (src.has_vertex_layout())
+        {
+            layout = ConstVertexLayoutWrapper{ src.vertex_layout() }.getBgfx();
+        }
+        else
+        {
+            DARMOK_TRY_VALUE(layout, StandardProgramLoader::loadDefaultVertexLayout());
+        }
+        MeshConfig const config{ .index32 = src.index32() };
+        std::shared_ptr<Mesh> mesh;
+        DARMOK_TRY_VALUE(mesh, MeshData{ src }.createSharedMesh(layout, config));
+        return setMesh(std::move(mesh), ConstMeshSourceWrapper{ src }.getBoundingBox());
+    }
+
+    expected<void, std::string> MeshPreview::loadDefinition(const Mesh::Definition& def) noexcept
+    {
+        auto result = Mesh::load(def);
+        if (!result)
+        {
+            return unexpected{ std::move(result).error() };
+        }
+        return setMesh(std::make_shared<Mesh>(std::move(*result)), ConstMeshDefinitionWrapper{ def }.getBoundingBox());
+    }
+
+    void MeshPreview::clear() noexcept
+    {
+        _hash.reset();
+        _result = {};
+        _mesh.reset();
+        if (hasScene() && _meshEntity != entt::null)
+        {
+            getScene().destroyEntity(_meshEntity);
+        }
+        _meshEntity = entt::null;
+        setActive(false);
+    }
+
+    bool MeshPreview::hasMesh() const noexcept
+    {
+        return _mesh != nullptr;
+    }
+
     enum class MeshSourceValueType
     {
         Cube,
@@ -75,6 +186,23 @@ namespace darmok::editor
     std::string MeshSourceInspectorEditor::getTitle() const noexcept
     {
         return "Mesh Source";
+    }
+
+    expected<void, std::string> MeshSourceInspectorEditor::init(EditorApp& app, ObjectEditorContainer& container) noexcept
+    {
+        DARMOK_TRY(AssetObjectEditor::init(app, container));
+        return _preview.init(app);
+    }
+
+    expected<void, std::string> MeshSourceInspectorEditor::shutdown() noexcept
+    {
+        auto result = _preview.shutdown();
+        auto baseResult = AssetObjectEditor::shutdown();
+        if (!result)
+        {
+            return result;
+        }
+        return baseResult;
     }
 
     MeshSourceInspectorEditor::RenderResult MeshSourceInspectorEditor::renderType(Mesh::Source& src) noexcept
@@ -161,6 +289,15 @@ namespace darmok::editor
             return result;
         }
         changed |= *result;
+
+        if (auto previewResult = _preview.setSource(src); !previewResult)
+        {
+            ImGui::TextWrapped("No preview: %s", previewResult.error().c_str());
+        }
+        else if (auto drawResult = _preview.draw(); !drawResult)
+        {
+            ImGui::TextWrapped("Preview failed: %s", drawResult.error().c_str());
+        }
         return changed;
     }
 
@@ -420,6 +557,23 @@ namespace darmok::editor
         return MeshData{src}.createDefinition(_vertexLayout, config);
     }
 
+    expected<void, std::string> MeshDefinitionInspectorEditor::init(EditorApp& app, ObjectEditorContainer& container) noexcept
+    {
+        DARMOK_TRY(AssetObjectEditor::init(app, container));
+        return _preview.init(app);
+    }
+
+    expected<void, std::string> MeshDefinitionInspectorEditor::shutdown() noexcept
+    {
+        auto result = _preview.shutdown();
+        auto baseResult = AssetObjectEditor::shutdown();
+        if (!result)
+        {
+            return result;
+        }
+        return baseResult;
+    }
+
     MeshDefinitionInspectorEditor::RenderResult MeshDefinitionInspectorEditor::renderType(Mesh::Definition& def) noexcept
     {
         auto meshResult = _meshInput.draw(getApp());
@@ -459,6 +613,15 @@ namespace darmok::editor
                                             vertNum,
                                             idxSize);
             ImGui::Text("%s", desc.c_str());
+
+            if (auto previewResult = _preview.setDefinition(def); !previewResult)
+            {
+                ImGui::TextWrapped("No preview: %s", previewResult.error().c_str());
+            }
+            else if (auto drawResult = _preview.draw(); !drawResult)
+            {
+                ImGui::TextWrapped("Preview failed: %s", drawResult.error().c_str());
+            }
         }
 
         return changed;

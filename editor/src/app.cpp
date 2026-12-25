@@ -716,6 +716,34 @@ namespace darmok::editor
         return _app.getInput().getAxis(axis);
     }
 
+    expected<std::shared_ptr<Scene>, std::string> EditorApp::addPreviewScene() noexcept
+    {
+        OptionalRef<SceneAppComponent> comp;
+        DARMOK_TRY_VALUE(comp, _app.getOrAddComponent<SceneAppComponent>());
+        auto scene = comp->addScene();
+        if (!scene)
+        {
+            return unexpected<std::string>{ "failed to add the preview scene" };
+        }
+        return scene;
+    }
+
+    expected<void, std::string> EditorApp::removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept
+    {
+        auto comp = _app.getComponent<SceneAppComponent>();
+        if (!comp)
+        {
+            return {};
+        }
+        auto result = comp->removeScene(scene);
+        if (!result)
+        {
+            return unexpected{ std::move(result).error() };
+        }
+        _app.requestRenderReset();
+        return {};
+    }
+
     void EditorApp::requestRenderReset() noexcept
     {
         _app.requestRenderReset();

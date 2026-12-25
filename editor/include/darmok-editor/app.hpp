@@ -11,6 +11,7 @@
 #include <darmok-editor/assets_view.hpp>
 #include <darmok-editor/tree_view.hpp>
 #include <darmok-editor/asset_fwd.hpp>
+#include <darmok-editor/utils.hpp>
 
 #include <imgui.h>
 
@@ -60,7 +61,7 @@ namespace darmok::editor
     class EditorApp final : 
         public IAppDelegate, public IImguiRenderer,
         IEditorAssetsViewDelegate, IEditorTreeViewDelegate,
-        IEditorSceneViewDelegate
+        IEditorSceneViewDelegate, public IScenePreviewDelegate
     {
     public:
         using MainMenuSection = EditorAppMainMenuSection;
@@ -214,6 +215,10 @@ namespace darmok::editor
         float getInputAxis(const InputAxis& axis) const noexcept override;
         Entity getEntity(EntityId entityId) const noexcept override;
         expected<void, std::string> updateEntityTransform(EntityId entityId, const Transform& trans) noexcept override;
+
+        // IScenePreviewDelegate
+        expected<std::shared_ptr<Scene>, std::string> addPreviewScene() noexcept override;
+        expected<void, std::string> removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept override;
 
         void onObjectSelected(const SelectableObject& obj) noexcept;
 

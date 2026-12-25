@@ -2,7 +2,9 @@
 
 #include <darmok/utils.hpp>
 #include <darmok/string.hpp>
+#include <darmok/expected.hpp>
 #include <darmok/glm.hpp>
+#include <darmok/scene_fwd.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/protobuf/program.pb.h>
 #include <darmok/protobuf/input.pb.h>
@@ -10,6 +12,7 @@
 #include <darmok-editor/asset_fwd.hpp>
 
 #include <imgui.h>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -26,6 +29,9 @@ namespace darmok
     class ITextureLoader;
     class IProgramFromDefinitionLoader;
     class FrameBuffer;
+    class Scene;
+    class Camera;
+    struct BoundingBox;
 
     namespace protobuf
     {
@@ -169,5 +175,54 @@ namespace darmok::editor
         bool drawErrorPopup(const char* title, const char* text) noexcept;
         bool drawProgressPopup(const char* title, const char* text, float fraction) noexcept;
         glm::uvec2 getAvailableContentRegion() noexcept;
+    };
+
+    class BX_NO_VTABLE IScenePreviewDelegate
+    {
+    public:
+        virtual ~IScenePreviewDelegate() = default;
+        virtual expected<std::shared_ptr<Scene>, std::string> addPreviewScene() noexcept = 0;
+        virtual expected<void, std::string> removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept = 0;
+        virtual void requestRenderReset() noexcept = 0;
+    };
+
+    class ScenePreview
+    {
+    public:
+        ScenePreview(std::string title, const glm::uvec2& maxSize = glm::uvec2{ 200 }) noexcept;
+        virtual ~ScenePreview() noexcept;
+        ScenePreview(const ScenePreview&) = delete;
+        ScenePreview& operator=(const ScenePreview&) = delete;
+
+        virtual expected<void, std::string> init(IScenePreviewDelegate& delegate) noexcept;
+        virtual expected<void, std::string> shutdown() noexcept;
+
+        expected<void, std::string> draw() noexcept;
+
+    protected:
+        expected<void, std::string> ensureScene() noexcept;
+        Scene& getScene() noexcept;
+        const Scene& getScene() const noexcept;
+        bool hasScene() const noexcept;
+
+        void setBounds(const BoundingBox& bounds) noexcept;
+        void setActive(bool active) noexcept;
+        bool isActive() const noexcept;
+
+    private:
+        std::string _title;
+        glm::uvec2 _maxSize;
+        OptionalRef<IScenePreviewDelegate> _delegate;
+        std::shared_ptr<Scene> _scene;
+        OptionalRef<Camera> _cam;
+        Entity _camEntity;
+        glm::vec3 _center;
+        float _radius;
+        float _yaw;
+        float _pitch;
+        bool _active;
+
+        void updateCamera() noexcept;
+        expected<void, std::string> drawContent() noexcept;
     };
 }
