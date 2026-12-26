@@ -257,6 +257,19 @@ namespace darmok::editor
     MaterialAssetReferenceUpdater::MaterialAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
         : EditorAssetReferenceUpdater{ scene }
     {
-        addFieldDelegate<protobuf::Renderable, protobuf::Material>(MessageType::EntityComponent, "material_path");
+        auto texDelegate = [](protobuf::Material& material, const std::string& oldPath, const std::string& newPath)
+        {
+            auto changed = false;
+            for(auto& tex : *material.mutable_textures())
+            {
+                if(tex.texture_path() == oldPath)
+                {
+                    tex.set_texture_path(newPath);
+                    changed = true;
+                }
+            }
+            return changed;
+        };
+        addDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(MessageType::Asset, std::move(texDelegate));
     }
 }

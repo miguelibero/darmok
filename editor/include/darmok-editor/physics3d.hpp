@@ -24,4 +24,10 @@ namespace darmok::editor
         OptionalRef<ISceneGizmoDelegate> _delegate;
         OptionalRef<Scene> _scene;
     };
+
+    class Physics3dAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    {
+      public:
+        Physics3dAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+    };
 }

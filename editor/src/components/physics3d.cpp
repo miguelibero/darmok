@@ -338,4 +338,12 @@ namespace darmok::editor
         return changed;
     }
 #endif
+
+    Physics3dAssetReferenceUpdater::Physics3dAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater{scene}
+    {
+#ifdef _DEBUG
+        addFieldDelegate<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(MessageType::CameraComponent, "font_path");
+#endif
+    }
 }

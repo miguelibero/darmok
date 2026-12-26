@@ -353,4 +353,17 @@ namespace darmok::editor
     {
         return false;
     }
+
+    CameraAssetReferenceUpdater::CameraAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater{scene}
+    {
+        static const std::vector<IdType> progTypeIds{protobuf::getTypeId<protobuf::ProgramSource>(), protobuf::getTypeId<protobuf::Program>()};
+        static const std::vector<IdType> texTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
+
+        addFieldDelegate<protobuf::SkyboxRenderer>(MessageType::CameraComponent, progTypeIds, "program_path");
+        addFieldDelegate<protobuf::SkyboxRenderer>(MessageType::CameraComponent, texTypeIds, "texture_path");
+        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, progTypeIds, "geo_program_path");
+        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, progTypeIds, "light_program_path");
+        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, progTypeIds, "trans_program_path");
+    }
 }

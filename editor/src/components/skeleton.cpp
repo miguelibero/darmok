@@ -305,7 +305,7 @@ namespace darmok::editor
         return false;
     }
 
-    ArmatureAssetReferenceUpdater::ArmatureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+    SkeletalAnimationAssetReferenceUpdater::SkeletalAnimationAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
         : EditorAssetReferenceUpdater{ scene }
     {
         addFieldDelegate<protobuf::Skinnable, protobuf::Armature>(MessageType::EntityComponent, "armature_path");

@@ -27,9 +27,9 @@ namespace darmok::editor
         RenderResult renderType(TextRenderer::Definition& text) noexcept override;
     };
 
-    class FontAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    class TextAssetReferenceUpdater final : public EditorAssetReferenceUpdater
     {
     public:
-        FontAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+        TextAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
     };
 }

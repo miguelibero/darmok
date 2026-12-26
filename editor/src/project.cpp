@@ -5,6 +5,9 @@
 #include <darmok-editor/components/material.hpp>
 #include <darmok-editor/components/skeleton.hpp>
 #include <darmok-editor/components/text.hpp>
+#include <darmok-editor/components/camera.hpp>
+#include <darmok-editor/components/render.hpp>
+#include <darmok-editor/physics3d.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/app.hpp>
 #include <darmok/asset.hpp>
@@ -57,12 +60,13 @@ namespace darmok::editor
         _sceneLoader.setAssetPackConfig({
             .fallback = app.getAssets()
         });
+        addAssetReferenceUpdater<CameraAssetReferenceUpdater>();
+        addAssetReferenceUpdater<RenderableAssetReferenceUpdater>();
+        addAssetReferenceUpdater<SkeletalAnimationAssetReferenceUpdater>();
         addAssetReferenceUpdater<TextureAssetReferenceUpdater>();
-        addAssetReferenceUpdater<ProgramAssetReferenceUpdater>();
-        addAssetReferenceUpdater<MeshAssetReferenceUpdater>();
         addAssetReferenceUpdater<MaterialAssetReferenceUpdater>();
-        addAssetReferenceUpdater<ArmatureAssetReferenceUpdater>();
-        addAssetReferenceUpdater<FontAssetReferenceUpdater>();
+        addAssetReferenceUpdater<TextAssetReferenceUpdater>();
+        addAssetReferenceUpdater<Physics3dAssetReferenceUpdater>();
     }
 
     expected<void, std::string> EditorProject::init(const ProgramCompilerConfig& progCompilerConfig) noexcept

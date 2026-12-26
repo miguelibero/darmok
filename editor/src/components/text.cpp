@@ -2,7 +2,6 @@
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok/text_freetype.hpp>
-#include <darmok/physics3d_debug.hpp>
 
 namespace darmok::editor
 {
@@ -93,12 +92,9 @@ namespace darmok::editor
         return false;
     }
 
-    FontAssetReferenceUpdater::FontAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+    TextAssetReferenceUpdater::TextAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
         : EditorAssetReferenceUpdater{ scene }
     {
         addFieldDelegate<protobuf::Text, protobuf::FreetypeFont>(MessageType::EntityComponent, "font_path");
-#ifdef _DEBUG
-        addFieldDelegate<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(MessageType::CameraComponent, "font_path");
-#endif
     }
 }
