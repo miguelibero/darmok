@@ -69,8 +69,8 @@ namespace darmok::editor
 
 
 
-    MeshPreview::MeshPreview(const glm::uvec2& maxSize) noexcept
-        : ScenePreview{ "Mesh Preview", maxSize }
+    MeshPreview::MeshPreview(const glm::uvec2& size) noexcept
+        : ScenePreview{"Mesh Preview", size}
     {
     }
 

@@ -32,7 +32,7 @@ namespace darmok::editor
     class MeshPreview final : public ScenePreview
     {
     public:
-        MeshPreview(const glm::uvec2& maxSize = glm::uvec2{ 200 }) noexcept;
+        MeshPreview(const glm::uvec2& size = glm::uvec2{200}) noexcept;
 
         expected<void, std::string> shutdown() noexcept override;
 

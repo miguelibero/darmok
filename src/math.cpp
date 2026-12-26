@@ -274,4 +274,14 @@ namespace darmok
             (std::atan2(dir.z, dir.x) / (2.0F * pi)) + 0.5F,
             0.5F - (std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) / pi)};
     }
+
+    glm::vec3 directionFromPitchYaw(const glm::vec2& pitchYaw) noexcept
+    {
+        const float cosPitch = std::cos(pitchYaw.x);
+
+        return {
+            cosPitch * std::sin(pitchYaw.y),
+            std::sin(pitchYaw.x),
+            -cosPitch * std::cos(pitchYaw.y)};
+    }
 } // namespace darmok
