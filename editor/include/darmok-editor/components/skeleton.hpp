@@ -45,9 +45,9 @@ namespace darmok::editor
         RenderResult renderType(SkeletalAnimationRenderComponent::Definition& def) noexcept override;
     };
 
-    class ArmatureAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    class SkeletalAnimationAssetReferenceUpdater final : public EditorAssetReferenceUpdater
     {
     public:
-        ArmatureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+        SkeletalAnimationAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
     };
 }

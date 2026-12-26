@@ -48,4 +48,11 @@ namespace darmok::editor
 		}
 		return changed;
 	}
+
+    RenderableAssetReferenceUpdater::RenderableAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater(scene)
+    {
+        addFieldDelegate<protobuf::Renderable, protobuf::Material>(MessageType::EntityComponent, "material_path");
+        addFieldDelegate<protobuf::Renderable, protobuf::MeshSource, protobuf::Mesh>(MessageType::EntityComponent, "mesh_path");
+    }
 }

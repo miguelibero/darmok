@@ -23,10 +23,4 @@ namespace darmok::editor
       private:
         static const std::string _shaderFilter;
     };
-
-    class ProgramAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        ProgramAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    };
 }

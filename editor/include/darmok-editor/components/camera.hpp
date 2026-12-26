@@ -87,4 +87,10 @@ namespace darmok::editor
         std::string getTitle() const noexcept override;
         RenderResult renderType(LightingRenderComponent::Definition& def) noexcept override;
     };
+
+    class CameraAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    {
+      public:
+        CameraAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+    };
 }

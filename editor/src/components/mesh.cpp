@@ -626,11 +626,4 @@ namespace darmok::editor
 
         return changed;
     }
-
-    MeshAssetReferenceUpdater::MeshAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene }
-    {
-        static const std::vector<IdType> assetTypeIds{protobuf::getTypeId<protobuf::MeshSource>(), protobuf::getTypeId<protobuf::Mesh>()};
-        addFieldDelegate<protobuf::Renderable>(MessageType::EntityComponent, assetTypeIds, "mesh_path");
-    }
 }

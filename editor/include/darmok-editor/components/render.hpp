@@ -19,4 +19,10 @@ namespace darmok::editor
         std::string getTitle() const noexcept override;
         RenderResult renderType(Prefab::Definition& prefab) noexcept override;
     };
+
+    class RenderableAssetReferenceUpdater final : public EditorAssetReferenceUpdater
+    {
+      public:
+        RenderableAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+    };
 }

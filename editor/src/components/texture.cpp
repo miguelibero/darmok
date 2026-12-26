@@ -188,25 +188,6 @@ namespace darmok::editor
     TextureAssetReferenceUpdater::TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
         : EditorAssetReferenceUpdater{ scene }
     {
-        static const std::vector<IdType> assetTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
-
-        addFieldDelegate<protobuf::SkyboxRenderer>(MessageType::CameraComponent, assetTypeIds, "texture_path");
-        addFieldDelegate<protobuf::TextureAtlas>(MessageType::Asset, assetTypeIds, "texture_path");
-
-        addDelegate<protobuf::Material>(MessageType::Asset, assetTypeIds, [](protobuf::Material& material, const std::string& oldPath, const std::string& newPath)
-        {
-            auto changed = false;
-            for(auto& tex : *material.mutable_textures())
-            {
-                if(tex.texture_path() == oldPath)
-                {
-                    tex.set_texture_path(newPath);
-                    changed = true;
-                }
-            }
-            return changed;
-        });
-
-        // TODO: all material textures
+        addFieldDelegate<protobuf::TextureAtlas, protobuf::TextureSource, protobuf::Texture>(MessageType::Asset, "texture_path");
     }
 }

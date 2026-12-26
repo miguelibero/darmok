@@ -89,10 +89,4 @@ namespace darmok::editor
 
         std::expected<Mesh::Definition, std::string> loadDefinition() const noexcept;
     };
-
-    class MeshAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        MeshAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    };
 }
