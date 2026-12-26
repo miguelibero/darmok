@@ -1,5 +1,6 @@
 #pragma once
 
+#include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
 #include <darmok/skeleton.hpp>
 #include <darmok-editor/components/mesh.hpp>
@@ -8,6 +9,15 @@ struct aiScene;
 
 namespace darmok::editor
 {
+    class SkeletonEditorAppComponent final : public IEditorAppComponent
+    {
+        expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> init(EditorApp& app) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+
+        OptionalRef<EditorApp> _app;
+    };
+
     class ArmatureInspectorEditor final : public AssetObjectEditor<Armature>
     {
     public:

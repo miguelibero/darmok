@@ -1,15 +1,14 @@
 ﻿#include <darmok-editor/app.hpp>
 #include <darmok-editor/utils.hpp>
-#include <darmok-editor/IconsMaterialDesign.h>
-#include <darmok-editor/physics3d.hpp>
-#include <darmok-editor/skeleton.hpp>
-#include <darmok-editor/text.hpp>
-#include <darmok-editor/rmlui.hpp>
 #include <darmok-editor/tree_view.hpp>
+#include <darmok-editor/IconsMaterialDesign.h>
+#include <darmok-editor/components/physics3d.hpp>
+#include <darmok-editor/components/skeleton.hpp>
+#include <darmok-editor/components/text.hpp>
+#include <darmok-editor/components/rmlui.hpp>
 
 #include <darmok/window.hpp>
 #include <darmok/transform.hpp>
-
 #include <darmok/camera.hpp>
 #include <darmok/light.hpp>
 #include <darmok/render_scene.hpp>
