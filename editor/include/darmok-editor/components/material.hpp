@@ -30,7 +30,7 @@ namespace darmok::editor
     class MaterialPreview final : public ScenePreview
     {
     public:
-        MaterialPreview(const glm::uvec2& maxSize = glm::uvec2{ 200 }) noexcept;
+        MaterialPreview(const glm::uvec2& size = glm::uvec2{200}) noexcept;
 
         expected<void, std::string> shutdown() noexcept override;
 

@@ -189,7 +189,7 @@ namespace darmok::editor
     class ScenePreview
     {
     public:
-        ScenePreview(std::string title, const glm::uvec2& maxSize = glm::uvec2{ 200 }) noexcept;
+        ScenePreview(std::string title, const glm::uvec2& contentSize = glm::uvec2{ 200 }) noexcept;
         virtual ~ScenePreview() noexcept;
         ScenePreview(const ScenePreview&) = delete;
         ScenePreview& operator=(const ScenePreview&) = delete;
@@ -211,16 +211,18 @@ namespace darmok::editor
 
     private:
         std::string _title;
-        glm::uvec2 _maxSize;
+        glm::uvec2 _contentSize;
         OptionalRef<IScenePreviewDelegate> _delegate;
         std::shared_ptr<Scene> _scene;
         OptionalRef<Camera> _cam;
         Entity _camEntity;
         glm::vec3 _center;
         float _radius;
-        float _yaw;
-        float _pitch;
+        glm::vec2 _pitchYaw;
         bool _active;
+
+        float _fovy = glm::radians(45.F);
+        float _dragSpeed = 0.01F;
 
         void updateCamera() noexcept;
         expected<void, std::string> drawContent() noexcept;

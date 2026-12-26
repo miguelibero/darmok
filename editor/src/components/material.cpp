@@ -38,8 +38,8 @@ namespace darmok::editor
 		return changed;
 	}
 
-    MaterialPreview::MaterialPreview(const glm::uvec2& maxSize) noexcept
-        : ScenePreview{ "Material Preview", maxSize }
+    MaterialPreview::MaterialPreview(const glm::uvec2& size) noexcept
+        : ScenePreview{"Material Preview", size}
     {
     }
 

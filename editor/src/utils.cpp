@@ -1175,20 +1175,13 @@ namespace darmok::editor
         return ConstVertexLayoutWrapper{result.value()->varying().vertex()}.getBgfx();
     };
 
-    namespace
-    {
-        constexpr float previewFovy = glm::radians(45.F);
-        constexpr float previewDragSpeed = 0.01F;
-    }
-
-    ScenePreview::ScenePreview(std::string title, const glm::uvec2& maxSize) noexcept
+    ScenePreview::ScenePreview(std::string title, const glm::uvec2& contentSize) noexcept
         : _title{ std::move(title) }
-        , _maxSize{ maxSize }
+        , _contentSize{ contentSize }
         , _camEntity{ entt::null }
         , _center{ 0.F }
         , _radius{ 1.F }
-        , _yaw{ glm::radians(35.F) }
-        , _pitch{ glm::radians(25.F) }
+        , _pitchYaw{glm::radians(glm::vec2{25.F, 35.F})}
         , _active{ false }
     {
     }
@@ -1233,7 +1226,7 @@ namespace darmok::editor
         _camEntity = scene->createEntity();
         scene->addComponent<Transform>(_camEntity).setName("Preview Camera");
         auto& cam = scene->addComponent<Camera>(_camEntity);
-        cam.setPerspective(previewFovy, 0.01F, 1000.F);
+        cam.setPerspective(_fovy, 0.01F, 1000.F);
         cam.setEnabled(_active);
         DARMOK_TRY(cam.addComponent<LightingRenderComponent>());
         DARMOK_TRY(cam.addComponent<ForwardRenderer>());
@@ -1304,12 +1297,8 @@ namespace darmok::editor
         {
             return;
         }
-        auto distance = 1.1F * _radius / std::sin(previewFovy * 0.5F);
-        glm::vec3 dir{
-            std::cos(_pitch) * std::sin(_yaw),
-            std::sin(_pitch),
-            -std::cos(_pitch) * std::cos(_yaw)
-        };
+        auto distance = 1.1F * _radius / std::sin(_fovy * 0.5F);
+        glm::vec3 dir = Math::directionFromPitchYaw(_pitchYaw);
         trans->setPosition(_center + dir * distance).lookAt(_center);
     }
 
@@ -1330,10 +1319,8 @@ namespace darmok::editor
 
     expected<void, std::string> ScenePreview::drawContent() noexcept
     {
-
         auto avail = ImguiUtils::getAvailableContentRegion();
-        auto size = glm::max(glm::min(avail, _maxSize), glm::uvec2{ 1 });
-        auto resizeResult = _cam->setRenderOutputSize(size);
+        auto resizeResult = _cam->setRenderOutputSize(_contentSize);
         if (!resizeResult)
         {
             return unexpected{ std::move(resizeResult).error() };
@@ -1347,16 +1334,16 @@ namespace darmok::editor
         if (!output || !output->getTexture())
         {
             // not ready until the render reset happened
-            ImGui::Dummy(convert<ImVec2>(size));
+            ImGui::Dummy(convert<ImVec2>(_contentSize));
             return {};
         }
-        ImguiUtils::drawBuffer(*output, size);
+        ImguiUtils::drawBuffer(*output, _contentSize);
         if (ImGui::IsItemHovered() && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
         {
             auto delta = ImGui::GetIO().MouseDelta;
-            _yaw -= delta.x * previewDragSpeed;
+            _pitchYaw.y -= delta.x * _dragSpeed;
             auto limit = glm::half_pi<float>() - 0.05F;
-            _pitch = std::clamp(_pitch + delta.y * previewDragSpeed, -limit, limit);
+            _pitchYaw.x = std::clamp(_pitchYaw.y + delta.y * _dragSpeed, -limit, limit);
             updateCamera();
         }
         return {};
