@@ -31,7 +31,5 @@ namespace darmok::editor
     {
     public:
         FontAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    protected:
-        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }

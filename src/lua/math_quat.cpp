@@ -89,6 +89,18 @@ namespace darmok
             cls.addFunction("dot", luaResolve<float(const glm::quat&, const glm::quat&)>(&glm::dot));
             cls.addFunction("distance", &Math::distance);
             cls.addFunction("rotate_towards", luaResolve<glm::quat(const glm::quat&, const glm::quat&, float)>(&Math::rotateTowards));
+            cls.addStaticFunction("look_rotation", [](const glm::vec3& forward, const glm::vec3& upwards)
+            {
+                return glm::quatLookAt(
+                    glm::normalize(forward),
+                    glm::normalize(upwards));
+            });
+            cls.addStaticFunction("look_rotation", [](const glm::vec3& dir)
+            {
+                return glm::quatLookAt(
+                    glm::normalize(dir),
+                    glm::vec3(0.0f, 1.0f, 0.0f));
+            });
         });
     }
 } // namespace darmok

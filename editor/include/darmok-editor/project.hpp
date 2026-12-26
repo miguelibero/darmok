@@ -24,11 +24,12 @@ namespace darmok::editor
     {
     public:
         using Message = google::protobuf::Message;
+        using Descriptor = google::protobuf::Descriptor;
 
         virtual ~IEditorAssetListener() = default;
-        virtual void onAssetUpdated(const std::filesystem::path& path, const Message& asset) noexcept = 0;
-        virtual void onAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const Message& asset) noexcept = 0;
-        virtual void onAssetDeleted(const std::filesystem::path& path) noexcept = 0;
+        virtual void onAssetUpdated(const Message& asset, const std::filesystem::path& path) noexcept = 0;
+        virtual void onAssetPathChanged(const Message& asset, const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
+        virtual void onAssetDeleted(const Descriptor& desc, const std::filesystem::path& path) noexcept = 0;
     };
 
     class EditorProject final
@@ -244,10 +245,11 @@ namespace darmok::editor
             {
                 return unexpected{"failed to remove asset definition"};
             }
+            auto desc = Def::GetDescriptor();
             getAssets().template removeAsset<T>(path);
             for (auto listener : _assetListeners)
             {
-                listener->onAssetDeleted(path);
+                listener->onAssetDeleted(*desc, path);
             }
             onSceneChanged();
             return {};

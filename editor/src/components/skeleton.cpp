@@ -306,20 +306,8 @@ namespace darmok::editor
     }
 
     ArmatureAssetReferenceUpdater::ArmatureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Armature>() } }
+        : EditorAssetReferenceUpdater{ scene }
     {
-    }
-
-    void ArmatureAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, s] : scene.getTypeComponents<protobuf::Skinnable>())
-        {
-            if(s.armature_path() == oldStr)
-            {
-                s.set_armature_path(newStr);
-                scene.setComponent(entity, s);
-            }
-        }
+        addFieldDelegate<protobuf::Skinnable, protobuf::Armature>(MessageType::EntityComponent, "armature_path");
     }
 }

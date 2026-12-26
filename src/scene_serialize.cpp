@@ -378,7 +378,7 @@ namespace darmok
 
         auto const normalize = [](const std::filesystem::path& path)
         {
-            auto str = path.lexically_normal().string();
+            auto str = path.lexically_normal().generic_string();
             StringUtils::replace(str, std::filesystem::path::preferred_separator, sep);
             return str;
         };
@@ -464,7 +464,7 @@ namespace darmok
     OptionalRef<const ConstSceneDefinitionWrapper::Any> ConstSceneDefinitionWrapper::getAsset(const std::filesystem::path& path) const noexcept
     {
         const auto& assetPack = _def->assets();
-        auto const itr = assetPack.assets().find(path.string());
+        auto const itr = assetPack.assets().find(path.generic_string());
         if(itr == assetPack.assets().end())
         {
             return std::nullopt;
@@ -475,7 +475,7 @@ namespace darmok
     bool ConstSceneDefinitionWrapper::hasAsset(const std::filesystem::path& path) const noexcept
     {
         const auto& assetPack = _def->assets();
-        auto const itr = assetPack.assets().find(path.string());
+        auto const itr = assetPack.assets().find(path.generic_string());
         return itr != assetPack.assets().end();
     }
 
@@ -562,7 +562,7 @@ namespace darmok
     {
         auto const typeId = protobuf::getTypeId(asset);
         auto& assetPack = *_def->mutable_assets();
-        auto const result = assetPack.mutable_assets()->try_emplace(path.string());
+        auto const result = assetPack.mutable_assets()->try_emplace(path.generic_string());
         auto& any = result.first->second;
         if(protobuf::isAny(asset))
         {
@@ -583,12 +583,12 @@ namespace darmok
         auto const typeId = protobuf::getTypeId(asset);
         auto& assetPack = *_def->mutable_assets();
         auto& assets = *assetPack.mutable_assets();
-        std::string path{pathPrefix.string()};
+        std::string path{pathPrefix.generic_string()};
         auto itr = assets.find(path);
         auto i = 0;
         while(itr != assets.end())
         {
-            path = StringUtils::format("{}_{}", pathPrefix.string(), ++i);
+            path = StringUtils::format("{}_{}", pathPrefix.generic_string(), ++i);
             itr = assets.find(path);
         }
         if(protobuf::isAny(asset))
@@ -844,7 +844,7 @@ namespace darmok
     OptionalRef<SceneDefinitionWrapper::Any> SceneDefinitionWrapper::getAsset(const std::filesystem::path& path)
     {
         auto& assets = *_def->mutable_assets()->mutable_assets();
-        auto const itr = assets.find(path.string());
+        auto const itr = assets.find(path.generic_string());
         if(itr == assets.end())
         {
             return std::nullopt;
@@ -856,14 +856,14 @@ namespace darmok
     bool SceneDefinitionWrapper::removeAsset(const std::filesystem::path& path) noexcept
     {
         auto& assets = *_def->mutable_assets()->mutable_assets();
-        if(assets.erase(path.string()) > 0)
+        if(assets.erase(path.generic_string()) > 0)
         {
             return true;
         }
         auto removed = false;
         for(auto const& childPath : getFolderAssetPaths(path))
         {
-            removed |= assets.erase(childPath.string()) > 0;
+            removed |= assets.erase(childPath.generic_string()) > 0;
         }
         return removed;
     }
@@ -916,7 +916,7 @@ namespace darmok
             auto const childNewPath = (newFolder / childPath.lexically_normal().lexically_relative(oldFolder)).lexically_normal();
             if(hasAsset(childNewPath))
             {
-                return unexpected{std::format("asset already exists: {}", childNewPath.string())};
+                return unexpected{std::format("asset already exists: {}", childNewPath.generic_string())};
             }
             changes.emplace_back(childPath, childNewPath);
         }
@@ -1438,7 +1438,7 @@ namespace darmok
             auto result = progCompiler(progSrc);
             if(!result)
             {
-                return unexpected{StringUtils::format("failed to compile program {}: {}", path.string(), result.error())};
+                return unexpected{StringUtils::format("failed to compile program {}: {}", path.generic_string(), result.error())};
             }
             scene.setAsset(path, result.value());
         }
@@ -1449,7 +1449,7 @@ namespace darmok
             auto result = TextureDefinitionWrapper{def}.loadSource(texSrc, alloc, _config.generateTextureMips);
             if(!result)
             {
-                return unexpected{StringUtils::format("failed to load texture {}: {}", path.string(), result.error())};
+                return unexpected{StringUtils::format("failed to load texture {}: {}", path.generic_string(), result.error())};
             }
             scene.setAsset(path, def);
         }

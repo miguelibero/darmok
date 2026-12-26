@@ -53,7 +53,5 @@ namespace darmok::editor
     {
     public:
         TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    protected:
-        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }

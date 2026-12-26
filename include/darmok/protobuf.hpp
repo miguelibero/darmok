@@ -7,16 +7,18 @@
 #include <darmok/export.h>
 #include <darmok/loader.hpp>
 #include <darmok/scene_fwd.hpp>
+
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 
 #include <bgfx/bgfx.h>
 #include <google/protobuf/message.h>
+#include <google/protobuf/any.pb.h>
 #include <google/protobuf/repeated_ptr_field.h>
 #include <magic_enum/magic_enum.hpp>
 #include <nlohmann/json.hpp>
-#include <utility>
 
 namespace darmok
 {
@@ -73,6 +75,8 @@ namespace darmok
         [[nodiscard]] std::string getTypeUrl(const Descriptor& desc) noexcept;
         [[nodiscard]] bool isAny(const Message& msg) noexcept;
         [[nodiscard]] std::vector<std::string> getEnumValues(const google::protobuf::EnumDescriptor& enumDesc) noexcept;
+
+        [[nodiscard]] std::unique_ptr<google::protobuf::Message> createAnyMessage(const google::protobuf::Any& any) noexcept;
 
         template <class T>
             requires std::is_base_of_v<google::protobuf::Message, T>

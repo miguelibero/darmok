@@ -49,54 +49,12 @@ namespace darmok::editor
     }
 
     ProgramAssetReferenceUpdater::ProgramAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Program>(), protobuf::getTypeId<protobuf::ProgramSource>() } }
+        : EditorAssetReferenceUpdater{ scene }
     {
-    }
-
-    void ProgramAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
-        {
-            CameraDefinitionWrapper camWrap{ cam };
-            auto changed = false;
-            if(auto c = camWrap.getComponent<protobuf::SkyboxRenderer>(); c && c->has_program_path() && c->program_path() == oldStr)
-            {
-                c->set_program_path(newStr);
-                changed |= camWrap.setComponent(*c);
-            }
-            if(auto c = camWrap.getComponent<protobuf::ForwardRenderer>(); c && c->has_program_path() && c->program_path() == oldStr)
-            {
-                c->set_program_path(newStr);
-                changed |= camWrap.setComponent(*c);
-            }
-            if(auto c = camWrap.getComponent<protobuf::DeferredRenderer>())
-            {
-                auto compChanged = false;
-                if(c->has_geo_program_path() && c->geo_program_path() == oldStr)
-                {
-                    c->set_geo_program_path(newStr);
-                    compChanged = true;
-                }
-                if(c->has_light_program_path() && c->light_program_path() == oldStr)
-                {
-                    c->set_light_program_path(newStr);
-                    compChanged = true;
-                }
-                if(c->has_trans_program_path() && c->trans_program_path() == oldStr)
-                {
-                    c->set_trans_program_path(newStr);
-                    compChanged = true;
-                }
-                if(compChanged)
-                {
-                    changed |= camWrap.setComponent(*c);
-                }
-            }
-            if(changed)
-            {
-                scene.setComponent(entity, cam);
-            }
-        }
+        static const std::vector<IdType> assetTypeIds{protobuf::getTypeId<protobuf::ProgramSource>(), protobuf::getTypeId<protobuf::Program>()};
+        addFieldDelegate<protobuf::SkyboxRenderer>(MessageType::CameraComponent, assetTypeIds, "program_path");
+        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, assetTypeIds, "geo_program_path");
+        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, assetTypeIds, "light_program_path");
+        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, assetTypeIds, "trans_program_path");
     }
 }

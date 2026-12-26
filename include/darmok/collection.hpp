@@ -363,4 +363,5 @@ namespace std
             return hash;
         }
     };
+
 } // namespace std

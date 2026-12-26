@@ -1,28 +1,31 @@
-#include <bgfx/bgfx.h>
-#include <cstddef>
-#include <cstdint>
 #include <darmok/expected.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/scene_fwd.hpp>
 #include <darmok/stream.hpp>
 #include <darmok/string.hpp>
+
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <functional>
-#include <google/protobuf/any.h>
-#include <google/protobuf/descriptor.h>
-#include <google/protobuf/util/json_util.h>
+#include <cstddef>
+#include <cstdint>
 #include <ios>
 #include <istream>
-#include <magic_enum/magic_enum.hpp>
-#include <nlohmann/json_fwd.hpp>
 #include <optional>
 #include <ostream>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include <bgfx/bgfx.h>
+#include <google/protobuf/descriptor.h>
+#include <google/protobuf/util/json_util.h>
+#include <google/protobuf/dynamic_message.h>
+#include <magic_enum/magic_enum.hpp>
+#include <nlohmann/json_fwd.hpp>
+
 
 namespace darmok
 {
@@ -603,6 +606,41 @@ namespace darmok
             }
             return values;
         }
+
+        [[nodiscard]] std::unique_ptr<google::protobuf::Message> createAnyMessage(const google::protobuf::Any& any) noexcept
+        {
+            const std::string typeName =
+                any.type_url().substr(any.type_url().rfind('/') + 1);
+
+            const auto* descriptor =
+                google::protobuf::DescriptorPool::generated_pool()
+                    ->FindMessageTypeByName(typeName);
+
+            if(!descriptor)
+            {
+                return nullptr;
+            }
+
+            // Create an instance.
+            static google::protobuf::DynamicMessageFactory factory;
+
+            const auto* prototype = factory.GetPrototype(descriptor);
+
+            if(!prototype)
+            {
+                return nullptr;
+            }
+
+            auto message = std::unique_ptr<google::protobuf::Message>(prototype->New());
+
+            if(!any.UnpackTo(message.get()))
+            {
+                return nullptr;
+            }
+
+            return message;
+        }
+
     } // namespace protobuf
 } // namespace darmok
 

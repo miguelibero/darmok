@@ -1297,8 +1297,12 @@ namespace darmok::editor
         {
             return;
         }
+
+        glm::quat pitch = glm::angleAxis(_pitchYaw.x, glm::vec3(1, 0, 0));
+        glm::quat yaw = glm::angleAxis(_pitchYaw.y, glm::vec3(0, 1, 0));
+        glm::vec3 dir = yaw * pitch * glm::vec3(0, 0, -1);
+
         auto distance = 1.1F * _radius / std::sin(_fovy * 0.5F);
-        glm::vec3 dir = Math::directionFromPitchYaw(_pitchYaw);
         trans->setPosition(_center + dir * distance).lookAt(_center);
     }
 
@@ -1333,7 +1337,6 @@ namespace darmok::editor
         auto output = _cam->getRenderOutput();
         if (!output || !output->getTexture())
         {
-            // not ready until the render reset happened
             ImGui::Dummy(convert<ImVec2>(_contentSize));
             return {};
         }
@@ -1341,9 +1344,9 @@ namespace darmok::editor
         if (ImGui::IsItemHovered() && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
         {
             auto delta = ImGui::GetIO().MouseDelta;
-            _pitchYaw.y -= delta.x * _dragSpeed;
+            _pitchYaw += glm::vec2(delta.y, -delta.x) * _dragSpeed;
             auto limit = glm::half_pi<float>() - 0.05F;
-            _pitchYaw.x = std::clamp(_pitchYaw.y + delta.y * _dragSpeed, -limit, limit);
+            _pitchYaw.x = std::clamp(_pitchYaw.x, -limit, limit);
             updateCamera();
         }
         return {};

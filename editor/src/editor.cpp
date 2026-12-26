@@ -78,6 +78,171 @@ namespace darmok::editor
         return getProject().getSceneDefinition().getAssetPath(anyAsset);
     }
 
+    EditorAssetReferenceUpdater::EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : _scene{scene}
+    {
+    }
+
+    void EditorAssetReferenceUpdater::addDelegate(MessageType type, IdType typeId, IdType assetTypeId, Delegate&& delegate) noexcept
+    {
+        _delegates[assetTypeId][MessageKey{type, typeId}].push_back(std::move(delegate));
+    }
+
+    void EditorAssetReferenceUpdater::onAssetUpdated(const Message& asset, const std::filesystem::path& path) noexcept
+    {
+    }
+    void EditorAssetReferenceUpdater::onAssetDeleted(const Descriptor& desc, const std::filesystem::path& path) noexcept
+    {
+    }
+
+    bool EditorAssetReferenceUpdater::updateSceneComponentPathRefs(IdType typeId, const std::string& oldPath, const std::string& newPath, const std::vector<Delegate>& delegates) noexcept
+    {
+        auto sceneCompRef = _scene.getSceneComponent(typeId);
+        if (!sceneCompRef)
+        {
+            return false;
+        }
+
+        auto sceneComp = *sceneCompRef;
+        auto compChanged = false;
+        for(auto& delegate : delegates)
+        {
+            if(delegate(sceneComp, oldPath, newPath))
+            {
+                compChanged = true;
+            }
+        }
+        return compChanged && _scene.setSceneComponent(sceneComp);
+    }
+
+    bool EditorAssetReferenceUpdater::updateEntityComponentPathRefs(IdType typeId, const std::string& oldPath, const std::string& newPath, const std::vector<Delegate>& delegates) noexcept
+    {
+        auto typeComps = _scene.getTypeComponents(typeId);
+        if (!typeComps)
+        {
+            return false;
+        }
+        bool changed = false;
+        for(auto [entityId, comp] : typeComps->components())
+        {
+            auto compChanged = false;
+            for(auto& delegate : delegates)
+            {
+                if(delegate(comp, oldPath, newPath))
+                {
+                    compChanged = true;
+                }
+            }
+            if(compChanged && _scene.setComponent(entityId, comp))
+            {
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    bool EditorAssetReferenceUpdater::updateCameraComponentPathRefs(IdType typeId, const std::string& oldPath, const std::string& newPath, const std::vector<Delegate>& delegates) noexcept
+    {
+        bool changed = false;
+        for(auto& [entityId, camDef] : _scene.getTypeComponents<Camera::Definition>())
+        {
+            CameraDefinitionWrapper cam{camDef};
+            if(auto camCompRef = cam.getComponent(typeId))
+            {
+                auto camComp = *camCompRef;
+                auto compChanged = false;
+                for(auto& delegate : delegates)
+                {
+                    if(delegate(camComp, oldPath, newPath))
+                    {
+                        compChanged = true;
+                    }
+                }
+                if(compChanged && cam.setComponent(camComp))
+                {
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    bool EditorAssetReferenceUpdater::updateAssetPathRefs(IdType typeId, const std::string& oldPath, const std::string& newPath, const std::vector<Delegate>& delegates) noexcept
+    {
+        auto changed = false;
+        for(auto& [path, assetRef] : _scene.getAssets(typeId))
+        {
+            if(!assetRef)
+            {
+                continue;
+            }
+            auto asset = *assetRef;
+            auto assetChanged = false;
+            for(auto& delegate : delegates)
+            {
+                if(delegate(asset, oldPath, newPath))
+                {
+                    assetChanged = true;
+                }
+            }
+            if(assetChanged && _scene.setAsset(path, asset))
+            {
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    bool EditorAssetReferenceUpdater::updatePathRefs(IdType assetType, const std::string& oldPath, const std::string& newPath) noexcept
+    {
+        auto changed = false;
+
+        auto itr = _delegates.find(assetType);
+        if (itr == _delegates.end())
+        {
+            return changed;
+        }
+        for(auto& [key, delegates] : itr->second)
+        {
+            auto typeId = key.second;
+            switch(key.first)
+            {
+            case MessageType::SceneComponent:
+                if(updateSceneComponentPathRefs(typeId, oldPath, newPath, delegates))
+                {
+                    changed = true;
+                }
+                break;
+            case MessageType::EntityComponent:
+                if(updateEntityComponentPathRefs(typeId, oldPath, newPath, delegates))
+                {
+                    changed = true;
+                }
+                break;
+            case MessageType::CameraComponent:
+                if(updateCameraComponentPathRefs(typeId, oldPath, newPath, delegates))
+                {
+                    changed = true;
+                }
+                break;
+            case MessageType::Asset:
+                if(updateAssetPathRefs(typeId, oldPath, newPath, delegates))
+                {
+                    changed = true;
+                }
+                break;
+            }
+        }
+
+        
+        return changed;
+    }
+
+    void EditorAssetReferenceUpdater::onAssetPathChanged(const Message& asset, const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    {
+        updatePathRefs(protobuf::getTypeId(asset), oldPath.generic_string(), newPath.generic_string());
+    }
+
     ObjectEditorContainer::RenderResult ObjectEditorContainer::render(google::protobuf::Message& obj, const RenderOptions& options) const noexcept
     {
 		auto typeUrl = protobuf::getTypeUrl(obj);

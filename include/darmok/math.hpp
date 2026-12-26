@@ -155,6 +155,5 @@ namespace darmok
             const glm::vec2& uv) noexcept;
 
         glm::vec2 equirectangularUV(const glm::vec3& dir) noexcept;
-        glm::vec3 directionFromPitchYaw(const glm::vec2& pitchYaw) noexcept;
     }; // namespace Math
 } // namespace darmok
