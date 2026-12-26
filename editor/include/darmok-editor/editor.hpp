@@ -362,7 +362,7 @@ namespace darmok::editor
         template <typename Def, typename... Assets>
         void addDelegate(MessageType type, TypeDelegate<Def>&& delegate)
         {
-            const std::vector<IdType> assetTypeIds{protobuf::getTypeId<Assets...>()};
+            const std::vector<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
             addDelegate(type, assetTypeIds, std::move(delegate));
         }
 
@@ -416,7 +416,7 @@ namespace darmok::editor
         template <typename Def, typename... Assets>
         void addFieldDelegate(MessageType type, const std::string& fieldName)
         {
-            const std::vector<IdType> assetTypeIds{protobuf::getTypeId<Assets...>()};
+            const std::vector<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
             addFieldDelegate<Def>(type, assetTypeIds, fieldName);
         }
 

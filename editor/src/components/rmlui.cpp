@@ -1,4 +1,4 @@
-#include <darmok-editor/rmlui.hpp>
+#include <darmok-editor/components/rmlui.hpp>
 #include <darmok-editor/utils.hpp>
 
 namespace darmok::editor

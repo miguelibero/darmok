@@ -7,8 +7,9 @@
 #include <darmok-editor/components/text.hpp>
 #include <darmok-editor/components/camera.hpp>
 #include <darmok-editor/components/render.hpp>
-#include <darmok-editor/physics3d.hpp>
+#include <darmok-editor/components/physics3d.hpp>
 #include <darmok-editor/utils.hpp>
+
 #include <darmok/app.hpp>
 #include <darmok/asset.hpp>
 #include <darmok/texture.hpp>
