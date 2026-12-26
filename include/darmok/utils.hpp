@@ -98,3 +98,34 @@ namespace darmok
     entt::id_type getPtrId(const void* ptr) noexcept;
 
 } // namespace darmok
+
+namespace std
+{
+    template <typename F, typename S>
+    struct hash<pair<F, S>>
+    {
+        std::size_t operator()(const pair<F, S>& key) const noexcept
+        {
+            size_t hash = 0;
+            darmok::hashCombine(hash, key.first);
+            darmok::hashCombine(hash, key.second);
+            return hash;
+        }
+    };
+
+    template <typename... Ts>
+    struct hash<tuple<Ts...>>
+    {
+        std::size_t operator()(const tuple<Ts...>& key) const noexcept
+        {
+            std::size_t hash = 0;
+            std::apply([&hash](const auto&... values)
+            {
+                (darmok::hashCombine(hash, values), ...);
+            }, key);
+            return hash;
+        }
+    };
+}
+
+

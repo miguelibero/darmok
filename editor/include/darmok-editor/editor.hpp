@@ -6,7 +6,6 @@
 #include <darmok/scene.hpp>
 #include <darmok/scene_serialize.hpp>
 
-#include <algorithm>
 #include <vector>
 
 #include <bx/bx.h>
@@ -316,34 +315,120 @@ namespace darmok::editor
     class EditorAssetReferenceUpdater : public IEditorAssetListener
     {
     public:
-        EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene, std::vector<IdType> assetTypeIds) noexcept
-            : _scene{ scene }
-            , _assetTypeIds{ std::move(assetTypeIds) }
+        using Any = google::protobuf::Any;
+
+        template<typename T>
+        using TypeDelegate = std::function<bool(T& msg, const std::string& oldPath, const std::string& newPath)>;
+        using Delegate = TypeDelegate<Any>;
+
+        enum class MessageType
         {
+            SceneComponent,
+            EntityComponent,
+            CameraComponent,
+            Asset
+        };
+
+        EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+
+        void addDelegate(MessageType type, IdType typeId, IdType assetTypeId, Delegate&& delegate) noexcept;
+
+        template <typename Def>
+        void addDelegate(MessageType type, const IdType& assetTypeId, TypeDelegate<Def>&& delegate)
+        {
+            auto typeId = protobuf::getTypeId<Def>();
+            addDelegate(type, typeId, assetTypeId,
+                        [delegate = std::move(delegate)](Any& any, const std::string& oldPath, const std::string& newPath)
+            {
+                Def message;
+                if(!any.UnpackTo(&message))
+                {
+                    return false;
+                }
+                auto changed = delegate(message, oldPath, newPath);
+                return changed && any.PackFrom(message);
+            });
         }
 
-        void onAssetUpdated(const std::filesystem::path& path, const Message& asset) noexcept override {}
-        void onAssetDeleted(const std::filesystem::path& path) noexcept override {}
-
-        void onAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const Message& asset) noexcept override
+        template <typename Def>
+        void addDelegate(MessageType type, const std::vector<IdType>& assetTypeIds, TypeDelegate<Def>&& delegate)
         {
-            if (std::ranges::contains(_assetTypeIds, protobuf::getTypeId(asset)))
+            for (auto& assetTypeId : assetTypeIds)
             {
-                updateReferences(oldPath.string(), newPath.string());
+                addDelegate(type, assetTypeId, TypeDelegate<Def>{delegate});
             }
         }
 
-    protected:
-        virtual void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept = 0;
-
-        SceneDefinitionWrapper& getScene() noexcept
+        template <typename T>
+        static bool fieldDelegate(const std::string& fieldName, Any& any, const std::string& oldPath, const std::string& newPath)
         {
-            return _scene;
+            const auto* descriptor = T::GetDescriptor();
+
+            const auto* field = descriptor->FindFieldByName(fieldName);
+            if(!field)
+            {
+                return false;
+            }
+
+            T message;
+            if(!any.UnpackTo(&message))
+            {
+                return false;
+            }
+
+            const auto* reflection = T::GetReflection();
+            if(reflection->GetString(message, field) != oldPath)
+            {
+                return false;
+            }
+
+            reflection->SetString(&message, field, newPath);
+            return any.PackFrom(message);
+        }
+
+        template <typename Def>
+        void addFieldDelegate(MessageType type, const IdType& assetTypeId, const std::string& fieldName)
+        {
+            auto typeId = protobuf::getTypeId<Def>();
+            addDelegate(type, typeId, assetTypeId,
+                        [fieldName](Any& any, const std::string& oldPath, const std::string& newValue)
+            {
+                return fieldDelegate<Def>(fieldName, any, oldPath, newValue);
+            });
+        }
+
+        template<typename Def, typename Asset>
+        void addFieldDelegate(MessageType type, const std::string& fieldName)
+        {
+            return addFieldDelegate<Def>(type, protobuf::getTypeId<Asset>(), fieldName);
+        }
+
+        template <typename Def>
+        void addFieldDelegate(MessageType type, const std::vector<IdType>& assetTypeIds, const std::string& fieldName)
+        {
+            for(auto& assetTypeId : assetTypeIds)
+            {
+                addFieldDelegate<Def>(type, assetTypeId, fieldName);
+            }
         }
 
     private:
         SceneDefinitionWrapper& _scene;
-        std::vector<IdType> _assetTypeIds;
+
+        using MessageKey = std::pair<MessageType, IdType>;
+        using DelegateContainer = std::unordered_map<MessageKey, std::vector<Delegate>>;
+        std::unordered_map<IdType, DelegateContainer> _delegates;
+
+        bool updatePathRefs(IdType assetType, const std::string& oldValue, const std::string& newValue) noexcept;
+        bool updateSceneComponentPathRefs(IdType typeId, const std::string& oldValue, const std::string& newValue, const std::vector<Delegate>& delegates) noexcept;
+        bool updateEntityComponentPathRefs(IdType typeId, const std::string& oldValue, const std::string& newValue, const std::vector<Delegate>& delegates) noexcept;
+        bool updateCameraComponentPathRefs(IdType typeId, const std::string& oldValue, const std::string& newValue, const std::vector<Delegate>& delegates) noexcept;
+        bool updateAssetPathRefs(IdType typeId, const std::string& oldValue, const std::string& newValue, const std::vector<Delegate>& delegates) noexcept;
+
+        // IEditorAssetListener
+        void onAssetUpdated(const Message& asset, const std::filesystem::path& path) noexcept override;
+        void onAssetDeleted(const Descriptor& desc, const std::filesystem::path& path) noexcept override;
+        void onAssetPathChanged(const Message& asset, const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
     };
 
     class ObjectEditorContainer final

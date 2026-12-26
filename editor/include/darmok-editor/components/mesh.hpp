@@ -94,7 +94,5 @@ namespace darmok::editor
     {
     public:
         MeshAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    protected:
-        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }

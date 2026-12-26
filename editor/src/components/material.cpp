@@ -255,20 +255,8 @@ namespace darmok::editor
 	}
 
     MaterialAssetReferenceUpdater::MaterialAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Material>() } }
+        : EditorAssetReferenceUpdater{ scene }
     {
-    }
-
-    void MaterialAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, r] : scene.getTypeComponents<protobuf::Renderable>())
-        {
-            if(r.material_path() == oldStr)
-            {
-                r.set_material_path(newStr);
-                scene.setComponent(entity, r);
-            }
-        }
+        addFieldDelegate<protobuf::Renderable, protobuf::Material>(MessageType::EntityComponent, "material_path");
     }
 }

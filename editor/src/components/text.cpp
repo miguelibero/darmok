@@ -94,32 +94,11 @@ namespace darmok::editor
     }
 
     FontAssetReferenceUpdater::FontAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::FreetypeFont>() } }
+        : EditorAssetReferenceUpdater{ scene }
     {
-    }
-
-    void FontAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, t] : scene.getTypeComponents<protobuf::Text>())
-        {
-            if(t.font_path() == oldStr)
-            {
-                t.set_font_path(newStr);
-                scene.setComponent(entity, t);
-            }
-        }
+        addFieldDelegate<protobuf::Text, protobuf::FreetypeFont>(MessageType::EntityComponent, "font_path");
 #ifdef _DEBUG
-        for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
-        {
-            CameraDefinitionWrapper camWrap{ cam };
-            if(auto c = camWrap.getComponent<physics3d::protobuf::PhysicsDebugRenderer>(); c && c->font_path() == oldStr)
-            {
-                c->set_font_path(newStr);
-                camWrap.setComponent(*c);
-                scene.setComponent(entity, cam);
-            }
-        }
+        addFieldDelegate<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(MessageType::CameraComponent, "font_path");
 #endif
     }
 }

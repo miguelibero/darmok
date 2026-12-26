@@ -186,46 +186,27 @@ namespace darmok::editor
     }
 
     TextureAssetReferenceUpdater::TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Texture>(), protobuf::getTypeId<protobuf::TextureSource>() } }
+        : EditorAssetReferenceUpdater{ scene }
     {
-    }
+        static const std::vector<IdType> assetTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
 
-    void TextureAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
-        {
-            CameraDefinitionWrapper camWrap{ cam };
-            if(auto c = camWrap.getComponent<protobuf::SkyboxRenderer>(); c && c->texture_path() == oldStr)
-            {
-                c->set_texture_path(newStr);
-                camWrap.setComponent(*c);
-                scene.setComponent(entity, cam);
-            }
-        }
-        for(auto& [path, mat] : scene.getAssets<protobuf::Material>())
+        addFieldDelegate<protobuf::SkyboxRenderer>(MessageType::CameraComponent, assetTypeIds, "texture_path");
+        addFieldDelegate<protobuf::TextureAtlas>(MessageType::Asset, assetTypeIds, "texture_path");
+
+        addDelegate<protobuf::Material>(MessageType::Asset, assetTypeIds, [](protobuf::Material& material, const std::string& oldPath, const std::string& newPath)
         {
             auto changed = false;
-            for(auto& tex : *mat.mutable_textures())
+            for(auto& tex : *material.mutable_textures())
             {
-                if(tex.texture_path() == oldStr)
+                if(tex.texture_path() == oldPath)
                 {
-                    tex.set_texture_path(newStr);
+                    tex.set_texture_path(newPath);
                     changed = true;
                 }
             }
-            if(changed)
-            {
-                scene.setAsset(path, mat);
-            }
-        }
-        for(auto& [path, atlas] : scene.getAssets<protobuf::TextureAtlas>())
-        {
-            if(atlas.texture_path() == oldStr)
-            {
-                atlas.set_texture_path(newStr);
-                scene.setAsset(path, atlas);
-            }
-        }
+            return changed;
+        });
+
+        // TODO: all material textures
     }
 }

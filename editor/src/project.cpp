@@ -318,7 +318,7 @@ namespace darmok::editor
         }
         for(auto listener : _assetListeners)
         {
-            listener->onAssetPathChanged(oldPath, newPath, *asset);
+            listener->onAssetPathChanged(*asset, oldPath, newPath);
         }
     }
 
@@ -331,7 +331,7 @@ namespace darmok::editor
         }
         for(auto listener : _assetListeners)
         {
-            listener->onAssetUpdated(path, *asset);
+            listener->onAssetUpdated(*asset, path);
         }
     }
 

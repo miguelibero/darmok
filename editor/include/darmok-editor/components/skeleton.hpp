@@ -49,7 +49,5 @@ namespace darmok::editor
     {
     public:
         ArmatureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    protected:
-        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }
