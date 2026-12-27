@@ -356,11 +356,16 @@ namespace darmok::editor
                 DARMOK_TRY(onMainMenuRender(MainMenuSection::Help));
                 if (ImGui::MenuItem("About darmok"))
                 {
-                    ImGui::OpenPopup(EditorAppDetails::aboutPopupTitle);
+                    _aboutPopupRequested = true;
                 }
             }
         }
 
+        if(_aboutPopupRequested)
+        {
+            ImGui::OpenPopup(EditorAppDetails::aboutPopupTitle);
+            _aboutPopupRequested = false;
+        }
         renderAboutPopup();
 
         return result;
