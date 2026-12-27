@@ -30,7 +30,7 @@ namespace darmok::editor
         return {};
     }
 
-    class MaterialTexturesEditorUpdater : public IEditorObjectUpdater<protobuf::Material>
+    class MaterialTexturesEditorUpdater : public IObjectValueUpdater<protobuf::Material>
     {
     public:
         bool check(const protobuf::Material& material, const std::string& path) const noexcept override
@@ -65,7 +65,7 @@ namespace darmok::editor
         _app = app;
 
         app.getProject().getAssetReferenceUpdater()
-            .addTypeDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, std::make_unique<MaterialTexturesEditorUpdater>());
+            .addTypeDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(SceneElementType::Asset, std::make_unique<MaterialTexturesEditorUpdater>());
 
         app.getProject().getAssetUpdater().addType<Material>();
 

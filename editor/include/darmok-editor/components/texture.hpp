@@ -60,10 +60,4 @@ namespace darmok::editor
       private:
         TextureFileInput _fileInput;
     };
-
-    class TextureAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    };
 }

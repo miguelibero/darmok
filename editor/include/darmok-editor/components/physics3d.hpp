@@ -33,12 +33,6 @@ namespace darmok::editor
         OptionalRef<Scene> _scene;
     };
 
-    class Physics3dAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-      public:
-        Physics3dAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    };
-
     enum class Physics3dShapeType
     {
         Cube,

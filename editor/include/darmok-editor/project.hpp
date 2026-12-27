@@ -49,11 +49,11 @@ namespace darmok::editor
         expected<void, std::string> render() noexcept;
         expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept;
        
-        EditorAssetReferenceUpdater& getAssetReferenceUpdater() noexcept;
-        EditorSceneComponentUpdater& getSceneComponentUpdater() noexcept;
-        EditorEntityComponentUpdater& getEntityComponentUpdater() noexcept;
-        EditorCameraComponentUpdater& getCameraComponentUpdater() noexcept;
-        EditorAssetUpdater& getAssetUpdater() noexcept;
+        SceneDefinitionAssetReferenceUpdater& getAssetReferenceUpdater() noexcept;
+        SceneDefinitionComponentUpdater& getSceneComponentUpdater() noexcept;
+        SceneDefinitionEntityComponentUpdater& getEntityComponentUpdater() noexcept;
+        SceneDefinitionCameraComponentUpdater& getCameraComponentUpdater() noexcept;
+        SceneDefinitionAssetUpdater& getAssetUpdater() noexcept;
 
         std::shared_ptr<Scene> getScene() noexcept;
         std::shared_ptr<const Scene> getScene() const noexcept;
@@ -85,11 +85,11 @@ namespace darmok::editor
         static const FileDialogOptions _dialogOptions;
         static const FileDialogOptions _importDialogOptions;
 
-        std::optional<EditorAssetReferenceUpdater> _assetRefUpdater;
-        std::optional<EditorSceneComponentUpdater> _sceneCompUpdater;
-        std::optional<EditorEntityComponentUpdater> _entityCompUpdater;
-        std::optional<EditorCameraComponentUpdater> _cameraCompUpdater;
-        std::optional<EditorAssetUpdater> _assetUpdater;
+        std::optional<SceneDefinitionComponentUpdater> _sceneCompUpdater;
+        std::optional<SceneDefinitionEntityComponentUpdater> _entityCompUpdater;
+        std::optional<SceneDefinitionCameraComponentUpdater> _cameraCompUpdater;
+        std::optional<SceneDefinitionAssetUpdater> _assetUpdater;
+        std::optional<SceneDefinitionAssetReferenceUpdater> _assetRefUpdater;
 
         Task<expected<void, std::string>> saveSceneAsync(std::stop_token stop, bool forceNewPath = false) noexcept;
         Task<expected<void, std::string>> openSceneAsync(std::stop_token stop) noexcept;

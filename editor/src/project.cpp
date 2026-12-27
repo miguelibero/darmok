@@ -248,7 +248,7 @@ namespace darmok::editor
         return entityId;
     }
 
-    EditorAssetReferenceUpdater& EditorProject::getAssetReferenceUpdater() noexcept
+    SceneDefinitionAssetReferenceUpdater& EditorProject::getAssetReferenceUpdater() noexcept
     {
         if (!_assetRefUpdater)
         {
@@ -260,7 +260,7 @@ namespace darmok::editor
         return *_assetRefUpdater;
     }
 
-    EditorSceneComponentUpdater& EditorProject::getSceneComponentUpdater() noexcept
+    SceneDefinitionComponentUpdater& EditorProject::getSceneComponentUpdater() noexcept
     {
         if(!_sceneCompUpdater)
         {
@@ -270,7 +270,7 @@ namespace darmok::editor
         return *_sceneCompUpdater;
     }
 
-    EditorEntityComponentUpdater& EditorProject::getEntityComponentUpdater() noexcept
+    SceneDefinitionEntityComponentUpdater& EditorProject::getEntityComponentUpdater() noexcept
     {
         if(!_entityCompUpdater)
         {
@@ -280,7 +280,7 @@ namespace darmok::editor
         return *_entityCompUpdater;
     }
 
-    EditorCameraComponentUpdater& EditorProject::getCameraComponentUpdater() noexcept
+    SceneDefinitionCameraComponentUpdater& EditorProject::getCameraComponentUpdater() noexcept
     {
         if(!_cameraCompUpdater)
         {
@@ -290,7 +290,7 @@ namespace darmok::editor
         return *_cameraCompUpdater;
     }
 
-    EditorAssetUpdater& EditorProject::getAssetUpdater() noexcept
+    SceneDefinitionAssetUpdater& EditorProject::getAssetUpdater() noexcept
     {
         if(!_assetUpdater)
         {
@@ -681,7 +681,6 @@ namespace darmok::editor
 
     void EditorProject::onSceneChanged() noexcept
     {
-        _sceneLoader.reload();
         commitHistory();
     }
 

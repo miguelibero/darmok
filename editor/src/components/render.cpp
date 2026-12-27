@@ -23,8 +23,8 @@ namespace darmok::editor
     {
         _app = app;
         app.getProject().getAssetReferenceUpdater()
-            .addTypeField<protobuf::Renderable, protobuf::Material>(EditorSceneElementType::EntityComponent, "material_path")
-            .addTypeField<protobuf::Renderable, protobuf::MeshSource, protobuf::Mesh>(EditorSceneElementType::EntityComponent, "mesh_path");
+            .addTypeField<protobuf::Renderable, protobuf::Material>(SceneElementType::EntityComponent, "material_path")
+            .addTypeField<protobuf::Renderable, protobuf::MeshSource, protobuf::Mesh>(SceneElementType::EntityComponent, "mesh_path");
 
         app.getProject().getEntityComponentUpdater()
             .addType<Renderable>();
