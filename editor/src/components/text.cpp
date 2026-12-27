@@ -35,12 +35,12 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<FreetypeFontInspectorEditor>());
 
         app.getProject().getAssetReferenceUpdater()
-            .addFieldDelegate<protobuf::Text, protobuf::FreetypeFont>(EditorSceneElementType::EntityComponent, "font_path");
+            .addTypeField<protobuf::Text, protobuf::FreetypeFont>(EditorSceneElementType::EntityComponent, "font_path");
 
-        app.getProject().getAssetUpdater().addDelegate<IFont, protobuf::FreetypeFont>();
+        app.getProject().getAssetUpdater().addType<IFont, protobuf::FreetypeFont>();
 
-        app.getProject().getEntityComponentUpdater().addDelegate<Text>();
-        app.getProject().getCameraComponentUpdater().addDelegate<TextRenderer>();
+        app.getProject().getEntityComponentUpdater().addType<Text>();
+        app.getProject().getCameraComponentUpdater().addType<TextRenderer>();
 
         return {};
     }

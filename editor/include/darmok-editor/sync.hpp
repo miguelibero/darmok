@@ -244,7 +244,7 @@ namespace darmok::editor
         EditorSceneComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
         template <typename T, typename Def = T::Definition>
-        EditorSceneComponentUpdater& addDelegate()
+        EditorSceneComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](const Any& any)
@@ -294,7 +294,7 @@ namespace darmok::editor
         EditorEntityComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
         template<typename T, typename Def = T::Definition>
-        EditorEntityComponentUpdater& addDelegate()
+        EditorEntityComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](EntityId entityId, const Any& any)
@@ -339,7 +339,7 @@ namespace darmok::editor
         EditorCameraComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
         template <typename T, typename Def = T::Definition>
-        EditorCameraComponentUpdater& addDelegate()
+        EditorCameraComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](EntityId entityId, const Any& any)
@@ -396,7 +396,7 @@ namespace darmok::editor
         EditorAssetUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
         template <typename T, typename Def = T::Definition>
-        EditorAssetUpdater& addDelegate()
+        EditorAssetUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](const std::filesystem::path& path, const Any& any)
@@ -444,7 +444,7 @@ namespace darmok::editor
         EditorAssetReferenceUpdater& addDelegate(DelegateConfig config) noexcept;
 
         template <typename Def>
-        EditorAssetReferenceUpdater& addDelegate(ElementType type, const std::unordered_set<IdType>& assetTypeIds, std::unique_ptr<IDelegate<Def>> delegate) noexcept
+        EditorAssetReferenceUpdater& addTypeDelegate(ElementType type, const std::unordered_set<IdType>& assetTypeIds, std::unique_ptr<IDelegate<Def>> delegate) noexcept
         {
             return addDelegate(DelegateConfig{
                 .delegate = std::make_unique<AnyPackProtobufUpdater<Def>>(std::move(delegate)),
@@ -455,14 +455,14 @@ namespace darmok::editor
         }
 
         template <typename Def, typename... Assets>
-        EditorAssetReferenceUpdater& addDelegate(ElementType type, std::unique_ptr<IDelegate<Def>> delegate) noexcept
+        EditorAssetReferenceUpdater& addTypeDelegate(ElementType type, std::unique_ptr<IDelegate<Def>> delegate) noexcept
         {
             const std::unordered_set<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
-            return addDelegate<Def>(type, assetTypeIds, std::move(delegate));
+            return addTypeDelegate<Def>(type, assetTypeIds, std::move(delegate));
         }
 
         template <typename Def>
-        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const std::unordered_set<IdType>& assetTypeIds, const std::string& fieldName) noexcept
+        EditorAssetReferenceUpdater& addTypeField(ElementType type, const std::unordered_set<IdType>& assetTypeIds, const std::string& fieldName) noexcept
         {
             return addDelegate(DelegateConfig{
                 .delegate = std::make_unique<ReflectionFieldProtobufUpdater<Def>>(fieldName),
@@ -473,16 +473,16 @@ namespace darmok::editor
         }
 
         template <typename Def>
-        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const IdType& assetTypeId, const std::string& fieldName) noexcept
+        EditorAssetReferenceUpdater& addTypeField(ElementType type, const IdType& assetTypeId, const std::string& fieldName) noexcept
         {
-            return addFieldDelegate<Def>(type, std::unordered_set<IdType>{assetTypeId}, fieldName);
+            return addTypeField<Def>(type, std::unordered_set<IdType>{assetTypeId}, fieldName);
         }
 
         template <typename Def, typename... Assets>
-        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const std::string& fieldName) noexcept
+        EditorAssetReferenceUpdater& addTypeField(ElementType type, const std::string& fieldName) noexcept
         {
             const std::unordered_set<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
-            return addFieldDelegate<Def>(type, assetTypeIds, fieldName);
+            return addTypeField<Def>(type, assetTypeIds, fieldName);
         }
 
     private:

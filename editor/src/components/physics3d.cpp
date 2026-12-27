@@ -20,21 +20,21 @@ namespace darmok::editor
         DARMOK_TRY(app.getSceneView().addGizmo<Physics3dShapeGizmo>());
 
         app.getProject().getEntityComponentUpdater()
-            .addDelegate<physics3d::PhysicsBody>()
-            .addDelegate<physics3d::PhysicsBody, physics3d::PhysicsBody::CharacterDefinition>()
-            .addDelegate<physics3d::CharacterController>();
+            .addType<physics3d::PhysicsBody>()
+            .addType<physics3d::PhysicsBody, physics3d::PhysicsBody::CharacterDefinition>()
+            .addType<physics3d::CharacterController>();
 
         app.getProject().getSceneComponentUpdater()
-            .addDelegate<physics3d::PhysicsSystem>();
+            .addType<physics3d::PhysicsSystem>();
 
 #ifdef _DEBUG
         app.getProject().getCameraComponentUpdater()
-            .addDelegate<physics3d::PhysicsDebugRenderer>();
+            .addType<physics3d::PhysicsDebugRenderer>();
 #endif
 
         auto& assetRefUpdater = app.getProject().getAssetReferenceUpdater();
 #ifdef _DEBUG
-        assetRefUpdater.addFieldDelegate<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(EditorSceneElementType::CameraComponent, "font_path");
+        assetRefUpdater.addTypeField<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(EditorSceneElementType::CameraComponent, "font_path");
 #endif
 
         return {};
