@@ -520,6 +520,8 @@ namespace darmok::editor
     {
         if (!_assetRefUpdater)
         {
+            // make sure assets are reloaded before references are updated
+            getAssetUpdater();
             _assetRefUpdater.emplace(getSceneDefinition(), *this);
             addAssetListener(*_assetRefUpdater);
         }

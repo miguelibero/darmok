@@ -31,6 +31,9 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<LuaScriptInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<LuaScriptRunnerInspectorEditor>());
 
+        app.getProject().getEntityComponentUpdater().addDelegate<LuaScript>();
+        app.getProject().getSceneComponentUpdater().addDelegate<LuaScriptRunner>();
+
         return {};
     }
 

@@ -29,6 +29,8 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<ProgramSourceInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<ProgramDefinitionInspectorEditor>());
 
+        app.getProject().getAssetUpdater().addDelegate<Program>();
+
         return {};
     }
 

@@ -37,6 +37,8 @@ namespace darmok::editor
         app.getProject().getAssetReferenceUpdater()
             .addFieldDelegate<protobuf::Text, protobuf::FreetypeFont>(EditorSceneElementType::EntityComponent, "font_path");
 
+        app.getProject().getAssetUpdater().addDelegate<IFont, protobuf::FreetypeFont>();
+
         app.getProject().getEntityComponentUpdater().addDelegate<Text>();
         app.getProject().getCameraComponentUpdater().addDelegate<TextRenderer>();
 
