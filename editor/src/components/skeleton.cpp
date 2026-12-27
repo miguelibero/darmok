@@ -57,18 +57,18 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<SkeletalAnimationRenderComponentInspectorEditor>());
 
         app.getProject().getAssetReferenceUpdater()
-            .addFieldDelegate<protobuf::Skinnable, protobuf::Armature>(EditorSceneElementType::EntityComponent, "armature_path");
+            .addTypeField<protobuf::Skinnable, protobuf::Armature>(EditorSceneElementType::EntityComponent, "armature_path");
 
         app.getProject().getAssetUpdater()
-            .addDelegate<Armature>()
-            .addDelegate<SkeletalAnimator>();
+            .addType<Armature>()
+            .addType<SkeletalAnimator>();
 
         app.getProject().getEntityComponentUpdater()
-            .addDelegate<Skinnable>()
-            .addDelegate<SkeletalAnimator>();
+            .addType<Skinnable>()
+            .addType<SkeletalAnimator>();
 
-        app.getProject().getSceneComponentUpdater().addDelegate<SkeletalAnimationSceneComponent>();
-        app.getProject().getCameraComponentUpdater().addDelegate<SkeletalAnimationRenderComponent>();
+        app.getProject().getSceneComponentUpdater().addType<SkeletalAnimationSceneComponent>();
+        app.getProject().getCameraComponentUpdater().addType<SkeletalAnimationRenderComponent>();
 
         return {};
     }

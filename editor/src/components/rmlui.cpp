@@ -85,9 +85,9 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<RmluiCanvasInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<RmluiSceneComponentInspectorEditor>());
 
-        app.getProject().getEntityComponentUpdater().addDelegate<RmluiCanvas>();
-        app.getProject().getSceneComponentUpdater().addDelegate<RmluiSceneComponent>();
-        app.getProject().getCameraComponentUpdater().addDelegate<RmluiRenderer>();
+        app.getProject().getEntityComponentUpdater().addType<RmluiCanvas>();
+        app.getProject().getSceneComponentUpdater().addType<RmluiSceneComponent>();
+        app.getProject().getCameraComponentUpdater().addType<RmluiRenderer>();
         return {};
     }
 

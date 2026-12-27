@@ -36,8 +36,8 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<FrameAnimationUpdaterInspectorEditor>());
 
         app.getProject().getSceneComponentUpdater()
-            .addDelegate<FreelookController>()
-            .addDelegate<FrameAnimationUpdater>();
+            .addType<FreelookController>()
+            .addType<FrameAnimationUpdater>();
 
         return {};
     }

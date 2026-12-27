@@ -23,11 +23,11 @@ namespace darmok::editor
     {
         _app = app;
         app.getProject().getAssetReferenceUpdater()
-            .addFieldDelegate<protobuf::Renderable, protobuf::Material>(EditorSceneElementType::EntityComponent, "material_path")
-            .addFieldDelegate<protobuf::Renderable, protobuf::MeshSource, protobuf::Mesh>(EditorSceneElementType::EntityComponent, "mesh_path");
+            .addTypeField<protobuf::Renderable, protobuf::Material>(EditorSceneElementType::EntityComponent, "material_path")
+            .addTypeField<protobuf::Renderable, protobuf::MeshSource, protobuf::Mesh>(EditorSceneElementType::EntityComponent, "mesh_path");
 
         app.getProject().getEntityComponentUpdater()
-            .addDelegate<Renderable>();
+            .addType<Renderable>();
 
         auto& inspector = app.getInspectorView();
         DARMOK_TRY(inspector.addEditor<RenderableInspectorEditor>());

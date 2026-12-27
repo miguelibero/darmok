@@ -94,24 +94,24 @@ namespace darmok::editor
         static const std::unordered_set<IdType> texTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
 
         app.getProject().getAssetReferenceUpdater()
-            .addFieldDelegate<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "program_path")
-            .addFieldDelegate<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, texTypeIds, "texture_path")
-            .addFieldDelegate<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "geo_program_path")
-            .addFieldDelegate<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "light_program_path")
-            .addFieldDelegate<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "trans_program_path");
+            .addTypeField<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "program_path")
+            .addTypeField<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, texTypeIds, "texture_path")
+            .addTypeField<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "geo_program_path")
+            .addTypeField<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "light_program_path")
+            .addTypeField<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "trans_program_path");
 
         app.getProject().getEntityComponentUpdater()
-            .addDelegate<Camera>();
+            .addType<Camera>();
 
         app.getProject().getCameraComponentUpdater()
-            .addDelegate<ForwardRenderer>()
-            .addDelegate<DeferredRenderer>()
-            .addDelegate<SkyboxRenderer>()
-            .addDelegate<GridRenderer>()
-            .addDelegate<ShadowRenderer>()
-            .addDelegate<FrustumCuller>()
-            .addDelegate<OcclusionCuller>()
-            .addDelegate<LightingRenderComponent>();
+            .addType<ForwardRenderer>()
+            .addType<DeferredRenderer>()
+            .addType<SkyboxRenderer>()
+            .addType<GridRenderer>()
+            .addType<ShadowRenderer>()
+            .addType<FrustumCuller>()
+            .addType<OcclusionCuller>()
+            .addType<LightingRenderComponent>();
 
         auto& inspector = app.getInspectorView();
         DARMOK_TRY(inspector.addEditor<CameraInspectorEditor>());
@@ -128,8 +128,8 @@ namespace darmok::editor
 #ifdef _DEBUG
 
         app.getProject().getCameraComponentUpdater()
-            .addDelegate<ShadowDebugRenderer>()
-            .addDelegate<CullingDebugRenderer>();
+            .addType<ShadowDebugRenderer>()
+            .addType<CullingDebugRenderer>();
 
         DARMOK_TRY(inspector.addEditor<ShadowDebugRendererInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<CullingDebugRendererInspectorEditor>());

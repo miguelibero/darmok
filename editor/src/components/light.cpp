@@ -53,10 +53,10 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<AmbientLightInspectorEditor>());
 
         app.getProject().getEntityComponentUpdater()
-            .addDelegate<PointLight>()
-            .addDelegate<DirectionalLight>()
-            .addDelegate<SpotLight>()
-            .addDelegate<AmbientLight>();
+            .addType<PointLight>()
+            .addType<DirectionalLight>()
+            .addType<SpotLight>()
+            .addType<AmbientLight>();
 
         return {};
     }

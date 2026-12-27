@@ -31,7 +31,7 @@ namespace darmok::editor
         auto& inspector = app.getInspectorView();
         DARMOK_TRY(inspector.addEditor<TransformInspectorEditor>());
 
-        app.getProject().getEntityComponentUpdater().addDelegate<Transform>();
+        app.getProject().getEntityComponentUpdater().addType<Transform>();
 
         return {};
     }

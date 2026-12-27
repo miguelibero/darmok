@@ -28,11 +28,11 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<TextureDefinitionInspectorEditor>());
 
         app.getProject().getAssetReferenceUpdater()
-            .addFieldDelegate<protobuf::TextureAtlas, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, "texture_path");
+            .addTypeField<protobuf::TextureAtlas, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, "texture_path");
 
         app.getProject().getAssetUpdater()
-            .addDelegate<Texture>()
-            .addDelegate<TextureAtlas>();
+            .addType<Texture>()
+            .addType<TextureAtlas>();
 
         return {};
     }
