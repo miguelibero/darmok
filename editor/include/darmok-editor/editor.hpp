@@ -355,7 +355,7 @@ namespace darmok::editor
             });
             addRemoveDelegate(typeId, [this](const Any& any)
             {
-                _loadContext.getScene().removeSceneComponent<T>();
+                (void)_loadContext.getScene().removeSceneComponent<T>();
             });
 
             return *this;
@@ -400,7 +400,7 @@ namespace darmok::editor
             addRemoveDelegate(typeId, [this](EntityId entityId, const Any& any)
             {
                 auto entity = _loadContext.getEntity(entityId);
-                _loadContext.getScene().removeComponent<T>(entity);
+                (void)_loadContext.getScene().removeComponent<T>(entity);
             });
 
             return *this;
@@ -456,7 +456,7 @@ namespace darmok::editor
                 auto entity = _loadContext.getEntity(entityId);
                 if(auto cam = _loadContext.getScene().getComponent<Camera>(entity))
                 {
-                    cam->removeComponent<T>();
+                    (void)cam->removeComponent<T>();
                 }
             });
 
@@ -473,79 +473,175 @@ namespace darmok::editor
         void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept override;
     };
 
+    template <typename T = google::protobuf::Any>
+    class IEditorObjectUpdater
+    {
+      public:
+        virtual ~IEditorObjectUpdater() = default;
+        virtual bool check(const T& obj, const std::string& value) const noexcept = 0;
+        virtual bool update(T& obj, const std::string& oldValue, const std::string& newValue) noexcept = 0;
+    };
+
+    template <typename T>
+    class ReflectionFieldProtobufUpdater final : public IEditorObjectUpdater<>
+    {
+      public:
+        ReflectionFieldProtobufUpdater(const std::string& fieldName)
+            : _fieldName{fieldName}
+        {
+        }
+
+        bool check(const google::protobuf::Any& any, const std::string& value) const noexcept override
+        {
+            const auto* field = T::GetDescriptor()->FindFieldByName(_fieldName);
+            if(!field)
+            {
+                return false;
+            }
+            if(auto message = getMessage(any))
+            {
+                
+                return T::GetReflection()->GetString(*message, field) == value;
+            }
+            return false;
+        }
+
+        bool update(google::protobuf::Any& any, const std::string& oldValue, const std::string& newValue) noexcept override
+        {
+            const auto* field = T::GetDescriptor()->FindFieldByName(_fieldName);
+            if(!field)
+            {
+                return false;
+            }
+            if(auto message = getMessage(any))
+            {
+                auto refl = T::GetReflection();
+                if(refl->GetString(*message, field) == oldValue)
+                {
+                    refl->SetString(&*message, field, newValue);
+                    return any.PackFrom(*message);
+                }
+            }
+            return false;
+        }
+
+      private:
+        std::string _fieldName;
+
+        static std::optional<T> getMessage(const google::protobuf::Any& any)
+        {
+            T message;
+            if(any.UnpackTo(&message))
+            {
+                return message;
+            }
+            return std::nullopt;
+        }
+    };
+
+    template <typename T>
+    class AnyPackProtobufUpdater final : public IEditorObjectUpdater<>
+    {
+      public:
+        AnyPackProtobufUpdater(std::unique_ptr<IEditorObjectUpdater<T>> updater)
+            : _updater{std::move(updater)}
+        {
+        }
+
+        bool check(const google::protobuf::Any& any, const std::string& value) const noexcept override
+        {
+            if(auto message = getMessage(any))
+            {
+                return _updater->check(*message, value);
+            }
+            return false;
+        }
+
+        bool update(google::protobuf::Any& any, const std::string& oldValue, const std::string& newValue) noexcept override
+        {
+            if(auto message = getMessage(any))
+            {
+                if(_updater->update(*message, oldValue, newValue))
+                {
+                    return any.PackFrom(*message);
+                }
+            }
+            return false;
+        }
+
+      private:
+        std::unique_ptr<IEditorObjectUpdater<T>> _updater;
+
+        static std::optional<T> getMessage(const google::protobuf::Any& any)
+        {
+            T message;
+            if(any.UnpackTo(&message))
+            {
+                return message;
+            }
+            return std::nullopt;
+        }
+    };
+
     class EditorAssetReferenceUpdater : public IEditorAssetListener
     {
     public:
         using ElementType = EditorSceneElementType;
 
-        template<typename T>
-        using TypeDelegate = std::function<bool(const std::string& newPath, const std::string& oldPath, T& msg)>;
-        using Delegate = TypeDelegate<Any>;
+        template<typename T = google::protobuf::Any>
+        using IDelegate = IEditorObjectUpdater<T>;
+
+        struct DelegateConfig final
+        {
+            std::unique_ptr<IDelegate<>> delegate;
+            ElementType elementType;
+            IdType typeId;
+            std::unordered_set<IdType> assetTypeIds;
+        };
 
         EditorAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, IEditorSceneUpdater& updater) noexcept;
 
-        EditorAssetReferenceUpdater& addDelegate(ElementType type, IdType typeId, IdType assetTypeId, Delegate&& delegate) noexcept;
+        EditorAssetReferenceUpdater& addDelegate(DelegateConfig config) noexcept;
 
         template <typename Def>
-        EditorAssetReferenceUpdater& addDelegate(ElementType type, const IdType& assetTypeId, TypeDelegate<Def>&& delegate)
+        EditorAssetReferenceUpdater& addDelegate(ElementType type, const std::unordered_set<IdType>& assetTypeIds, std::unique_ptr<IDelegate<Def>> delegate) noexcept
         {
-            auto typeId = protobuf::getTypeId<Def>();
-            return addDelegate(type, typeId, assetTypeId,
-                               [delegate = std::move(delegate)](const std::string& newPath, const std::string & oldPath, Any & any)
-            {
-                Def message;
-                if(!any.UnpackTo(&message))
-                {
-                    return false;
-                }
-                auto changed = delegate(newPath, oldPath, message);
-                return changed && any.PackFrom(message);
+            return addDelegate(DelegateConfig{
+                .delegate = std::make_unique<AnyPackProtobufUpdater<Def>>(std::move(delegate)),
+                .elementType = type,
+                .typeId = protobuf::getTypeId<Def>(),
+                .assetTypeIds = assetTypeIds,
+            });
+        }
+
+        template <typename Def, typename... Assets>
+        EditorAssetReferenceUpdater& addDelegate(ElementType type, std::unique_ptr<IDelegate<Def>> delegate) noexcept
+        {
+            const std::unordered_set<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
+            return addDelegate<Def>(type, assetTypeIds, std::move(delegate));
+        }
+
+        template <typename Def>
+        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const std::unordered_set<IdType>& assetTypeIds, const std::string& fieldName) noexcept
+        {
+            return addDelegate(DelegateConfig{
+                .delegate = std::make_unique<ReflectionFieldProtobufUpdater<Def>>(fieldName),
+                .elementType = type,
+                .typeId = protobuf::getTypeId<Def>(),
+                .assetTypeIds = assetTypeIds,
             });
         }
 
         template <typename Def>
-        EditorAssetReferenceUpdater& addDelegate(ElementType type, const std::vector<IdType>& assetTypeIds, TypeDelegate<Def>&& delegate)
+        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const IdType& assetTypeId, const std::string& fieldName) noexcept
         {
-            for (auto& assetTypeId : assetTypeIds)
-            {
-                addDelegate(type, assetTypeId, TypeDelegate<Def>{delegate});
-            }
-            return *this;
+            return addFieldDelegate<Def>(type, std::unordered_set<IdType>{assetTypeId}, fieldName);
         }
 
         template <typename Def, typename... Assets>
-        EditorAssetReferenceUpdater& addDelegate(ElementType type, TypeDelegate<Def>&& delegate)
+        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const std::string& fieldName) noexcept
         {
-            const std::vector<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
-            return addDelegate(type, assetTypeIds, std::move(delegate));
-        }
-
-        template <typename Def>
-        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const IdType& assetTypeId, const std::string& fieldName)
-        {
-            auto typeId = protobuf::getTypeId<Def>();
-            return addDelegate(type, typeId, assetTypeId,
-                               [fieldName](const std::string& newPath, const std::string& oldPath, Any& any)
-            {
-                return fieldDelegate<Def>(fieldName, newPath, oldPath, any);
-            });
-        }
-
-        template <typename Def>
-        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const std::vector<IdType>& assetTypeIds, const std::string& fieldName)
-        {
-            for(auto& assetTypeId : assetTypeIds)
-            {
-                addFieldDelegate<Def>(type, assetTypeId, fieldName);
-            }
-
-            return *this;
-        }
-
-        template <typename Def, typename... Assets>
-        EditorAssetReferenceUpdater& addFieldDelegate(ElementType type, const std::string& fieldName)
-        {
-            const std::vector<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
+            const std::unordered_set<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
             return addFieldDelegate<Def>(type, assetTypeIds, fieldName);
         }
 
@@ -553,45 +649,20 @@ namespace darmok::editor
         ConstSceneDefinitionWrapper& _scene;
         IEditorSceneUpdater& _updater;
 
-        using MessageKey = std::pair<ElementType, IdType>;
-        using DelegateContainer = std::unordered_map<MessageKey, std::vector<Delegate>>;
-        std::unordered_map<IdType, DelegateContainer> _delegates;
-
-        template <typename T>
-        static bool fieldDelegate(const std::string& fieldName, const std::string& newPath, const std::string& oldPath, Any& any)
-        {
-            const auto* descriptor = T::GetDescriptor();
-
-            const auto* field = descriptor->FindFieldByName(fieldName);
-            if(!field)
-            {
-                return false;
-            }
-
-            T message;
-            if(!any.UnpackTo(&message))
-            {
-                return false;
-            }
-
-            const auto* reflection = T::GetReflection();
-            if(reflection->GetString(message, field) != oldPath)
-            {
-                return false;
-            }
-
-            reflection->SetString(&message, field, newPath);
-            return any.PackFrom(message);
-        }
+        std::vector<DelegateConfig> _delegates;        
 
         bool updatePathRefsForAsset(const std::string& newPath, const std::string& oldPath, IdType assetType) noexcept;
-        bool updateSceneComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const std::vector<Delegate>& delegates) noexcept;
-        bool updateEntityComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const std::vector<Delegate>& delegates) noexcept;
-        bool updateCameraComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const std::vector<Delegate>& delegates) noexcept;
-        bool updateAssetPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const std::vector<Delegate>& delegates) noexcept;
+
+        using DelegateRefs = std::vector<std::reference_wrapper<IDelegate<>>>;
+
+        bool updateSceneComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const DelegateRefs& delegates) noexcept;
+        bool updateEntityComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const DelegateRefs& delegates) noexcept;
+        bool updateCameraComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const DelegateRefs& delegates) noexcept;
+        bool updateAssetPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const DelegateRefs& delegates) noexcept;
 
         // IEditorAssetListener
         void onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept override;
+        void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept override;
     };
 
     class ObjectEditorContainer final

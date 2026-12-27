@@ -213,13 +213,13 @@ namespace darmok::editor
     {
     }
 
-    EditorAssetReferenceUpdater& EditorAssetReferenceUpdater::addDelegate(ElementType type, IdType typeId, IdType assetTypeId, Delegate&& delegate) noexcept
+    EditorAssetReferenceUpdater& EditorAssetReferenceUpdater::addDelegate(DelegateConfig config) noexcept
     {
-        _delegates[assetTypeId][MessageKey{type, typeId}].push_back(std::move(delegate));
+        _delegates.push_back(std::move(config));
         return *this;
     }
 
-    bool EditorAssetReferenceUpdater::updateSceneComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const std::vector<Delegate>& delegates) noexcept
+    bool EditorAssetReferenceUpdater::updateSceneComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         auto compRef = _scene.getSceneComponent(typeId);
         if(!compRef)
@@ -231,7 +231,7 @@ namespace darmok::editor
         auto compChanged = false;
         for(auto& delegate : delegates)
         {
-            if(delegate(newPath, oldPath, comp))
+            if(delegate.get().update(comp, oldPath, newPath))
             {
                 compChanged = true;
             }
@@ -239,7 +239,7 @@ namespace darmok::editor
         return compChanged && _updater.updateSceneComponent(comp);
     }
 
-    bool EditorAssetReferenceUpdater::updateEntityComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const std::vector<Delegate>& delegates) noexcept
+    bool EditorAssetReferenceUpdater::updateEntityComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         auto typeComps = _scene.getTypeComponents(typeId);
         if (!typeComps)
@@ -252,7 +252,7 @@ namespace darmok::editor
             auto compChanged = false;
             for(auto& delegate : delegates)
             {
-                if(delegate(newPath, oldPath, comp))
+                if(delegate.get().update(comp, oldPath, newPath))
                 {
                     compChanged = true;
                 }
@@ -265,7 +265,7 @@ namespace darmok::editor
         return changed;
     }
 
-    bool EditorAssetReferenceUpdater::updateCameraComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const std::vector<Delegate>& delegates) noexcept
+    bool EditorAssetReferenceUpdater::updateCameraComponentPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         bool changed = false;
         for(auto& [entityId, camDef] : _scene.getTypeComponents<Camera::Definition>())
@@ -277,7 +277,7 @@ namespace darmok::editor
                 auto compChanged = false;
                 for(auto& delegate : delegates)
                 {
-                    if(delegate(newPath, oldPath, comp))
+                    if(delegate.get().update(comp, oldPath, newPath))
                     {
                         compChanged = true;
                     }
@@ -291,7 +291,7 @@ namespace darmok::editor
         return changed;
     }
 
-    bool EditorAssetReferenceUpdater::updateAssetPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const std::vector<Delegate>& delegates) noexcept
+    bool EditorAssetReferenceUpdater::updateAssetPathRefs(const std::string& newPath, const std::string& oldPath, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         auto changed = false;
         for(auto& [path, assetRef] : _scene.getAssets(typeId))
@@ -304,7 +304,7 @@ namespace darmok::editor
             auto assetChanged = false;
             for(auto& delegate : delegates)
             {
-                if(delegate(newPath, oldPath, asset))
+                if(delegate.get().update(asset, oldPath, newPath))
                 {
                     assetChanged = true;
                 }
@@ -321,12 +321,18 @@ namespace darmok::editor
     {
         auto changed = false;
 
-        auto itr = _delegates.find(assetType);
-        if (itr == _delegates.end())
+        std::unordered_map<std::pair<ElementType, IdType>, DelegateRefs> delegates;
+
+        for (auto& config : _delegates)
         {
-            return changed;
+            if (!config.assetTypeIds.contains(assetType))
+            {
+                continue;
+            }
+            delegates[{config.elementType, config.typeId}].emplace_back(*config.delegate);
         }
-        for(auto& [key, delegates] : itr->second)
+
+        for(auto& [key, delegates] : delegates)
         {
             auto typeId = key.second;
             switch(key.first)
@@ -364,6 +370,11 @@ namespace darmok::editor
     void EditorAssetReferenceUpdater::onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept
     {
         updatePathRefsForAsset(path.generic_string(), oldPath.generic_string(), protobuf::getTypeId(asset));
+    }
+
+    void EditorAssetReferenceUpdater::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+        updatePathRefsForAsset("", path.generic_string(), protobuf::getTypeId(asset));
     }
 
     ObjectEditorContainer::RenderResult ObjectEditorContainer::render(google::protobuf::Message& obj, const RenderOptions& options) const noexcept

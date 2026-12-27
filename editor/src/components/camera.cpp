@@ -90,8 +90,8 @@ namespace darmok::editor
     {
         _app = app;
 
-        static const std::vector<IdType> progTypeIds{protobuf::getTypeId<protobuf::ProgramSource>(), protobuf::getTypeId<protobuf::Program>()};
-        static const std::vector<IdType> texTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
+        static const std::unordered_set<IdType> progTypeIds{protobuf::getTypeId<protobuf::ProgramSource>(), protobuf::getTypeId<protobuf::Program>()};
+        static const std::unordered_set<IdType> texTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
 
         app.getProject().getAssetReferenceUpdater()
             .addFieldDelegate<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "program_path")
@@ -134,6 +134,8 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<ShadowDebugRendererInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<CullingDebugRendererInspectorEditor>());
 #endif
+
+        return {};
     }
 
     expected<void, std::string> CameraEditorAppComponent::shutdown() noexcept
