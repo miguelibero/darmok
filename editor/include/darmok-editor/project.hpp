@@ -21,7 +21,7 @@
 
 namespace darmok::editor
 {
-    class EditorProject final
+    class EditorProject final : public ISceneDefinitionListener
     {
     public:
         using Message = google::protobuf::Message;
@@ -111,8 +111,30 @@ namespace darmok::editor
 
         FrameCoroutine& startLoadCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept;
         void onSceneChanged() noexcept;
-        void notifyAssetPathChanged(const std::filesystem::path& newPath, const std::filesystem::path& oldPath) noexcept;
+
+        using Any = google::protobuf::Any;
+
+        // ISceneDefinitionEntityListener
+        void onEntityCreated(EntityId entityI) noexcept override;
+        void onEntityDestroyed(EntityId entityId) noexcept override;
+        void onEntityReparented(EntityId entityId, EntityId parentId, EntityId oldParentId) noexcept override;
+
+        // ISceneDefinitionComponentListener
+        void onSceneComponentUpdated(const Any& comp) noexcept override;
+        void onSceneComponentRemoved(const Any& comp) noexcept override;
+
+        // ISceneDefinitionEntityComponentListener
+        void onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept override;
+        void onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept override;
+
+        // ISceneDefinitionCameraComponentListener
+        void onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept override;
+        void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept override;
+
+        // ISceneDefinitionCameraComponentListener
+        void onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept override;
+        void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept override;
+        void onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept override;
+        void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept override;
     };
-
-
 }

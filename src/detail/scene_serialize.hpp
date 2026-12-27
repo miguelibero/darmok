@@ -54,7 +54,6 @@ namespace darmok
 
         AssetPack& getAssetPack() noexcept;
         const AssetPack& getAssetPack() const noexcept;
-        void reloadAssets() noexcept;
         void setParent(Entity entity) noexcept;
         void setAssetPackConfig(AssetPackConfig assetConfig) noexcept;
         void addComponentListener(ComponentListener func) noexcept;

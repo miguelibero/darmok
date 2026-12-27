@@ -361,6 +361,10 @@ namespace darmok
         virtual void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept;
     };
 
+    class BX_NO_VTABLE ISceneDefinitionListener : public ISceneDefinitionEntityListener, public ISceneDefinitionComponentListener, public ISceneDefinitionEntityComponentListener, public ISceneDefinitionCameraComponentListener, public ISceneDefinitionAssetListener
+    {
+    };
+
     class DARMOK_EXPORT SceneDefinitionWrapper final : public ConstSceneDefinitionWrapper, public ISceneDefinitionUpdater
     {
       public:
