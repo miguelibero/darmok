@@ -4,17 +4,17 @@
 
 namespace darmok::editor
 {   
-    template <typename T = google::protobuf::Any>
-    class IEditorObjectUpdater
+    template <typename T = google::protobuf::Any, typename V = std::string>
+    class IObjectValueUpdater
     {
       public:
-        virtual ~IEditorObjectUpdater() = default;
-        virtual bool check(const T& obj, const std::string& value) const noexcept = 0;
-        virtual bool update(T& obj, const std::string& oldValue, const std::string& newValue) noexcept = 0;
+        virtual ~IObjectValueUpdater() = default;
+        virtual bool check(const T& obj, const V& value) const noexcept = 0;
+        virtual bool update(T& obj, const V& oldValue, const V& newValue) noexcept = 0;
     };
 
     template <typename T>
-    class ReflectionFieldProtobufUpdater final : public IEditorObjectUpdater<>
+    class ReflectionFieldProtobufUpdater final : public IObjectValueUpdater<>
     {
       public:
         ReflectionFieldProtobufUpdater(const std::string& fieldName)
@@ -70,16 +70,16 @@ namespace darmok::editor
         }
     };
 
-    template <typename T>
-    class AnyPackProtobufUpdater final : public IEditorObjectUpdater<>
+    template <typename T, typename V = std::string>
+    class AnyPackProtobufUpdater final : public IObjectValueUpdater<google::protobuf::Any, V>
     {
       public:
-        AnyPackProtobufUpdater(std::unique_ptr<IEditorObjectUpdater<T>> updater)
+        AnyPackProtobufUpdater(std::unique_ptr<IObjectValueUpdater<T, V>> updater)
             : _updater{std::move(updater)}
         {
         }
 
-        bool check(const google::protobuf::Any& any, const std::string& value) const noexcept override
+        bool check(const google::protobuf::Any& any, const V& value) const noexcept override
         {
             if(auto message = getMessage(any))
             {
@@ -88,7 +88,7 @@ namespace darmok::editor
             return false;
         }
 
-        bool update(google::protobuf::Any& any, const std::string& oldValue, const std::string& newValue) noexcept override
+        bool update(google::protobuf::Any& any, const V& oldValue, const V& newValue) noexcept override
         {
             if(auto message = getMessage(any))
             {
@@ -101,7 +101,7 @@ namespace darmok::editor
         }
 
       private:
-        std::unique_ptr<IEditorObjectUpdater<T>> _updater;
+        std::unique_ptr<IObjectValueUpdater<T, V>> _updater;
 
         static std::optional<T> getMessage(const google::protobuf::Any& any)
         {
@@ -114,7 +114,7 @@ namespace darmok::editor
         }
     };
 
-    enum class EditorSceneElementType
+    enum class SceneElementType
     {
         SceneComponent,
         EntityComponent,
@@ -122,18 +122,18 @@ namespace darmok::editor
         Asset
     };
 
-    class EditorSceneComponentUpdater : public ISceneDefinitionComponentListener
+    class SceneDefinitionComponentUpdater : public ISceneDefinitionComponentListener
     {
       public:
         using Delegate = std::function<void(const Any& def)>;
 
-        EditorSceneComponentUpdater(IComponentLoadContext& loadContext) noexcept;
+        SceneDefinitionComponentUpdater(IComponentLoadContext& loadContext) noexcept;
 
-        EditorSceneComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
-        EditorSceneComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
+        SceneDefinitionComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
+        SceneDefinitionComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
         template <typename T, typename Def = T::Definition>
-        EditorSceneComponentUpdater& addType()
+        SceneDefinitionComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](const Any& any)
@@ -172,18 +172,18 @@ namespace darmok::editor
         void onSceneComponentRemoved(const Any& comp) noexcept override;
     };
 
-    class EditorEntityComponentUpdater : public ISceneDefinitionEntityComponentListener
+    class SceneDefinitionEntityComponentUpdater : public ISceneDefinitionEntityComponentListener
     {
     public:
         using Delegate = std::function<void(EntityId entityId, const Any& def)>;
 
-        EditorEntityComponentUpdater(IComponentLoadContext& loadContext) noexcept;
+        SceneDefinitionEntityComponentUpdater(IComponentLoadContext& loadContext) noexcept;
 
-        EditorEntityComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
-        EditorEntityComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
+        SceneDefinitionEntityComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
+        SceneDefinitionEntityComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
         template<typename T, typename Def = T::Definition>
-        EditorEntityComponentUpdater& addType()
+        SceneDefinitionEntityComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](EntityId entityId, const Any& any)
@@ -194,6 +194,15 @@ namespace darmok::editor
                     return;
                 }
                 auto entity = _loadContext.getEntity(entityId);
+                if (entity == entt::null)
+                {
+                    entity = _loadContext.getScene().createEntity();
+                }
+                if (entity == entt::null)
+                {
+                    logError("failed to create scene entity");
+                    return;
+                }
                 auto& comp = _loadContext.getScene().getOrAddComponent<T>(entity);
                 auto result = SceneArchive::loadComponent(comp, def, _loadContext);
                 DARMOK_LOG_TRY_PREFIX(result, "loading entity component");
@@ -217,18 +226,18 @@ namespace darmok::editor
         void onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept override;
     };
 
-    class EditorCameraComponentUpdater : public ISceneDefinitionCameraComponentListener
+    class SceneDefinitionCameraComponentUpdater : public ISceneDefinitionCameraComponentListener
     {
       public:
         using Delegate = std::function<void(EntityId entityId, const Any& def)>;
 
-        EditorCameraComponentUpdater(IComponentLoadContext& loadContext) noexcept;
+        SceneDefinitionCameraComponentUpdater(IComponentLoadContext& loadContext) noexcept;
 
-        EditorCameraComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
-        EditorCameraComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
+        SceneDefinitionCameraComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
+        SceneDefinitionCameraComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
         template <typename T, typename Def = T::Definition>
-        EditorCameraComponentUpdater& addType()
+        SceneDefinitionCameraComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](EntityId entityId, const Any& any)
@@ -274,18 +283,18 @@ namespace darmok::editor
         void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept override;
     };
 
-    class EditorAssetUpdater : public ISceneDefinitionAssetListener
+    class SceneDefinitionAssetUpdater : public ISceneDefinitionAssetListener
     {
       public:
         using Delegate = std::function<void(const std::filesystem::path& path, const Any& def)>;
 
-        EditorAssetUpdater(IComponentLoadContext& loadContex) noexcept;
+        SceneDefinitionAssetUpdater(IComponentLoadContext& loadContex) noexcept;
 
-        EditorAssetUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
-        EditorAssetUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
+        SceneDefinitionAssetUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
+        SceneDefinitionAssetUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
         template <typename T, typename Def = T::Definition>
-        EditorAssetUpdater& addType()
+        SceneDefinitionAssetUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](const std::filesystem::path& path, const Any& any)
@@ -312,13 +321,13 @@ namespace darmok::editor
         void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept override;
     };
 
-    class EditorAssetReferenceUpdater : public ISceneDefinitionAssetListener
+    class SceneDefinitionAssetReferenceUpdater : public ISceneDefinitionAssetListener
     {
     public:
-        using ElementType = EditorSceneElementType;
+        using ElementType = SceneElementType;
 
         template<typename T = google::protobuf::Any>
-        using IDelegate = IEditorObjectUpdater<T>;
+        using IDelegate = IObjectValueUpdater<T>;
 
         struct DelegateConfig final
         {
@@ -328,13 +337,13 @@ namespace darmok::editor
             std::unordered_set<IdType> assetTypeIds;
         };
 
-        EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-        EditorAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, ISceneDefinitionUpdater& updater) noexcept;
+        SceneDefinitionAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+        SceneDefinitionAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, ISceneDefinitionUpdater& updater) noexcept;
 
-        EditorAssetReferenceUpdater& addDelegate(DelegateConfig config) noexcept;
+        SceneDefinitionAssetReferenceUpdater& addDelegate(DelegateConfig config) noexcept;
 
         template <typename Def>
-        EditorAssetReferenceUpdater& addTypeDelegate(ElementType type, const std::unordered_set<IdType>& assetTypeIds, std::unique_ptr<IDelegate<Def>> delegate) noexcept
+        SceneDefinitionAssetReferenceUpdater& addTypeDelegate(ElementType type, const std::unordered_set<IdType>& assetTypeIds, std::unique_ptr<IDelegate<Def>> delegate) noexcept
         {
             return addDelegate(DelegateConfig{
                 .delegate = std::make_unique<AnyPackProtobufUpdater<Def>>(std::move(delegate)),
@@ -345,14 +354,14 @@ namespace darmok::editor
         }
 
         template <typename Def, typename... Assets>
-        EditorAssetReferenceUpdater& addTypeDelegate(ElementType type, std::unique_ptr<IDelegate<Def>> delegate) noexcept
+        SceneDefinitionAssetReferenceUpdater& addTypeDelegate(ElementType type, std::unique_ptr<IDelegate<Def>> delegate) noexcept
         {
             const std::unordered_set<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
             return addTypeDelegate<Def>(type, assetTypeIds, std::move(delegate));
         }
 
         template <typename Def>
-        EditorAssetReferenceUpdater& addTypeField(ElementType type, const std::unordered_set<IdType>& assetTypeIds, const std::string& fieldName) noexcept
+        SceneDefinitionAssetReferenceUpdater& addTypeField(ElementType type, const std::unordered_set<IdType>& assetTypeIds, const std::string& fieldName) noexcept
         {
             return addDelegate(DelegateConfig{
                 .delegate = std::make_unique<ReflectionFieldProtobufUpdater<Def>>(fieldName),
@@ -363,13 +372,13 @@ namespace darmok::editor
         }
 
         template <typename Def>
-        EditorAssetReferenceUpdater& addTypeField(ElementType type, const IdType& assetTypeId, const std::string& fieldName) noexcept
+        SceneDefinitionAssetReferenceUpdater& addTypeField(ElementType type, const IdType& assetTypeId, const std::string& fieldName) noexcept
         {
             return addTypeField<Def>(type, std::unordered_set<IdType>{assetTypeId}, fieldName);
         }
 
         template <typename Def, typename... Assets>
-        EditorAssetReferenceUpdater& addTypeField(ElementType type, const std::string& fieldName) noexcept
+        SceneDefinitionAssetReferenceUpdater& addTypeField(ElementType type, const std::string& fieldName) noexcept
         {
             const std::unordered_set<IdType> assetTypeIds{protobuf::getTypeId<Assets>()...};
             return addTypeField<Def>(type, assetTypeIds, fieldName);

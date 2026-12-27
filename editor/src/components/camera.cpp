@@ -94,11 +94,11 @@ namespace darmok::editor
         static const std::unordered_set<IdType> texTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
 
         app.getProject().getAssetReferenceUpdater()
-            .addTypeField<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "program_path")
-            .addTypeField<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, texTypeIds, "texture_path")
-            .addTypeField<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "geo_program_path")
-            .addTypeField<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "light_program_path")
-            .addTypeField<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "trans_program_path");
+            .addTypeField<protobuf::SkyboxRenderer>(SceneElementType::CameraComponent, progTypeIds, "program_path")
+            .addTypeField<protobuf::SkyboxRenderer>(SceneElementType::CameraComponent, texTypeIds, "texture_path")
+            .addTypeField<protobuf::DeferredRenderer>(SceneElementType::CameraComponent, progTypeIds, "geo_program_path")
+            .addTypeField<protobuf::DeferredRenderer>(SceneElementType::CameraComponent, progTypeIds, "light_program_path")
+            .addTypeField<protobuf::DeferredRenderer>(SceneElementType::CameraComponent, progTypeIds, "trans_program_path");
 
         app.getProject().getEntityComponentUpdater()
             .addType<Camera>();

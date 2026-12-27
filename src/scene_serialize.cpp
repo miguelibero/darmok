@@ -1227,13 +1227,8 @@ namespace darmok
     Scene SceneLoaderImpl::_emptyScene{};
 
     SceneLoaderImpl::SceneLoaderImpl() noexcept
-        : _scene{_emptyScene}, _sceneDefRef{_sceneDef}, _loader{_scene->getRegistry()}
+        : _scene{_emptyScene}, _loader{_scene->getRegistry()}
     {
-    }
-
-    void SceneLoaderImpl::createAssetPack() const noexcept
-    {
-        _assetPack = std::make_unique<AssetPack>(_sceneDef.assets(), _assetConfig);
     }
 
     IAssetContext& SceneLoaderImpl::getAssets() noexcept
@@ -1243,19 +1238,11 @@ namespace darmok
 
     AssetPack& SceneLoaderImpl::getAssetPack() noexcept
     {
-        if(!_assetPack)
-        {
-            createAssetPack();
-        }
         return *_assetPack;
     }
 
     const AssetPack& SceneLoaderImpl::getAssetPack() const noexcept
     {
-        if(!_assetPack)
-        {
-            createAssetPack();
-        }
         return *_assetPack;
     }
 
@@ -1305,7 +1292,7 @@ namespace darmok
 
     const SceneLoaderImpl::Definition& SceneLoaderImpl::getDefinition() const noexcept
     {
-        return _sceneDef;
+        return *_sceneDef;
     }
 
     Entity SceneLoaderImpl::getEntity(EntityId entityId) const noexcept
@@ -1315,12 +1302,6 @@ namespace darmok
             return _parentEntity;
         }
         return _loader.map(Entity{entityId});
-    }
-
-    void SceneLoaderImpl::reload() noexcept
-    {
-        _sceneDef = _sceneDefRef ? *_sceneDefRef : Definition{};
-        createAssetPack();
     }
 
     void SceneLoaderImpl::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
@@ -1335,16 +1316,16 @@ namespace darmok
 
     Task<SceneLoaderImpl::EntityResult> SceneLoaderImpl::load(std::stop_token stop, const Scene::Definition& sceneDef, Scene& scene) noexcept
     {
-        if(_scene.ptr() != &scene || _sceneDefRef.ptr() != &sceneDef)
+        if(_scene.ptr() != &scene || _sceneDef.ptr() != &sceneDef)
         {
             _loader = entt::continuous_loader{scene.getRegistry()};
         }
-        _sceneDefRef = sceneDef;
+        _sceneDef = sceneDef;
         _scene = scene;
         _typeId = 0;
         _count = 0;
 
-        reload();
+        _assetPack = std::make_unique<AssetPack>(_sceneDef->assets(), _assetConfig);
 
         _loader.get<entt::entity>(*this);
 
@@ -1406,7 +1387,12 @@ namespace darmok
 
     void SceneLoaderImpl::operator()(std::underlying_type_t<Entity>& count) noexcept
     {
-        const auto& reg = _sceneDef.registry();
+        if (!_sceneDef)
+        {
+            addError("Definition not loaded");
+            return;
+        }
+        const auto& reg = _sceneDef->registry();
         if(_typeId == 0)
         {
             count = reg.entities();
@@ -1444,12 +1430,18 @@ namespace darmok
 
     SceneLoaderImpl::ComponentData SceneLoaderImpl::getComponentData() noexcept
     {
-        const auto& typeComps = _sceneDef.registry().components();
+        static const ComponentData emptyResult{.entityId = entt::null, .any = nullptr};
+        if (!_sceneDef)
+        {
+            addError("Definition not loaded");
+            return emptyResult;
+        }
+        const auto& typeComps = _sceneDef->registry().components();
         auto const itr = typeComps.find(_typeId);
         if(itr == typeComps.end())
         {
             addError("Could not find component type");
-            return {.entityId = entt::null, .any = nullptr};
+            return emptyResult;
         }
         const auto& comps = itr->second.components();
         auto itr2 = comps.begin();
@@ -1460,7 +1452,7 @@ namespace darmok
         if(itr2 == comps.end())
         {
             addError("Could not find component");
-            return {.entityId = entt::null, .any = nullptr};
+            return emptyResult;
         }
         return {.entityId = itr2->first, .any = &itr2->second};
     }
@@ -1594,11 +1586,6 @@ namespace darmok
     const SceneLoader::Definition& SceneLoader::getDefinition() const noexcept
     {
         return _impl->getDefinition();
-    }
-
-    void SceneLoader::reload() noexcept
-    {
-        _impl->reload();
     }
 
     Entity SceneLoader::addEntity(EntityId entityId) noexcept

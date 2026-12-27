@@ -789,7 +789,6 @@ namespace darmok
             addLoad(std::move(func));
         }
 
-        void reload() noexcept;
         Entity addEntity(EntityId entityId) noexcept;
 
         [[nodiscard]] Task<EntityResult> loadAsync(std::stop_token stop, const Definition& sceneDef, Scene& scene) noexcept;

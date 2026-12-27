@@ -34,7 +34,7 @@ namespace darmok::editor
 
         auto& assetRefUpdater = app.getProject().getAssetReferenceUpdater();
 #ifdef _DEBUG
-        assetRefUpdater.addTypeField<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(EditorSceneElementType::CameraComponent, "font_path");
+        assetRefUpdater.addTypeField<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(SceneElementType::CameraComponent, "font_path");
 #endif
 
         return {};

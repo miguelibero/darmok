@@ -2,24 +2,24 @@
 
 namespace darmok::editor
 {    
-    EditorSceneComponentUpdater::EditorSceneComponentUpdater(IComponentLoadContext& loadContext) noexcept
+    SceneDefinitionComponentUpdater::SceneDefinitionComponentUpdater(IComponentLoadContext& loadContext) noexcept
         : _loadContext{loadContext}
     {
     }
 
-    EditorSceneComponentUpdater& EditorSceneComponentUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
+    SceneDefinitionComponentUpdater& SceneDefinitionComponentUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
     {
         _updateDelegates[type].push_back(std::move(delegate));
         return *this;
     }
 
-    EditorSceneComponentUpdater& EditorSceneComponentUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
+    SceneDefinitionComponentUpdater& SceneDefinitionComponentUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
     {
         _removeDelegates[type].push_back(std::move(delegate));
         return *this;
     }
 
-    void EditorSceneComponentUpdater::onSceneComponentUpdated(const Any& comp) noexcept
+    void SceneDefinitionComponentUpdater::onSceneComponentUpdated(const Any& comp) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(comp));
         if(itr == _updateDelegates.end())
@@ -32,7 +32,7 @@ namespace darmok::editor
         }
     }
 
-    void EditorSceneComponentUpdater::onSceneComponentRemoved(const Any& comp) noexcept
+    void SceneDefinitionComponentUpdater::onSceneComponentRemoved(const Any& comp) noexcept
     {
         auto itr = _removeDelegates.find(protobuf::getTypeId(comp));
         if(itr == _removeDelegates.end())
@@ -45,24 +45,24 @@ namespace darmok::editor
         }
     }
 
-    EditorEntityComponentUpdater::EditorEntityComponentUpdater(IComponentLoadContext& loadContext) noexcept
+    SceneDefinitionEntityComponentUpdater::SceneDefinitionEntityComponentUpdater(IComponentLoadContext& loadContext) noexcept
         : _loadContext{ loadContext }
     {
     }
 
-    EditorEntityComponentUpdater& EditorEntityComponentUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
+    SceneDefinitionEntityComponentUpdater& SceneDefinitionEntityComponentUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
     {
         _updateDelegates[type].push_back(std::move(delegate));
         return *this;
     }
 
-    EditorEntityComponentUpdater& EditorEntityComponentUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
+    SceneDefinitionEntityComponentUpdater& SceneDefinitionEntityComponentUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
     {
         _removeDelegates[type].push_back(std::move(delegate));
         return *this;
     }
 
-    void EditorEntityComponentUpdater::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    void SceneDefinitionEntityComponentUpdater::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(comp));
         if (itr == _updateDelegates.end())
@@ -75,7 +75,7 @@ namespace darmok::editor
         }
     }
 
-    void EditorEntityComponentUpdater::onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    void SceneDefinitionEntityComponentUpdater::onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept
     {
         auto itr = _removeDelegates.find(protobuf::getTypeId(comp));
         if(itr == _removeDelegates.end())
@@ -88,24 +88,24 @@ namespace darmok::editor
         }
     }
 
-    EditorCameraComponentUpdater::EditorCameraComponentUpdater(IComponentLoadContext& loadContext) noexcept
+    SceneDefinitionCameraComponentUpdater::SceneDefinitionCameraComponentUpdater(IComponentLoadContext& loadContext) noexcept
         : _loadContext{loadContext}
     {
     }
 
-    EditorCameraComponentUpdater& EditorCameraComponentUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
+    SceneDefinitionCameraComponentUpdater& SceneDefinitionCameraComponentUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
     {
         _updateDelegates[type].push_back(std::move(delegate));
         return *this;
     }
 
-    EditorCameraComponentUpdater& EditorCameraComponentUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
+    SceneDefinitionCameraComponentUpdater& SceneDefinitionCameraComponentUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
     {
         _removeDelegates[type].push_back(std::move(delegate));
         return *this;
     }
 
-    void EditorCameraComponentUpdater::onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    void SceneDefinitionCameraComponentUpdater::onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(comp));
         if(itr == _updateDelegates.end())
@@ -118,7 +118,7 @@ namespace darmok::editor
         }
     }
 
-    void EditorCameraComponentUpdater::onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    void SceneDefinitionCameraComponentUpdater::onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept
     {
         auto itr = _removeDelegates.find(protobuf::getTypeId(comp));
         if(itr == _removeDelegates.end())
@@ -131,24 +131,24 @@ namespace darmok::editor
         }
     }
 
-    EditorAssetUpdater::EditorAssetUpdater(IComponentLoadContext& loadContex) noexcept
+    SceneDefinitionAssetUpdater::SceneDefinitionAssetUpdater(IComponentLoadContext& loadContex) noexcept
         : _loadContext{loadContex}
     {
     }
 
-    EditorAssetUpdater& EditorAssetUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
+    SceneDefinitionAssetUpdater& SceneDefinitionAssetUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
     {
         _updateDelegates[type].push_back(std::move(delegate));
         return *this;
     }
 
-    EditorAssetUpdater& EditorAssetUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
+    SceneDefinitionAssetUpdater& SceneDefinitionAssetUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
     {
         _removeDelegates[type].push_back(std::move(delegate));
         return *this;
     }
 
-    void EditorAssetUpdater::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
+    void SceneDefinitionAssetUpdater::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(asset));
         if(itr == _updateDelegates.end())
@@ -161,7 +161,7 @@ namespace darmok::editor
         }
     }
 
-    void EditorAssetUpdater::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
+    void SceneDefinitionAssetUpdater::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
     {
         auto itr = _removeDelegates.find(protobuf::getTypeId(asset));
         if(itr == _removeDelegates.end())
@@ -174,24 +174,24 @@ namespace darmok::editor
         }
     }
 
-    EditorAssetReferenceUpdater::EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater(scene, scene)
+    SceneDefinitionAssetReferenceUpdater::SceneDefinitionAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : SceneDefinitionAssetReferenceUpdater(scene, scene)
     {
     }
 
-    EditorAssetReferenceUpdater::EditorAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, ISceneDefinitionUpdater& updater) noexcept
+    SceneDefinitionAssetReferenceUpdater::SceneDefinitionAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, ISceneDefinitionUpdater& updater) noexcept
         : _scene{scene}
         , _updater{updater}
     {
     }
 
-    EditorAssetReferenceUpdater& EditorAssetReferenceUpdater::addDelegate(DelegateConfig config) noexcept
+    SceneDefinitionAssetReferenceUpdater& SceneDefinitionAssetReferenceUpdater::addDelegate(DelegateConfig config) noexcept
     {
         _delegates.push_back(std::move(config));
         return *this;
     }
 
-    EditorAssetReferenceUpdater::DelegateRefsMap EditorAssetReferenceUpdater::getDelegates(IdType assetType) const noexcept
+    SceneDefinitionAssetReferenceUpdater::DelegateRefsMap SceneDefinitionAssetReferenceUpdater::getDelegates(IdType assetType) const noexcept
     {
         DelegateRefsMap delegates;
 
@@ -207,7 +207,7 @@ namespace darmok::editor
         return delegates;
     }
 
-    bool EditorAssetReferenceUpdater::foreachAssetRefSceneComponent(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
+    bool SceneDefinitionAssetReferenceUpdater::foreachAssetRefSceneComponent(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         auto compRef = _scene.getSceneComponent(typeId);
         if(!compRef)
@@ -227,7 +227,7 @@ namespace darmok::editor
         return compChanged && _updater.setSceneComponent(comp);
     }
 
-    bool EditorAssetReferenceUpdater::foreachAssetRefEntityComponent(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
+    bool SceneDefinitionAssetReferenceUpdater::foreachAssetRefEntityComponent(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         auto typeComps = _scene.getTypeComponents(typeId);
         if (!typeComps)
@@ -253,7 +253,7 @@ namespace darmok::editor
         return changed;
     }
 
-    bool EditorAssetReferenceUpdater::foreachAssetRefCameraComponent(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
+    bool SceneDefinitionAssetReferenceUpdater::foreachAssetRefCameraComponent(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         bool changed = false;
         for(auto& [entityId, camDef] : _scene.getTypeComponents<Camera::Definition>())
@@ -279,7 +279,7 @@ namespace darmok::editor
         return changed;
     }
 
-    bool EditorAssetReferenceUpdater::foreachAssetRefAsset(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
+    bool SceneDefinitionAssetReferenceUpdater::foreachAssetRefAsset(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         auto changed = false;
         for(auto& [path, assetRef] : _scene.getAssets(typeId))
@@ -305,7 +305,7 @@ namespace darmok::editor
         return changed;
     }
 
-    bool EditorAssetReferenceUpdater::foreachAssetRefElement(const ForeachPredicate& pred, IdType assetType) noexcept
+    bool SceneDefinitionAssetReferenceUpdater::foreachAssetRefElement(const ForeachPredicate& pred, IdType assetType) noexcept
     {
         auto changed = false;
         for(auto& [key, delegates] : getDelegates(assetType))
@@ -343,7 +343,7 @@ namespace darmok::editor
         return changed;
     }
 
-    bool EditorAssetReferenceUpdater::updateEntitiesWithAssetRef(const std::string& path, IdType assetType) noexcept
+    bool SceneDefinitionAssetReferenceUpdater::updateEntitiesWithAssetRef(const std::string& path, IdType assetType) noexcept
     {
         return foreachAssetRefElement([&path](Any& any, IDelegate<>& delegate)
         {
@@ -351,7 +351,7 @@ namespace darmok::editor
         }, assetType);
     }
 
-    bool EditorAssetReferenceUpdater::updateAssetRefs(const std::string& oldPath, const std::string& newPath, IdType assetType) noexcept
+    bool SceneDefinitionAssetReferenceUpdater::updateAssetRefs(const std::string& oldPath, const std::string& newPath, IdType assetType) noexcept
     {
         return foreachAssetRefElement([&newPath, &oldPath](Any& any, IDelegate<>& delegate)
         {
@@ -359,17 +359,17 @@ namespace darmok::editor
         }, assetType);
     }
 
-    void EditorAssetReferenceUpdater::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
+    void SceneDefinitionAssetReferenceUpdater::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
     {
         updateEntitiesWithAssetRef(path.generic_string(), protobuf::getTypeId(asset));
     }
 
-    void EditorAssetReferenceUpdater::onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept
+    void SceneDefinitionAssetReferenceUpdater::onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept
     {
         updateAssetRefs(oldPath.generic_string(), path.generic_string(), protobuf::getTypeId(asset));
     }
 
-    void EditorAssetReferenceUpdater::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
+    void SceneDefinitionAssetReferenceUpdater::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
     {
         updateAssetRefs(path.generic_string(), "", protobuf::getTypeId(asset));
     }
