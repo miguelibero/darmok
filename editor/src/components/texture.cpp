@@ -32,6 +32,7 @@ namespace darmok::editor
 
         app.getProject().getAssetUpdater()
             .addType<Texture>()
+            .addType<Texture, Texture::Source>()
             .addType<TextureAtlas>();
 
         return {};
