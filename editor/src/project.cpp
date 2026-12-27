@@ -70,6 +70,12 @@ namespace darmok::editor
             .fallback = _app.getAssets(),
         });
 
+        _sceneDefWrapper.addEntityListener(*this);
+        _sceneDefWrapper.addSceneComponentListener(*this);
+        _sceneDefWrapper.addEntityComponentListener(*this);
+        _sceneDefWrapper.addCameraComponentListener(*this);
+        _sceneDefWrapper.addAssetListener(*this);
+
         _requestReset = false;
         return {};
     }
@@ -83,6 +89,12 @@ namespace darmok::editor
         _sceneCompUpdater.reset();
         _entityCompUpdater.reset();
         _cameraCompUpdater.reset();
+
+        _sceneDefWrapper.removeEntityListener(*this);
+        _sceneDefWrapper.removeSceneComponentListener(*this);
+        _sceneDefWrapper.removeEntityComponentListener(*this);
+        _sceneDefWrapper.removeCameraComponentListener(*this);
+        _sceneDefWrapper.removeAssetListener(*this);
 
         return {};
     }
@@ -457,8 +469,6 @@ namespace darmok::editor
             _loadError = loadResult.error();
             return unexpected{ std::move(loadResult).error() };
         }
-        DARMOK_TRY(_app.getOrAddComponent<SceneAppComponent>());
-
         for (auto& entity : _scene->getComponents<Camera>())
         {
             if (auto cam = _scene->getComponent<Camera>(entity))
@@ -671,7 +681,72 @@ namespace darmok::editor
 
     void EditorProject::onSceneChanged() noexcept
     {
+        _sceneLoader.reload();
         commitHistory();
     }
 
+    void EditorProject::onEntityCreated(EntityId) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onEntityDestroyed(EntityId) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onEntityReparented(EntityId, EntityId, EntityId) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onSceneComponentUpdated(const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onSceneComponentRemoved(const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onEntityComponentUpdated(EntityId, const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onEntityComponentRemoved(EntityId, const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onCameraComponentUpdated(EntityId, const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onCameraComponentRemoved(EntityId, const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onAssetAdded(const std::filesystem::path&, const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onAssetUpdated(const std::filesystem::path&, const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onAssetPathChanged(const std::filesystem::path&, const std::filesystem::path&, const Any&) noexcept
+    {
+        onSceneChanged();
+    }
+
+    void EditorProject::onAssetRemoved(const std::filesystem::path&, const Any&) noexcept
+    {
+        onSceneChanged();
+    }
 } // namespace darmok::editor
