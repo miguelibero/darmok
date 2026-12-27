@@ -67,6 +67,8 @@ namespace darmok::editor
         app.getProject().getAssetReferenceUpdater()
             .addDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, std::make_unique<MaterialTexturesEditorUpdater>());
 
+        app.getProject().getAssetUpdater().addDelegate<Material>();
+
         auto& inspector = app.getInspectorView();
         DARMOK_TRY(inspector.addEditor<MaterialInspectorEditor>());
         return {};

@@ -81,6 +81,7 @@ namespace darmok::editor
         EditorSceneComponentUpdater& getSceneComponentUpdater() noexcept;
         EditorEntityComponentUpdater& getEntityComponentUpdater() noexcept;
         EditorCameraComponentUpdater& getCameraComponentUpdater() noexcept;
+        EditorAssetUpdater& getAssetUpdater() noexcept;
 
         std::shared_ptr<Scene> getScene() noexcept;
         std::shared_ptr<const Scene> getScene() const noexcept;
@@ -121,6 +122,7 @@ namespace darmok::editor
         std::optional<EditorSceneComponentUpdater> _sceneCompUpdater;
         std::optional<EditorEntityComponentUpdater> _entityCompUpdater;
         std::optional<EditorCameraComponentUpdater> _cameraCompUpdater;
+        std::optional<EditorAssetUpdater> _assetUpdater;
 
         Task<expected<void, std::string>> saveSceneAsync(std::stop_token stop, bool forceNewPath = false) noexcept;
         Task<expected<void, std::string>> openSceneAsync(std::stop_token stop) noexcept;

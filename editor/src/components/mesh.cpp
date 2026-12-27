@@ -67,8 +67,6 @@ namespace darmok::editor
         return unexpected{"selected mesh not found in scene"};
     }
 
-
-
     MeshPreview::MeshPreview(const glm::uvec2& size) noexcept
         : ScenePreview{"Mesh Preview", size}
     {
