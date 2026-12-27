@@ -143,6 +143,7 @@ namespace darmok::editor
         ImFont* _symbolsFont;
         float _mainToolbarHeight;
         bool _historyPending = false;
+        bool _aboutPopupRequested = false;
 
         static const ImGuiWindowFlags _fixedFlags;
         std::vector<std::unique_ptr<IEditorAppComponent>> _comps;
