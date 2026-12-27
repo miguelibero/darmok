@@ -1,59 +1,7 @@
 #include <darmok-editor/sync.hpp>
 
 namespace darmok::editor
-{
-    void IEditorEntityListener::onEntityAdded(EntityId entityId, EntityId parentId) noexcept
-    {
-    }
-
-    void IEditorEntityListener::onEntityDestroyed(EntityId entityId) noexcept
-    {
-    }
-
-    void IEditorEntityListener::onEntityReparented(EntityId entityId, EntityId oldParentId) noexcept
-    {
-    }
-
-    void IEditorSceneComponentListener::onSceneComponentUpdated(const Any& comp) noexcept
-    {
-    }
-    
-    void IEditorSceneComponentListener::onSceneComponentRemoved(const Any& comp) noexcept
-    {
-    }
-
-    void IEditorEntityComponentListener::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
-    {
-    }
-
-    void IEditorEntityComponentListener::onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept
-    {
-    }
-
-    void IEditorCameraComponentListener::onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept
-    {
-    }
-
-    void IEditorCameraComponentListener::onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept
-    {
-    }
-
-    void IEditorAssetListener::onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept
-    {
-    }
-
-    void IEditorAssetListener::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
-    {
-    }
-
-    void IEditorAssetListener::onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept
-    {
-    }
-
-    void IEditorAssetListener::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
-    {
-    }
-
+{    
     EditorSceneComponentUpdater::EditorSceneComponentUpdater(IComponentLoadContext& loadContext) noexcept
         : _loadContext{loadContext}
     {
@@ -226,7 +174,12 @@ namespace darmok::editor
         }
     }
 
-    EditorAssetReferenceUpdater::EditorAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, IEditorSceneUpdater& updater) noexcept
+    EditorAssetReferenceUpdater::EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
+        : EditorAssetReferenceUpdater(scene, scene)
+    {
+    }
+
+    EditorAssetReferenceUpdater::EditorAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, ISceneDefinitionUpdater& updater) noexcept
         : _scene{scene}
         , _updater{updater}
     {
@@ -271,7 +224,7 @@ namespace darmok::editor
                 compChanged = true;
             }
         }
-        return compChanged && _updater.updateSceneComponent(comp);
+        return compChanged && _updater.setSceneComponent(comp);
     }
 
     bool EditorAssetReferenceUpdater::foreachAssetRefEntityComponent(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
@@ -292,7 +245,7 @@ namespace darmok::editor
                     compChanged = true;
                 }
             }
-            if(compChanged && _updater.updateEntityComponent(entityId, comp))
+            if(compChanged && _updater.setEntityComponent(entityId, comp))
             {
                 changed = true;
             }
@@ -317,7 +270,7 @@ namespace darmok::editor
                         compChanged = true;
                     }
                 }
-                if(compChanged && _updater.updateCameraComponent(entityId, comp))
+                if(compChanged && _updater.setCameraComponent(entityId, comp))
                 {
                     changed = true;
                 }
@@ -344,7 +297,7 @@ namespace darmok::editor
                     assetChanged = true;
                 }
             }
-            if(assetChanged && _updater.updateAsset(path, asset))
+            if(assetChanged && _updater.setAsset(path, asset))
             {
                 changed = true;
             }

@@ -196,10 +196,9 @@ namespace darmok::editor
                 {
                     continue;
                 }
-                auto result = _delegate->removeAsset(assetPath);
-                if (!result)
+                if(!_delegate->removeAsset(assetPath))
                 {
-                    return prefixError("deleting folder", result.error());
+                    return unexpected{"deleting folder"};
                 }
             }
             return true;
@@ -212,10 +211,10 @@ namespace darmok::editor
             {
                 return false;
             }
-            auto result = _delegate->changeAssetPath(folderPath, (folderPath.parent_path() / newFilename).lexically_normal());
-            if (!result)
+            auto newFolderPath = (folderPath.parent_path() / newFilename).lexically_normal();
+            if(!_delegate->changeAssetPath(folderPath, newFolderPath))
             {
-                return prefixError("renaming folder", result.error());
+                return unexpected{"renaming folder"};
             }
             return true;
         }
@@ -245,10 +244,9 @@ namespace darmok::editor
                 {
                     std::filesystem::path assetPath{*assetPathStr};
                     auto newPath = (_currentPath / path / assetPath.filename()).lexically_normal();
-                    auto changeResult = _delegate->changeAssetPath(assetPath, newPath);
-                    if (!changeResult)
+                    if(!_delegate->changeAssetPath(assetPath, newPath))
                     {
-                        result = prefixError("changing asset path", changeResult.error());
+                        result = unexpected{"changing asset path"};
                     }
                     else
                     {
@@ -285,10 +283,9 @@ namespace darmok::editor
         }
         if (state.action == ImguiUtils::AssetDrawState::Action::Delete)
         {
-            auto result = _delegate->removeAsset(path);
-            if (!result)
+            if(!_delegate->removeAsset(path))
             {
-                return prefixError("deleting asset", result.error());
+                return unexpected{"deleting asset"};
             }
             return true;
         }
@@ -300,10 +297,9 @@ namespace darmok::editor
                 return false;
             }
             auto newPath = (path.parent_path() / newFilename).lexically_normal();
-            auto result = _delegate->changeAssetPath(path, newPath);
-            if (!result)
+            if(!_delegate->changeAssetPath(path, newPath))
             {
-                return prefixError("renaming asset", result.error());
+                return unexpected{"renaming asset"};
             }
             return true;
         }

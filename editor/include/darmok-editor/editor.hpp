@@ -59,6 +59,7 @@ namespace darmok::editor
         Scene& getScene() noexcept;
         const Scene& getScene() const noexcept;
         const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept;
+        SceneDefinitionWrapper& getSceneDefinition() noexcept;
 		IComponentLoadContext& getComponentLoadContext() noexcept;
 
         RenderResult renderChild(google::protobuf::Message& msg, const RenderOptions& options = {}) noexcept;
@@ -157,22 +158,20 @@ namespace darmok::editor
 
         RenderResult afterRender(Definition& def, const RenderOptions& options, bool changed) noexcept override
         {
-            auto& proj = BaseObjectEditor::getProject();
+            auto& sceneDef = BaseObjectEditor::getSceneDefinition();
             if (ImGui::Button("Remove Component"))
             {
-                auto removeResult = proj.removeSceneComponent(protobuf::getTypeId(def));
-                if (!removeResult)
+                if(!sceneDef.removeSceneComponent(protobuf::getTypeId(def)))
                 {
-                    return unexpected{ std::move(removeResult).error() };
+                    return unexpected{"failed to remove scene definition component"};
                 }
                 changed = true;
             }
             else if (changed)
             {
-                auto updateResult = proj.updateSceneComponent(def);
-                if (!updateResult)
+                if(!sceneDef.setSceneComponent(def))
                 {
-					return unexpected{ std::move(updateResult).error() };
+                    return unexpected{"failed to update scene definition component"};
                 }
             }
             return ObjectEditor<Definition>::afterRender(def, options, changed);
@@ -197,22 +196,20 @@ namespace darmok::editor
                 return unexpected{ "missing entity id" };
             }
             auto entityId = *entityIdPtr;
-            auto& proj = BaseObjectEditor::getProject();
+            auto& sceneDef = BaseObjectEditor::getSceneDefinition();
             if (ImGui::Button("Remove Component"))
             {
-                auto removeResult = proj.removeEntityComponent(entityId, protobuf::getTypeId(def));
-                if (!removeResult)
+                if(!sceneDef.removeEntityComponent(entityId, protobuf::getTypeId(def)))
                 {
-                    return unexpected{ std::move(removeResult).error() };
+                    return unexpected{"failed to remove scene definition entity component"};
                 }
                 changed = true;
             }
             else if (changed)
             {
-                auto updateResult = proj.updateEntityComponent(entityId, def);
-                if (!updateResult)
+                if(!sceneDef.setEntityComponent(entityId, def))
                 {
-                    return unexpected{ std::move(updateResult).error() };
+                    return unexpected{"failed to update scene definition entity component"};
                 }
             }
             return ObjectEditor<Definition>::afterRender(def, options, changed);
@@ -238,22 +235,20 @@ namespace darmok::editor
                 return unexpected{"missing entity id"};
             }
             auto entityId = *entityIdPtr;
-            auto& proj = BaseObjectEditor::getProject();
+            auto& sceneDef = BaseObjectEditor::getSceneDefinition();
             if (ImGui::Button("Remove Component"))
             {
-                auto removeResult = proj.removeCameraComponent(entityId, protobuf::getTypeId(def));
-                if (!removeResult)
+                if(!sceneDef.removeCameraComponent(entityId, protobuf::getTypeId(def)))
                 {
-                    return unexpected{ std::move(removeResult).error() };
+                    return unexpected{"failed to remove camera component"};
                 }
                 changed = true;
             }
             else if (changed)
             {
-                auto updateResult = proj.updateCameraComponent(entityId, def);
-                if (!updateResult)
+                if(!sceneDef.setCameraComponent(entityId, def))
                 {
-                    return unexpected{ std::move(updateResult).error() };
+                    return unexpected{"failed to update camera component"};
                 }
             }
 
@@ -285,16 +280,15 @@ namespace darmok::editor
                 return unexpected{"missing path"};
             }
             auto path = *pathPtr;
-            auto& proj = BaseObjectEditor::getProject();
+            auto& sceneDef = BaseObjectEditor::getSceneDefinition();
 
             if (ImGui::Button("Remove Asset"))
             {
-                auto result = proj.removeAsset(path);
-                if(!result)
+                if(!sceneDef.removeAsset(path))
                 {
-                    return unexpected{"failed to remove scene definition asset: " + result.error() };
+                    return unexpected{"failed to remove scene definition asset" };
                 }
-                result = afterAssetRemoved(path);
+                auto result = afterAssetRemoved(path);
                 if(!result)
                 {
                     return unexpected{std::move(result).error()};
@@ -303,10 +297,9 @@ namespace darmok::editor
             }
             else if (changed)
             {
-                auto result = proj.updateAsset(path, def);
-                if (!result)
+                if(!sceneDef.setAsset(path, def))
                 {
-                    return unexpected{ std::move(result).error() };
+                    return unexpected{"failed to update scene definition asset"};
                 }
             }
             return ObjectEditor<Definition>::afterRender(def, options, changed);
