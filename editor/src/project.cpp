@@ -1,14 +1,6 @@
 #include <darmok-editor/project.hpp>
-#include <darmok-editor/components/texture.hpp>
-#include <darmok-editor/components/program.hpp>
-#include <darmok-editor/components/mesh.hpp>
-#include <darmok-editor/components/material.hpp>
-#include <darmok-editor/components/skeleton.hpp>
-#include <darmok-editor/components/text.hpp>
-#include <darmok-editor/components/camera.hpp>
-#include <darmok-editor/components/render.hpp>
-#include <darmok-editor/components/physics3d.hpp>
 #include <darmok-editor/utils.hpp>
+#include <darmok-editor/editor.hpp>
 
 #include <darmok/app.hpp>
 #include <darmok/asset.hpp>
@@ -40,6 +32,59 @@
 
 namespace darmok::editor
 {
+
+    void IEditorEntityListener::onEntityAdded(EntityId entityId, EntityId parentId) noexcept
+    {
+    }
+
+    void IEditorEntityListener::onEntityDestroyed(EntityId entityId) noexcept
+    {
+    }
+
+    void IEditorEntityListener::onEntityReparented(EntityId entityId, EntityId oldParentId) noexcept
+    {
+    }
+
+    void IEditorSceneComponentListener::onSceneComponentUpdated(const Any& comp) noexcept
+    {
+    }
+    
+    void IEditorSceneComponentListener::onSceneComponentRemoved(const Any& comp) noexcept
+    {
+    }
+
+    void IEditorEntityComponentListener::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    {
+    }
+
+    void IEditorEntityComponentListener::onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    {
+    }
+
+    void IEditorCameraComponentListener::onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    {
+    }
+
+    void IEditorCameraComponentListener::onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    {
+    }
+
+    void IEditorAssetListener::onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+    }
+
+    void IEditorAssetListener::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+    }
+
+    void IEditorAssetListener::onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept
+    {
+    }
+
+    void IEditorAssetListener::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+    }
+
     const FileDialogOptions EditorProject::_dialogOptions =
     {
         .filters = { "*.dpj", "*.dpj.xml", "*.dpj.json" },
@@ -61,14 +106,10 @@ namespace darmok::editor
         _sceneLoader.setAssetPackConfig({
             .fallback = app.getAssets()
         });
-        addAssetReferenceUpdater<CameraAssetReferenceUpdater>();
-        addAssetReferenceUpdater<RenderableAssetReferenceUpdater>();
-        addAssetReferenceUpdater<SkeletalAnimationAssetReferenceUpdater>();
-        addAssetReferenceUpdater<TextureAssetReferenceUpdater>();
-        addAssetReferenceUpdater<MaterialAssetReferenceUpdater>();
-        addAssetReferenceUpdater<TextAssetReferenceUpdater>();
-        addAssetReferenceUpdater<Physics3dAssetReferenceUpdater>();
     }
+
+    // for forward declared unique_ptr properties
+    EditorProject::~EditorProject() noexcept = default;
 
     expected<void, std::string> EditorProject::init(const ProgramCompilerConfig& progCompilerConfig) noexcept
     {
@@ -90,6 +131,17 @@ namespace darmok::editor
     {
         clearPath();
         _requestReset = false;
+
+        _entityListeners.clear();
+        _sceneCompListeners.clear();
+        _entityCompListeners.clear();
+        _cameraCompListeners.clear();
+        _assetListeners.clear();
+        _assetRefUpdater.reset();
+        _sceneCompUpdater.reset();
+        _entityCompUpdater.reset();
+        _cameraCompUpdater.reset();
+
         return {};
     }
 
@@ -232,19 +284,9 @@ namespace darmok::editor
         transDef.set_name("New Entity");
         transDef.set_parent(parentEntityId);
         _sceneDefWrapper.setComponent(entityId, transDef);
-
-        if (_scene)
+        for (auto& listener : _entityListeners)
         {
-            auto entity = _sceneLoader.addEntity(entityId);
-
-            auto& context = getComponentLoadContext();
-            auto& trans = _scene->getOrAddComponent<Transform>(entity);
-            auto loadResult = SceneArchive::loadComponent(trans, transDef, context);
-            if (!loadResult)
-            {
-                onSceneChanged();
-                return unexpected{ std::move(loadResult).error() };
-            }
+            listener.get().onEntityAdded(entityId, parentEntityId);
         }
         onSceneChanged();
         return entityId;
@@ -256,10 +298,9 @@ namespace darmok::editor
         {
             return false;
         }
-        if (_scene)
+        for(auto& listener : _entityListeners)
         {
-            auto entity = getComponentLoadContext().getEntity(entityId);
-            _scene->destroyEntity(entity);
+            listener.get().onEntityDestroyed(entityId);
         }
         onSceneChanged();
         return true;
@@ -268,11 +309,21 @@ namespace darmok::editor
     expected<bool, std::string> EditorProject::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
     {
         auto result = _sceneDefWrapper.reparentEntity(childEntity, parentEntity);
-        if(result && *result)
+        if (!result)
         {
-            onSceneChanged();
+            return unexpected{std::move(result).error()};
         }
-        return result;
+        auto oldParentEntity = *result;
+        if(oldParentEntity == parentEntity)
+        {
+            return false;
+        }
+        for(auto& listener : _entityListeners)
+        {
+            listener.get().onEntityReparented(childEntity, oldParentEntity);
+        }
+        onSceneChanged();
+        return true;
     }
 
     expected<std::filesystem::path, std::string> EditorProject::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
@@ -289,55 +340,273 @@ namespace darmok::editor
         }
         if(childPaths.empty())
         {
-            notifyAssetPathChanged(oldPath, *result);
+            notifyAssetPathChanged(*result, oldPath);
         }
         for(auto const& childPath : childPaths)
         {
-            auto childNewPath = (*result / childPath.lexically_normal().lexically_relative(oldPath.lexically_normal())).lexically_normal();
-            notifyAssetPathChanged(childPath, childNewPath);
+            auto childNewPath = (*result / childPath.lexically_relative(oldPath)).lexically_normal();
+            notifyAssetPathChanged(childNewPath, childPath);
         }
         onSceneChanged();
-        if(_scene)
-        {
-            DARMOK_TRY(updateScene());
-        }
         return result;
+    }
+
+    void EditorProject::notifyAssetPathChanged(const std::filesystem::path& newPath, const std::filesystem::path& oldPath) noexcept
+    {
+        if (auto asset = getSceneDefinition().getAsset(newPath))
+        {
+            for(auto& listener : _assetListeners)
+            {
+                listener.get().onAssetPathChanged(newPath, oldPath, *asset);
+            }
+        }
+    }
+
+    expected<void, std::string> EditorProject::updateEntityComponent(EntityId entityId, const Message& def) noexcept
+    {
+        if(!_sceneDefWrapper.setComponent(entityId, def))
+        {
+            return unexpected{"failed to update entity component definition"};
+        }
+        if (auto anyRef = _sceneDefWrapper.getComponent(entityId, protobuf::getTypeId(def)))
+        {
+            for(auto& listener : _entityCompListeners)
+            {
+                listener.get().onEntityComponentUpdated(entityId, *anyRef);
+            }
+        }
+        onSceneChanged();
+        return {};
+    }
+
+    expected<void, std::string> EditorProject::removeEntityComponent(EntityId entityId, IdType type) noexcept
+    {
+        auto compAnyRef = _sceneDefWrapper.getComponent(entityId, type);
+        if(!compAnyRef)
+        {
+            return unexpected{"no component of type in entity"};
+        }
+        // copy since it will be destroyed
+        auto compAny = *compAnyRef;
+        if(!_sceneDefWrapper.removeComponent(entityId, type))
+        {
+            return unexpected{"failed to remove entity component definition"};
+        }
+        for (auto& listener : _entityCompListeners)
+        {
+            listener.get().onEntityComponentRemoved(entityId, compAny);
+        }
+        onSceneChanged();
+        return {};
+    }
+
+    expected<void, std::string> EditorProject::updateSceneComponent(const Message& def) noexcept
+    {
+        if(!_sceneDefWrapper.setSceneComponent(def))
+        {
+            return unexpected{"failed to update scene component definition"};
+        }
+        if (auto compAny = _sceneDefWrapper.getSceneComponent(protobuf::getTypeId(def)))
+        {
+            for(auto& listener : _sceneCompListeners)
+            {
+                listener.get().onSceneComponentUpdated(*compAny);
+            }
+        }
+        onSceneChanged();
+        return {};
+    }
+
+    expected<void, std::string> EditorProject::removeSceneComponent(IdType type) noexcept
+    {
+        auto compAnyRef = _sceneDefWrapper.getSceneComponent(type);
+        if(!compAnyRef)
+        {
+            return unexpected{"no scene component of type"};
+        }
+        // copy since it will be destroyed
+        auto compAny = *compAnyRef;
+        if(!_sceneDefWrapper.removeSceneComponent(type))
+        {
+            return unexpected{"failed to remove scene definition component"};
+        }
+        for (auto& listener : _sceneCompListeners)
+        {
+            listener.get().onSceneComponentRemoved(compAny);
+        }
+        onSceneChanged();
+        return {};
+    }
+
+    expected<void, std::string> EditorProject::updateCameraComponent(EntityId entityId, const Message& def) noexcept
+    {
+        auto camDef = _sceneDefWrapper.getComponent<Camera::Definition>(entityId);
+        if(!camDef)
+        {
+            return unexpected<std::string>{"missing camera definition"};
+        }
+        CameraDefinitionWrapper camWrap{*camDef};
+        if(!camWrap.setComponent(def))
+        {
+            return unexpected{"failed to update camera component definition"};
+        }
+        if(auto compAny = camWrap.getComponent(protobuf::getTypeId(def)))
+        {
+            for(auto& listener : _cameraCompListeners)
+            {
+                listener.get().onCameraComponentUpdated(entityId, *compAny);
+            }
+        }
+        onSceneChanged();
+        return {};
+    }
+
+    expected<void, std::string> EditorProject::removeCameraComponent(EntityId entityId, IdType type) noexcept
+    {
+        auto camDef = _sceneDefWrapper.getComponent<Camera::Definition>(entityId);
+        if(!camDef)
+        {
+            return unexpected<std::string>{"missing camera definition"};
+        }
+        CameraDefinitionWrapper cam{*camDef};
+        auto compAnyRef = cam.getComponent(type);
+        if(!compAnyRef)
+        {
+            return unexpected{"no camera component definition of that type"};
+        }
+        // copy since it will be destroyed
+        auto compAny = *compAnyRef;
+        if(!cam.removeComponent(type))
+        {
+            return unexpected{"failed to remove camera component definition"};
+        }
+        for (auto& listener : _cameraCompListeners)
+        {
+            listener.get().onCameraComponentRemoved(entityId, compAny);
+        }
+        onSceneChanged();
+        return {};
+    }
+
+    expected<std::filesystem::path, std::string> EditorProject::addAsset(const std::filesystem::path& path, const Message& asset) noexcept
+    {
+        auto result = _sceneDefWrapper.addAsset(path, asset);
+        if(!result)
+        {
+            return unexpected{std::move(result).error()};
+        }
+        if(auto assetAnyRef = _sceneDefWrapper.getAsset(path))
+        {
+            for(auto listener : _assetListeners)
+            {
+                listener.get().onAssetAdded(path, *assetAnyRef);
+            }
+        }
+        onSceneChanged();
+        return result;
+    }
+
+    expected<void, std::string> EditorProject::updateAsset(const std::filesystem::path& path, const Message& asset) noexcept
+    {
+        if(!_sceneDefWrapper.setAsset(path, asset))
+        {
+            return unexpected{"failed to set asset definition"};
+        }
+        if (auto assetAnyRef = _sceneDefWrapper.getAsset(path))
+        {
+            for(auto listener : _assetListeners)
+            {
+                listener.get().onAssetUpdated(path, *assetAnyRef);
+            }
+        }
+        onSceneChanged();
+        return {};
+    }
+
+    expected<void, std::string> EditorProject::removeAsset(const std::filesystem::path& path) noexcept
+    {
+        auto assetAnyRef = _sceneDefWrapper.getAsset(path);
+        if(!assetAnyRef)
+        {
+            return unexpected{"no asset in path"};
+        }
+        // copy since it will be destroyed
+        auto assetAny = *assetAnyRef;
+        if(!_sceneDefWrapper.removeAsset(path))
+        {
+            return unexpected{"failed to remove asset definition"};
+        }
+        for(auto listener : _assetListeners)
+        {
+            listener.get().onAssetRemoved(path, assetAny);
+        }
+        onSceneChanged();
+        return {};
+    }
+
+    void EditorProject::addEntityListener(IEditorEntityListener& listener) noexcept
+    {
+        _entityListeners.emplace_back(listener);
+    }
+
+    void EditorProject::addSceneComponentListener(IEditorSceneComponentListener& listener) noexcept
+    {
+        _sceneCompListeners.emplace_back(listener);
+    }
+
+    void EditorProject::addEntityComponentListener(IEditorEntityComponentListener& listener) noexcept
+    {
+        _entityCompListeners.emplace_back(listener);
+    }
+
+    void EditorProject::addCameraComponentListener(IEditorCameraComponentListener& listener) noexcept
+    {
+        _cameraCompListeners.emplace_back(listener);
     }
 
     void EditorProject::addAssetListener(IEditorAssetListener& listener) noexcept
     {
-        _assetListeners.push_back(&listener);
+        _assetListeners.emplace_back(listener);
     }
 
-    bool EditorProject::removeAssetListener(IEditorAssetListener& listener) noexcept
+    EditorAssetReferenceUpdater& EditorProject::getAssetReferenceUpdater() noexcept
     {
-        return std::erase(_assetListeners, &listener) > 0;
+        if (!_assetRefUpdater)
+        {
+            _assetRefUpdater = std::make_unique<EditorAssetReferenceUpdater>(getSceneDefinition(), *this);
+            addAssetListener(*_assetRefUpdater);
+        }
+        return *_assetRefUpdater;
     }
 
-    void EditorProject::notifyAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    EditorSceneComponentUpdater& EditorProject::getSceneComponentUpdater() noexcept
     {
-        auto asset = _sceneDefWrapper.getAsset(newPath);
-        if(!asset)
+        if(!_sceneCompUpdater)
         {
-            return;
+            _sceneCompUpdater = std::make_unique<EditorSceneComponentUpdater>(getComponentLoadContext());
+            addSceneComponentListener(*_sceneCompUpdater);
         }
-        for(auto listener : _assetListeners)
-        {
-            listener->onAssetPathChanged(*asset, oldPath, newPath);
-        }
+        return *_sceneCompUpdater;
     }
 
-    void EditorProject::notifyAssetUpdated(const std::filesystem::path& path) noexcept
+    EditorEntityComponentUpdater& EditorProject::getEntityComponentUpdater() noexcept
     {
-        auto asset = _sceneDefWrapper.getAsset(path);
-        if(!asset)
+        if(!_entityCompUpdater)
         {
-            return;
+            _entityCompUpdater = std::make_unique<EditorEntityComponentUpdater>(getComponentLoadContext());
+            addEntityComponentListener(*_entityCompUpdater);
         }
-        for(auto listener : _assetListeners)
+        return *_entityCompUpdater;
+    }
+
+    EditorCameraComponentUpdater& EditorProject::getCameraComponentUpdater() noexcept
+    {
+        if(!_cameraCompUpdater)
         {
-            listener->onAssetUpdated(*asset, path);
+            _cameraCompUpdater = std::make_unique<EditorCameraComponentUpdater>(getComponentLoadContext());
+            addCameraComponentListener(*_cameraCompUpdater);
         }
+        return *_cameraCompUpdater;
     }
 
     bool EditorProject::commitHistory() noexcept

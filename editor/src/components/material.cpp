@@ -15,6 +15,53 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> MaterialEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+
+        if (section == MainMenuSection::AddAsset)
+        {
+            DARMOK_TRY(_app->drawAssetComponentMenu("Material", Material::createDefinition()));
+        }
+
+        return {};
+    }
+
+    expected<void, std::string> MaterialEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        auto texDelegate = [](const std::string& newPath, const std::string& oldPath, protobuf::Material& material)
+        {
+            auto changed = false;
+            for(auto& tex : *material.mutable_textures())
+            {
+                if(tex.texture_path() == oldPath)
+                {
+                    tex.set_texture_path(newPath);
+                    changed = true;
+                }
+            }
+            return changed;
+        };
+
+        app.getProject().getAssetReferenceUpdater()
+            .addDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, std::move(texDelegate));
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<MaterialInspectorEditor>());
+
+    }
+
+    expected<void, std::string> MaterialEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
 	MaterialTextureEditor::MaterialTextureEditor(std::string_view label, Material::TextureDefinition::Type type)
 		: _label{ label }
 		, _type{ type }
@@ -253,23 +300,4 @@ namespace darmok::editor
         }
 		return changed;
 	}
-
-    MaterialAssetReferenceUpdater::MaterialAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene }
-    {
-        auto texDelegate = [](protobuf::Material& material, const std::string& oldPath, const std::string& newPath)
-        {
-            auto changed = false;
-            for(auto& tex : *material.mutable_textures())
-            {
-                if(tex.texture_path() == oldPath)
-                {
-                    tex.set_texture_path(newPath);
-                    changed = true;
-                }
-            }
-            return changed;
-        };
-        addDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(MessageType::Asset, std::move(texDelegate));
-    }
 }

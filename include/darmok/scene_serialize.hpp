@@ -278,7 +278,7 @@ namespace darmok
         OptionalRef<RegistryComponents> getTypeComponents(IdType typeId) noexcept;
         OptionalRef<Any> getComponent(EntityId entity, IdType typeId) noexcept;
         bool destroyEntity(EntityId entity) noexcept;
-        expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept;
+        expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept;
         bool removeComponent(EntityId entity, IdType typeId) noexcept;
         bool removeComponent(const Any& anyComp) noexcept;
         void clearEntities() noexcept;

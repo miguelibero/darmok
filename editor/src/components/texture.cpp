@@ -6,6 +6,37 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> TextureEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+
+        if(section == MainMenuSection::AddAsset)
+        {
+            DARMOK_TRY(_app->drawAssetComponentMenu("Texture", Texture::createSource()));
+        }
+
+        return {};
+    }
+
+    expected<void, std::string> TextureEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        app.getProject().getAssetReferenceUpdater()
+            .addFieldDelegate<protobuf::TextureAtlas, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, "texture_path");
+
+        return {};
+    }
+
+    expected<void, std::string> TextureEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
     TextureFileInput::TextureFileInput(const std::string& label, glm::vec2 maxPreviewSize) noexcept
         : _label{label}, _maxPreviewSize{maxPreviewSize}
     {
@@ -185,9 +216,4 @@ namespace darmok::editor
         return {};
     }
 
-    TextureAssetReferenceUpdater::TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene }
-    {
-        addFieldDelegate<protobuf::TextureAtlas, protobuf::TextureSource, protobuf::Texture>(MessageType::Asset, "texture_path");
-    }
 }

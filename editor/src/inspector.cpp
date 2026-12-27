@@ -35,12 +35,10 @@ namespace darmok::editor
     {
         DARMOK_TRY(addEditor<SceneInspectorEditor>());
         DARMOK_TRY(addEditor<TransformInspectorEditor>());
-        DARMOK_TRY(addEditor<CameraInspectorEditor>());
         DARMOK_TRY(addEditor<PointLightInspectorEditor>());
         DARMOK_TRY(addEditor<DirectionalLightInspectorEditor>());
         DARMOK_TRY(addEditor<SpotLightInspectorEditor>());
         DARMOK_TRY(addEditor<AmbientLightInspectorEditor>());
-        DARMOK_TRY(addEditor<RenderableInspectorEditor>());
         DARMOK_TRY(addEditor<PrefabInspectorEditor>());
         DARMOK_TRY(addEditor<CubeInspectorEditor>());
         DARMOK_TRY(addEditor<SphereInspectorEditor>());
@@ -50,7 +48,6 @@ namespace darmok::editor
         DARMOK_TRY(addEditor<BoundingBoxInspectorEditor>());
         DARMOK_TRY(addEditor<ConeInspectorEditor>());
         DARMOK_TRY(addEditor<CylinderInspectorEditor>());
-        DARMOK_TRY(addEditor<MaterialInspectorEditor>());
         DARMOK_TRY(addEditor<ProgramSourceInspectorEditor>());
         DARMOK_TRY(addEditor<ProgramDefinitionInspectorEditor>());
         DARMOK_TRY(addEditor<MeshSourceInspectorEditor>());
@@ -59,16 +56,7 @@ namespace darmok::editor
         DARMOK_TRY(addEditor<TextureDefinitionInspectorEditor>());
         DARMOK_TRY(addEditor<LuaScriptInspectorEditor>());
         DARMOK_TRY(addEditor<LuaScriptRunnerInspectorEditor>());
-        DARMOK_TRY(addEditor<ForwardRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<DeferredRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<SkyboxRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<GridRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<ShadowRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<ShadowDebugRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<FrustumCullerInspectorEditor>());
-        DARMOK_TRY(addEditor<OcclusionCullerInspectorEditor>());
-        DARMOK_TRY(addEditor<CullingDebugRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<LightingRenderComponentInspectorEditor>());
+        
         DARMOK_TRY(addEditor<FreelookControllerInspectorEditor>());
         DARMOK_TRY(addEditor<FrameAnimationUpdaterInspectorEditor>());
         return {};

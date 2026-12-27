@@ -20,24 +20,128 @@
 
 namespace darmok::editor
 {
-    class BX_NO_VTABLE IEditorAssetListener
+    class BX_NO_VTABLE IEditorEntityUpdater
     {
-    public:
+      public:
         using Message = google::protobuf::Message;
-        using Descriptor = google::protobuf::Descriptor;
 
-        virtual ~IEditorAssetListener() = default;
-        virtual void onAssetUpdated(const Message& asset, const std::filesystem::path& path) noexcept = 0;
-        virtual void onAssetPathChanged(const Message& asset, const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
-        virtual void onAssetDeleted(const Descriptor& desc, const std::filesystem::path& path) noexcept = 0;
+        virtual ~IEditorEntityUpdater() = default;
+        virtual expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept = 0;
+        virtual expected<bool, std::string> destroyEntity(EntityId entity) noexcept = 0;
+        virtual expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept = 0;
     };
 
-    class EditorProject final
+    class BX_NO_VTABLE IEditorSceneComponentUpdater
+    {
+      public:
+        using Message = google::protobuf::Message;
+
+        virtual ~IEditorSceneComponentUpdater() = default;
+        virtual expected<void, std::string> updateSceneComponent(const Message& def) noexcept = 0;
+        virtual expected<void, std::string> removeSceneComponent(IdType type) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE IEditorEntityComponentUpdater
+    {
+      public:
+        using Message = google::protobuf::Message;
+
+        virtual ~IEditorEntityComponentUpdater() = default;
+        virtual expected<void, std::string> updateEntityComponent(EntityId entityId, const Message& def) noexcept = 0;
+        virtual expected<void, std::string> removeEntityComponent(EntityId entityId, IdType type) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE IEditorCameraComponentUpdater
+    {
+      public:
+        using Message = google::protobuf::Message;
+
+        virtual ~IEditorCameraComponentUpdater() = default;
+        virtual expected<void, std::string> updateCameraComponent(EntityId entityId, const Message& def) noexcept = 0;
+        virtual expected<void, std::string> removeCameraComponent(EntityId entityId, IdType type) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE IEditorAssetUpdater
+    {
+      public:
+        using Message = google::protobuf::Message;
+
+        virtual ~IEditorAssetUpdater() = default;
+
+        virtual expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& path, const Message& def) noexcept = 0;
+        virtual expected<void, std::string> updateAsset(const std::filesystem::path& path, const Message& def) noexcept = 0;
+        virtual expected<void, std::string> removeAsset(const std::filesystem::path& path) noexcept = 0;
+        virtual expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE IEditorSceneUpdater : public IEditorEntityUpdater, public IEditorSceneComponentUpdater,
+        public IEditorEntityComponentUpdater, public IEditorCameraComponentUpdater, public IEditorAssetUpdater
+    {
+    };
+
+    class BX_NO_VTABLE IEditorEntityListener
+    {
+      public:
+        virtual ~IEditorEntityListener() = default;
+        virtual void onEntityAdded(EntityId entityId, EntityId parentId) noexcept;
+        virtual void onEntityDestroyed(EntityId entityId) noexcept;
+        virtual void onEntityReparented(EntityId entityId, EntityId oldParentId) noexcept;
+    };
+
+    class BX_NO_VTABLE IEditorSceneComponentListener
+    {
+    public:
+        using Any = google::protobuf::Any;
+
+        virtual ~IEditorSceneComponentListener() = default;
+        virtual void onSceneComponentUpdated(const Any& comp) noexcept;
+        virtual void onSceneComponentRemoved(const Any& comp) noexcept;
+    };
+
+    class BX_NO_VTABLE IEditorEntityComponentListener
+    {
+      public:
+        using Any = google::protobuf::Any;
+
+        virtual ~IEditorEntityComponentListener() = default;
+        virtual void onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept;
+        virtual void onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept;
+    };
+
+    class BX_NO_VTABLE IEditorCameraComponentListener
+    {
+      public:
+        using Any = google::protobuf::Any;
+
+        virtual ~IEditorCameraComponentListener() = default;
+        virtual void onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept;
+        virtual void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept;
+    };
+
+    class BX_NO_VTABLE IEditorAssetListener
+    {
+      public:
+        using Any = google::protobuf::Any;
+
+        virtual ~IEditorAssetListener() = default;
+        virtual void onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept;
+        virtual void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept;
+        virtual void onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept;
+        virtual void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept;
+    };
+
+    class EditorAssetReferenceUpdater;
+    class EditorSceneComponentUpdater;
+    class EditorEntityComponentUpdater;
+    class EditorCameraComponentUpdater;
+
+    class EditorProject final : public IEditorSceneUpdater
     {
     public:
         using Message = google::protobuf::Message;
 
         EditorProject(App& app) noexcept;
+        ~EditorProject() noexcept;
 
         expected<void, std::string> init(const ProgramCompilerConfig& progCompilerConfig) noexcept;
         expected<void, std::string> shutdown() noexcept;
@@ -46,7 +150,6 @@ namespace darmok::editor
         FrameCoroutine& openSceneSpawn() noexcept;
         FrameCoroutine& importSceneSpawn() noexcept;
         FrameCoroutine& exportSceneSpawn() noexcept;
-
 
         expected<void, std::string> updateScene() noexcept;
         void requestResetScene() noexcept;
@@ -58,207 +161,40 @@ namespace darmok::editor
         expected<void, std::string> redo() noexcept;
 
         expected<void, std::string> render() noexcept;
-        expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept;
-        expected<bool, std::string> destroyEntity(EntityId entity) noexcept;
-        expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept;
 
-        template <typename T, typename Def = T::Definition>
-        expected<void, std::string> updateEntityComponent(EntityId entityId, const Def& def) noexcept
-        {
-            if(!_sceneDefWrapper.setComponent(entityId, def))
-            {
-                return unexpected{"failed to update entity component definition"};
-            }
-            if(_scene)
-            {
-                auto& context = getComponentLoadContext();
-                auto entity = context.getEntity(entityId);
-                auto& comp = _scene->getOrAddComponent<T>(entity);
-                auto loadResult = SceneArchive::loadComponent(comp, def, context);
-                if(!loadResult)
-                {
-                    return unexpected{std::move(loadResult).error()};
-                }
-            }
-            onSceneChanged();
-            return {};
-        }
+        // IEditorEntityUpdater
+        expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept override;
+        expected<bool, std::string> destroyEntity(EntityId entity) noexcept override;
+        expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
 
-        template <typename T, typename Def = T::Definition>
-        expected<void, std::string> removeEntityComponent(EntityId entityId) noexcept
-        {
-            if(!_sceneDefWrapper.removeComponent<Def>(entityId))
-            {
-                return unexpected{"failed to remove entity component definition"};
-            }
-            if(_scene)
-            {
-                auto entity = getComponentLoadContext().getEntity(entityId);
-                auto viewResult = _scene->removeComponent<T>(entity);
-                if(!viewResult)
-                {
-                    return unexpected{"failed to remove entity component"};
-                }
-            }
-            onSceneChanged();
-            return {};
-        }
-        
-        template<typename T, typename Def = T::Definition>
-        expected<void, std::string> updateSceneComponent(const Def& def) noexcept
-        {
-            if(!_sceneDefWrapper.setSceneComponent(def))
-            {
-                return unexpected{"failed to update scene component definition"};
-            }
-            if (_scene)
-            {
-                auto compResult = _scene->getOrAddSceneComponent<T>();
-                if(!compResult)
-                {
-                    return unexpected{std::move(compResult).error()};
-                }
-                auto& comp = compResult.value().get();
-                auto loadResult = SceneArchive::loadComponent(comp, def, getComponentLoadContext());
-                if(!loadResult)
-                {
-                    return unexpected{std::move(loadResult).error()};
-                }
-            }
-            onSceneChanged();
-            return {};
-        }
+        // IEditorSceneComponentUpdater
+        expected<void, std::string> updateSceneComponent(const Message& def) noexcept override;
+        expected<void, std::string> removeSceneComponent(IdType type) noexcept override;
 
-        template <typename T, typename Def = T::Definition>
-        expected<void, std::string> removeSceneComponent() noexcept
-        {
-            if(!_sceneDefWrapper.removeSceneComponent<Def>())
-            {
-                return unexpected{"failed to remove scene definition component"};
-            }
-            if(_scene)
-            {
-                auto viewResult = _scene->removeSceneComponent<T>();
-                if(!viewResult)
-                {
-                    return unexpected{std::move(viewResult).error()};
-                }
-            }
+        // IEditorEntityComponentUpdater
+        expected<void, std::string> updateEntityComponent(EntityId entityId, const Message& def) noexcept override;
+        expected<void, std::string> removeEntityComponent(EntityId entityId, IdType type) noexcept override;
 
-            onSceneChanged();
-            return {};
-        }
+        // IEditorCameraComponentUpdater
+        expected<void, std::string> updateCameraComponent(EntityId entityId, const Message& def) noexcept override;
+        expected<void, std::string> removeCameraComponent(EntityId entityId, IdType type) noexcept override;
 
-        template<typename T, typename Def = T::Definition>
-        expected<void, std::string> updateCameraComponent(EntityId entityId, const Def& def) noexcept
-        {
-            auto camDef = _sceneDefWrapper.getComponent<Camera::Definition>(entityId);
-            if(!camDef)
-            {
-                return unexpected<std::string>{"missing camera definition"};
-            }
-            CameraDefinitionWrapper camWrap{*camDef};
-            if(!camWrap.setComponent(def))
-            {
-                return unexpected{"failed to update camera component definition"};
-            }
-            if (_scene)
-            {
-                auto& context = getComponentLoadContext();
-                auto entity = context.getEntity(entityId);
-                auto& cam = _scene->getOrAddComponent<Camera>(entity);
-                auto compResult = cam.getOrAddComponent<T>();
-                if(!compResult)
-                {
-                    return unexpected{std::move(compResult).error()};
-                }
-                auto loadResult = SceneArchive::loadComponent(compResult.value().get(), def, context);
-                if(!loadResult)
-                {
-                    return unexpected{std::move(loadResult).error()};
-                }
-            }
-            onSceneChanged();
-            return {};
-        }
+        // IEditorAssetUpdater
+        expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& path, const Message& def) noexcept override;
+        expected<void, std::string> updateAsset(const std::filesystem::path& path, const Message& def) noexcept override;
+        expected<void, std::string> removeAsset(const std::filesystem::path& path) noexcept override;
+        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
 
-        
-        template <typename T, typename Def = T::Definition>
-        expected<void, std::string> removeCameraComponent(EntityId entityId) noexcept
-        {
-            auto camDef = _sceneDefWrapper.getComponent<Camera::Definition>(entityId);
-            if(!camDef)
-            {
-                return unexpected<std::string>{"missing camera definition"};
-            }
-            CameraDefinitionWrapper camWrap{*camDef};
-            if(!camWrap.removeComponent<Def>())
-            {
-                return unexpected{"failed to remove camera component definition"};
-            }
-            if(_scene)
-            {
-                auto entity = getComponentLoadContext().getEntity(entityId);
-                expected<bool, std::string> viewResult = false;
-                if(auto cam = _scene->getComponent<Camera>(entity))
-                {
-                    viewResult = cam->removeComponent<T>();
-                }
-                if(!viewResult)
-                {
-                    return unexpected{std::move(viewResult).error()};
-                }
-            }
-            onSceneChanged();
-            return {};
-        }
-
-        template <typename T, typename Def = T::Definition>
-        expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& path, const Def& def) noexcept
-        {
-            auto result = _sceneDefWrapper.addAsset(path, def);
-            if (result)
-            {
-                notifyAssetUpdated(*result);
-            }
-            onSceneChanged();
-            return result;
-        }
-
-        template <typename T, typename Def = T::Definition>
-        expected<void, std::string> updateAsset(const std::filesystem::path& path, const Def& def) noexcept
-        {
-            if (!_sceneDefWrapper.setAsset(path, def))
-            {
-                return unexpected{"failed to set asset definition"};
-            }
-            auto result = getAssets().template reloadAsset<T>(path);
-            notifyAssetUpdated(path);
-            onSceneChanged();
-            return result;
-        }
-
-        template <typename T, typename Def = T::Definition>
-        expected<void, std::string> removeAsset(const std::filesystem::path& path) noexcept
-        {
-            if (!_sceneDefWrapper.removeAsset(path))
-            {
-                return unexpected{"failed to remove asset definition"};
-            }
-            auto desc = Def::GetDescriptor();
-            getAssets().template removeAsset<T>(path);
-            for (auto listener : _assetListeners)
-            {
-                listener->onAssetDeleted(*desc, path);
-            }
-            onSceneChanged();
-            return {};
-        }
-
+        void addEntityListener(IEditorEntityListener& listener) noexcept;
+        void addSceneComponentListener(IEditorSceneComponentListener& listener) noexcept;
+        void addEntityComponentListener(IEditorEntityComponentListener& listener) noexcept;
+        void addCameraComponentListener(IEditorCameraComponentListener& listener) noexcept;
         void addAssetListener(IEditorAssetListener& listener) noexcept;
-        bool removeAssetListener(IEditorAssetListener& listener) noexcept;
 
-        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
+        EditorAssetReferenceUpdater& getAssetReferenceUpdater() noexcept;
+        EditorSceneComponentUpdater& getSceneComponentUpdater() noexcept;
+        EditorEntityComponentUpdater& getEntityComponentUpdater() noexcept;
+        EditorCameraComponentUpdater& getCameraComponentUpdater() noexcept;
 
         std::shared_ptr<Scene> getScene() noexcept;
         std::shared_ptr<const Scene> getScene() const noexcept;
@@ -270,7 +206,6 @@ namespace darmok::editor
         const IComponentLoadContext& getComponentLoadContext() const noexcept;
         AssetPack& getAssets() noexcept;
         const AssetPack& getAssets() const noexcept;
-
 
     private:
         App& _app;
@@ -290,6 +225,16 @@ namespace darmok::editor
 
         static const FileDialogOptions _dialogOptions;
         static const FileDialogOptions _importDialogOptions;
+
+        std::vector<std::reference_wrapper<IEditorEntityListener>> _entityListeners;
+        std::vector<std::reference_wrapper<IEditorSceneComponentListener>> _sceneCompListeners;
+        std::vector<std::reference_wrapper<IEditorEntityComponentListener>> _entityCompListeners;
+        std::vector<std::reference_wrapper<IEditorCameraComponentListener>> _cameraCompListeners;
+        std::vector<std::reference_wrapper<IEditorAssetListener>> _assetListeners;
+        std::unique_ptr<EditorAssetReferenceUpdater> _assetRefUpdater;
+        std::unique_ptr<EditorSceneComponentUpdater> _sceneCompUpdater;
+        std::unique_ptr<EditorEntityComponentUpdater> _entityCompUpdater;
+        std::unique_ptr<EditorCameraComponentUpdater> _cameraCompUpdater;
 
         Task<expected<void, std::string>> saveSceneAsync(std::stop_token stop, bool forceNewPath = false) noexcept;
         Task<expected<void, std::string>> openSceneAsync(std::stop_token stop) noexcept;
@@ -311,16 +256,7 @@ namespace darmok::editor
 
         FrameCoroutine& startLoadCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept;
         void onSceneChanged() noexcept;
-        template<typename T>
-        void addAssetReferenceUpdater() noexcept
-        {
-            auto& updater = _assetReferenceUpdaters.emplace_back(std::make_unique<T>(_sceneDefWrapper));
-            addAssetListener(*updater);
-        }
-        void notifyAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
-        void notifyAssetUpdated(const std::filesystem::path& path) noexcept;
-        std::vector<IEditorAssetListener*> _assetListeners;
-        std::vector<std::unique_ptr<IEditorAssetListener>> _assetReferenceUpdaters;
+        void notifyAssetPathChanged(const std::filesystem::path& newPath, const std::filesystem::path& oldPath) noexcept;
     };
 
 
