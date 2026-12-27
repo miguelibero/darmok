@@ -183,7 +183,7 @@ namespace darmok::editor
         expected<void, std::string> handleHistoryShortcuts() noexcept;
         expected<void, std::string> renderMainToolbar() noexcept;
         void renderDockspace() noexcept;
-        void renderAboutDialog() noexcept;
+        bool renderAboutPopup() noexcept;
 
         using TransformDefinition = protobuf::Transform;
 

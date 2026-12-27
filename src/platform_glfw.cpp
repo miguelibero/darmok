@@ -1,37 +1,37 @@
-#include "detail/platform_glfw.hpp"
 
-#include "detail/app.hpp"
-#include "detail/input.hpp"
-#include "detail/window.hpp"
 #include <darmok/app.hpp>
 #include <darmok/stream.hpp>
 #include <darmok/utils.hpp>
 #include <darmok/window.hpp>
-#include <stdexcept>
-
-#include <bx/mutex.h>
-
-#include <GLFW/glfw3native.h>
-
-#include "detail/platform.hpp"
-#include <GLFW/glfw3.h>
-#include <algorithm>
-#include <bgfx/bgfx.h>
-#include <bx/bx.h>
-#include <bx/platform.h>
-#include <cstdint>
 #include <darmok/expected.hpp>
 #include <darmok/input.hpp>
 #include <darmok/string.hpp>
 #include <darmok/window_fwd.hpp>
-#include <filesystem>
+
+#include "detail/platform_glfw.hpp"
+#include "detail/app.hpp"
+#include "detail/input.hpp"
+#include "detail/window.hpp"
+#include "detail/platform.hpp"
+
+#include <GLFW/glfw3native.h>
+#include <GLFW/glfw3.h>
+#include <bx/bx.h>
+#include <bx/mutex.h>
+#include <bx/platform.h>
+#include <bgfx/bgfx.h>
 #include <glm/ext/vector_float3.hpp>
-#include <math.h>
+#include <tinyfiledialogs.h>
+
+#include <stdexcept>
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
-#include <tinyfiledialogs.h>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -262,6 +262,16 @@ namespace darmok
         events.post<FileDialogEvent>(std::move(result), std::move(_callback));
     }
 
+    OpenUrlCmd::OpenUrlCmd(std::string url) noexcept
+        : PlatformCmd(OpenUrl), _url{std::move(url)}
+    {
+    }
+
+    void OpenUrlCmd::process() noexcept
+    {
+        // glfwOpenURL(_url);
+    }
+
     bool PlatformCmd::process(PlatformCmd& cmd, PlatformImpl& plat) noexcept
     {
         // explicit cast to avoid virtual method for performance
@@ -284,6 +294,8 @@ namespace darmok
             break;
         case PlatformCmd::OpenFileDialog:
             static_cast<OpenFileDialogCmd&>(cmd).process(plat.getEvents(), plat.getGlfwWindow());
+        case PlatformCmd::OpenUrl:
+            static_cast<OpenUrlCmd&>(cmd).process();
         }
 
         return true;
@@ -1052,6 +1064,11 @@ namespace darmok
     void Platform::openFileDialog(FileDialogOptions options, FileDialogCallback callback) noexcept
     {
         _impl->pushCmd<OpenFileDialogCmd>(std::move(options), std::move(callback));
+    }
+
+    void Platform::openUrl(std::string url) noexcept
+    {
+        _impl->pushCmd<OpenUrlCmd>(std::move(url));
     }
 
     void* Platform::getWindowHandle() const noexcept

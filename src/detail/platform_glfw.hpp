@@ -151,6 +151,7 @@ namespace darmok
             ChangeWindowCursorMode,
             ChangeWindowTitle,
             OpenFileDialog,
+            OpenUrl,
         };
 
         PlatformCmd(Type type) noexcept;
@@ -216,6 +217,16 @@ namespace darmok
       private:
         FileDialogOptions _options;
         FileDialogCallback _callback;
+    };
+
+    class OpenUrlCmd final : public PlatformCmd
+    {
+      public:
+        OpenUrlCmd(std::string url) noexcept;
+        void process() noexcept;
+
+      private:
+        std::string _url;
     };
 
 #pragma endregion PlatformCmds

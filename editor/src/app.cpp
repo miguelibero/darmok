@@ -39,6 +39,11 @@
 
 namespace darmok::editor
 {
+    namespace EditorAppDetails
+    {
+        const char* aboutPopupTitle = "about darmok##AboutPopup";
+    }
+
     EditorApp::EditorApp(App& app) noexcept
         : _app{ app }
         , _sceneView{ *this }
@@ -351,10 +356,13 @@ namespace darmok::editor
                 DARMOK_TRY(onMainMenuRender(MainMenuSection::Help));
                 if (ImGui::MenuItem("About darmok"))
                 {
-                    renderAboutDialog();
+                    ImGui::OpenPopup(EditorAppDetails::aboutPopupTitle);
                 }
             }
         }
+
+        renderAboutPopup();
+
         return result;
     }
 
@@ -461,9 +469,38 @@ namespace darmok::editor
         return !CameraDefinitionWrapper{ *cam }.hasComponent(typeId);
     }
 
-    void EditorApp::renderAboutDialog() noexcept
+    bool EditorApp::renderAboutPopup() noexcept
     {
-        // TODO
+        if(auto popup = ImguiUtils::beginPopup(EditorAppDetails::aboutPopupTitle))
+        {
+            ImGui::TextUnformatted("lalala");
+
+            static const std::string url = "https://github.com/miguelibero/darmok";
+            ImGui::TextWrapped("%s", "darmok is a game engine created by Miguel Ibero <miguel@ibero.me> as a hobby project.");
+
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.26f, 0.59f, 0.98f, 1.0f));
+            ImGui::TextUnformatted(url.c_str());
+            ImGui::PopStyleColor();
+
+            if(ImGui::IsItemHovered())
+            {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+
+                if(ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                {
+                    _app.getWindow().openUrl(url);
+                }
+            }
+
+            ImGui::SetItemDefaultFocus();
+            auto result = ImGui::Button("OK", ImVec2{120, 0});
+            if(result)
+            {
+                ImGui::CloseCurrentPopup();
+            }
+            return true;
+        }
+        return false;
     }
 
     expected<void, std::string> EditorApp::renderMainToolbar() noexcept

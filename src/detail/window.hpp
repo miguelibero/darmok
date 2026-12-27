@@ -36,12 +36,13 @@ namespace darmok
         [[nodiscard]] WindowPhase getPhase() const noexcept;
         [[nodiscard]] const std::string& getTitle() const noexcept;
 
-        void requestTitle(const std::string& title);
+        void requestTitle(const std::string& title) noexcept;
         void requestVideoModeInfo() noexcept;
         void requestVideoMode(const VideoMode& mode) noexcept;
         void requestCursorMode(WindowCursorMode mode) noexcept;
         void requestDestruction() noexcept;
         Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept;
+        void openUrl(const std::string& title) noexcept;
 
         [[nodiscard]] glm::vec2 screenToWindowPoint(const glm::vec2& point) const noexcept;
         [[nodiscard]] glm::vec2 windowToScreenPoint(const glm::vec2& point) const noexcept;
