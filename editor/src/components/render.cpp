@@ -30,6 +30,8 @@ namespace darmok::editor
 
         auto& inspector = app.getInspectorView();
         DARMOK_TRY(inspector.addEditor<RenderableInspectorEditor>());
+
+        return {};
     }
 
     expected<void, std::string> RenderableEditorAppComponent::shutdown() noexcept

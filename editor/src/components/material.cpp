@@ -30,11 +30,22 @@ namespace darmok::editor
         return {};
     }
 
-    expected<void, std::string> MaterialEditorAppComponent::init(EditorApp& app) noexcept
+    class MaterialTexturesEditorUpdater : public IEditorObjectUpdater<protobuf::Material>
     {
-        _app = app;
+    public:
+        bool check(const protobuf::Material& material, const std::string& path) const noexcept override
+        {
+            for(auto& tex : material.textures())
+            {
+                if(tex.texture_path() == path)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
-        auto texDelegate = [](const std::string& newPath, const std::string& oldPath, protobuf::Material& material)
+        bool update(protobuf::Material& material, const std::string& oldPath, const std::string& newPath) noexcept override
         {
             auto changed = false;
             for(auto& tex : *material.mutable_textures())
@@ -46,14 +57,19 @@ namespace darmok::editor
                 }
             }
             return changed;
-        };
+        }
+    };
+
+    expected<void, std::string> MaterialEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
 
         app.getProject().getAssetReferenceUpdater()
-            .addDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, std::move(texDelegate));
+            .addDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, std::make_unique<MaterialTexturesEditorUpdater>());
 
         auto& inspector = app.getInspectorView();
         DARMOK_TRY(inspector.addEditor<MaterialInspectorEditor>());
-
+        return {};
     }
 
     expected<void, std::string> MaterialEditorAppComponent::shutdown() noexcept
