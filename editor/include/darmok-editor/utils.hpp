@@ -173,7 +173,7 @@ namespace darmok::editor
         void drawProtobufError(const google::protobuf::Any& def, const std::string& error) noexcept;
         std::optional<Finally<>> beginFrame(const char* name) noexcept;
 
-        std::optional<Finally<>> beginPopup(const char* name, ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_Modal, const ImVec2& size = {400, 0}) noexcept;
+        std::optional<Finally<>> beginPopup(const char* name, ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize, const ImVec2& size = {400, 0}) noexcept;
         ConfirmPopupAction drawConfirmPopup(const char* title, const char* text) noexcept;
         bool drawErrorPopup(const char* title, const char* text) noexcept;
         bool drawProgressPopup(const char* title, const char* text, float fraction) noexcept;
