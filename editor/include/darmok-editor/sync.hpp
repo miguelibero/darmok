@@ -114,6 +114,125 @@ namespace darmok::editor
         virtual void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept;
     };
 
+    
+    template <typename T = google::protobuf::Any>
+    class IEditorObjectUpdater
+    {
+      public:
+        virtual ~IEditorObjectUpdater() = default;
+        virtual bool check(const T& obj, const std::string& value) const noexcept = 0;
+        virtual bool update(T& obj, const std::string& oldValue, const std::string& newValue) noexcept = 0;
+    };
+
+    template <typename T>
+    class ReflectionFieldProtobufUpdater final : public IEditorObjectUpdater<>
+    {
+      public:
+        ReflectionFieldProtobufUpdater(const std::string& fieldName)
+            : _fieldName{fieldName}
+        {
+        }
+
+        bool check(const google::protobuf::Any& any, const std::string& value) const noexcept override
+        {
+            const auto* field = T::GetDescriptor()->FindFieldByName(_fieldName);
+            if(!field)
+            {
+                return false;
+            }
+            if(auto message = getMessage(any))
+            {
+
+                return T::GetReflection()->GetString(*message, field) == value;
+            }
+            return false;
+        }
+
+        bool update(google::protobuf::Any& any, const std::string& oldValue, const std::string& newValue) noexcept override
+        {
+            const auto* field = T::GetDescriptor()->FindFieldByName(_fieldName);
+            if(!field)
+            {
+                return false;
+            }
+            if(auto message = getMessage(any))
+            {
+                auto refl = T::GetReflection();
+                if(refl->GetString(*message, field) == oldValue)
+                {
+                    refl->SetString(&*message, field, newValue);
+                    return any.PackFrom(*message);
+                }
+            }
+            return false;
+        }
+
+      private:
+        std::string _fieldName;
+
+        static std::optional<T> getMessage(const google::protobuf::Any& any)
+        {
+            T message;
+            if(any.UnpackTo(&message))
+            {
+                return message;
+            }
+            return std::nullopt;
+        }
+    };
+
+    template <typename T>
+    class AnyPackProtobufUpdater final : public IEditorObjectUpdater<>
+    {
+      public:
+        AnyPackProtobufUpdater(std::unique_ptr<IEditorObjectUpdater<T>> updater)
+            : _updater{std::move(updater)}
+        {
+        }
+
+        bool check(const google::protobuf::Any& any, const std::string& value) const noexcept override
+        {
+            if(auto message = getMessage(any))
+            {
+                return _updater->check(*message, value);
+            }
+            return false;
+        }
+
+        bool update(google::protobuf::Any& any, const std::string& oldValue, const std::string& newValue) noexcept override
+        {
+            if(auto message = getMessage(any))
+            {
+                if(_updater->update(*message, oldValue, newValue))
+                {
+                    return any.PackFrom(*message);
+                }
+            }
+            return false;
+        }
+
+      private:
+        std::unique_ptr<IEditorObjectUpdater<T>> _updater;
+
+        static std::optional<T> getMessage(const google::protobuf::Any& any)
+        {
+            T message;
+            if(any.UnpackTo(&message))
+            {
+                return message;
+            }
+            return std::nullopt;
+        }
+    };
+
+    enum class EditorSceneElementType
+    {
+        SceneComponent,
+        EntityComponent,
+        CameraComponent,
+        Asset
+    };
+
     class EditorSceneComponentUpdater : public IEditorSceneComponentListener
     {
       public:
@@ -266,122 +385,42 @@ namespace darmok::editor
         void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept override;
     };
 
-    template <typename T = google::protobuf::Any>
-    class IEditorObjectUpdater
+    class EditorAssetUpdater : public IEditorAssetListener
     {
       public:
-        virtual ~IEditorObjectUpdater() = default;
-        virtual bool check(const T& obj, const std::string& value) const noexcept = 0;
-        virtual bool update(T& obj, const std::string& oldValue, const std::string& newValue) noexcept = 0;
-    };
+        using Delegate = std::function<void(const std::filesystem::path& path, const Any& def)>;
 
-    template <typename T>
-    class ReflectionFieldProtobufUpdater final : public IEditorObjectUpdater<>
-    {
-      public:
-        ReflectionFieldProtobufUpdater(const std::string& fieldName)
-            : _fieldName{fieldName}
-        {
-        }
+        EditorAssetUpdater(IComponentLoadContext& loadContex) noexcept;
 
-        bool check(const google::protobuf::Any& any, const std::string& value) const noexcept override
-        {
-            const auto* field = T::GetDescriptor()->FindFieldByName(_fieldName);
-            if(!field)
-            {
-                return false;
-            }
-            if(auto message = getMessage(any))
-            {
-                
-                return T::GetReflection()->GetString(*message, field) == value;
-            }
-            return false;
-        }
+        EditorAssetUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
+        EditorAssetUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
-        bool update(google::protobuf::Any& any, const std::string& oldValue, const std::string& newValue) noexcept override
+        template <typename T, typename Def = T::Definition>
+        EditorAssetUpdater& addDelegate()
         {
-            const auto* field = T::GetDescriptor()->FindFieldByName(_fieldName);
-            if(!field)
+            static const auto typeId = protobuf::getTypeId<Def>();
+            addUpdateDelegate(typeId, [this](const std::filesystem::path& path, const Any& any)
             {
-                return false;
-            }
-            if(auto message = getMessage(any))
+                auto result = _loadContext.getAssets().reloadAsset<T>(path);
+                DARMOK_LOG_TRY_PREFIX(result, "reloading asset");
+            });
+
+            addRemoveDelegate(typeId, [this](const std::filesystem::path& path, const Any& any)
             {
-                auto refl = T::GetReflection();
-                if(refl->GetString(*message, field) == oldValue)
-                {
-                    refl->SetString(&*message, field, newValue);
-                    return any.PackFrom(*message);
-                }
-            }
-            return false;
+                _loadContext.getAssets().removeAsset<T>(path);
+            });
+
+            return *this;
         }
 
       private:
-        std::string _fieldName;
+        IComponentLoadContext& _loadContext;
+        std::unordered_map<IdType, std::vector<Delegate>> _updateDelegates;
+        std::unordered_map<IdType, std::vector<Delegate>> _removeDelegates;
 
-        static std::optional<T> getMessage(const google::protobuf::Any& any)
-        {
-            T message;
-            if(any.UnpackTo(&message))
-            {
-                return message;
-            }
-            return std::nullopt;
-        }
-    };
-
-    template <typename T>
-    class AnyPackProtobufUpdater final : public IEditorObjectUpdater<>
-    {
-      public:
-        AnyPackProtobufUpdater(std::unique_ptr<IEditorObjectUpdater<T>> updater)
-            : _updater{std::move(updater)}
-        {
-        }
-
-        bool check(const google::protobuf::Any& any, const std::string& value) const noexcept override
-        {
-            if(auto message = getMessage(any))
-            {
-                return _updater->check(*message, value);
-            }
-            return false;
-        }
-
-        bool update(google::protobuf::Any& any, const std::string& oldValue, const std::string& newValue) noexcept override
-        {
-            if(auto message = getMessage(any))
-            {
-                if(_updater->update(*message, oldValue, newValue))
-                {
-                    return any.PackFrom(*message);
-                }
-            }
-            return false;
-        }
-
-      private:
-        std::unique_ptr<IEditorObjectUpdater<T>> _updater;
-
-        static std::optional<T> getMessage(const google::protobuf::Any& any)
-        {
-            T message;
-            if(any.UnpackTo(&message))
-            {
-                return message;
-            }
-            return std::nullopt;
-        }
-    };
-
-    enum class EditorSceneElementType
-    {
-        SceneComponent,
-        EntityComponent,
-        CameraComponent,
-        Asset
+        // IEditorAssetListener
+        void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept override;
+        void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept override;
     };
 
     class EditorAssetReferenceUpdater : public IEditorAssetListener

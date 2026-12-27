@@ -556,6 +556,16 @@ namespace darmok::editor
         return *_cameraCompUpdater;
     }
 
+    EditorAssetUpdater& EditorProject::getAssetUpdater() noexcept
+    {
+        if(!_assetUpdater)
+        {
+            _assetUpdater.emplace(getComponentLoadContext());
+            addAssetListener(*_assetUpdater);
+        }
+        return *_assetUpdater;
+    }
+
     bool EditorProject::commitHistory() noexcept
     {
         return _history.commit(_sceneDef);

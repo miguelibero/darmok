@@ -183,6 +183,49 @@ namespace darmok::editor
         }
     }
 
+    EditorAssetUpdater::EditorAssetUpdater(IComponentLoadContext& loadContex) noexcept
+        : _loadContext{loadContex}
+    {
+    }
+
+    EditorAssetUpdater& EditorAssetUpdater::addUpdateDelegate(IdType type, Delegate&& delegate)
+    {
+        _updateDelegates[type].push_back(std::move(delegate));
+        return *this;
+    }
+
+    EditorAssetUpdater& EditorAssetUpdater::addRemoveDelegate(IdType type, Delegate&& delegate)
+    {
+        _removeDelegates[type].push_back(std::move(delegate));
+        return *this;
+    }
+
+    void EditorAssetUpdater::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+        auto itr = _updateDelegates.find(protobuf::getTypeId(asset));
+        if(itr == _updateDelegates.end())
+        {
+            return;
+        }
+        for(auto& delegate : itr->second)
+        {
+            delegate(path, asset);
+        }
+    }
+
+    void EditorAssetUpdater::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+        auto itr = _removeDelegates.find(protobuf::getTypeId(asset));
+        if(itr == _removeDelegates.end())
+        {
+            return;
+        }
+        for(auto& delegate : itr->second)
+        {
+            delegate(path, asset);
+        }
+    }
+
     EditorAssetReferenceUpdater::EditorAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, IEditorSceneUpdater& updater) noexcept
         : _scene{scene}
         , _updater{updater}
