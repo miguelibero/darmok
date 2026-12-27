@@ -139,6 +139,7 @@ namespace darmok
         void requestVideoModeInfo() noexcept;
         void requestTitle(const std::string& title) noexcept;
         Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept;
+        void openUrl(const std::string& url) noexcept;
 
         [[nodiscard]] const std::string& getTitle() const noexcept;
         [[nodiscard]] float getAspect() const noexcept;

@@ -238,7 +238,7 @@ namespace darmok
         return _title;
     }
 
-    void WindowImpl::requestTitle(const std::string& title)
+    void WindowImpl::requestTitle(const std::string& title) noexcept
     {
         _plat.requestWindowTitle(title);
     }
@@ -255,6 +255,11 @@ namespace darmok
         });
 
         return tcs.getTask(stop);
+    }
+
+    void WindowImpl::openUrl(const std::string& title) noexcept
+    {
+        _plat.openUrl(title);
     }
 
     void WindowImpl::requestVideoModeInfo() noexcept
@@ -391,12 +396,17 @@ namespace darmok
 
     void Window::requestTitle(const std::string& title) noexcept
     {
-        _impl->requestTitle(std::move(title));
+        _impl->requestTitle(title);
     }
 
     Task<expected<FileDialogResult, std::string>> Window::openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept
     {
         return _impl->openFileDialog(stop, std::move(options));
+    }
+
+    void Window::openUrl(const std::string& url) noexcept
+    {
+        _impl->openUrl(url);
     }
 
     void Window::requestVideoModeInfo() noexcept

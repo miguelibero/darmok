@@ -862,12 +862,29 @@ namespace darmok::editor
             return pressed;
         }
 
+        std::optional<Finally<>> beginPopup(const char* name, ImGuiWindowFlags flags, const ImVec2& size) noexcept
+        {
+            ImGuiViewport* viewport = ImGui::GetMainViewport();
+
+            ImGui::SetNextWindowPos(
+                viewport->GetCenter(),
+                ImGuiCond_Appearing,
+                ImVec2(0.5f, 0.5f));
+
+            ImGui::SetNextWindowSize(size, ImGuiCond_Always);
+
+            if(!ImGui::BeginPopup(name, flags))
+            {
+                return std::nullopt;
+            }
+            return Finally{ImGui::EndPopup};
+        }
+
         ConfirmPopupAction drawConfirmPopup(const char* title, const char* text) noexcept
         {
             auto action = ConfirmPopupAction::None;
 
-            ImGui::SetNextWindowSize(ImVec2{400, 0}, ImGuiCond_Always);
-            if(ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            if(auto popup = beginPopup(title))
             {
                 ImGui::TextColored(ImVec4{1, 0.25f, 0.25f, 1.0f}, "%s", title);
                 ImGui::Separator();
@@ -889,16 +906,13 @@ namespace darmok::editor
                     action = ConfirmPopupAction::Cancel;
                 }
 
-                ImGui::EndPopup();
             }
             return action;
         }
 
         bool drawErrorPopup(const char* title, const char* text) noexcept
         {
-            ImGui::SetNextWindowSize(ImVec2{400, 0}, ImGuiCond_Always);
-            if(ImGui::BeginPopupModal(title, nullptr,
-                                      ImGuiWindowFlags_AlwaysAutoResize))
+            if(auto popup = beginPopup(title))
             {
                 ImGui::TextColored(ImVec4{1, 0.25f, 0.25f, 1.0f}, "%s", title);
                 ImGui::Separator();
@@ -911,7 +925,6 @@ namespace darmok::editor
                 {
                     ImGui::CloseCurrentPopup();
                 }
-                ImGui::EndPopup();
                 return result;
             }
             return false;
@@ -919,13 +932,10 @@ namespace darmok::editor
 
         bool drawProgressPopup(const char* title, const char* text, float fraction) noexcept
         {
-            ImGui::SetNextWindowSize(ImVec2{400, 0}, ImGuiCond_Always);
-
-            if(ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
+            if(auto popup = beginPopup(title))
             {
                 ImGui::TextUnformatted(text);
                 ImGui::ProgressBar(fraction, ImVec2{300.F, 0.F});
-                ImGui::EndPopup();
                 return fraction >= 1.0F;
             }
             return false;
