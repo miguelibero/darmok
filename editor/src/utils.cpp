@@ -134,7 +134,12 @@ namespace darmok::editor
                 {
                     requestDelete();
                 }
-                if (editable && ImGui::BeginPopupContextItem())
+                std::optional<Finally<>> itemPopup;
+                if (editable)
+                {
+                    itemPopup = ImguiUtils::beginPopupContextItem();
+                }
+                if (itemPopup)
                 {
                     if (ImGui::MenuItem("Rename"))
                     {
@@ -147,7 +152,6 @@ namespace darmok::editor
                     {
                         requestDelete();
                     }
-                    ImGui::EndPopup();
                 }
                 if (storage->GetBool(deleteConfirmId, false))
                 {
@@ -449,6 +453,15 @@ namespace darmok::editor
             if (ImGui::BeginMenu(label, enabled))
             {
                 return Finally{ImGui::EndMenu};
+            }
+            return std::nullopt;
+        }
+
+        std::optional<Finally<>> beginPopupContextItem(const char* strId, ImGuiPopupFlags flags) noexcept
+        {
+            if (ImGui::BeginPopupContextItem(strId, flags))
+            {
+                return Finally{ImGui::EndPopup};
             }
             return std::nullopt;
         }
