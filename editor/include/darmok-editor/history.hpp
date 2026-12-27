@@ -48,6 +48,8 @@ namespace darmok::editor
         bool canUndo() const noexcept;
         bool canRedo() const noexcept;
 
+        uint64_t getRevision() const noexcept;
+
         OptionalRef<const SceneHistoryStep> undo() noexcept;
         OptionalRef<const SceneHistoryStep> redo() noexcept;
 
@@ -60,5 +62,6 @@ namespace darmok::editor
         std::deque<SceneHistoryStep> _undo;
         std::vector<SceneHistoryStep> _redo;
         size_t _maxSteps;
+        uint64_t _revision = 0;
     };
 }
