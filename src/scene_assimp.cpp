@@ -820,12 +820,12 @@ namespace darmok
             meshSrc.set_name(convert<std::string>(assimpMesh->mName));
         }
         _meshPaths.emplace(assimpMesh, path);
-        auto assetResult = _scene.addAsset(path, meshSrc);
-        if(!assetResult)
+        auto newPath = _scene.addAsset(path, meshSrc);
+        if(!newPath)
         {
-            return unexpected{std::move(assetResult).error()};
+            return unexpected{"failed to add the asset"};
         }
-        return assetResult->string();
+        return newPath->generic_string();
     }
 
     std::string AssimpSceneDefinitionConverterImpl::getArmature(int index) noexcept

@@ -372,10 +372,10 @@ namespace darmok::editor
         if(ImGui::MenuItem(name))
         {
             auto path = _assetsView.getNewAssetPath(asset);
-            auto result = _proj.addAsset(path, asset);
+            auto result = _proj.getSceneDefinition().addAsset(path, asset);
             if(!result)
             {
-                return unexpected{std::move(result).error()};
+                return unexpected{"failed to add asset"};
             }
             return true;
         }
@@ -385,48 +385,48 @@ namespace darmok::editor
     expected<bool, std::string> EditorApp::drawSceneComponentMenu(const char* name, const Message& def) noexcept
     {
         ImGui::BeginDisabled(!canAddSceneComponent(protobuf::getTypeId(def)));
-        expected<bool, std::string> result{false};
         if(ImGui::MenuItem(name))
         {
-            result = _proj.updateSceneComponent(def).transform([]()
+            if (!_proj.getSceneDefinition().setSceneComponent(def))
             {
-                return true;
-            });
+                return unexpected{"failed to set scene component"};
+            }
+            return true;
         }
         ImGui::EndDisabled();
-        return result;
+        return false;
     }
 
     expected<bool, std::string> EditorApp::drawEntityComponentMenu(const char* name, const Message& def) noexcept
     {
         ImGui::BeginDisabled(!canAddEntityComponent(protobuf::getTypeId(def)));
-        expected<bool, std::string> result{false};
         if(ImGui::MenuItem(name))
         {
             auto entity = _inspectorView.getSelectedEntity();
-            result = _proj.updateEntityComponent(entity, def).transform([]()
+            if (!_proj.getSceneDefinition().setEntityComponent(entity, def))
             {
-                return true;
-            });
+                return unexpected{"failed to set entity component"};
+            }
+            return true;
         }
         ImGui::EndDisabled();
-        return result;
+        return false;
     }
 
     expected<bool, std::string> EditorApp::drawCameraComponentMenu(const char* name, const Message& def) noexcept
     {
         ImGui::BeginDisabled(!canAddCameraComponent(protobuf::getTypeId(def)));
-        expected<bool, std::string> result{false};
         if(ImGui::MenuItem(name))
         {
             auto entity = _inspectorView.getSelectedEntity();
-            result = _proj.updateCameraComponent(entity, def).transform([]()
+            if(!_proj.getSceneDefinition().setCameraComponent(entity, def))
             {
-                return true;
-            });
+                return unexpected{"failed to set camera component"};
+            }
+            return true;
         }
         ImGui::EndDisabled();
-        return result;
+        return false;
     }
 
     void EditorApp::showError(const std::string& error) noexcept
@@ -599,14 +599,14 @@ namespace darmok::editor
         return _proj.addEntity(parentEntity);
     }
 
-    expected<bool, std::string> EditorApp::destroyEntity(EntityId entityId) noexcept
+    bool EditorApp::destroyEntity(EntityId entityId) noexcept
     {
-        return _proj.destroyEntity(entityId);
+        return _proj.getSceneDefinition().destroyEntity(entityId);
     }
 
-    expected<bool, std::string> EditorApp::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
+    expected<EntityId, std::string> EditorApp::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
     {
-        return _proj.reparentEntity(childEntity, parentEntity);
+        return _proj.getSceneDefinition().reparentEntity(childEntity, parentEntity);
     }
 
     Entity EditorApp::getEntity(EntityId entityId) const noexcept
@@ -621,7 +621,10 @@ namespace darmok::editor
             *def->mutable_position() = convert<protobuf::Vec3>(trans.getPosition());
             *def->mutable_rotation() = convert<protobuf::Quat>(trans.getRotation());
             *def->mutable_scale() = convert<protobuf::Vec3>(trans.getScale());
-            return _proj.updateEntityComponent(entityId, *def);
+            if (!_proj.getSceneDefinition().setEntityComponent(entityId, *def))
+            {
+                return unexpected{"failed to update entity transform"};
+            }
         }
         return {};
     }
@@ -843,13 +846,13 @@ namespace darmok::editor
     {
     }
 
-    expected<void, std::string> EditorApp::removeAsset(const std::filesystem::path& path) noexcept
+    bool EditorApp::removeAsset(const std::filesystem::path& path) noexcept
     {
-        return _proj.removeAsset(path);
+        return _proj.getSceneDefinition().removeAsset(path);
     }
 
-    expected<std::filesystem::path, std::string> EditorApp::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    bool EditorApp::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
     {
-        return _proj.changeAssetPath(oldPath, newPath);
+        return _proj.getSceneDefinition().changeAssetPath(oldPath, newPath);
     }
 }

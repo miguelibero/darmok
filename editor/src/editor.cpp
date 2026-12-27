@@ -43,6 +43,11 @@ namespace darmok::editor
         return getProject().getSceneDefinition();
     }
 
+    SceneDefinitionWrapper& BaseObjectEditor::getSceneDefinition() noexcept
+    {
+        return getProject().getSceneDefinition();
+    }
+
     EditorApp& BaseObjectEditor::getApp() noexcept
     {
         return *_app;

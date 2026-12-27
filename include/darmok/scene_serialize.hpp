@@ -16,6 +16,7 @@
 #include <format>
 #include <memory>
 #include <string>
+#include <functional>
 #include <unordered_map>
 
 namespace darmok
@@ -253,7 +254,114 @@ namespace darmok
         OptionalRef<const Definition> _def;
     };
 
-    class DARMOK_EXPORT SceneDefinitionWrapper final : public ConstSceneDefinitionWrapper
+    class BX_NO_VTABLE ISceneDefinitionEntityUpdater
+    {
+      public:
+        virtual ~ISceneDefinitionEntityUpdater() = default;
+        virtual EntityId createEntity() noexcept = 0;
+        virtual bool destroyEntity(EntityId entity) noexcept = 0;
+        virtual expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionComponentUpdater
+    {
+      public:
+        using Message = google::protobuf::Message;
+
+        virtual ~ISceneDefinitionComponentUpdater() = default;
+        virtual bool setSceneComponent(const Message& def) noexcept = 0;
+        virtual bool removeSceneComponent(IdType type) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionEntityComponentUpdater
+    {
+      public:
+        using Message = google::protobuf::Message;
+
+        virtual ~ISceneDefinitionEntityComponentUpdater() = default;
+        virtual bool setEntityComponent(EntityId entityId, const Message& def) noexcept = 0;
+        virtual bool removeEntityComponent(EntityId entityId, IdType type) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionCameraComponentUpdater
+    {
+      public:
+        using Message = google::protobuf::Message;
+
+        virtual ~ISceneDefinitionCameraComponentUpdater() = default;
+        virtual bool setCameraComponent(EntityId entityId, const Message& def) noexcept = 0;
+        virtual bool removeCameraComponent(EntityId entityId, IdType type) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionAssetUpdater
+    {
+      public:
+        using Message = google::protobuf::Message;
+
+        virtual ~ISceneDefinitionAssetUpdater() = default;
+
+        virtual std::optional<std::filesystem::path> addAsset(const std::filesystem::path& pathPrefix, const Message& def) noexcept = 0;
+        virtual bool setAsset(const std::filesystem::path& path, const Message& def) noexcept = 0;
+        virtual bool removeAsset(const std::filesystem::path& path) noexcept = 0;
+        virtual bool changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionUpdater : public ISceneDefinitionEntityUpdater, public ISceneDefinitionComponentUpdater, public ISceneDefinitionEntityComponentUpdater, public ISceneDefinitionCameraComponentUpdater, public ISceneDefinitionAssetUpdater
+    {
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionEntityListener
+    {
+      public:
+        virtual ~ISceneDefinitionEntityListener() = default;
+        virtual void onEntityCreated(EntityId entityI) noexcept;
+        virtual void onEntityDestroyed(EntityId entityId) noexcept;
+        virtual void onEntityReparented(EntityId entityId, EntityId parentId, EntityId oldParentId) noexcept;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionComponentListener
+    {
+      public:
+        using Any = google::protobuf::Any;
+
+        virtual ~ISceneDefinitionComponentListener() = default;
+        virtual void onSceneComponentUpdated(const Any& comp) noexcept;
+        virtual void onSceneComponentRemoved(const Any& comp) noexcept;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionEntityComponentListener
+    {
+      public:
+        using Any = google::protobuf::Any;
+
+        virtual ~ISceneDefinitionEntityComponentListener() = default;
+        virtual void onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept;
+        virtual void onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionCameraComponentListener
+    {
+      public:
+        using Any = google::protobuf::Any;
+
+        virtual ~ISceneDefinitionCameraComponentListener() = default;
+        virtual void onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept;
+        virtual void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept;
+    };
+
+    class BX_NO_VTABLE ISceneDefinitionAssetListener
+    {
+      public:
+        using Any = google::protobuf::Any;
+
+        virtual ~ISceneDefinitionAssetListener() = default;
+        virtual void onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept;
+        virtual void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept;
+        virtual void onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept;
+        virtual void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept;
+    };
+
+    class DARMOK_EXPORT SceneDefinitionWrapper final : public ConstSceneDefinitionWrapper, public ISceneDefinitionUpdater
     {
       public:
         using Definition = protobuf::Scene;
@@ -264,31 +372,46 @@ namespace darmok
 
         SceneDefinitionWrapper(Definition& def) noexcept;
         void setName(std::string_view name) noexcept;
-        Definition& getDefinition() noexcept;
-        bool setSceneComponent(const Message& comp) noexcept;
-        bool removeSceneComponent(IdType typeId) noexcept;
+        Definition& getDefinition() noexcept;        
         std::vector<std::reference_wrapper<Any>> getSceneComponents() noexcept;
         void clearSceneComponents() noexcept;
 
-        EntityId createEntity() noexcept;
-        bool setAsset(const std::filesystem::path& path, const Message& asset) noexcept;
-        expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& pathPrefix, const Message& asset) noexcept;
+        // ISceneDefinitionEntityUpdater
+        EntityId createEntity() noexcept override;
+        bool destroyEntity(EntityId entity) noexcept override;
+        expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
+
+        // ISceneDefinitionComponentUpdater
+        bool setSceneComponent(const Message& comp) noexcept override;
+        bool removeSceneComponent(IdType typeId) noexcept override;
+
+        // ISceneDefinitionEntityComponentUpdater
+        bool setEntityComponent(EntityId entity, const Message& comp) noexcept override;
+        bool removeEntityComponent(EntityId entity, IdType typeId) noexcept override;
+
+        // ISceneDefinitionCameraComponentUpdater
+        bool setCameraComponent(EntityId entityId, const Message& def) noexcept override;
+        bool removeCameraComponent(EntityId entityId, IdType type) noexcept override;
+
+        // ISceneDefinitionAssetUpdater
+        std::optional<std::filesystem::path> addAsset(const std::filesystem::path& pathPrefix, const Message& asset) noexcept override;
+        bool setAsset(const std::filesystem::path& path, const Message& asset) noexcept override;
+        bool removeAsset(const std::filesystem::path& path) noexcept override;
+        bool changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
+
         bool setComponent(EntityId entity, const Message& comp) noexcept;
+        bool removeComponent(EntityId entity, IdType typeId) noexcept;
         std::vector<std::reference_wrapper<Any>> getComponents(EntityId entity) noexcept;
         OptionalRef<RegistryComponents> getTypeComponents(IdType typeId) noexcept;
         OptionalRef<Any> getComponent(EntityId entity, IdType typeId) noexcept;
-        bool destroyEntity(EntityId entity) noexcept;
-        expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept;
-        bool removeComponent(EntityId entity, IdType typeId) noexcept;
-        bool removeComponent(const Any& anyComp) noexcept;
+        
+        EntityId removeComponent(const Any& anyComp) noexcept;
         void clearEntities() noexcept;
 
         std::unordered_map<std::filesystem::path, OptionalRef<Any>> getAssets(IdType typeId = 0) noexcept;
         std::unordered_map<std::filesystem::path, OptionalRef<Any>> getAssets(const std::filesystem::path& parentPath) noexcept;
         OptionalRef<Any> getAsset(const std::filesystem::path& path);
-        bool removeAsset(const std::filesystem::path& path) noexcept;
         bool removeAsset(const Any& anyAsset) noexcept;
-        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
         void clearAssets() noexcept;
 
         void applyPrefabs() noexcept;
@@ -374,10 +497,36 @@ namespace darmok
             return removeComponent(entity, protobuf::getTypeId<T>());
         }
 
+        using IEntityListener = ISceneDefinitionEntityListener;
+        using ISceneComponentListener = ISceneDefinitionComponentListener;
+        using IEntityComponentListener = ISceneDefinitionEntityComponentListener;
+        using ICameraComponentListener = ISceneDefinitionCameraComponentListener;
+        using IAssetListener = ISceneDefinitionAssetListener;
+
+        void addEntityListener(IEntityListener& listener) noexcept;
+        void addSceneComponentListener(ISceneComponentListener& listener) noexcept;
+        void addEntityComponentListener(IEntityComponentListener& listener) noexcept;
+        void addCameraComponentListener(ICameraComponentListener& listener) noexcept;
+        void addAssetListener(IAssetListener& listener) noexcept;
+
+        bool removeEntityListener(IEntityListener& listener) noexcept;
+        bool removeSceneComponentListener(ISceneComponentListener& listener) noexcept;
+        bool removeEntityComponentListener(IEntityComponentListener& listener) noexcept;
+        bool removeCameraComponentListener(ICameraComponentListener& listener) noexcept;
+        bool removeAssetListener(IAssetListener& listener) noexcept;
+
       private:
         OptionalRef<Definition> _def;
 
-        expected<std::filesystem::path, std::string> changeFolderPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
+        std::vector<std::reference_wrapper<IEntityListener>> _entityListeners;
+        std::vector<std::reference_wrapper<ISceneComponentListener>> _sceneCompListeners;
+        std::vector<std::reference_wrapper<IEntityComponentListener>> _entityCompListeners;
+        std::vector<std::reference_wrapper<ICameraComponentListener>> _cameraCompListeners;
+        std::vector<std::reference_wrapper<IAssetListener>> _assetListeners;
+
+        bool changeAssetFilePath(const Any& asset, const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
+        bool changeAssetFolderPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept;
+        void notifyAssetPathChanged(const std::filesystem::path& newPath, const std::filesystem::path& oldPath) noexcept;
     };
 
     class DARMOK_EXPORT BX_NO_VTABLE ISceneDefinitionLoader : public ILoader<protobuf::Scene>

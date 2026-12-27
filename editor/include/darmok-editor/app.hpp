@@ -153,8 +153,8 @@ namespace darmok::editor
         void onTreeEntitySelected(EntityId entityId) noexcept override;
         void onTreeEntityFocused(EntityId entityId) noexcept override;
         expected<EntityId, std::string> addEntity(EntityId parentEntity) noexcept override;
-        expected<bool, std::string> destroyEntity(EntityId entityId) noexcept override;
-        expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
+        bool destroyEntity(EntityId entityId) noexcept override;
+        expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
 
         // IEditorSceneViewDelegate
         EntityId getSelectedEntity() const noexcept override;
@@ -176,8 +176,8 @@ namespace darmok::editor
         std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept override;
         void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept override;
         void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept override;
-        expected<void, std::string> removeAsset(const std::filesystem::path& assetPath) noexcept override;
-        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
+        bool removeAsset(const std::filesystem::path& assetPath) noexcept override;
+        bool changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
 
         expected<void, std::string> renderMainMenu() noexcept;
         expected<void, std::string> handleHistoryShortcuts() noexcept;

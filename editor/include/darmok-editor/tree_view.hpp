@@ -23,8 +23,8 @@ namespace darmok::editor
         virtual void onTreeEntitySelected(EntityId entityId) noexcept = 0;
         virtual void onTreeEntityFocused(EntityId entityId) noexcept = 0;
         virtual expected<EntityId, std::string> addEntity(EntityId parentEntity) noexcept = 0;
-        virtual expected<bool, std::string> destroyEntity(EntityId entityId) noexcept = 0;
-        virtual expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept = 0;
+        virtual bool destroyEntity(EntityId entityId) noexcept = 0;
+        virtual expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept = 0;
     };
 
     class EditorTreeView final

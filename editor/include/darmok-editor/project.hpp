@@ -21,7 +21,7 @@
 
 namespace darmok::editor
 {
-    class EditorProject final : public IEditorSceneUpdater
+    class EditorProject final
     {
     public:
         using Message = google::protobuf::Message;
@@ -47,36 +47,8 @@ namespace darmok::editor
         expected<void, std::string> redo() noexcept;
 
         expected<void, std::string> render() noexcept;
-
-        // IEditorEntityUpdater
-        expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept override;
-        expected<bool, std::string> destroyEntity(EntityId entity) noexcept override;
-        expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
-
-        // IEditorSceneComponentUpdater
-        expected<void, std::string> updateSceneComponent(const Message& def) noexcept override;
-        expected<void, std::string> removeSceneComponent(IdType type) noexcept override;
-
-        // IEditorEntityComponentUpdater
-        expected<void, std::string> updateEntityComponent(EntityId entityId, const Message& def) noexcept override;
-        expected<void, std::string> removeEntityComponent(EntityId entityId, IdType type) noexcept override;
-
-        // IEditorCameraComponentUpdater
-        expected<void, std::string> updateCameraComponent(EntityId entityId, const Message& def) noexcept override;
-        expected<void, std::string> removeCameraComponent(EntityId entityId, IdType type) noexcept override;
-
-        // IEditorAssetUpdater
-        expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& path, const Message& def) noexcept override;
-        expected<void, std::string> updateAsset(const std::filesystem::path& path, const Message& def) noexcept override;
-        expected<void, std::string> removeAsset(const std::filesystem::path& path) noexcept override;
-        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
-
-        void addEntityListener(IEditorEntityListener& listener) noexcept;
-        void addSceneComponentListener(IEditorSceneComponentListener& listener) noexcept;
-        void addEntityComponentListener(IEditorEntityComponentListener& listener) noexcept;
-        void addCameraComponentListener(IEditorCameraComponentListener& listener) noexcept;
-        void addAssetListener(IEditorAssetListener& listener) noexcept;
-
+        expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept;
+       
         EditorAssetReferenceUpdater& getAssetReferenceUpdater() noexcept;
         EditorSceneComponentUpdater& getSceneComponentUpdater() noexcept;
         EditorEntityComponentUpdater& getEntityComponentUpdater() noexcept;
@@ -113,11 +85,6 @@ namespace darmok::editor
         static const FileDialogOptions _dialogOptions;
         static const FileDialogOptions _importDialogOptions;
 
-        std::vector<std::reference_wrapper<IEditorEntityListener>> _entityListeners;
-        std::vector<std::reference_wrapper<IEditorSceneComponentListener>> _sceneCompListeners;
-        std::vector<std::reference_wrapper<IEditorEntityComponentListener>> _entityCompListeners;
-        std::vector<std::reference_wrapper<IEditorCameraComponentListener>> _cameraCompListeners;
-        std::vector<std::reference_wrapper<IEditorAssetListener>> _assetListeners;
         std::optional<EditorAssetReferenceUpdater> _assetRefUpdater;
         std::optional<EditorSceneComponentUpdater> _sceneCompUpdater;
         std::optional<EditorEntityComponentUpdater> _entityCompUpdater;

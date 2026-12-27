@@ -3,118 +3,7 @@
 #include <darmok/scene_serialize.hpp>
 
 namespace darmok::editor
-{
-    class BX_NO_VTABLE IEditorEntityUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorEntityUpdater() = default;
-        virtual expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept = 0;
-        virtual expected<bool, std::string> destroyEntity(EntityId entity) noexcept = 0;
-        virtual expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorSceneComponentUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorSceneComponentUpdater() = default;
-        virtual expected<void, std::string> updateSceneComponent(const Message& def) noexcept = 0;
-        virtual expected<void, std::string> removeSceneComponent(IdType type) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorEntityComponentUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorEntityComponentUpdater() = default;
-        virtual expected<void, std::string> updateEntityComponent(EntityId entityId, const Message& def) noexcept = 0;
-        virtual expected<void, std::string> removeEntityComponent(EntityId entityId, IdType type) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorCameraComponentUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorCameraComponentUpdater() = default;
-        virtual expected<void, std::string> updateCameraComponent(EntityId entityId, const Message& def) noexcept = 0;
-        virtual expected<void, std::string> removeCameraComponent(EntityId entityId, IdType type) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorAssetUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorAssetUpdater() = default;
-
-        virtual expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& path, const Message& def) noexcept = 0;
-        virtual expected<void, std::string> updateAsset(const std::filesystem::path& path, const Message& def) noexcept = 0;
-        virtual expected<void, std::string> removeAsset(const std::filesystem::path& path) noexcept = 0;
-        virtual expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorSceneUpdater : public IEditorEntityUpdater, public IEditorSceneComponentUpdater,
-        public IEditorEntityComponentUpdater, public IEditorCameraComponentUpdater, public IEditorAssetUpdater
-    {
-    };
-
-    class BX_NO_VTABLE IEditorEntityListener
-    {
-      public:
-        virtual ~IEditorEntityListener() = default;
-        virtual void onEntityAdded(EntityId entityId, EntityId parentId) noexcept;
-        virtual void onEntityDestroyed(EntityId entityId) noexcept;
-        virtual void onEntityReparented(EntityId entityId, EntityId oldParentId) noexcept;
-    };
-
-    class BX_NO_VTABLE IEditorSceneComponentListener
-    {
-    public:
-        using Any = google::protobuf::Any;
-
-        virtual ~IEditorSceneComponentListener() = default;
-        virtual void onSceneComponentUpdated(const Any& comp) noexcept;
-        virtual void onSceneComponentRemoved(const Any& comp) noexcept;
-    };
-
-    class BX_NO_VTABLE IEditorEntityComponentListener
-    {
-      public:
-        using Any = google::protobuf::Any;
-
-        virtual ~IEditorEntityComponentListener() = default;
-        virtual void onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept;
-        virtual void onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept;
-    };
-
-    class BX_NO_VTABLE IEditorCameraComponentListener
-    {
-      public:
-        using Any = google::protobuf::Any;
-
-        virtual ~IEditorCameraComponentListener() = default;
-        virtual void onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept;
-        virtual void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept;
-    };
-
-    class BX_NO_VTABLE IEditorAssetListener
-    {
-      public:
-        using Any = google::protobuf::Any;
-
-        virtual ~IEditorAssetListener() = default;
-        virtual void onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept;
-        virtual void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept;
-        virtual void onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept;
-        virtual void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept;
-    };
-
-    
+{   
     template <typename T = google::protobuf::Any>
     class IEditorObjectUpdater
     {
@@ -233,7 +122,7 @@ namespace darmok::editor
         Asset
     };
 
-    class EditorSceneComponentUpdater : public IEditorSceneComponentListener
+    class EditorSceneComponentUpdater : public ISceneDefinitionComponentListener
     {
       public:
         using Delegate = std::function<void(const Any& def)>;
@@ -278,12 +167,12 @@ namespace darmok::editor
         std::unordered_map<IdType, std::vector<Delegate>> _updateDelegates;
         std::unordered_map<IdType, std::vector<Delegate>> _removeDelegates;
 
-        // IEditorSceneComponentListener
+        // ISceneDefinitionComponentListener
         void onSceneComponentUpdated(const Any& comp) noexcept override;
         void onSceneComponentRemoved(const Any& comp) noexcept override;
     };
 
-    class EditorEntityComponentUpdater : public IEditorEntityComponentListener
+    class EditorEntityComponentUpdater : public ISceneDefinitionEntityComponentListener
     {
     public:
         using Delegate = std::function<void(EntityId entityId, const Any& def)>;
@@ -323,12 +212,12 @@ namespace darmok::editor
         std::unordered_map<IdType, std::vector<Delegate>> _updateDelegates;
         std::unordered_map<IdType, std::vector<Delegate>> _removeDelegates;
 
-        // IEditorEntityComponentListener
+        // ISceneDefinitionEntityComponentListener
         void onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept override;
         void onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept override;
     };
 
-    class EditorCameraComponentUpdater : public IEditorCameraComponentListener
+    class EditorCameraComponentUpdater : public ISceneDefinitionCameraComponentListener
     {
       public:
         using Delegate = std::function<void(EntityId entityId, const Any& def)>;
@@ -380,12 +269,12 @@ namespace darmok::editor
         std::unordered_map<IdType, std::vector<Delegate>> _updateDelegates;
         std::unordered_map<IdType, std::vector<Delegate>> _removeDelegates;
 
-        // IEditorCameraComponentListener
+        // ISceneDefinitionCameraComponentListener
         void onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept override;
         void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept override;
     };
 
-    class EditorAssetUpdater : public IEditorAssetListener
+    class EditorAssetUpdater : public ISceneDefinitionAssetListener
     {
       public:
         using Delegate = std::function<void(const std::filesystem::path& path, const Any& def)>;
@@ -418,12 +307,12 @@ namespace darmok::editor
         std::unordered_map<IdType, std::vector<Delegate>> _updateDelegates;
         std::unordered_map<IdType, std::vector<Delegate>> _removeDelegates;
 
-        // IEditorAssetListener
+        // ISceneDefinitionAssetListener
         void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept override;
         void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept override;
     };
 
-    class EditorAssetReferenceUpdater : public IEditorAssetListener
+    class EditorAssetReferenceUpdater : public ISceneDefinitionAssetListener
     {
     public:
         using ElementType = EditorSceneElementType;
@@ -439,7 +328,8 @@ namespace darmok::editor
             std::unordered_set<IdType> assetTypeIds;
         };
 
-        EditorAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, IEditorSceneUpdater& updater) noexcept;
+        EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
+        EditorAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, ISceneDefinitionUpdater& updater) noexcept;
 
         EditorAssetReferenceUpdater& addDelegate(DelegateConfig config) noexcept;
 
@@ -487,7 +377,7 @@ namespace darmok::editor
 
     private:
         ConstSceneDefinitionWrapper& _scene;
-        IEditorSceneUpdater& _updater;
+        ISceneDefinitionUpdater& _updater;
 
         std::vector<DelegateConfig> _delegates;        
 
