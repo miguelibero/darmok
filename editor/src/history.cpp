@@ -97,9 +97,15 @@ namespace darmok::editor
 
     void SceneHistory::reset(const Scene& scene) noexcept
     {
+        ++_revision;
         _baseline = scene;
         _undo.clear();
         _redo.clear();
+    }
+
+    uint64_t SceneHistory::getRevision() const noexcept
+    {
+        return _revision;
     }
 
     bool SceneHistory::commit(const Scene& current) noexcept
@@ -139,6 +145,7 @@ namespace darmok::editor
         {
             return std::nullopt;
         }
+        ++_revision;
         _redo.push_back(std::move(_undo.back()));
         _undo.pop_back();
         auto& step = _redo.back();
@@ -152,6 +159,7 @@ namespace darmok::editor
         {
             return std::nullopt;
         }
+        ++_revision;
         _undo.push_back(std::move(_redo.back()));
         _redo.pop_back();
         auto& step = _undo.back();

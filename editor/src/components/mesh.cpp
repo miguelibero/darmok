@@ -96,7 +96,7 @@ namespace darmok::editor
             if(convert<std::string_view>(m->mName) == meshName)
             {
                 mesh = m;
-                return true;
+                return changed;
             }
         }
         return unexpected{"selected mesh not found in scene"};
