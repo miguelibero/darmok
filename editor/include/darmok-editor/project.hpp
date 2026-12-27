@@ -2,6 +2,7 @@
 
 #include <darmok-editor/asset_fwd.hpp>
 #include <darmok-editor/history.hpp>
+#include <darmok-editor/sync.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/program_core.hpp>
 #include <darmok/material.hpp>
@@ -20,121 +21,6 @@
 
 namespace darmok::editor
 {
-    class BX_NO_VTABLE IEditorEntityUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorEntityUpdater() = default;
-        virtual expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept = 0;
-        virtual expected<bool, std::string> destroyEntity(EntityId entity) noexcept = 0;
-        virtual expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorSceneComponentUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorSceneComponentUpdater() = default;
-        virtual expected<void, std::string> updateSceneComponent(const Message& def) noexcept = 0;
-        virtual expected<void, std::string> removeSceneComponent(IdType type) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorEntityComponentUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorEntityComponentUpdater() = default;
-        virtual expected<void, std::string> updateEntityComponent(EntityId entityId, const Message& def) noexcept = 0;
-        virtual expected<void, std::string> removeEntityComponent(EntityId entityId, IdType type) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorCameraComponentUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorCameraComponentUpdater() = default;
-        virtual expected<void, std::string> updateCameraComponent(EntityId entityId, const Message& def) noexcept = 0;
-        virtual expected<void, std::string> removeCameraComponent(EntityId entityId, IdType type) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorAssetUpdater
-    {
-      public:
-        using Message = google::protobuf::Message;
-
-        virtual ~IEditorAssetUpdater() = default;
-
-        virtual expected<std::filesystem::path, std::string> addAsset(const std::filesystem::path& path, const Message& def) noexcept = 0;
-        virtual expected<void, std::string> updateAsset(const std::filesystem::path& path, const Message& def) noexcept = 0;
-        virtual expected<void, std::string> removeAsset(const std::filesystem::path& path) noexcept = 0;
-        virtual expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
-    };
-
-    class BX_NO_VTABLE IEditorSceneUpdater : public IEditorEntityUpdater, public IEditorSceneComponentUpdater,
-        public IEditorEntityComponentUpdater, public IEditorCameraComponentUpdater, public IEditorAssetUpdater
-    {
-    };
-
-    class BX_NO_VTABLE IEditorEntityListener
-    {
-      public:
-        virtual ~IEditorEntityListener() = default;
-        virtual void onEntityAdded(EntityId entityId, EntityId parentId) noexcept;
-        virtual void onEntityDestroyed(EntityId entityId) noexcept;
-        virtual void onEntityReparented(EntityId entityId, EntityId oldParentId) noexcept;
-    };
-
-    class BX_NO_VTABLE IEditorSceneComponentListener
-    {
-    public:
-        using Any = google::protobuf::Any;
-
-        virtual ~IEditorSceneComponentListener() = default;
-        virtual void onSceneComponentUpdated(const Any& comp) noexcept;
-        virtual void onSceneComponentRemoved(const Any& comp) noexcept;
-    };
-
-    class BX_NO_VTABLE IEditorEntityComponentListener
-    {
-      public:
-        using Any = google::protobuf::Any;
-
-        virtual ~IEditorEntityComponentListener() = default;
-        virtual void onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept;
-        virtual void onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept;
-    };
-
-    class BX_NO_VTABLE IEditorCameraComponentListener
-    {
-      public:
-        using Any = google::protobuf::Any;
-
-        virtual ~IEditorCameraComponentListener() = default;
-        virtual void onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept;
-        virtual void onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept;
-    };
-
-    class BX_NO_VTABLE IEditorAssetListener
-    {
-      public:
-        using Any = google::protobuf::Any;
-
-        virtual ~IEditorAssetListener() = default;
-        virtual void onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept;
-        virtual void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept;
-        virtual void onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept;
-        virtual void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept;
-    };
-
-    class EditorAssetReferenceUpdater;
-    class EditorSceneComponentUpdater;
-    class EditorEntityComponentUpdater;
-    class EditorCameraComponentUpdater;
-
     class EditorProject final : public IEditorSceneUpdater
     {
     public:
@@ -231,10 +117,10 @@ namespace darmok::editor
         std::vector<std::reference_wrapper<IEditorEntityComponentListener>> _entityCompListeners;
         std::vector<std::reference_wrapper<IEditorCameraComponentListener>> _cameraCompListeners;
         std::vector<std::reference_wrapper<IEditorAssetListener>> _assetListeners;
-        std::unique_ptr<EditorAssetReferenceUpdater> _assetRefUpdater;
-        std::unique_ptr<EditorSceneComponentUpdater> _sceneCompUpdater;
-        std::unique_ptr<EditorEntityComponentUpdater> _entityCompUpdater;
-        std::unique_ptr<EditorCameraComponentUpdater> _cameraCompUpdater;
+        std::optional<EditorAssetReferenceUpdater> _assetRefUpdater;
+        std::optional<EditorSceneComponentUpdater> _sceneCompUpdater;
+        std::optional<EditorEntityComponentUpdater> _entityCompUpdater;
+        std::optional<EditorCameraComponentUpdater> _cameraCompUpdater;
 
         Task<expected<void, std::string>> saveSceneAsync(std::stop_token stop, bool forceNewPath = false) noexcept;
         Task<expected<void, std::string>> openSceneAsync(std::stop_token stop) noexcept;

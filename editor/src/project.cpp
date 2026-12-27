@@ -32,59 +32,6 @@
 
 namespace darmok::editor
 {
-
-    void IEditorEntityListener::onEntityAdded(EntityId entityId, EntityId parentId) noexcept
-    {
-    }
-
-    void IEditorEntityListener::onEntityDestroyed(EntityId entityId) noexcept
-    {
-    }
-
-    void IEditorEntityListener::onEntityReparented(EntityId entityId, EntityId oldParentId) noexcept
-    {
-    }
-
-    void IEditorSceneComponentListener::onSceneComponentUpdated(const Any& comp) noexcept
-    {
-    }
-    
-    void IEditorSceneComponentListener::onSceneComponentRemoved(const Any& comp) noexcept
-    {
-    }
-
-    void IEditorEntityComponentListener::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
-    {
-    }
-
-    void IEditorEntityComponentListener::onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept
-    {
-    }
-
-    void IEditorCameraComponentListener::onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept
-    {
-    }
-
-    void IEditorCameraComponentListener::onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept
-    {
-    }
-
-    void IEditorAssetListener::onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept
-    {
-    }
-
-    void IEditorAssetListener::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
-    {
-    }
-
-    void IEditorAssetListener::onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept
-    {
-    }
-
-    void IEditorAssetListener::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
-    {
-    }
-
     const FileDialogOptions EditorProject::_dialogOptions =
     {
         .filters = { "*.dpj", "*.dpj.xml", "*.dpj.json" },
@@ -573,7 +520,7 @@ namespace darmok::editor
     {
         if (!_assetRefUpdater)
         {
-            _assetRefUpdater = std::make_unique<EditorAssetReferenceUpdater>(getSceneDefinition(), *this);
+            _assetRefUpdater.emplace(getSceneDefinition(), *this);
             addAssetListener(*_assetRefUpdater);
         }
         return *_assetRefUpdater;
@@ -583,7 +530,7 @@ namespace darmok::editor
     {
         if(!_sceneCompUpdater)
         {
-            _sceneCompUpdater = std::make_unique<EditorSceneComponentUpdater>(getComponentLoadContext());
+            _sceneCompUpdater.emplace(getComponentLoadContext());
             addSceneComponentListener(*_sceneCompUpdater);
         }
         return *_sceneCompUpdater;
@@ -593,7 +540,7 @@ namespace darmok::editor
     {
         if(!_entityCompUpdater)
         {
-            _entityCompUpdater = std::make_unique<EditorEntityComponentUpdater>(getComponentLoadContext());
+            _entityCompUpdater.emplace(getComponentLoadContext());
             addEntityComponentListener(*_entityCompUpdater);
         }
         return *_entityCompUpdater;
@@ -603,7 +550,7 @@ namespace darmok::editor
     {
         if(!_cameraCompUpdater)
         {
-            _cameraCompUpdater = std::make_unique<EditorCameraComponentUpdater>(getComponentLoadContext());
+            _cameraCompUpdater.emplace(getComponentLoadContext());
             addCameraComponentListener(*_cameraCompUpdater);
         }
         return *_cameraCompUpdater;
