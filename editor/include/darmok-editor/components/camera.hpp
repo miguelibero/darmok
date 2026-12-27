@@ -1,6 +1,8 @@
 #pragma once
 
+#include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
+
 #include <darmok/camera.hpp>
 #include <darmok/render_forward.hpp>
 #include <darmok/render_deferred.hpp>
@@ -11,6 +13,17 @@
 
 namespace darmok::editor
 {
+    class CameraEditorAppComponent final : public IEditorAppComponent
+    {
+    public:
+        expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> init(EditorApp& app) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+
+    private:
+        OptionalRef<EditorApp> _app;
+    };
+
     class CameraInspectorEditor final : public EntityComponentObjectEditor<Camera>
     {
     public:
@@ -86,11 +99,5 @@ namespace darmok::editor
     public:
         std::string getTitle() const noexcept override;
         RenderResult renderType(LightingRenderComponent::Definition& def) noexcept override;
-    };
-
-    class CameraAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-      public:
-        CameraAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
     };
 }

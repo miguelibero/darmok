@@ -47,6 +47,101 @@ namespace darmok::editor
             return changed;
         }
     }
+
+    expected<void, std::string> CameraEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if(section == MainMenuSection::AddEntityComponent)
+        {
+            DARMOK_TRY(_app->drawEntityComponentMenu("Camera", Camera::createDefinition()));
+        }
+        if (section == MainMenuSection::AddCameraComponent)
+        {
+            if(ImGui::BeginMenu("Renderer"))
+            {
+                DARMOK_TRY(_app->drawCameraComponentMenu("Forward", ForwardRenderer::createDefinition()));
+                DARMOK_TRY(_app->drawCameraComponentMenu("Deferred", DeferredRenderer::createDefinition()));
+                DARMOK_TRY(_app->drawCameraComponentMenu("Skybox", SkyboxRenderer::createDefinition()));
+                DARMOK_TRY(_app->drawCameraComponentMenu("Shadow", ShadowRenderer::createDefinition()));
+                ImGui::EndMenu();
+            }
+            if(ImGui::BeginMenu("Culling"))
+            {
+                DARMOK_TRY(_app->drawCameraComponentMenu("Frustum Culler", FrustumCuller::createDefinition()));
+                DARMOK_TRY(_app->drawCameraComponentMenu("Occlusion Culler", OcclusionCuller::createDefinition()));
+                ImGui::EndMenu();
+            }
+            if(ImGui::BeginMenu("Debug"))
+            {
+                DARMOK_TRY(_app->drawCameraComponentMenu("Culling Debug", CullingDebugRenderer::createDefinition()));
+                DARMOK_TRY(_app->drawCameraComponentMenu("Shadow Debug", ShadowDebugRenderer::createDefinition()));
+                DARMOK_TRY(_app->drawCameraComponentMenu("Grid", GridRenderer::createDefinition()));
+                ImGui::EndMenu();
+            }
+            DARMOK_TRY(_app->drawCameraComponentMenu("Lighting", LightingRenderComponent::createDefinition()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> CameraEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        static const std::vector<IdType> progTypeIds{protobuf::getTypeId<protobuf::ProgramSource>(), protobuf::getTypeId<protobuf::Program>()};
+        static const std::vector<IdType> texTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
+
+        app.getProject().getAssetReferenceUpdater()
+            .addFieldDelegate<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "program_path")
+            .addFieldDelegate<protobuf::SkyboxRenderer>(EditorSceneElementType::CameraComponent, texTypeIds, "texture_path")
+            .addFieldDelegate<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "geo_program_path")
+            .addFieldDelegate<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "light_program_path")
+            .addFieldDelegate<protobuf::DeferredRenderer>(EditorSceneElementType::CameraComponent, progTypeIds, "trans_program_path");
+
+        app.getProject().getEntityComponentUpdater()
+            .addDelegate<Camera>();
+
+        app.getProject().getCameraComponentUpdater()
+            .addDelegate<ForwardRenderer>()
+            .addDelegate<DeferredRenderer>()
+            .addDelegate<SkyboxRenderer>()
+            .addDelegate<GridRenderer>()
+            .addDelegate<ShadowRenderer>()
+            .addDelegate<FrustumCuller>()
+            .addDelegate<OcclusionCuller>()
+            .addDelegate<LightingRenderComponent>();
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<CameraInspectorEditor>());
+
+        DARMOK_TRY(inspector.addEditor<ForwardRendererInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<DeferredRendererInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<SkyboxRendererInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<GridRendererInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<ShadowRendererInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<FrustumCullerInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<OcclusionCullerInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<LightingRenderComponentInspectorEditor>());
+
+#ifdef _DEBUG
+
+        app.getProject().getCameraComponentUpdater()
+            .addDelegate<ShadowDebugRenderer>()
+            .addDelegate<CullingDebugRenderer>();
+
+        DARMOK_TRY(inspector.addEditor<ShadowDebugRendererInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<CullingDebugRendererInspectorEditor>());
+#endif
+    }
+
+    expected<void, std::string> CameraEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
     std::string CameraInspectorEditor::getTitle() const noexcept
     {
         return "Camera";
@@ -352,18 +447,5 @@ namespace darmok::editor
     LightingRenderComponentInspectorEditor::RenderResult LightingRenderComponentInspectorEditor::renderType(LightingRenderComponent::Definition& def) noexcept
     {
         return false;
-    }
-
-    CameraAssetReferenceUpdater::CameraAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{scene}
-    {
-        static const std::vector<IdType> progTypeIds{protobuf::getTypeId<protobuf::ProgramSource>(), protobuf::getTypeId<protobuf::Program>()};
-        static const std::vector<IdType> texTypeIds{protobuf::getTypeId<protobuf::TextureSource>(), protobuf::getTypeId<protobuf::Texture>()};
-
-        addFieldDelegate<protobuf::SkyboxRenderer>(MessageType::CameraComponent, progTypeIds, "program_path");
-        addFieldDelegate<protobuf::SkyboxRenderer>(MessageType::CameraComponent, texTypeIds, "texture_path");
-        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, progTypeIds, "geo_program_path");
-        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, progTypeIds, "light_program_path");
-        addFieldDelegate<protobuf::DeferredRenderer>(MessageType::CameraComponent, progTypeIds, "trans_program_path");
     }
 }

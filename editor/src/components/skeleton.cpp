@@ -21,8 +21,8 @@ namespace darmok::editor
         {
             if (ImGui::BeginMenu("Animation"))
             {
-                DARMOK_TRY(_app->drawAssetComponentMenu<Armature>("Armature"));
-                DARMOK_TRY(_app->drawAssetComponentMenu<SkeletalAnimator>("Animator"));
+                DARMOK_TRY(_app->drawAssetComponentMenu("Armature", Armature::createDefinition()));
+                DARMOK_TRY(_app->drawAssetComponentMenu("Animator", SkeletalAnimator::createDefinition()));
                 ImGui::EndMenu();
             }
         }
@@ -30,18 +30,18 @@ namespace darmok::editor
         {
             if (ImGui::BeginMenu("Skeletal Animation"))
             {
-                DARMOK_TRY(_app->drawEntityComponentMenu<Skinnable>("Skinnable"));
-                DARMOK_TRY(_app->drawEntityComponentMenu<SkeletalAnimator>("Animator"));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Skinnable", Skinnable::createDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Animator", SkeletalAnimator::createDefinition()));
                 ImGui::EndMenu();
             }
         }
         else if (section == MainMenuSection::AddSceneComponent)
         {
-            DARMOK_TRY(_app->drawSceneComponentMenu<SkeletalAnimationSceneComponent>("Skeletal Animation"));
+            DARMOK_TRY(_app->drawSceneComponentMenu("Skeletal Animation", SkeletalAnimationSceneComponent::createDefinition()));
         }
         else if (section == MainMenuSection::AddCameraComponent)
         {
-            DARMOK_TRY(_app->drawCameraComponentMenu<SkeletalAnimationRenderComponent>("Skeletal Animation"));
+            DARMOK_TRY(_app->drawCameraComponentMenu("Skeletal Animation", SkeletalAnimationRenderComponent::createDefinition()));
         }
         return {};
     }
@@ -55,6 +55,17 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<SkeletalAnimatorInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<SkeletalAnimationSceneComponentInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<SkeletalAnimationRenderComponentInspectorEditor>());
+
+        app.getProject().getAssetReferenceUpdater()
+            .addFieldDelegate<protobuf::Skinnable, protobuf::Armature>(EditorSceneElementType::EntityComponent, "armature_path");
+
+        app.getProject().getEntityComponentUpdater()
+            .addDelegate<Skinnable>()
+            .addDelegate<SkeletalAnimator>();
+
+        app.getProject().getSceneComponentUpdater().addDelegate<SkeletalAnimationSceneComponent>();
+        app.getProject().getCameraComponentUpdater().addDelegate<SkeletalAnimationRenderComponent>();
+
         return {};
     }
 
@@ -355,11 +366,5 @@ namespace darmok::editor
     {
         auto changed = false;
         return false;
-    }
-
-    SkeletalAnimationAssetReferenceUpdater::SkeletalAnimationAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene }
-    {
-        addFieldDelegate<protobuf::Skinnable, protobuf::Armature>(MessageType::EntityComponent, "armature_path");
     }
 }

@@ -5,6 +5,39 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> RenderableEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if (section == MainMenuSection::AddEntityComponent)
+        {
+            DARMOK_TRY(_app->drawEntityComponentMenu("Renderable", Renderable::createDefinition()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> RenderableEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+        app.getProject().getAssetReferenceUpdater()
+            .addFieldDelegate<protobuf::Renderable, protobuf::Material>(EditorSceneElementType::EntityComponent, "material_path")
+            .addFieldDelegate<protobuf::Renderable, protobuf::MeshSource, protobuf::Mesh>(EditorSceneElementType::EntityComponent, "mesh_path");
+
+        app.getProject().getEntityComponentUpdater()
+            .addDelegate<Renderable>();
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<RenderableInspectorEditor>());
+    }
+
+    expected<void, std::string> RenderableEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
 	std::string RenderableInspectorEditor::getTitle() const noexcept
 	{
 		return "Renderable";
@@ -48,11 +81,4 @@ namespace darmok::editor
 		}
 		return changed;
 	}
-
-    RenderableAssetReferenceUpdater::RenderableAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater(scene)
-    {
-        addFieldDelegate<protobuf::Renderable, protobuf::Material>(MessageType::EntityComponent, "material_path");
-        addFieldDelegate<protobuf::Renderable, protobuf::MeshSource, protobuf::Mesh>(MessageType::EntityComponent, "mesh_path");
-    }
 }

@@ -114,62 +114,12 @@ namespace darmok::editor
             return std::ref(ref);
         }
 
-        template <typename T, typename Def = T::Definition>
-        expected<bool, std::string> drawAssetComponentMenu(const char* name, const Def& asset = T::createDefinition()) noexcept
-        {
-            if(ImGui::MenuItem(name))
-            {
-                auto path = _assetsView.getNewAssetPath(asset);
-                auto result = _proj.addAsset<T>(path, asset);
-                if (!result)
-                {
-                    return unexpected{std::move(result).error()};
-                }
-                return true;
-            }
-            return false;
-        }
+        using Message = google::protobuf::Message;
 
-        template<typename T, typename Def = T::Definition>
-        expected<bool, std::string> drawSceneComponentMenu(const char* name, const Def& def = T::createDefinition()) noexcept
-        {
-            ImGui::BeginDisabled(!canAddSceneComponent(protobuf::getTypeId<Def>()));
-            expected<bool, std::string> result{ false };
-            if (ImGui::MenuItem(name))
-            {
-                result = _proj.updateSceneComponent<T, Def>(def).transform([](){ return true; });
-            }
-            ImGui::EndDisabled();
-            return result;
-        }
-
-        template<typename T, typename Def = T::Definition>
-        expected<bool, std::string> drawEntityComponentMenu(const char* name, const Def& def = T::createDefinition()) noexcept
-        {
-            ImGui::BeginDisabled(!canAddEntityComponent(protobuf::getTypeId<Def>()));
-            expected<bool, std::string> result{ false };
-            if (ImGui::MenuItem(name))
-            {
-                auto entity = _inspectorView.getSelectedEntity();
-                result = _proj.updateEntityComponent<T, Def>(entity, def).transform([](){ return true; });
-            }
-            ImGui::EndDisabled();
-            return result;
-        }
-
-        template<typename T, typename Def = T::Definition>
-        expected<bool, std::string> drawCameraComponentMenu(const char* name, const Def& def = T::createDefinition()) noexcept
-        {
-            ImGui::BeginDisabled(!canAddCameraComponent(protobuf::getTypeId<Def>()));
-            expected<bool, std::string> result{ false };
-            if (ImGui::MenuItem(name))
-            {
-                auto entity = _inspectorView.getSelectedEntity();
-                result = _proj.updateCameraComponent<T, Def>(entity, def).transform([](){ return true; });
-            }
-            ImGui::EndDisabled();
-            return result;
-        }
+        expected<bool, std::string> drawAssetComponentMenu(const char* name, const Message& asset) noexcept;
+        expected<bool, std::string> drawSceneComponentMenu(const char* name, const Message& def) noexcept;
+        expected<bool, std::string> drawEntityComponentMenu(const char* name, const Message& def) noexcept;
+        expected<bool, std::string> drawCameraComponentMenu(const char* name, const Message& def) noexcept;
 
         void showError(const std::string& error) noexcept;
 
@@ -226,7 +176,7 @@ namespace darmok::editor
         std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept override;
         void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept override;
         void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept override;
-        expected<void, std::string> deleteAsset(const std::filesystem::path& path, AssetType type) noexcept override;
+        expected<void, std::string> removeAsset(const std::filesystem::path& assetPath) noexcept override;
         expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
 
         expected<void, std::string> renderMainMenu() noexcept;

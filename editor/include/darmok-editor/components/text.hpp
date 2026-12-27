@@ -36,10 +36,4 @@ namespace darmok::editor
         std::string getTitle() const noexcept override;
         RenderResult renderType(TextRenderer::Definition& text) noexcept override;
     };
-
-    class TextAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        TextAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    };
 }

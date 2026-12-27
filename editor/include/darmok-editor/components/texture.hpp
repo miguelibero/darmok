@@ -1,5 +1,6 @@
 #pragma once
 
+#include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
 #include <darmok/texture.hpp>
 
@@ -8,6 +9,17 @@
 
 namespace darmok::editor
 {
+    class TextureEditorAppComponent final : public IEditorAppComponent
+    {
+      public:
+        expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> init(EditorApp& app) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+
+      private:
+        OptionalRef<EditorApp> _app;
+    };
+
     struct TextureFileInput final
     {
         TextureFileInput(const std::string& label = "Load Texture from file", glm::vec2 maxPreviewSize = glm::vec2{200.F}) noexcept;

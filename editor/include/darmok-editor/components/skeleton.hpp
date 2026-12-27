@@ -11,10 +11,11 @@ namespace darmok::editor
 {
     class SkeletonEditorAppComponent final : public IEditorAppComponent
     {
+      public:
         expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
         expected<void, std::string> init(EditorApp& app) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
-
+      private:
         OptionalRef<EditorApp> _app;
     };
 
@@ -53,11 +54,5 @@ namespace darmok::editor
     public:
         std::string getTitle() const noexcept override;
         RenderResult renderType(SkeletalAnimationRenderComponent::Definition& def) noexcept override;
-    };
-
-    class SkeletalAnimationAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        SkeletalAnimationAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
     };
 }

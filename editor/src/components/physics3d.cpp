@@ -18,6 +18,20 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<Physics3dDebugRendererInspectorEditor>());
 #endif
         DARMOK_TRY(app.getSceneView().addGizmo<Physics3dShapeGizmo>());
+
+        app.getProject().getEntityComponentUpdater()
+            .addDelegate<physics3d::PhysicsBody>()
+            .addDelegate<physics3d::PhysicsBody, physics3d::PhysicsBody::CharacterDefinition>()
+            .addDelegate<physics3d::CharacterController>();
+
+        app.getProject().getSceneComponentUpdater()
+            .addDelegate<physics3d::PhysicsSystem>();
+
+        auto& assetRefUpdater = app.getProject().getAssetReferenceUpdater();
+#ifdef _DEBUG
+        assetRefUpdater.addFieldDelegate<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(EditorSceneElementType::CameraComponent, "font_path");
+#endif
+
         return {};
     }
 
@@ -31,20 +45,20 @@ namespace darmok::editor
         {
             if(ImGui::BeginMenu("Physics3d"))
             {
-                DARMOK_TRY(_app->drawEntityComponentMenu<physics3d::PhysicsBody>("Body"));
-                DARMOK_TRY(_app->drawEntityComponentMenu<physics3d::PhysicsBody>("Character", physics3d::PhysicsBody::createCharacterDefinition()));
-                DARMOK_TRY(_app->drawEntityComponentMenu<physics3d::CharacterController>("Character Controller"));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Body", physics3d::PhysicsBody::createDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Character", physics3d::PhysicsBody::createCharacterDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Character Controller", physics3d::CharacterController::createDefinition()));
                 ImGui::EndMenu();
             }
         }
         else if(section == MainMenuSection::AddSceneComponent)
         {
-            DARMOK_TRY(_app->drawSceneComponentMenu<physics3d::PhysicsSystem>("Physics3d System"));
+            DARMOK_TRY(_app->drawSceneComponentMenu("Physics3d System", physics3d::PhysicsSystem::createDefinition()));
         }
         else if(section == MainMenuSection::AddCameraComponent)
         {
 #ifdef _DEBUG
-            DARMOK_TRY(_app->drawCameraComponentMenu<physics3d::PhysicsDebugRenderer>("Physics3d Debug"));
+            DARMOK_TRY(_app->drawCameraComponentMenu("Physics3d Debug", physics3d::PhysicsDebugRenderer::createDefinition()));
 #endif
         }
         return {};
@@ -459,12 +473,4 @@ namespace darmok::editor
         return changed;
     }
 #endif
-
-    Physics3dAssetReferenceUpdater::Physics3dAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{scene}
-    {
-#ifdef _DEBUG
-        addFieldDelegate<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(MessageType::CameraComponent, "font_path");
-#endif
-    }
 }

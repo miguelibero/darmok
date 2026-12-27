@@ -751,7 +751,7 @@ namespace darmok
         return found;
     }
 
-    expected<bool, std::string> SceneDefinitionWrapper::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
+    expected<EntityId, std::string> SceneDefinitionWrapper::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
     {
         if(isDescendant(parentEntity, childEntity))
         {
@@ -759,13 +759,13 @@ namespace darmok
         }
         auto trans = getOrAddComponent<Transform>(childEntity);
         bool changed = false;
-        if(trans.parent() != parentEntity)
+        EntityId oldParentEntity = trans.parent();
+        if(oldParentEntity != parentEntity)
         {
             trans.set_parent(parentEntity);
             setComponent(childEntity, trans);
-            changed = true;
         }
-        return changed;
+        return oldParentEntity;
     }
 
     bool SceneDefinitionWrapper::removeComponent(EntityId entity, IdType typeId) noexcept

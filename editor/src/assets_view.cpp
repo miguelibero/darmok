@@ -196,7 +196,7 @@ namespace darmok::editor
                 {
                     continue;
                 }
-                auto result = _delegate->deleteAsset(assetPath, getAssetType(*asset));
+                auto result = _delegate->removeAsset(assetPath);
                 if (!result)
                 {
                     return prefixError("deleting folder", result.error());
@@ -285,7 +285,7 @@ namespace darmok::editor
         }
         if (state.action == ImguiUtils::AssetDrawState::Action::Delete)
         {
-            auto result = _delegate->deleteAsset(path, assetType);
+            auto result = _delegate->removeAsset(path);
             if (!result)
             {
                 return prefixError("deleting asset", result.error());

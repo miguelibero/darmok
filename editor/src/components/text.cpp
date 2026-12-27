@@ -13,15 +13,15 @@ namespace darmok::editor
         }
         if(section == MainMenuSection::AddAsset)
         {
-            DARMOK_TRY(_app->drawAssetComponentMenu<IFont>("Freetype Font", FreetypeFontLoader::createDefinition()));
+            DARMOK_TRY(_app->drawAssetComponentMenu("Freetype Font", FreetypeFontLoader::createDefinition()));
         }
         else if(section == MainMenuSection::AddEntityComponent)
         {
-            DARMOK_TRY(_app->drawEntityComponentMenu<Text>("Text"));
+            DARMOK_TRY(_app->drawEntityComponentMenu("Text", Text::createDefinition()));
         }
         else if(section == MainMenuSection::AddCameraComponent)
         {
-            DARMOK_TRY(_app->drawCameraComponentMenu<TextRenderer>("Text"));
+            DARMOK_TRY(_app->drawCameraComponentMenu("Text Renderer", TextRenderer::createDefinition()));
         }
         return {};
     }
@@ -33,6 +33,13 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<TextInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<TextRendererInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<FreetypeFontInspectorEditor>());
+
+        app.getProject().getAssetReferenceUpdater()
+            .addFieldDelegate<protobuf::Text, protobuf::FreetypeFont>(EditorSceneElementType::EntityComponent, "font_path");
+
+        app.getProject().getEntityComponentUpdater().addDelegate<Text>();
+        app.getProject().getCameraComponentUpdater().addDelegate<TextRenderer>();
+
         return {};
     }
 
@@ -127,11 +134,5 @@ namespace darmok::editor
     {
         auto changed = false;
         return false;
-    }
-
-    TextAssetReferenceUpdater::TextAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene }
-    {
-        addFieldDelegate<protobuf::Text, protobuf::FreetypeFont>(MessageType::EntityComponent, "font_path");
     }
 }

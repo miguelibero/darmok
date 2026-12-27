@@ -1,5 +1,6 @@
 #pragma once
 
+#include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok/material.hpp>
@@ -16,6 +17,17 @@ namespace darmok
 
 namespace darmok::editor
 {
+    class MaterialEditorAppComponent final : public IEditorAppComponent
+    {
+      public:
+        expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> init(EditorApp& app) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+
+      private:
+        OptionalRef<EditorApp> _app;
+    };
+
     class MaterialTextureEditor final
     {
     public:
@@ -57,11 +69,5 @@ namespace darmok::editor
 		std::unordered_map<Material::TextureDefinition::Type, MaterialTextureEditor> _textureEditors;
         MaterialPreview _preview;
         bool renderTextureInput(Material::Definition& mat, Material::TextureDefinition::Type type) noexcept;
-    };
-
-    class MaterialAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        MaterialAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
     };
 }
