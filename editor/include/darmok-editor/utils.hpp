@@ -80,6 +80,7 @@ namespace darmok::editor
     namespace ImguiUtils
     {
         std::optional<Finally<>> beginMenu(const char* label, bool enabled = true) noexcept;
+        std::optional<Finally<>> beginPopupContextItem(const char* strId = nullptr, ImGuiPopupFlags flags = ImGuiPopupFlags_MouseButtonRight) noexcept;
         Finally<> beginDisabled(bool disabled = true) noexcept;
 
         using ComboOptions = std::span<const std::string>;
