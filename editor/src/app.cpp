@@ -3,12 +3,19 @@
 #include <darmok-editor/tree_view.hpp>
 #include <darmok-editor/IconsMaterialDesign.h>
 #include <darmok-editor/components/camera.hpp>
-#include <darmok-editor/components/render.hpp>
+#include <darmok-editor/components/light.hpp>
 #include <darmok-editor/components/material.hpp>
 #include <darmok-editor/components/physics3d.hpp>
+#include <darmok-editor/components/program.hpp>
+#include <darmok-editor/components/render.hpp>
+#include <darmok-editor/components/rmlui.hpp>
+#include <darmok-editor/components/scene.hpp>
+#include <darmok-editor/components/script.hpp>
+#include <darmok-editor/components/shape.hpp>
 #include <darmok-editor/components/skeleton.hpp>
 #include <darmok-editor/components/text.hpp>
-#include <darmok-editor/components/rmlui.hpp>
+#include <darmok-editor/components/texture.hpp>
+#include <darmok-editor/components/transform.hpp>
 
 #include <darmok/window.hpp>
 #include <darmok/transform.hpp>
@@ -102,12 +109,20 @@ namespace darmok::editor
         }
 
         DARMOK_TRY(addComponent<CameraEditorAppComponent>());
-        DARMOK_TRY(addComponent<RenderableEditorAppComponent>());
+        DARMOK_TRY(addComponent<LightEditorAppComponent>());
         DARMOK_TRY(addComponent<MaterialEditorAppComponent>());
+        DARMOK_TRY(addComponent<MeshEditorAppComponent>());
         DARMOK_TRY(addComponent<Physics3dEditorAppComponent>());
+        DARMOK_TRY(addComponent<ProgramEditorAppComponent>());
+        DARMOK_TRY(addComponent<RenderableEditorAppComponent>());
+        DARMOK_TRY(addComponent<RmluiEditorAppComponent>());
+        DARMOK_TRY(addComponent<SceneEditorAppComponent>());
+        DARMOK_TRY(addComponent<ScriptEditorAppComponent>());
+        DARMOK_TRY(addComponent<ShapeEditorAppComponent>());
         DARMOK_TRY(addComponent<SkeletonEditorAppComponent>());
         DARMOK_TRY(addComponent<TextEditorAppComponent>());
-        DARMOK_TRY(addComponent<RmluiEditorAppComponent>());
+        DARMOK_TRY(addComponent<TextureEditorAppComponent>());
+        DARMOK_TRY(addComponent<TransformEditorAppComponent>());
 
         return {};
     }
@@ -297,9 +312,6 @@ namespace darmok::editor
             {
                 if (ImGui::BeginMenu("Add"))
                 {
-                    DARMOK_TRY(drawAssetComponentMenu("Program", Program::createSource()));
-                    DARMOK_TRY(drawAssetComponentMenu("Mesh", Mesh::createSource()));
-                    DARMOK_TRY(drawAssetComponentMenu("Scene", SceneLoader::createDefinition(true)));
                     DARMOK_TRY(onMainMenuRender(MainMenuSection::AddAsset));
 					ImGui::EndMenu();
                 }
@@ -312,16 +324,6 @@ namespace darmok::editor
                 {
                     if (ImGui::BeginMenu("Add"))
                     {
-                        DARMOK_TRY(drawEntityComponentMenu("Prefab", protobuf::Prefab{}));
-                        DARMOK_TRY(drawEntityComponentMenu("Lua Script", LuaScript::createDefinition()));
-                        if (ImGui::BeginMenu("Light"))
-                        {
-                            DARMOK_TRY(drawEntityComponentMenu("Point Light", PointLight::createDefinition()));
-                            DARMOK_TRY(drawEntityComponentMenu("Directional Light", DirectionalLight::createDefinition()));
-                            DARMOK_TRY(drawEntityComponentMenu("Spot Light", SpotLight::createDefinition()));
-                            DARMOK_TRY(drawEntityComponentMenu("Ambient Light", AmbientLight::createDefinition()));
-                            ImGui::EndMenu();
-                        }
                         DARMOK_TRY(onMainMenuRender(MainMenuSection::AddEntityComponent));
                         ImGui::EndMenu();
                     }
@@ -332,9 +334,6 @@ namespace darmok::editor
                 {
                     if (ImGui::BeginMenu("Add"))
                     {
-                        DARMOK_TRY(drawSceneComponentMenu("Freelook Controller", FreelookController::createDefinition()));
-                        DARMOK_TRY(drawSceneComponentMenu("Lua Script Runner", LuaScriptRunner::createDefinition()));
-                        DARMOK_TRY(drawSceneComponentMenu("Frame Animation Updater", FrameAnimationUpdater::createDefinition()));
                         DARMOK_TRY(onMainMenuRender(MainMenuSection::AddSceneComponent));
                         ImGui::EndMenu();
                     }

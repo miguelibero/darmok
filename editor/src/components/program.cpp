@@ -8,6 +8,37 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> ProgramEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if (section == MainMenuSection::AddAsset)
+        {
+            DARMOK_TRY(_app->drawAssetComponentMenu("Program", Program::createSource()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> ProgramEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<ProgramSourceInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<ProgramDefinitionInspectorEditor>());
+
+        return {};
+    }
+
+    expected<void, std::string> ProgramEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
+
     std::string ProgramSourceInspectorEditor::getTitle() const noexcept
     {
         return "Program Source";
