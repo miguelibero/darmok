@@ -60,26 +60,23 @@ namespace darmok::editor
         }
         if (section == MainMenuSection::AddCameraComponent)
         {
-            if(ImGui::BeginMenu("Renderer"))
+            if(auto menu = ImguiUtils::beginMenu("Renderer"))
             {
                 DARMOK_TRY(_app->drawCameraComponentMenu("Forward", ForwardRenderer::createDefinition()));
                 DARMOK_TRY(_app->drawCameraComponentMenu("Deferred", DeferredRenderer::createDefinition()));
                 DARMOK_TRY(_app->drawCameraComponentMenu("Skybox", SkyboxRenderer::createDefinition()));
                 DARMOK_TRY(_app->drawCameraComponentMenu("Shadow", ShadowRenderer::createDefinition()));
-                ImGui::EndMenu();
             }
-            if(ImGui::BeginMenu("Culling"))
+            if(auto menu = ImguiUtils::beginMenu("Culling"))
             {
                 DARMOK_TRY(_app->drawCameraComponentMenu("Frustum Culler", FrustumCuller::createDefinition()));
                 DARMOK_TRY(_app->drawCameraComponentMenu("Occlusion Culler", OcclusionCuller::createDefinition()));
-                ImGui::EndMenu();
             }
-            if(ImGui::BeginMenu("Debug"))
+            if(auto menu = ImguiUtils::beginMenu("Debug"))
             {
                 DARMOK_TRY(_app->drawCameraComponentMenu("Culling Debug", CullingDebugRenderer::createDefinition()));
                 DARMOK_TRY(_app->drawCameraComponentMenu("Shadow Debug", ShadowDebugRenderer::createDefinition()));
                 DARMOK_TRY(_app->drawCameraComponentMenu("Grid", GridRenderer::createDefinition()));
-                ImGui::EndMenu();
             }
             DARMOK_TRY(_app->drawCameraComponentMenu("Lighting", LightingRenderComponent::createDefinition()));
         }
@@ -173,7 +170,7 @@ namespace darmok::editor
             }
             changed = true;
         }
-        if (ImguiUtils::beginFrame("Projection Data"))
+        if (auto frame = ImguiUtils::beginFrame("Projection Data"))
         {
             if (cam.has_perspective_fovy())
             {
@@ -205,11 +202,10 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
 
         if (cam.components_size() > 0)
         {
-            if (ImguiUtils::beginFrame("Components"))
+            if (auto frame = ImguiUtils::beginFrame("Components"))
             {
                 for (auto& compRef : CameraDefinitionWrapper{ cam }.getComponents())
                 {
@@ -225,7 +221,6 @@ namespace darmok::editor
                     }
                 }
             }
-            ImguiUtils::endFrame();
         }
 
         return changed;
@@ -326,22 +321,20 @@ namespace darmok::editor
         {
             changed = true;
         }
-        if (ImguiUtils::beginFrame("Grid 1"))
+        if (auto frame = ImguiUtils::beginFrame("Grid 1"))
         {
             if (CameraEditorUtils::drawGridConfig(*def.mutable_grid1()))
             {
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
-        if (ImguiUtils::beginFrame("Grid 2"))
+        if(auto frame = ImguiUtils::beginFrame("Grid 2"))
         {
             if (CameraEditorUtils::drawGridConfig(*def.mutable_grid2()))
             {
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
         return changed;
     }
 

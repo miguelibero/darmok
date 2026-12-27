@@ -45,8 +45,8 @@ namespace darmok::editor
         }
     }
 
-    SceneDefinitionEntityComponentUpdater::SceneDefinitionEntityComponentUpdater(IComponentLoadContext& loadContext) noexcept
-        : _loadContext{ loadContext }
+    SceneDefinitionEntityComponentUpdater::SceneDefinitionEntityComponentUpdater(SceneLoader& loader) noexcept
+        : _loader{loader}
     {
     }
 
@@ -60,6 +60,11 @@ namespace darmok::editor
     {
         _removeDelegates[type].push_back(std::move(delegate));
         return *this;
+    }
+
+    IComponentLoadContext& SceneDefinitionEntityComponentUpdater::getLoadContext() noexcept
+    {
+        return _loader.getComponentLoadContext();
     }
 
     void SceneDefinitionEntityComponentUpdater::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept

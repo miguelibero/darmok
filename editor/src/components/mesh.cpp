@@ -382,7 +382,7 @@ namespace darmok::editor
             sphereSrc.set_lod(32);
             sphere = Sphere::createDefinition();
         }
-        if (ImguiUtils::beginFrame("Sphere"))
+        if (auto frame = ImguiUtils::beginFrame("Sphere"))
         {
             auto result = renderChild(sphere);
             if (!result)
@@ -398,8 +398,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
-
 
         return changed;
     }
@@ -414,7 +412,7 @@ namespace darmok::editor
         {
             cube = Cube::createDefinition();
         }
-        if (ImguiUtils::beginFrame("Cube"))
+        if (auto frame = ImguiUtils::beginFrame("Cube"))
         {
             auto result = renderChild(cube);
             if (!result)
@@ -430,7 +428,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
 
         return changed;
     }
@@ -446,7 +443,7 @@ namespace darmok::editor
             capsule = Capsule::createDefinition();
         }
         auto changed = false;
-        if (ImguiUtils::beginFrame("Capsule"))
+        if (auto frame = ImguiUtils::beginFrame("Capsule"))
         {
             auto result = renderChild(capsule);
             if (!result)
@@ -462,7 +459,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
 
         return changed;
     }
@@ -477,7 +473,7 @@ namespace darmok::editor
             rect = Rectangle::createDefinition();
         }
         auto changed = false;
-        if (ImguiUtils::beginFrame("Rectangle"))
+        if (auto frame = ImguiUtils::beginFrame("Rectangle"))
         {
             auto result = renderChild(rect);
             if (!result)
@@ -493,7 +489,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
 
         return changed;
     }
@@ -509,7 +504,7 @@ namespace darmok::editor
             coneSrc.set_lod(32);
             cone = Cone::createDefinition();
         }
-        if (ImguiUtils::beginFrame("Cone"))
+        if (auto frame = ImguiUtils::beginFrame("Cone"))
         {
             auto result = renderChild(cone);
             if (!result)
@@ -525,7 +520,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
 
         return changed;
     }
@@ -541,7 +535,7 @@ namespace darmok::editor
             cylinderSrc.set_lod(32);
             cylinder = Cylinder::createDefinition();
         }
-        if (ImguiUtils::beginFrame("Cylinder"))
+        if (auto frame = ImguiUtils::beginFrame("Cylinder"))
         {
             auto result = renderChild(cylinder);
             if (!result)
@@ -557,8 +551,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
-
         return changed;
     }
 

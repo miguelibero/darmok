@@ -177,7 +177,7 @@ namespace darmok::editor
     public:
         using Delegate = std::function<void(EntityId entityId, const Any& def)>;
 
-        SceneDefinitionEntityComponentUpdater(IComponentLoadContext& loadContext) noexcept;
+        SceneDefinitionEntityComponentUpdater(SceneLoader& loader) noexcept;
 
         SceneDefinitionEntityComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
         SceneDefinitionEntityComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
@@ -193,33 +193,40 @@ namespace darmok::editor
                 {
                     return;
                 }
-                auto entity = _loadContext.getEntity(entityId);
+                auto& context = getLoadContext();
+                auto entity = context.getEntity(entityId);
                 if (entity == entt::null)
                 {
-                    entity = _loadContext.getScene().createEntity();
+                    entity = _loader.addEntity(entityId);
                 }
                 if (entity == entt::null)
                 {
                     logError("failed to create scene entity");
                     return;
                 }
-                auto& comp = _loadContext.getScene().getOrAddComponent<T>(entity);
-                auto result = SceneArchive::loadComponent(comp, def, _loadContext);
+                auto& comp = context.getScene().getOrAddComponent<T>(entity);
+                auto result = SceneArchive::loadComponent(comp, def, context);
                 DARMOK_LOG_TRY_PREFIX(result, "loading entity component");
             });
             addRemoveDelegate(typeId, [this](EntityId entityId, const Any& any)
             {
-                auto entity = _loadContext.getEntity(entityId);
-                (void)_loadContext.getScene().removeComponent<T>(entity);
+                auto& context = getLoadContext();
+                auto entity = context.getEntity(entityId);
+                if(entity != entt::null)
+                {
+                    (void)context.getScene().removeComponent<T>(entity);
+                }
             });
 
             return *this;
         }
 
       private:
-        IComponentLoadContext& _loadContext;
+        SceneLoader& _loader;
         std::unordered_map<IdType, std::vector<Delegate>> _updateDelegates;
         std::unordered_map<IdType, std::vector<Delegate>> _removeDelegates;
+
+        IComponentLoadContext& getLoadContext() noexcept;
 
         // ISceneDefinitionEntityComponentListener
         void onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept override;

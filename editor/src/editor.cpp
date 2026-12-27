@@ -95,17 +95,17 @@ namespace darmok::editor
         {
             if (editor->canRender(obj))
             {
-                if (options.withTitle && !ImguiUtils::beginFrame(editor->getTitle().c_str()))
+                Finally<> end;
+                if (options.withTitle)
                 {
-                    ImguiUtils::endFrame();
-                    return false;
+                    auto endFrame = ImguiUtils::beginFrame(editor->getTitle().c_str());
+                    if (!endFrame)
+                    {
+                        return false;
+                    }
+                    end = std::move(*endFrame);
                 }
-                auto result = editor->render(obj, options);
-                if(options.withTitle)
-                {
-                    ImguiUtils::endFrame();
-                }
-                return result;
+                return editor->render(obj, options);
             }
         }
         ImGui::Text("[%s]", typeUrl.c_str());

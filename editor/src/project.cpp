@@ -274,7 +274,7 @@ namespace darmok::editor
     {
         if(!_entityCompUpdater)
         {
-            _entityCompUpdater.emplace(getComponentLoadContext());
+            _entityCompUpdater.emplace(_sceneLoader);
             _sceneDefWrapper.addEntityComponentListener(*_entityCompUpdater);
         }
         return *_entityCompUpdater;
