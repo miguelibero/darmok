@@ -478,8 +478,6 @@ namespace darmok::editor
     {
         if(auto popup = ImguiUtils::beginPopup(EditorAppDetails::aboutPopupTitle))
         {
-            ImGui::TextUnformatted("lalala");
-
             static const std::string url = "https://github.com/miguelibero/darmok";
             ImGui::TextWrapped("%s", "darmok is a game engine created by Miguel Ibero <miguel@ibero.me> as a hobby project.");
 

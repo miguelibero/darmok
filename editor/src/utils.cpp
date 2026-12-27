@@ -864,16 +864,18 @@ namespace darmok::editor
 
         std::optional<Finally<>> beginPopup(const char* name, ImGuiWindowFlags flags, const ImVec2& size) noexcept
         {
-            ImGuiViewport* viewport = ImGui::GetMainViewport();
+            // io.DisplaySize is in framebuffer pixels, ImGui coordinates are not
+            const auto& io = ImGui::GetIO();
+            const ImVec2 center{
+                io.DisplaySize.x / io.DisplayFramebufferScale.x * 0.5f,
+                io.DisplaySize.y / io.DisplayFramebufferScale.y * 0.5f
+            };
 
-            ImGui::SetNextWindowPos(
-                viewport->GetCenter(),
-                ImGuiCond_Appearing,
-                ImVec2(0.5f, 0.5f));
+            ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
             ImGui::SetNextWindowSize(size, ImGuiCond_Always);
 
-            if(!ImGui::BeginPopup(name, flags))
+            if(!ImGui::BeginPopupModal(name, nullptr, flags))
             {
                 return std::nullopt;
             }
