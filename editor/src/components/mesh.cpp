@@ -18,6 +18,37 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> MeshEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if (section == MainMenuSection::AddAsset)
+        {
+            DARMOK_TRY(_app->drawAssetComponentMenu("Mesh", Mesh::createSource()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> MeshEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        auto& inspector = app.getInspectorView();
+
+        DARMOK_TRY(inspector.addEditor<MeshSourceInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<MeshDefinitionInspectorEditor>());
+
+        return {};
+    }
+
+    expected<void, std::string> MeshEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
     MeshFileInput::MeshFileInput(const std::string& label) noexcept
         : SceneFileInput(label), _meshIndex{0}
     {

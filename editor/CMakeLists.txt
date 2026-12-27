@@ -37,7 +37,6 @@ set(EDITOR_HEADERS
   components/rmlui.hpp
   components/text.hpp
   components/script.hpp
-  components/scene_component.hpp
 )
 
 set(EDITOR_SOURCES
@@ -68,7 +67,6 @@ set(EDITOR_SOURCES
   components/rmlui.cpp
   components/text.cpp
   components/script.cpp
-  components/scene_component.cpp
 )
 
 set(EDITOR_ASSETS

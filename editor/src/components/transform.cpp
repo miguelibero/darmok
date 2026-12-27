@@ -11,6 +11,36 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> TransformEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if(section == MainMenuSection::AddEntityComponent)
+        {
+            DARMOK_TRY(_app->drawEntityComponentMenu("Transform", Transform::createDefinition()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> TransformEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<TransformInspectorEditor>());       
+
+
+        return {};
+    }
+
+    expected<void, std::string> TransformEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
     std::string TransformInspectorEditor::getTitle() const noexcept
     {
 		return "Transform";

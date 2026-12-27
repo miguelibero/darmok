@@ -12,18 +12,20 @@ namespace darmok::editor
         {
             return unexpected{"not initialized"};
         }
-
         if(section == MainMenuSection::AddAsset)
         {
             DARMOK_TRY(_app->drawAssetComponentMenu("Texture", Texture::createSource()));
         }
-
         return {};
     }
 
     expected<void, std::string> TextureEditorAppComponent::init(EditorApp& app) noexcept
     {
         _app = app;
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<TextureSourceInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<TextureDefinitionInspectorEditor>());
 
         app.getProject().getAssetReferenceUpdater()
             .addFieldDelegate<protobuf::TextureAtlas, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, "texture_path");

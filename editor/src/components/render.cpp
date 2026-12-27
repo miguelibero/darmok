@@ -13,6 +13,7 @@ namespace darmok::editor
         }
         if (section == MainMenuSection::AddEntityComponent)
         {
+            DARMOK_TRY(_app->drawEntityComponentMenu("Prefab", protobuf::Prefab{}));
             DARMOK_TRY(_app->drawEntityComponentMenu("Renderable", Renderable::createDefinition()));
         }
         return {};
@@ -30,6 +31,7 @@ namespace darmok::editor
 
         auto& inspector = app.getInspectorView();
         DARMOK_TRY(inspector.addEditor<RenderableInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<PrefabInspectorEditor>());
 
         return {};
     }
