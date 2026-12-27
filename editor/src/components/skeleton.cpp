@@ -59,6 +59,10 @@ namespace darmok::editor
         app.getProject().getAssetReferenceUpdater()
             .addFieldDelegate<protobuf::Skinnable, protobuf::Armature>(EditorSceneElementType::EntityComponent, "armature_path");
 
+        app.getProject().getAssetUpdater()
+            .addDelegate<Armature>()
+            .addDelegate<SkeletalAnimator>();
+
         app.getProject().getEntityComponentUpdater()
             .addDelegate<Skinnable>()
             .addDelegate<SkeletalAnimator>();

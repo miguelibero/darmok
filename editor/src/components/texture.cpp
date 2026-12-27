@@ -30,6 +30,10 @@ namespace darmok::editor
         app.getProject().getAssetReferenceUpdater()
             .addFieldDelegate<protobuf::TextureAtlas, protobuf::TextureSource, protobuf::Texture>(EditorSceneElementType::Asset, "texture_path");
 
+        app.getProject().getAssetUpdater()
+            .addDelegate<Texture>()
+            .addDelegate<TextureAtlas>();
+
         return {};
     }
 

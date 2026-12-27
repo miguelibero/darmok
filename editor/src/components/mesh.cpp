@@ -35,6 +35,8 @@ namespace darmok::editor
     {
         _app = app;
 
+        app.getProject().getAssetUpdater().addDelegate<Mesh>();
+
         auto& inspector = app.getInspectorView();
 
         DARMOK_TRY(inspector.addEditor<MeshSourceInspectorEditor>());
