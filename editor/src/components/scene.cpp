@@ -74,15 +74,14 @@ namespace darmok::editor
         {
             changed = true;
         }
-        if(ImguiUtils::beginFrame("Enable Events"))
+        if(auto frame = ImguiUtils::beginFrame("Enable Events"))
         {
             if(ImguiUtils::drawInputEvents("Events", *def.mutable_enable_events()))
             {
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
-        if(ImguiUtils::beginFrame("Move"))
+        if(auto frame = ImguiUtils::beginFrame("Move"))
         {
             auto& move = *def.mutable_move();
             if(ImguiUtils::drawInputDirs("Left", *move.mutable_left()))
@@ -102,8 +101,7 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
-        if(ImguiUtils::beginFrame("Look"))
+        if(auto frame = ImguiUtils::beginFrame("Look"))
         {
             auto& look = *def.mutable_look();
             if(ImguiUtils::drawInputDirs("Left", *look.mutable_left()))
@@ -123,7 +121,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
         return changed;
     }
 
@@ -191,7 +188,7 @@ namespace darmok::editor
 
         if (scene.scene_components_size() > 0)
         {
-            if (ImguiUtils::beginFrame("Components"))
+            if (auto frame = ImguiUtils::beginFrame("Components"))
             {
                 for (auto compRef : SceneDefinitionWrapper{ scene }.getSceneComponents())
                 {
@@ -207,7 +204,6 @@ namespace darmok::editor
                     }
                 }
             }
-            ImguiUtils::endFrame();
         }
 
         auto fileResult = _fileInput.draw(getApp());

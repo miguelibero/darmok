@@ -444,6 +444,21 @@ namespace darmok::editor
             return drawProtobufEntityReferenceInput(label, *field, msg, sceneDef);
         }
 
+        std::optional<Finally<>> beginMenu(const char* label, bool enabled) noexcept
+        {
+            if (ImGui::BeginMenu(label, enabled))
+            {
+                return Finally{ImGui::EndMenu};
+            }
+            return std::nullopt;
+        }
+
+        Finally<> beginDisabled(bool disabled) noexcept
+        {
+            ImGui::BeginDisabled(disabled);
+            return Finally{ImGui::EndDisabled};
+        }
+
         bool drawListCombo(const char* label, size_t& current, ComboOptions options) noexcept
         {
             auto changed = false;
@@ -1132,19 +1147,23 @@ namespace darmok::editor
 
         const float frameIndent = 10.f;
 
-        bool beginFrame(const char* name) noexcept
+        std::optional<Finally<>> beginFrame(const char* name) noexcept
         {
             ImGui::PushID(name);
             auto result = ImGui::CollapsingHeader(name, ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth);
-            ImGui::Indent(frameIndent);
-            return result;
-        }
+            if (!result)
+            {
+                ImGui::PopID();
+                return std::nullopt;
+            }
 
-        void endFrame() noexcept
-        {
-            ImGui::Unindent(frameIndent);
-            ImGui::PopID();
-        }       
+            ImGui::Indent(frameIndent);
+            return Finally{[]()
+            {
+                ImGui::Unindent(frameIndent);
+                ImGui::PopID();
+            }};
+        }
     } // namespace ImguiUtils    
    
     expected<std::shared_ptr<protobuf::Program>, std::string> ProgramRef::loadDefinition(IProgramFromDefinitionLoader& loader) const noexcept
@@ -1312,13 +1331,11 @@ namespace darmok::editor
         {
             return {};
         }
-        expected<void, std::string> result;
-        if (ImguiUtils::beginFrame(_title.c_str()))
+        if (auto frame = ImguiUtils::beginFrame(_title.c_str()))
         {
-            result = drawContent();
+            return drawContent();
         }
-        ImguiUtils::endFrame();
-        return result;
+        return {};
     }
 
     expected<void, std::string> ScenePreview::drawContent() noexcept

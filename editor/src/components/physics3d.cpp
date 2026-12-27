@@ -48,12 +48,11 @@ namespace darmok::editor
         }
         if(section == MainMenuSection::AddEntityComponent)
         {
-            if(ImGui::BeginMenu("Physics3d"))
+            if(auto menu = ImguiUtils::beginMenu("Physics3d"))
             {
                 DARMOK_TRY(_app->drawEntityComponentMenu("Body", physics3d::PhysicsBody::createDefinition()));
                 DARMOK_TRY(_app->drawEntityComponentMenu("Character", physics3d::PhysicsBody::createCharacterDefinition()));
                 DARMOK_TRY(_app->drawEntityComponentMenu("Character Controller", physics3d::CharacterController::createDefinition()));
-                ImGui::EndMenu();
             }
         }
         else if(section == MainMenuSection::AddSceneComponent)
@@ -334,7 +333,7 @@ namespace darmok::editor
         {
             changed = true;
         }
-        if (ImguiUtils::beginFrame("Supporting Plane"))
+        if (auto frame = ImguiUtils::beginFrame("Supporting Plane"))
         {
             auto& plane = *def.mutable_supporting_plane();
             if (ImguiUtils::drawProtobufInput("Normal", "normal", plane))
@@ -346,7 +345,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
         if (ImguiUtils::drawProtobufInput("Max Slope Angle", "max_slope_angle", def))
         {
             changed = true;
@@ -415,7 +413,7 @@ namespace darmok::editor
             changed = true;
         }
 
-        if (ImguiUtils::beginFrame("Layers"))
+        if (auto frame = ImguiUtils::beginFrame("Layers"))
         {
             auto& layers = *def.mutable_layers();
             std::optional<std::string> removeLayer;
@@ -444,7 +442,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
         return changed;
     }
 

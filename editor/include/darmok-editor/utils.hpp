@@ -79,6 +79,9 @@ namespace darmok::editor
 
     namespace ImguiUtils
     {
+        std::optional<Finally<>> beginMenu(const char* label, bool enabled = true) noexcept;
+        Finally<> beginDisabled(bool disabled = true) noexcept;
+
         using ComboOptions = std::span<const std::string>;
         bool drawListCombo(const char* label, size_t& current, ComboOptions options) noexcept;
 
@@ -168,8 +171,7 @@ namespace darmok::editor
         bool drawToggleButton(const char* label, bool* active) noexcept;
         void drawError(const char* msg) noexcept;
         void drawProtobufError(const google::protobuf::Any& def, const std::string& error) noexcept;
-        bool beginFrame(const char* name) noexcept;
-        void endFrame() noexcept;
+        std::optional<Finally<>> beginFrame(const char* name) noexcept;
 
         ConfirmPopupAction drawConfirmPopup(const char* title, const char* text) noexcept;
         bool drawErrorPopup(const char* title, const char* text) noexcept;

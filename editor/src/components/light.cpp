@@ -29,13 +29,12 @@ namespace darmok::editor
         }
         if (section == MainMenuSection::AddEntityComponent)
         {
-            if(ImGui::BeginMenu("Light"))
+            if(auto menu = ImguiUtils::beginMenu("Light"))
             {
                 DARMOK_TRY(_app->drawEntityComponentMenu("Point Light", PointLight::createDefinition()));
                 DARMOK_TRY(_app->drawEntityComponentMenu("Directional Light", DirectionalLight::createDefinition()));
                 DARMOK_TRY(_app->drawEntityComponentMenu("Spot Light", SpotLight::createDefinition()));
                 DARMOK_TRY(_app->drawEntityComponentMenu("Ambient Light", AmbientLight::createDefinition()));
-                ImGui::EndMenu();
             }
         }
 

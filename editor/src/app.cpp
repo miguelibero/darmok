@@ -241,7 +241,8 @@ namespace darmok::editor
         expected<void, std::string> result;
         if (ImGui::BeginMainMenuBar())
         {
-            if (ImGui::BeginMenu("File"))
+            Finally endMainMenu{ImGui::EndMainMenuBar};
+            if (auto menu = ImguiUtils::beginMenu("File"))
             {
                 if (ImGui::MenuItem("New", "Ctrl+N"))
                 {
@@ -273,9 +274,8 @@ namespace darmok::editor
                 {
                     _app.quit();
                 }
-                ImGui::EndMenu();
             }
-            if (ImGui::BeginMenu("Edit"))
+            if (auto menu = ImguiUtils::beginMenu("Edit"))
             {
                 if (ImGui::MenuItem("Undo", "Ctrl+Z", false, _proj.canUndo()))
                 {
@@ -306,63 +306,54 @@ namespace darmok::editor
                     }
                 }
                 DARMOK_TRY(onMainMenuRender(MainMenuSection::Edit));
-                ImGui::EndMenu();
             }
-            if (ImGui::BeginMenu("Asset"))
+            if (auto menu = ImguiUtils::beginMenu("Asset"))
             {
-                if (ImGui::BeginMenu("Add"))
+                if(auto menu2 = ImguiUtils::beginMenu("Add"))
                 {
                     DARMOK_TRY(onMainMenuRender(MainMenuSection::AddAsset));
-					ImGui::EndMenu();
                 }
-                ImGui::EndMenu();
             }
-            if (ImGui::BeginMenu("Component"))
+            if(auto menu = ImguiUtils::beginMenu("Component"))
             {
-                ImGui::BeginDisabled(getSelectedEntity() == nullEntityId);
-                if (ImGui::BeginMenu("Entity Component"))
                 {
-                    if (ImGui::BeginMenu("Add"))
+                    auto disabled = ImguiUtils::beginDisabled(getSelectedEntity() == nullEntityId);
+                    if(auto menu2 = ImguiUtils::beginMenu("Entity Component"))
                     {
-                        DARMOK_TRY(onMainMenuRender(MainMenuSection::AddEntityComponent));
-                        ImGui::EndMenu();
+                        if(auto menu3 = ImguiUtils::beginMenu)
+                        {
+                            DARMOK_TRY(onMainMenuRender(MainMenuSection::AddEntityComponent));
+                        }
                     }
-                    ImGui::EndMenu();
                 }
-                ImGui::EndDisabled();
-                if (ImGui::BeginMenu("Scene Component"))
+                if(auto menu2 = ImguiUtils::beginMenu("Scene Component"))
                 {
-                    if (ImGui::BeginMenu("Add"))
+                    if(auto menu3 = ImguiUtils::beginMenu("Add"))
                     {
                         DARMOK_TRY(onMainMenuRender(MainMenuSection::AddSceneComponent));
-                        ImGui::EndMenu();
                     }
-                    ImGui::EndMenu();
                 }
-                ImGui::BeginDisabled(!scene.hasComponent<Camera::Definition>(getSelectedEntity()));
-                if (ImGui::BeginMenu("Camera Component"))
                 {
-                    if (ImGui::BeginMenu("Add"))
-                    {                        
-                        DARMOK_TRY(onMainMenuRender(MainMenuSection::AddCameraComponent));
-                        ImGui::EndMenu();
+                    auto disabled = ImguiUtils::beginDisabled(!scene.hasComponent<Camera::Definition>(getSelectedEntity()));
+                    if(auto menu2 = ImguiUtils::beginMenu("Camera Component"))
+                    {
+                        if(auto menu3 = ImguiUtils::beginMenu("Add"))
+                        {
+                            DARMOK_TRY(onMainMenuRender(MainMenuSection::AddCameraComponent));
+                        }
                     }
-                    ImGui::EndMenu();
                 }
-                ImGui::EndDisabled();
-                ImGui::EndMenu();
+
             }
             DARMOK_TRY(onMainMenuRender(MainMenuSection::Main));
-            if (ImGui::BeginMenu("Help"))
+            if(auto menu = ImguiUtils::beginMenu("Help"))
             {
                 DARMOK_TRY(onMainMenuRender(MainMenuSection::Help));
                 if (ImGui::MenuItem("About darmok"))
                 {
                     renderAboutDialog();
                 }
-                ImGui::EndMenu();
             }
-            ImGui::EndMainMenuBar();
         }
         return result;
     }
@@ -384,7 +375,7 @@ namespace darmok::editor
 
     expected<bool, std::string> EditorApp::drawSceneComponentMenu(const char* name, const Message& def) noexcept
     {
-        ImGui::BeginDisabled(!canAddSceneComponent(protobuf::getTypeId(def)));
+        auto endDisabled = ImguiUtils::beginDisabled(!canAddSceneComponent(protobuf::getTypeId(def)));
         if(ImGui::MenuItem(name))
         {
             if (!_proj.getSceneDefinition().setSceneComponent(def))
@@ -393,13 +384,12 @@ namespace darmok::editor
             }
             return true;
         }
-        ImGui::EndDisabled();
         return false;
     }
 
     expected<bool, std::string> EditorApp::drawEntityComponentMenu(const char* name, const Message& def) noexcept
     {
-        ImGui::BeginDisabled(!canAddEntityComponent(protobuf::getTypeId(def)));
+        auto endDisabled = ImguiUtils::beginDisabled(!canAddEntityComponent(protobuf::getTypeId(def)));
         if(ImGui::MenuItem(name))
         {
             auto entity = _inspectorView.getSelectedEntity();
@@ -409,13 +399,13 @@ namespace darmok::editor
             }
             return true;
         }
-        ImGui::EndDisabled();
+        
         return false;
     }
 
     expected<bool, std::string> EditorApp::drawCameraComponentMenu(const char* name, const Message& def) noexcept
     {
-        ImGui::BeginDisabled(!canAddCameraComponent(protobuf::getTypeId(def)));
+        auto endDisabled = ImguiUtils::beginDisabled(!canAddCameraComponent(protobuf::getTypeId(def)));
         if(ImGui::MenuItem(name))
         {
             auto entity = _inspectorView.getSelectedEntity();
@@ -425,7 +415,6 @@ namespace darmok::editor
             }
             return true;
         }
-        ImGui::EndDisabled();
         return false;
     }
 

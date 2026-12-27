@@ -19,20 +19,18 @@ namespace darmok::editor
         }
         if (section == MainMenuSection::AddAsset)
         {
-            if (ImGui::BeginMenu("Animation"))
+            if (auto menu = ImguiUtils::beginMenu("Skeletal Animation"))
             {
                 DARMOK_TRY(_app->drawAssetComponentMenu("Armature", Armature::createDefinition()));
                 DARMOK_TRY(_app->drawAssetComponentMenu("Animator", SkeletalAnimator::createDefinition()));
-                ImGui::EndMenu();
             }
         }
         else if (section == MainMenuSection::AddEntityComponent)
         {
-            if (ImGui::BeginMenu("Skeletal Animation"))
+            if(auto menu = ImguiUtils::beginMenu("Skeletal Animation"))
             {
                 DARMOK_TRY(_app->drawEntityComponentMenu("Skinnable", Skinnable::createDefinition()));
                 DARMOK_TRY(_app->drawEntityComponentMenu("Animator", SkeletalAnimator::createDefinition()));
-                ImGui::EndMenu();
             }
         }
         else if (section == MainMenuSection::AddSceneComponent)
@@ -255,14 +253,13 @@ namespace darmok::editor
             {
                 changed = true;
             }
-            if (ImguiUtils::beginFrame("Animations"))
+            if (auto frame = ImguiUtils::beginFrame("Animations"))
             {
                 if (drawItemList("Animation", *state.mutable_animations(), drawAnimation))
                 {
                     changed = true;
                 }
             }
-            ImguiUtils::endFrame();
             return changed;
         }
 
@@ -319,22 +316,20 @@ namespace darmok::editor
             {
                 changed = true;
             }
-            if (ImguiUtils::beginFrame("States"))
+            if (auto frame = ImguiUtils::beginFrame("States"))
             {
                 if (drawItemList("State", *animator.mutable_states(), drawState))
                 {
                     changed = true;
                 }
             }
-            ImguiUtils::endFrame();
-            if (ImguiUtils::beginFrame("Transitions"))
+            if(auto frame = ImguiUtils::beginFrame("Transitions"))
             {
                 if (drawItemList("Transition", *animator.mutable_transitions(), drawTransition))
                 {
                     changed = true;
                 }
             }
-            ImguiUtils::endFrame();
             return changed;
         }
     }
