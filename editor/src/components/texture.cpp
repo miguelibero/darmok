@@ -91,10 +91,9 @@ namespace darmok::editor
         return _definition;
     }
 
-    expected<bool, std::string> TextureFileInput::draw(EditorApp& app) noexcept
+    expected<bool, std::string> TextureFileInput::draw(IObjectEditorDelegate& app) noexcept
     {
         auto changed = false;
-        auto& proj = app.getProject();
         auto& assets = app.getAssets();
 
         std::filesystem::path imgPath;
@@ -102,7 +101,7 @@ namespace darmok::editor
         dialogOptions.filters = {"*.png", "*.jpg", "*.jpeg", "*.bmp"};
         if(app.drawFileInput("Load Image", imgPath, dialogOptions))
         {
-            auto dataResult = assets.getDataLoader().load(imgPath);
+            auto dataResult = app.getAssets().getDataLoader().load(imgPath);
             DARMOK_TRY_PREFIX(dataResult, "loading data");
             auto encoding = Image::getEncodingForPath(imgPath);
             auto result = TextureSourceWrapper{_source}.loadData(dataResult.value(), encoding);
@@ -160,7 +159,7 @@ namespace darmok::editor
         }
 
         _fileInput.setSource(src);
-        auto result = _fileInput.draw(getApp());
+        auto result = _fileInput.draw(getDelegate());
         if (!result)
         {
             return unexpected{std::move(result).error()};
@@ -203,7 +202,7 @@ namespace darmok::editor
         }
 
         _fileInput.setDefinition(def);
-        auto result = _fileInput.draw(getApp());
+        auto result = _fileInput.draw(getDelegate());
         if(!result)
         {
             return unexpected{std::move(result).error()};

@@ -13,7 +13,7 @@ namespace darmok::editor
 {
     namespace CameraEditorUtils
     {
-        bool drawOptionalProgramInput(EditorApp& app, const char* label, const char* fieldName, google::protobuf::Message& msg) noexcept
+        bool drawOptionalProgramInput(IObjectEditorDelegate& app, const char* label, const char* fieldName, google::protobuf::Message& msg) noexcept
         {
             auto dragType = app.getAssetDragType<Program::Source>().value_or("");
             auto result = ImguiUtils::drawProtobufAssetReferenceInput(label, fieldName, msg, dragType.c_str());
@@ -238,7 +238,7 @@ namespace darmok::editor
         {
             changed = true;
         }
-        if (CameraEditorUtils::drawOptionalProgramInput(getApp(), "Program", "program_path", def))
+        if (CameraEditorUtils::drawOptionalProgramInput(getDelegate(), "Program", "program_path", def))
         {
             changed = true;
         }
@@ -257,15 +257,15 @@ namespace darmok::editor
         {
             changed = true;
         }
-        if (CameraEditorUtils::drawOptionalProgramInput(getApp(), "Geometry Program", "geo_program_path", def))
+        if (CameraEditorUtils::drawOptionalProgramInput(getDelegate(), "Geometry Program", "geo_program_path", def))
         {
             changed = true;
         }
-        if (CameraEditorUtils::drawOptionalProgramInput(getApp(), "Light Program", "light_program_path", def))
+        if (CameraEditorUtils::drawOptionalProgramInput(getDelegate(), "Light Program", "light_program_path", def))
         {
             changed = true;
         }
-        if (CameraEditorUtils::drawOptionalProgramInput(getApp(), "Transparent Program", "trans_program_path", def))
+        if (CameraEditorUtils::drawOptionalProgramInput(getDelegate(), "Transparent Program", "trans_program_path", def))
         {
             changed = true;
         }
@@ -280,13 +280,13 @@ namespace darmok::editor
     SkyboxRendererInspectorEditor::RenderResult SkyboxRendererInspectorEditor::renderType(SkyboxRenderer::Definition& def) noexcept
     {
         auto changed = false;
-        auto texDragType = getApp().getAssetDragType<Texture::Definition>().value_or("");
+        auto texDragType = getDelegate().getAssetDragType<Texture::Definition>().value_or("");
         auto result = ImguiUtils::drawProtobufAssetReferenceInput("Texture", "texture_path", def, texDragType.c_str());
         if (result == ReferenceInputAction::Changed)
         {
             changed = true;
         }
-        if (CameraEditorUtils::drawOptionalProgramInput(getApp(), "Program", "program_path", def))
+        if (CameraEditorUtils::drawOptionalProgramInput(getDelegate(), "Program", "program_path", def))
         {
             changed = true;
         }

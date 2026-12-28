@@ -4,6 +4,7 @@
 
 #include <darmok/asset.hpp>
 #include <darmok/audio.hpp>
+#include <darmok/data.hpp>
 #include <darmok/export.h>
 #include <darmok/material.hpp>
 #include <darmok/mesh.hpp>
@@ -65,6 +66,7 @@ namespace darmok
         using Definition = protobuf::AssetPack;
         AssetPack(const Definition& def, const AssetPackConfig& config);
 
+        [[nodiscard]] IDataLoader& getDataLoader() noexcept override;
         [[nodiscard]] bx::AllocatorI& getAllocator() noexcept override;
         [[nodiscard]] IProgramFromDefinitionLoader& getProgramLoader() noexcept override;
         [[nodiscard]] ITextureFromDefinitionLoader& getTextureLoader() noexcept override;
@@ -84,6 +86,8 @@ namespace darmok
         OptionalRef<const Definition> _def;
         OptionalRef<bx::AllocatorI> _alloc;
         bx::DefaultAllocator _defaultAlloc;
+        FileDataLoader _defaultDataLoader;
+        OptionalRef<IDataLoader> _dataLoader;
 
         AssetPackLoader<IProgramDefinitionLoader> _progDefLoader;
         AssetPackLoader<ITextureDefinitionLoader> _texDefLoader;

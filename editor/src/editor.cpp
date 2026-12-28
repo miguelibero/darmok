@@ -4,84 +4,52 @@
 
 namespace darmok::editor
 {
-    expected<void, std::string> BaseObjectEditor::init(EditorApp& app, ObjectEditorContainer& container) noexcept
+    expected<void, std::string> BaseObjectEditor::init(IObjectEditorDelegate& delegate) noexcept
     {
-        _app = app;
-		_container = container;
+        _delegate = delegate;
         return {};
     }
 
     expected<void, std::string> BaseObjectEditor::shutdown() noexcept
     {
-		_app.reset();
-		_container.reset();
+        _delegate.reset();
         return {};
     }
 
-    EditorProject& BaseObjectEditor::getProject() noexcept
+    IObjectEditorDelegate& BaseObjectEditor::getDelegate() noexcept
     {
-		return _app->getProject();
+        return *_delegate;
     }
 
-    const EditorProject& BaseObjectEditor::getProject() const noexcept
+    const IObjectEditorDelegate& BaseObjectEditor::getDelegate() const noexcept
     {
-        return _app->getProject();
+        return *_delegate;
     }
 
     Scene& BaseObjectEditor::getScene() noexcept
     {
-		return *getProject().getScene();
+        return _delegate->getScene();
     }
 
     const Scene& BaseObjectEditor::getScene() const noexcept
     {
-        return *getProject().getScene();
+        return std::as_const(*_delegate).getScene();
     }
 
     const ConstSceneDefinitionWrapper& BaseObjectEditor::getSceneDefinition() const noexcept
     {
-        return getProject().getSceneDefinition();
+        return std::as_const(*_delegate).getSceneDefinition();
     }
 
     SceneDefinitionWrapper& BaseObjectEditor::getSceneDefinition() noexcept
     {
-        return getProject().getSceneDefinition();
-    }
-
-    EditorApp& BaseObjectEditor::getApp() noexcept
-    {
-        return *_app;
-    }
-
-    const EditorApp& BaseObjectEditor::getApp() const noexcept
-    {
-        return *_app;
-    }
-
-    IComponentLoadContext& BaseObjectEditor::getComponentLoadContext() noexcept
-    {
-		return getProject().getComponentLoadContext();
+        return _delegate->getSceneDefinition();
     }
 
     BaseObjectEditor::RenderResult BaseObjectEditor::renderChild(google::protobuf::Message& msg, const RenderOptions& options) noexcept
     {
-        return _container->render(msg, options);
+        return _delegate->renderObjectEditor(msg, options);
     }
-
-    EntityId BaseObjectEditor::getEntityId(const Any& anyComp) const noexcept
-    {
-		return getProject().getSceneDefinition().getEntity(anyComp);
-    }
-
-    Entity BaseObjectEditor::getEntity(EntityId entityId) const noexcept
-    {
-        return getProject().getComponentLoadContext().getEntity(entityId);
-    }
-
-    std::optional<std::filesystem::path> BaseObjectEditor::getAssetPath(const Any& anyAsset) const noexcept
-    {
-        return getProject().getSceneDefinition().getAssetPath(anyAsset);
-    }    
 
     ObjectEditorContainer::RenderResult ObjectEditorContainer::render(google::protobuf::Message& obj, const RenderOptions& options) const noexcept
     {
@@ -115,9 +83,9 @@ namespace darmok::editor
     expected<void, std::string> ObjectEditorContainer::add(std::unique_ptr<IObjectEditor> editor) noexcept
     {
         auto typeUrl = editor->getObjectTypeUrl();
-        if (_app)
+        if (_delegate)
         {
-            auto result = editor->init(_app.value(), *this);
+            auto result = editor->init(_delegate.value());
             if (!result)
             {
                 return result;
@@ -128,21 +96,21 @@ namespace darmok::editor
         return {};
     }
 
-    expected<void, std::string> ObjectEditorContainer::init(EditorApp& app) noexcept
+    expected<void, std::string> ObjectEditorContainer::init(IObjectEditorDelegate& delegate) noexcept
     {
         std::vector<std::string> errors;
         for (auto& [type, editors] : _editors)
         {
             for (auto& editor : editors)
             {
-                auto result = editor->init(app, *this);
+                auto result = editor->init(delegate);
                 if (!result)
                 {
 					errors.push_back(type + ": " + result.error());
                 }
             }
         }
-        _app = app;
+        _delegate = delegate;
 		return StringUtils::joinExpectedErrors(errors);
     }
 
@@ -160,7 +128,7 @@ namespace darmok::editor
                 }
             }
         }
-        _app.reset();
+        _delegate.reset();
         return StringUtils::joinExpectedErrors(errors);
     }
 }

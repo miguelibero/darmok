@@ -28,7 +28,7 @@ namespace darmok::editor
         std::shared_ptr<aiScene> scene;
 
         SceneFileInput(const std::string& label = "Load Scene from file") noexcept;
-        expected<bool, std::string> draw(EditorApp& app) noexcept;
+        expected<bool, std::string> draw(IObjectEditorDelegate& app) noexcept;
 
       private:
         std::string _label;

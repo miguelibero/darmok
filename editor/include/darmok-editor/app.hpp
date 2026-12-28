@@ -61,7 +61,7 @@ namespace darmok::editor
     class EditorApp final : 
         public IAppDelegate, public IImguiRenderer,
         IEditorAssetsViewDelegate, IEditorTreeViewDelegate,
-        IEditorSceneViewDelegate, public IScenePreviewDelegate
+        IEditorSceneViewDelegate, public IObjectEditorDelegate
     {
     public:
         using MainMenuSection = EditorAppMainMenuSection;
@@ -81,23 +81,26 @@ namespace darmok::editor
         expected<void, std::string> imguiSetup() noexcept override;
         expected<void, std::string> imguiRender() noexcept override;
 
+        // IObjectEditorDelegate
+        Scene& getScene() noexcept override;
+        const Scene& getScene() const noexcept override;
+        SceneDefinitionWrapper& getSceneDefinition() noexcept override;
+        const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept override;
+        expected<void, std::string> updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept override;
         EditorProject& getProject() noexcept;
         const EditorProject& getProject() const noexcept;
+        IAssetContext& getAssets() noexcept override;
+        std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept override;
+        bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept override;
+        void showError(const std::string& error) noexcept override;
+        RenderResult renderObjectEditor(Message& msg, const RenderOptions& options = {}) noexcept override;
+
         const EditorInspectorView& getInspectorView() const noexcept;
         EditorInspectorView& getInspectorView() noexcept;
         const EditorSceneView& getSceneView() const noexcept;
         EditorSceneView& getSceneView() noexcept;
 
-        AssetContext& getAssets() noexcept;
         const AssetContext& getAssets() const noexcept;
-
-        template<typename T>
-        std::optional<std::string> getAssetDragType() const noexcept
-        {
-            return _assetsView.getAssetDragType(protobuf::getTypeId<T>());
-        }
-
-        bool drawFileInput(const char* label, std::filesystem::path& path, FileDialogOptions options) noexcept;
 
         expected<void, std::string> addComponent(std::unique_ptr<IEditorAppComponent> comp) noexcept;
 
@@ -114,14 +117,11 @@ namespace darmok::editor
             return std::ref(ref);
         }
 
-        using Message = google::protobuf::Message;
 
         expected<bool, std::string> drawAssetComponentMenu(const char* name, const Message& asset) noexcept;
         expected<bool, std::string> drawSceneComponentMenu(const char* name, const Message& def) noexcept;
         expected<bool, std::string> drawEntityComponentMenu(const char* name, const Message& def) noexcept;
         expected<bool, std::string> drawCameraComponentMenu(const char* name, const Message& def) noexcept;
-
-        void showError(const std::string& error) noexcept;
 
     private:
         App& _app;

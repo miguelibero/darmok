@@ -90,7 +90,7 @@ namespace darmok::editor
             changed = true;
         }
 
-        auto meshResult = _meshInput.draw(getApp());
+        auto meshResult = _meshInput.draw(getDelegate());
         if (!meshResult)
         {
             return unexpected{ std::move(meshResult).error() };
@@ -124,7 +124,7 @@ namespace darmok::editor
     {
         auto changed = false;
 
-        auto armatureDragType = getApp().getAssetDragType<Armature::Definition>().value_or("");
+        auto armatureDragType = getDelegate().getAssetDragType<Armature::Definition>().value_or("");
 
         auto result = ImguiUtils::drawProtobufAssetReferenceInput("Armature", "armature_path", skinnable, armatureDragType.c_str());
         if (result == ReferenceInputAction::Changed)
@@ -285,7 +285,7 @@ namespace darmok::editor
             return changed;
         }
 
-        expected<bool, std::string> drawSkeletalAnimator(EditorApp& app, SkeletalAnimatorDef& animator) noexcept
+        expected<bool, std::string> drawSkeletalAnimator(IObjectEditorDelegate& app, SkeletalAnimatorDef& animator) noexcept
         {
             auto changed = false;
             std::filesystem::path path;
@@ -341,7 +341,7 @@ namespace darmok::editor
 
     SkeletalAnimatorInspectorEditor::RenderResult SkeletalAnimatorInspectorEditor::renderType(SkeletalAnimator::Definition& animator) noexcept
     {
-        return SkeletalAnimatorEditorUtils::drawSkeletalAnimator(getApp(), animator);
+        return SkeletalAnimatorEditorUtils::drawSkeletalAnimator(getDelegate(), animator);
     }
 
     std::string SkeletalAnimationSceneComponentInspectorEditor::getTitle() const noexcept

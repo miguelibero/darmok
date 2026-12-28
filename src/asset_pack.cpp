@@ -19,7 +19,7 @@
 namespace darmok
 {
     AssetPack::AssetPack(const Definition& def, const AssetPackConfig& config)
-        : _def{def}, _alloc{config.fallback ? config.fallback->getAllocator() : _defaultAlloc}, _progDefLoader{def}, _texDefLoader{def}, _meshDefLoader{def}, _matDefLoader{def}, _armDefLoader{def}, _sceneDefLoader{def}
+        : _def{def}, _alloc{config.fallback ? config.fallback->getAllocator() : _defaultAlloc}, _dataLoader{config.fallback ? config.fallback->getDataLoader() : _defaultDataLoader}, _progDefLoader{def}, _texDefLoader{def}, _meshDefLoader{def}, _matDefLoader{def}, _armDefLoader{def}, _sceneDefLoader{def}
 
           ,
           _progSrcLoader{def}, _progDefFromSrcLoader{_progSrcLoader, config.programCompilerConfig}, _texSrcLoader{def}, _texDefFromSrcLoader{_texSrcLoader, *_alloc}, _meshSrcLoader{def}, _meshDefFromSrcLoader{_meshSrcLoader}
@@ -42,6 +42,11 @@ namespace darmok
             _multiSoundLoader.addBack(config.fallback->getSoundLoader());
             _multiMusicLoader.addBack(config.fallback->getMusicLoader());
         }
+    }
+
+    IDataLoader& AssetPack::getDataLoader() noexcept
+    {
+        return *_dataLoader;
     }
 
     bx::AllocatorI& AssetPack::getAllocator() noexcept

@@ -61,7 +61,7 @@ namespace darmok::editor
     class MaterialInspectorEditor final : public AssetObjectEditor<Material>
     {
     public:
-        expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept override;
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         std::string getTitle() const noexcept override;
         RenderResult renderType(Material::Definition& mat) noexcept override;

@@ -34,7 +34,7 @@ namespace darmok::editor
         OptionalRef<aiMesh> mesh;
 
         MeshFileInput(const std::string& label = "Load Mesh from file") noexcept;
-        expected<bool, std::string> draw(EditorApp& app) noexcept;
+        expected<bool, std::string> draw(IObjectEditorDelegate& app) noexcept;
 
       private:
         std::string _label;
@@ -68,7 +68,7 @@ namespace darmok::editor
     {
     public:
         std::string getTitle() const noexcept override;
-        expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept override;
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         RenderResult renderType(Mesh::Source& src) noexcept override;
     private:
@@ -88,7 +88,7 @@ namespace darmok::editor
     {
       public:
         std::string getTitle() const noexcept override;
-        expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept override;
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
         RenderResult renderType(Mesh::Definition& def) noexcept override;
 
