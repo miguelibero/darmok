@@ -46,7 +46,7 @@ namespace darmok::editor
 
         expected<void, std::string> shutdown() noexcept override;
 
-        expected<void, std::string> setDefinition(const Material::Definition& def, ITextureLoader& texLoader) noexcept;
+        expected<void, std::string> setDefinition(const Material::Definition& def) noexcept;
         void clear() noexcept;
 
     private:
@@ -55,7 +55,7 @@ namespace darmok::editor
         std::optional<std::size_t> _hash;
         expected<void, std::string> _result;
 
-        expected<void, std::string> load(const Material::Definition& def, ITextureLoader& texLoader) noexcept;
+        expected<void, std::string> load(const Material::Definition& def) noexcept;
     };
 
     class MaterialInspectorEditor final : public AssetObjectEditor<Material>

@@ -27,6 +27,7 @@ namespace darmok
     class ConstSceneDefinitionWrapper;
     class Texture;
     class ITextureLoader;
+    class IAssetContext;
     class IProgramFromDefinitionLoader;
     class FrameBuffer;
     class Scene;
@@ -188,6 +189,7 @@ namespace darmok::editor
         virtual expected<std::shared_ptr<Scene>, std::string> addPreviewScene() noexcept = 0;
         virtual expected<void, std::string> removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept = 0;
         virtual void requestRenderReset() noexcept = 0;
+        virtual IAssetContext& getAssetContext() noexcept = 0;
     };
 
     class ScenePreview
@@ -204,6 +206,7 @@ namespace darmok::editor
         expected<void, std::string> draw() noexcept;
 
     protected:
+        OptionalRef<IAssetContext> getAssets() noexcept;
         expected<void, std::string> ensureScene() noexcept;
         Scene& getScene() noexcept;
         const Scene& getScene() const noexcept;

@@ -114,21 +114,26 @@ namespace darmok::editor
         return ScenePreview::shutdown();
     }
 
-    expected<void, std::string> MaterialPreview::setDefinition(const Material::Definition& def, ITextureLoader& texLoader) noexcept
+    expected<void, std::string> MaterialPreview::setDefinition(const Material::Definition& def) noexcept
     {
         auto hash = protobuf::getHash(def);
         if (_hash != hash)
         {
-            _result = load(def, texLoader);
+            _result = load(def);
             _hash = hash;
         }
         return _result;
     }
 
-    expected<void, std::string> MaterialPreview::load(const Material::Definition& def, ITextureLoader& texLoader) noexcept
+    expected<void, std::string> MaterialPreview::load(const Material::Definition& def) noexcept
     {
+        auto assets = getAssets();
+        if (!assets)
+        {
+            return unexpected<std::string>{"assets not set"};
+        }
         auto material = std::make_shared<Material>();
-        DARMOK_TRY(material->load(def, texLoader));
+        DARMOK_TRY(material->load(def, assets->getTextureLoader()));
         DARMOK_TRY(ensureScene());
         auto& scene = getScene();
         if (!_mesh)
@@ -308,7 +313,7 @@ namespace darmok::editor
         {
             changed = true;
         }
-        if (auto previewResult = _preview.setDefinition(mat, getApp().getAssets().getTextureLoader()); !previewResult)
+        if (auto previewResult = _preview.setDefinition(mat); !previewResult)
         {
             ImGui::TextWrapped("No preview: %s", previewResult.error().c_str());
         }

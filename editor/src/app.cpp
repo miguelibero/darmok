@@ -800,6 +800,11 @@ namespace darmok::editor
         return scene;
     }
 
+    IAssetContext& EditorApp::getAssetContext() noexcept
+    {
+        return getProject().getAssets();
+    }
+
     expected<void, std::string> EditorApp::removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept
     {
         auto comp = _app.getComponent<SceneAppComponent>();
