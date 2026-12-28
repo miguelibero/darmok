@@ -215,6 +215,7 @@ set(SOURCES
   scene.cpp
   scene_filter.cpp
   scene_serialize.cpp
+  scene_sync.cpp
   asset_pack.cpp
   
   texture_atlas.cpp
@@ -249,6 +250,7 @@ set(HEADERS
   scene.hpp
   scene_filter.hpp
   scene_serialize.hpp
+  scene_sync.hpp
   asset_pack.hpp
 
   texture_atlas.hpp

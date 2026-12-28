@@ -2,7 +2,7 @@
 
 #include <darmok/scene_serialize.hpp>
 
-namespace darmok::editor
+namespace darmok
 {   
     template <typename T = google::protobuf::Any, typename V = std::string>
     class IObjectValueUpdater
