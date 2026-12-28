@@ -3,13 +3,13 @@
 #include <darmok/export.h>
 
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
-#include <functional>
 
 #include <bx/error.h>
 #include <entt/entt.hpp>
@@ -180,6 +180,4 @@ namespace std
             return hash;
         }
     };
-}
-
-
+} // namespace std

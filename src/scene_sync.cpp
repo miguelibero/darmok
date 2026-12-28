@@ -1,7 +1,7 @@
 #include <darmok/scene_sync.hpp>
 
 namespace darmok
-{    
+{
     SceneDefinitionComponentUpdater::SceneDefinitionComponentUpdater(IComponentLoadContext& loadContext) noexcept
         : _loadContext{loadContext}
     {
@@ -70,7 +70,7 @@ namespace darmok
     void SceneDefinitionEntityComponentUpdater::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(comp));
-        if (itr == _updateDelegates.end())
+        if(itr == _updateDelegates.end())
         {
             return;
         }
@@ -185,8 +185,7 @@ namespace darmok
     }
 
     SceneDefinitionAssetReferenceUpdater::SceneDefinitionAssetReferenceUpdater(ConstSceneDefinitionWrapper& scene, ISceneDefinitionUpdater& updater) noexcept
-        : _scene{scene}
-        , _updater{updater}
+        : _scene{scene}, _updater{updater}
     {
     }
 
@@ -235,7 +234,7 @@ namespace darmok
     bool SceneDefinitionAssetReferenceUpdater::foreachAssetRefEntityComponent(const ForeachPredicate& pred, IdType typeId, const DelegateRefs& delegates) noexcept
     {
         auto typeComps = _scene.getTypeComponents(typeId);
-        if (!typeComps)
+        if(!typeComps)
         {
             return false;
         }
@@ -344,7 +343,7 @@ namespace darmok
                 break;
             }
         }
-        
+
         return changed;
     }
 
@@ -378,4 +377,4 @@ namespace darmok
     {
         updateAssetRefs(path.generic_string(), "", protobuf::getTypeId(asset));
     }
-}
+} // namespace darmok

@@ -3,7 +3,7 @@
 #include <darmok/scene_serialize.hpp>
 
 namespace darmok
-{   
+{
     template <typename T = google::protobuf::Any, typename V = std::string>
     class IObjectValueUpdater
     {
@@ -174,7 +174,7 @@ namespace darmok
 
     class SceneDefinitionEntityComponentUpdater : public ISceneDefinitionEntityComponentListener
     {
-    public:
+      public:
         using Delegate = std::function<void(EntityId entityId, const Any& def)>;
 
         SceneDefinitionEntityComponentUpdater(SceneLoader& loader) noexcept;
@@ -182,24 +182,24 @@ namespace darmok
         SceneDefinitionEntityComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
         SceneDefinitionEntityComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
-        template<typename T, typename Def = T::Definition>
+        template <typename T, typename Def = T::Definition>
         SceneDefinitionEntityComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
             addUpdateDelegate(typeId, [this](EntityId entityId, const Any& any)
             {
                 Def def;
-                if (!any.UnpackTo(&def))
+                if(!any.UnpackTo(&def))
                 {
                     return;
                 }
                 auto& context = getLoadContext();
                 auto entity = context.getEntity(entityId);
-                if (entity == entt::null)
+                if(entity == entt::null)
                 {
                     entity = _loader.addEntity(entityId);
                 }
-                if (entity == entt::null)
+                if(entity == entt::null)
                 {
                     logError("failed to create scene entity");
                     return;
@@ -330,10 +330,10 @@ namespace darmok
 
     class SceneDefinitionAssetReferenceUpdater : public ISceneDefinitionAssetListener
     {
-    public:
+      public:
         using ElementType = SceneElementType;
 
-        template<typename T = google::protobuf::Any>
+        template <typename T = google::protobuf::Any>
         using IDelegate = IObjectValueUpdater<T>;
 
         struct DelegateConfig final
@@ -391,11 +391,11 @@ namespace darmok
             return addTypeField<Def>(type, assetTypeIds, fieldName);
         }
 
-    private:
+      private:
         ConstSceneDefinitionWrapper& _scene;
         ISceneDefinitionUpdater& _updater;
 
-        std::vector<DelegateConfig> _delegates;        
+        std::vector<DelegateConfig> _delegates;
 
         using DelegateRefs = std::vector<std::reference_wrapper<IDelegate<>>>;
         using DelegateKey = std::pair<ElementType, IdType>;
@@ -417,4 +417,4 @@ namespace darmok
         void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept override;
         void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept override;
     };
-}
+} // namespace darmok

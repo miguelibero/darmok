@@ -1,36 +1,36 @@
 
 #include <darmok/app.hpp>
-#include <darmok/stream.hpp>
-#include <darmok/utils.hpp>
-#include <darmok/window.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/input.hpp>
+#include <darmok/stream.hpp>
 #include <darmok/string.hpp>
+#include <darmok/utils.hpp>
+#include <darmok/window.hpp>
 #include <darmok/window_fwd.hpp>
 
-#include "detail/platform_glfw.hpp"
 #include "detail/app.hpp"
 #include "detail/input.hpp"
-#include "detail/window.hpp"
 #include "detail/platform.hpp"
+#include "detail/platform_glfw.hpp"
+#include "detail/window.hpp"
 
-#include <GLFW/glfw3native.h>
 #include <GLFW/glfw3.h>
+#include <GLFW/glfw3native.h>
+#include <bgfx/bgfx.h>
 #include <bx/bx.h>
 #include <bx/mutex.h>
 #include <bx/platform.h>
-#include <bgfx/bgfx.h>
 #include <glm/ext/vector_float3.hpp>
 #include <tinyfiledialogs.h>
 
-#include <stdexcept>
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
-#include <cmath>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <utility>

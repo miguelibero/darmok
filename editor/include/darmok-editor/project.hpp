@@ -109,6 +109,7 @@ namespace darmok::editor
         Task<expected<void, std::string>> reloadSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept;
 
         expected<void, std::string> doResetScene() noexcept;
+        expected<void, std::string> clearScene() noexcept;
         expected<void, std::string> doSaveScene() noexcept;
         void clearPath() noexcept;
         expected<void, std::string> applyHistoryStep(const SceneHistoryStep& step, bool forward) noexcept;

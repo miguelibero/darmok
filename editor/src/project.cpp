@@ -448,12 +448,21 @@ namespace darmok::editor
         OptionalRef<SceneAppComponent> compRef;
         DARMOK_TRY_VALUE(compRef, _app.getOrAddComponent<SceneAppComponent>());
         _sceneDef = SceneLoader::createDefinition(false);
-        _history.reset(_sceneDef);
         _scene = compRef->getScene();
         _scene->setPaused(true);
-        _scene->destroyEntitiesImmediate();
-        DARMOK_TRY(configureEditorScene(*_scene));
+        DARMOK_TRY(clearScene());
         return updateScene();
+    }
+
+    expected<void, std::string> EditorProject::clearScene() noexcept
+    {
+        if (!_scene)
+        {
+            return unexpected{"missing scene"};
+        }
+        _history.reset(_sceneDef);
+        _scene->destroyEntitiesImmediate();
+        return configureEditorScene(*_scene);
     }
 
     expected<void, std::string> EditorProject::updateScene() noexcept
@@ -502,7 +511,7 @@ namespace darmok::editor
             return {};
         }
         DARMOK_TRY(protobuf::read(_sceneDef, _path));
-        _history.reset(_sceneDef);
+        DARMOK_TRY(clearScene());
         return updateScene();
     }
 
@@ -515,7 +524,7 @@ namespace darmok::editor
         progress.report(0, 1, "Reading scene");
         co_await scheduleOn(_app.getMainCallQueue());
         DARMOK_CO_TRY(protobuf::read(_sceneDef, _path));
-        _history.reset(_sceneDef);
+        DARMOK_CO_TRY(clearScene());
         LoadProgress sceneProgress{progress, 0.05F, 1.F};
         co_return co_await updateSceneAsync(stop, sceneProgress);
     }

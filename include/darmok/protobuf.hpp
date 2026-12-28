@@ -14,8 +14,8 @@
 #include <utility>
 
 #include <bgfx/bgfx.h>
-#include <google/protobuf/message.h>
 #include <google/protobuf/any.pb.h>
+#include <google/protobuf/message.h>
 #include <google/protobuf/repeated_ptr_field.h>
 #include <magic_enum/magic_enum.hpp>
 #include <nlohmann/json.hpp>

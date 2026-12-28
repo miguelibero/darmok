@@ -14,9 +14,9 @@
 
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <memory>
 #include <string>
-#include <functional>
 #include <unordered_map>
 
 namespace darmok
@@ -378,7 +378,7 @@ namespace darmok
 
         SceneDefinitionWrapper(Definition& def) noexcept;
         void setName(std::string_view name) noexcept;
-        Definition& getDefinition() noexcept;        
+        Definition& getDefinition() noexcept;
         std::vector<std::reference_wrapper<Any>> getSceneComponents() noexcept;
         void clearSceneComponents() noexcept;
 
@@ -410,7 +410,7 @@ namespace darmok
         std::vector<std::reference_wrapper<Any>> getComponents(EntityId entity) noexcept;
         OptionalRef<RegistryComponents> getTypeComponents(IdType typeId) noexcept;
         OptionalRef<Any> getComponent(EntityId entity, IdType typeId) noexcept;
-        
+
         EntityId removeComponent(const Any& anyComp) noexcept;
         void clearEntities() noexcept;
 

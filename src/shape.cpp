@@ -659,7 +659,7 @@ namespace darmok
             }
         }
 
-        return IntersectRange{ tEnter, tExit };
+        return IntersectRange{tEnter, tExit};
     }
 
     std::optional<NormalIntersection> Ray::intersectNormal(const Sphere& sphere) const noexcept

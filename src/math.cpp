@@ -274,4 +274,4 @@ namespace darmok::Math
             (std::atan2(dir.z, dir.x) / (2.0F * pi)) + 0.5F,
             0.5F - (std::asin(glm::clamp(dir.y, -1.0F, 1.0F)) / pi)};
     }
-} // namespace darmok
+} // namespace darmok::Math

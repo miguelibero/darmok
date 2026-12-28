@@ -319,7 +319,10 @@ namespace darmok
                 range->exitDistance * dirLength,
             };
             const auto pos = std::lower_bound(hits.begin(), hits.end(), hit,
-                [](const Hit& a, const Hit& b) { return a.hit.distance < b.hit.distance; });
+                                              [](const Hit& a, const Hit& b)
+            {
+                return a.hit.distance < b.hit.distance;
+            });
             hits.insert(pos, std::move(hit));
         }
         if(hits.empty())
@@ -330,9 +333,15 @@ namespace darmok
         // boxes overlapping the closest one along the ray compete, shortest chord first
         const auto closestFar = hits.front().far;
         const auto overlapEnd = std::find_if(hits.begin(), hits.end(),
-            [closestFar](const Hit& h) { return h.hit.distance > closestFar; });
+                                             [closestFar](const Hit& h)
+        {
+            return h.hit.distance > closestFar;
+        });
         std::stable_sort(hits.begin(), overlapEnd,
-            [](const Hit& a, const Hit& b) { return a.hit.length < b.hit.length; });
+                         [](const Hit& a, const Hit& b)
+        {
+            return a.hit.length < b.hit.length;
+        });
 
         std::vector<RaycastHit> result;
         result.reserve(hits.size());
@@ -605,9 +614,9 @@ namespace darmok
         {
             changed = compAny.PackFrom(comp);
         }
-        if (changed)
+        if(changed)
         {
-            for (auto& listener : _sceneCompListeners)
+            for(auto& listener : _sceneCompListeners)
             {
                 listener.get().onSceneComponentUpdated(compAny);
             }
@@ -619,7 +628,7 @@ namespace darmok
     {
         auto& comps = *_def->mutable_scene_components();
         auto itr = comps.find(typeId);
-        if (itr == comps.end())
+        if(itr == comps.end())
         {
             return false;
         }
@@ -647,7 +656,7 @@ namespace darmok
 
         for(auto& listener : _sceneCompListeners)
         {
-            for (auto& [typeId, comp] : compsCopy)
+            for(auto& [typeId, comp] : compsCopy)
             {
                 listener.get().onSceneComponentRemoved(comp);
             }
@@ -659,7 +668,7 @@ namespace darmok
         auto& reg = *_def->mutable_registry();
         auto const entityId = reg.entities() + 1;
         reg.set_entities(entityId);
-        for (auto& listener : _entityListeners)
+        for(auto& listener : _entityListeners)
         {
             listener.get().onEntityCreated(entityId);
         }
@@ -674,7 +683,7 @@ namespace darmok
         reg.clear_components();
         for(auto& listener : _entityListeners)
         {
-            for (EntityId entityId = 0; entityId <= lastEntityId; ++entityId)
+            for(EntityId entityId = 0; entityId <= lastEntityId; ++entityId)
             {
                 listener.get().onEntityDestroyed(entityId);
             }
@@ -734,7 +743,7 @@ namespace darmok
                 return std::nullopt;
             }
         }
-        if (anyRef)
+        if(anyRef)
         {
             for(auto& listener : _assetListeners)
             {
@@ -844,7 +853,7 @@ namespace darmok
         }
         return {};
     }
-    
+
     bool SceneDefinitionWrapper::removeCameraComponent(EntityId entityId, IdType type) noexcept
     {
         auto camDef = getComponent<Camera::Definition>(entityId);
@@ -932,7 +941,7 @@ namespace darmok
                 }
             }
         }
-        if (found)
+        if(found)
         {
             for(auto& listener : _entityListeners)
             {
@@ -974,7 +983,7 @@ namespace darmok
         }
         auto& comps = *typeComps->mutable_components();
         auto itr = comps.find(entity);
-        if (itr == comps.end())
+        if(itr == comps.end())
         {
             return false;
         }
@@ -1033,7 +1042,7 @@ namespace darmok
         {
             changed = compAny.PackFrom(comp);
         }
-        if (changed)
+        if(changed)
         {
             for(auto& listener : _entityCompListeners)
             {
@@ -1101,13 +1110,13 @@ namespace darmok
         auto& assets = *_def->mutable_assets()->mutable_assets();
         auto itr = assets.find(path.generic_string());
         auto removed = false;
-        if (itr != assets.end())
+        if(itr != assets.end())
         {
             // copy since it will be destroued
             auto asset = itr->second;
             assets.erase(itr);
             removed = true;
-            for (auto& listener : _assetListeners)
+            for(auto& listener : _assetListeners)
             {
                 listener.get().onAssetRemoved(path, asset);
             }
@@ -1136,7 +1145,7 @@ namespace darmok
         std::filesystem::path path{itr->first};
         auto asset = itr->second;
         assets.erase(itr);
-        for (auto& listener : _assetListeners)
+        for(auto& listener : _assetListeners)
         {
             listener.get().onAssetRemoved(path, asset);
         }
@@ -1219,7 +1228,7 @@ namespace darmok
         auto& assets = *_def->mutable_assets()->mutable_assets();
         auto newPathStr = newPath.generic_string();
         auto itr = assets.find(newPathStr);
-        if (itr != assets.end())
+        if(itr != assets.end())
         {
             return false;
         }
@@ -1412,7 +1421,7 @@ namespace darmok
 
     void SceneLoaderImpl::operator()(std::underlying_type_t<Entity>& count) noexcept
     {
-        if (!_sceneDef)
+        if(!_sceneDef)
         {
             addError("Definition not loaded");
             return;
@@ -1456,7 +1465,7 @@ namespace darmok
     SceneLoaderImpl::ComponentData SceneLoaderImpl::getComponentData() noexcept
     {
         static const ComponentData emptyResult{.entityId = entt::null, .any = nullptr};
-        if (!_sceneDef)
+        if(!_sceneDef)
         {
             addError("Definition not loaded");
             return emptyResult;

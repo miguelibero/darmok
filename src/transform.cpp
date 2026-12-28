@@ -99,7 +99,7 @@ namespace darmok
 
     Transform& Transform::operator=(const Transform& other) noexcept
     {
-        if (this != &other)
+        if(this != &other)
         {
             _name = other._name;
             _position = other._position;

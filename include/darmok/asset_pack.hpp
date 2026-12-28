@@ -80,7 +80,7 @@ namespace darmok
         [[nodiscard]] ISkeletalAnimationLoader& getSkeletalAnimationLoader() noexcept override;
         [[nodiscard]] ISkeletalAnimatorDefinitionLoader& getSkeletalAnimatorDefinitionLoader() noexcept override;
         [[nodiscard]] ISoundLoader& getSoundLoader() noexcept override;
-        [[nodiscard]] IMusicLoader& getMusicLoader() noexcept override;        
+        [[nodiscard]] IMusicLoader& getMusicLoader() noexcept override;
 
       private:
         OptionalRef<const Definition> _def;

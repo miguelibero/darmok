@@ -864,13 +864,13 @@ namespace darmok
     Camera::Definition Camera::getDefinition() const noexcept
     {
         Definition def;
-        if (auto persp = std::get_if<CameraPerspectiveData>(&_projData))
+        if(auto persp = std::get_if<CameraPerspectiveData>(&_projData))
         {
             def.set_perspective_fovy(persp->fovy);
             def.set_near(persp->near);
             def.set_far(persp->far);
         }
-        else if (auto ortho = std::get_if<CameraOrthoData>(&_projData))
+        else if(auto ortho = std::get_if<CameraOrthoData>(&_projData))
         {
             *def.mutable_ortho_center() = convert<protobuf::Vec2>(ortho->center);
             def.set_near(ortho->near);
