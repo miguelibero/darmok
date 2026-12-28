@@ -231,8 +231,23 @@ namespace darmok::editor
         return {};
     }
 
+    Finally<> EditorProject::commitHistoryBatch() noexcept
+    {
+        ++_commitHistoryBatchDepth;
+        return Finally{[this]()
+        {
+            if (--_commitHistoryBatchDepth == 0)
+            {
+                commitHistory();
+            }
+        }};
+    }
+
     expected<EntityId, std::string> EditorProject::addEntity(EntityId parentEntityId) noexcept
     {
+        // createEntity and setComponent each notify listeners; commit the
+        // history once at the end instead of diffing the whole scene twice
+        auto commitGuard = commitHistoryBatch();
         auto entityId = _sceneDefWrapper.createEntity();
         if (entityId == nullEntityId)
         {
@@ -681,6 +696,10 @@ namespace darmok::editor
 
     void EditorProject::onSceneChanged() noexcept
     {
+        if (_commitHistoryBatchDepth > 0)
+        {
+            return;
+        }
         commitHistory();
     }
 

@@ -48,6 +48,9 @@ namespace darmok::editor
 
         expected<void, std::string> render() noexcept;
         expected<EntityId, std::string> addEntity(EntityId parentEntity = 0) noexcept;
+        // suppresses history commits while the returned guard is alive,
+        // and commits once when it is released
+        [[nodiscard]] Finally<> commitHistoryBatch() noexcept;
        
         SceneDefinitionAssetReferenceUpdater& getAssetReferenceUpdater() noexcept;
         SceneDefinitionComponentUpdater& getSceneComponentUpdater() noexcept;
@@ -77,6 +80,7 @@ namespace darmok::editor
 		SceneDefinitionWrapper _sceneDefWrapper;
         bool _requestReset;
         SceneHistory _history;
+        uint32_t _commitHistoryBatchDepth = 0;
         std::string _loadError;
         std::optional<LoadProgress> _loadProgress;
         std::filesystem::path _path;
