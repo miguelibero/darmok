@@ -92,7 +92,9 @@ set_target_properties(${EDITOR_NAME}
   PROPERTIES FOLDER ${TOOLS_FOLDER}
   VS_DEBUGGER_COMMAND_ARGUMENTS "${EDITOR_ARGS}"
 )
-target_link_libraries(${EDITOR_NAME} PRIVATE darmok)
+set(ImGuiColorTextEdit_DIR ${LOCAL_MODULE_PATH})
+find_package(ImGuiColorTextEdit CONFIG REQUIRED)
+target_link_libraries(${EDITOR_NAME} PRIVATE darmok ImGuiColorTextEdit::ImGuiColorTextEdit)
 if(DARMOK_BUILD_LUA)
   target_link_libraries(${EDITOR_NAME} PRIVATE darmok-lua-lib)
 endif()
