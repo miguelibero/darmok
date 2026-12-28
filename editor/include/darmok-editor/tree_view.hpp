@@ -24,6 +24,7 @@ namespace darmok::editor
         virtual void onTreeEntityFocused(EntityId entityId) noexcept = 0;
         virtual expected<EntityId, std::string> addEntity(EntityId parentEntity) noexcept = 0;
         virtual bool destroyEntity(EntityId entityId) noexcept = 0;
+        virtual expected<void, std::string> renderEntityContextMenu(EntityId entityId) noexcept = 0;
         virtual expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept = 0;
     };
 

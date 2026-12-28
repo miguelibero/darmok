@@ -450,6 +450,20 @@ namespace darmok::editor
         return StringUtils::joinExpectedErrors(errors);
     }    
 
+    expected<void, std::string> EditorApp::renderEntityContextMenu(EntityId entityId) noexcept
+    {
+        std::vector<std::string> errors;
+        for (auto& comp : _comps)
+        {
+            auto result = comp->renderContextMenu(entityId);
+            if (!result)
+            {
+                errors.push_back(std::move(result).error());
+            }
+        }
+        return StringUtils::joinExpectedErrors(errors);
+    }
+
     bool EditorApp::canAddSceneComponent(IdType typeId) const noexcept
     {
         return !_proj.getSceneDefinition().hasSceneComponent(typeId);

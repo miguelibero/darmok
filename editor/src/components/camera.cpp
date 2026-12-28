@@ -4,6 +4,7 @@
 #include <darmok/glm_serialize.hpp>
 #include <darmok/program.hpp>
 #include <darmok/texture.hpp>
+#include <darmok/transform.hpp>
 
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -79,6 +80,57 @@ namespace darmok::editor
                 DARMOK_TRY(_app->drawCameraComponentMenu("Grid", GridRenderer::createDefinition()));
             }
             DARMOK_TRY(_app->drawCameraComponentMenu("Lighting", LightingRenderComponent::createDefinition()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> CameraEditorAppComponent::renderContextMenu(EntityId entityId) noexcept
+    {
+        if (!_app)
+        {
+            return unexpected{ "not initialized" };
+        }
+        auto& proj = _app->getProject();
+        auto editorCam = proj.getCamera();
+        auto entity = proj.getComponentLoadContext().getEntity(entityId);
+        auto& scene = _app->getScene();
+        auto cam = scene.getComponent<Camera>(entity);
+        auto editorTrans = editorCam ? editorCam->getTransform() : OptionalRef<Transform>{};
+        if (!cam || !editorTrans)
+        {
+            return {};
+        }
+        auto trans = scene.getComponent<Transform>(entity);
+        if (ImGui::MenuItem("Align View to Selected"))
+        {
+            DARMOK_TRY(editorCam->load(cam->getDefinition()));
+            if (trans)
+            {
+                Transform world{ trans->getWorldMatrix() };
+                world.setName(editorTrans->getName()).setScale(editorTrans->getScale());
+                *editorTrans = world;
+            }
+        }
+        if (ImGui::MenuItem("Align with View"))
+        {
+            auto& sceneDef = _app->getSceneDefinition();
+            auto def = sceneDef.getComponent<Transform::Definition>(entityId);
+            if (!def)
+            {
+                return {};
+            }
+            auto mat = editorTrans->getWorldMatrix();
+            if (auto parent = trans ? trans->getParent() : OptionalRef<Transform>{})
+            {
+                mat = parent->getWorldInverse() * mat;
+            }
+            auto viewDef = Transform{ mat }.getDefinition();
+            *def->mutable_position() = viewDef.position();
+            *def->mutable_rotation() = viewDef.rotation();
+            if (!sceneDef.setEntityComponent(entityId, *def))
+            {
+                return unexpected{ "failed to update entity transform" };
+            }
         }
         return {};
     }
