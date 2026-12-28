@@ -148,6 +148,11 @@ namespace darmok::editor
 
     CameraInspectorEditor::RenderResult CameraInspectorEditor::renderType(Camera::Definition& cam) noexcept
     {
+        return renderCamera(cam, true);
+    }
+
+    CameraInspectorEditor::RenderResult CameraInspectorEditor::renderCamera(Camera::Definition& cam, bool withComponents) noexcept
+    {
         static const std::array<std::string, 2> projOptions
         {
             "Perspective",
@@ -203,7 +208,7 @@ namespace darmok::editor
             }
         }
 
-        if (cam.components_size() > 0)
+        if (withComponents && cam.components_size() > 0)
         {
             if (auto frame = ImguiUtils::beginFrame("Components"))
             {

@@ -2,6 +2,7 @@
 
 #include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
+#include <darmok-editor/components/camera.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/freelook.hpp>
@@ -44,6 +45,9 @@ namespace darmok::editor
     private:
         bool _reload = false;
         SceneFileInput _fileInput;
+        CameraInspectorEditor _cameraEditor;
+
+        RenderResult renderEditorCamera() noexcept;
     };
 
     class FreelookControllerInspectorEditor final : public SceneComponentObjectEditor<FreelookController>

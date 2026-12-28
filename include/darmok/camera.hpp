@@ -311,6 +311,7 @@ namespace darmok
         expected<void, std::string> load(const Definition& def) noexcept;
 
         static Definition createDefinition();
+        [[nodiscard]] Definition getDefinition() const noexcept;
 
       private:
         RenderChain _renderChain;

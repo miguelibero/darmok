@@ -844,6 +844,10 @@ namespace darmok
         {
             setOrtho(convert<glm::vec2>(def.ortho_center()), def.near(), def.far());
         }
+        if(def.has_viewport())
+        {
+            setViewport(convert<glm::vec4>(def.viewport()));
+        }
         return {};
     }
 
@@ -854,6 +858,25 @@ namespace darmok
         def.set_near(0.3F);
         def.set_far(100.F);
 
+        return def;
+    }
+
+    Camera::Definition Camera::getDefinition() const noexcept
+    {
+        Definition def;
+        if (auto persp = std::get_if<CameraPerspectiveData>(&_projData))
+        {
+            def.set_perspective_fovy(persp->fovy);
+            def.set_near(persp->near);
+            def.set_far(persp->far);
+        }
+        else if (auto ortho = std::get_if<CameraOrthoData>(&_projData))
+        {
+            *def.mutable_ortho_center() = convert<protobuf::Vec2>(ortho->center);
+            def.set_near(ortho->near);
+            def.set_far(ortho->far);
+        }
+        *def.mutable_viewport() = convert<protobuf::Vec4>(_viewport);
         return def;
     }
 
