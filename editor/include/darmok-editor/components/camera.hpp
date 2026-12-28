@@ -29,6 +29,7 @@ namespace darmok::editor
     public:
         std::string getTitle() const noexcept override;
         RenderResult renderType(Camera::Definition& cam) noexcept override;
+        RenderResult renderCamera(Camera::Definition& cam, bool withComponents = true) noexcept;
     };
 
     class ForwardRendererInspectorEditor final : public CameraComponentObjectEditor<ForwardRenderer>

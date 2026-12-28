@@ -768,6 +768,11 @@ namespace darmok::editor
         return *_proj.getScene();
     }
 
+    OptionalRef<Camera> EditorApp::getEditorCamera() noexcept
+    {
+        return _proj.getCamera();
+    }
+
     const Scene& EditorApp::getScene() const noexcept
     {
         return *std::as_const(_proj).getScene();

@@ -175,6 +175,32 @@ namespace darmok::editor
         return "Scene";
     }
 
+    SceneInspectorEditor::RenderResult SceneInspectorEditor::renderEditorCamera() noexcept
+    {
+        auto cam = getDelegate().getEditorCamera();
+        if (!cam)
+        {
+            return false;
+        }
+        auto def = cam->getDefinition();
+
+        auto changed = false;
+        if (auto frame = ImguiUtils::beginFrame("Editor Camera"))
+        {
+            auto result = _cameraEditor.renderCamera(def, false);
+            if (!result)
+            {
+                return unexpected{ std::move(result).error() };
+            }
+            changed = result.value();
+        }
+        if (changed)
+        {
+            DARMOK_TRY(cam->load(def));
+        }
+        return false;
+    }
+
     SceneInspectorEditor::RenderResult SceneInspectorEditor::renderType(Scene::Definition& scene) noexcept
     {
         auto changed = false;
@@ -202,6 +228,14 @@ namespace darmok::editor
                         changed = true;
                     }
                 }
+            }
+        }
+
+        {
+            auto camResult = renderEditorCamera();
+            if (!camResult)
+            {
+                return unexpected{ std::move(camResult).error() };
             }
         }
 

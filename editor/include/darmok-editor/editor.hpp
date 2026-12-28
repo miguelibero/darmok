@@ -32,6 +32,7 @@ namespace darmok::editor
 
         virtual ~IObjectEditorDelegate() = default;
         virtual Scene& getScene() noexcept = 0;
+        virtual OptionalRef<Camera> getEditorCamera() noexcept = 0;
         virtual const Scene& getScene() const noexcept = 0;
         virtual SceneDefinitionWrapper& getSceneDefinition() noexcept = 0;
         virtual const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept = 0;
