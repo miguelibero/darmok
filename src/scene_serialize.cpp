@@ -277,10 +277,15 @@ namespace darmok
         return result;
     }
 
-    std::optional<ConstSceneDefinitionWrapper::RaycastHit> ConstSceneDefinitionWrapper::raycast(const Ray& ray, float maxDistance) const noexcept
+    std::vector<ConstSceneDefinitionWrapper::RaycastHit> ConstSceneDefinitionWrapper::raycastAll(const Ray& ray, float maxDistance) const noexcept
     {
-        std::optional<RaycastHit> result;
-        float closestDistance = maxDistance;
+        struct Hit
+        {
+            RaycastHit hit;
+            float far;
+        };
+        std::vector<Hit> hits;
+        const auto dirLength = glm::length(ray.direction);
 
         for(const auto entity : getEntities())
         {
@@ -290,39 +295,62 @@ namespace darmok
                 continue;
             }
 
-            const auto worldMatrix = getWorldMatrix(entity);
-            const auto inverseWorld = glm::inverse(worldMatrix);
-
-            const auto localRay = ray * inverseWorld;
-            if(bounds.contains(localRay.origin))
-            {
-                continue;
-            }
-            const auto distance = localRay.intersect(bounds);
-
-            if(!distance)
+            // direction is not renormalized, so local ray parameters are valid in world space
+            const auto localRay = ray * glm::inverse(getWorldMatrix(entity));
+            const auto range = localRay.intersect(bounds);
+            if(!range)
             {
                 continue;
             }
 
-            const auto worldPosition = ray * *distance;
-            const float worldDistance = glm::length(
-                worldPosition - ray.origin);
-
-            if(worldDistance >= closestDistance)
+            const auto tNear = range->enterDistance;
+            const auto distance = tNear * dirLength;
+            if(distance >= maxDistance)
             {
                 continue;
             }
-
-            closestDistance = worldDistance;
-
-            result = RaycastHit{
-                .entity = entity,
-                .distance = worldDistance,
-                .position = worldPosition};
+            Hit hit{
+                RaycastHit{
+                    .entity = entity,
+                    .distance = distance,
+                    .position = ray * tNear,
+                    .length = (range->exitDistance - tNear) * dirLength,
+                },
+                range->exitDistance * dirLength,
+            };
+            const auto pos = std::lower_bound(hits.begin(), hits.end(), hit,
+                [](const Hit& a, const Hit& b) { return a.hit.distance < b.hit.distance; });
+            hits.insert(pos, std::move(hit));
+        }
+        if(hits.empty())
+        {
+            return {};
         }
 
+        // boxes overlapping the closest one along the ray compete, shortest chord first
+        const auto closestFar = hits.front().far;
+        const auto overlapEnd = std::find_if(hits.begin(), hits.end(),
+            [closestFar](const Hit& h) { return h.hit.distance > closestFar; });
+        std::stable_sort(hits.begin(), overlapEnd,
+            [](const Hit& a, const Hit& b) { return a.hit.length < b.hit.length; });
+
+        std::vector<RaycastHit> result;
+        result.reserve(hits.size());
+        for(auto& h : hits)
+        {
+            result.push_back(std::move(h.hit));
+        }
         return result;
+    }
+
+    std::optional<ConstSceneDefinitionWrapper::RaycastHit> ConstSceneDefinitionWrapper::raycast(const Ray& ray, float maxDistance) const noexcept
+    {
+        auto hits = raycastAll(ray, maxDistance);
+        if(hits.empty())
+        {
+            return std::nullopt;
+        }
+        return hits.front();
     }
 
     size_t ConstSceneDefinitionWrapper::getComponentCount(IdType typeId) const noexcept
@@ -378,7 +406,7 @@ namespace darmok
 
         auto const normalize = [](const std::filesystem::path& path)
         {
-            auto str = path.lexically_normal().string();
+            auto str = path.lexically_normal().generic_string();
             StringUtils::replace(str, std::filesystem::path::preferred_separator, sep);
             return str;
         };
@@ -464,7 +492,7 @@ namespace darmok
     OptionalRef<const ConstSceneDefinitionWrapper::Any> ConstSceneDefinitionWrapper::getAsset(const std::filesystem::path& path) const noexcept
     {
         const auto& assetPack = _def->assets();
-        auto const itr = assetPack.assets().find(path.string());
+        auto const itr = assetPack.assets().find(path.generic_string());
         if(itr == assetPack.assets().end())
         {
             return std::nullopt;
@@ -475,7 +503,7 @@ namespace darmok
     bool ConstSceneDefinitionWrapper::hasAsset(const std::filesystem::path& path) const noexcept
     {
         const auto& assetPack = _def->assets();
-        auto const itr = assetPack.assets().find(path.string());
+        auto const itr = assetPack.assets().find(path.generic_string());
         return itr != assetPack.assets().end();
     }
 
@@ -493,6 +521,58 @@ namespace darmok
             return itr->first;
         }
         return std::nullopt;
+    }
+
+    void ISceneDefinitionEntityListener::onEntityCreated(EntityId entityId) noexcept
+    {
+    }
+
+    void ISceneDefinitionEntityListener::onEntityDestroyed(EntityId entityId) noexcept
+    {
+    }
+
+    void ISceneDefinitionEntityListener::onEntityReparented(EntityId entityId, EntityId parentId, EntityId oldParentId) noexcept
+    {
+    }
+
+    void ISceneDefinitionComponentListener::onSceneComponentUpdated(const Any& comp) noexcept
+    {
+    }
+
+    void ISceneDefinitionComponentListener::onSceneComponentRemoved(const Any& comp) noexcept
+    {
+    }
+
+    void ISceneDefinitionEntityComponentListener::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    {
+    }
+
+    void ISceneDefinitionEntityComponentListener::onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    {
+    }
+
+    void ISceneDefinitionCameraComponentListener::onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    {
+    }
+
+    void ISceneDefinitionCameraComponentListener::onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    {
+    }
+
+    void ISceneDefinitionAssetListener::onAssetAdded(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+    }
+
+    void ISceneDefinitionAssetListener::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+    }
+
+    void ISceneDefinitionAssetListener::onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept
+    {
+    }
+
+    void ISceneDefinitionAssetListener::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
+    {
     }
 
     SceneDefinitionWrapper::SceneDefinitionWrapper(Definition& def) noexcept
@@ -514,24 +594,43 @@ namespace darmok
     {
         auto typeId = protobuf::getTypeId(comp);
         auto const result = _def->mutable_scene_components()->try_emplace(typeId);
-        auto& component = result.first->second;
+        auto& compAny = result.first->second;
+        auto changed = false;
         if(protobuf::isAny(comp))
         {
-            component = static_cast<const Any&>(comp);
+            compAny = static_cast<const Any&>(comp);
+            changed = true;
         }
         else
         {
-            if(!component.PackFrom(comp))
+            changed = compAny.PackFrom(comp);
+        }
+        if (changed)
+        {
+            for (auto& listener : _sceneCompListeners)
             {
-                return false;
+                listener.get().onSceneComponentUpdated(compAny);
             }
         }
-        return result.second;
+        return changed;
     }
 
     bool SceneDefinitionWrapper::removeSceneComponent(IdType typeId) noexcept
     {
-        return _def->mutable_scene_components()->erase(typeId) > 0;
+        auto& comps = *_def->mutable_scene_components();
+        auto itr = comps.find(typeId);
+        if (itr == comps.end())
+        {
+            return false;
+        }
+        // copy since it will be destroyed
+        auto comp = itr->second;
+        comps.erase(itr);
+        for(auto& listener : _sceneCompListeners)
+        {
+            listener.get().onSceneComponentRemoved(comp);
+        }
+        return true;
     }
 
     std::vector<std::reference_wrapper<SceneDefinitionWrapper::Any>> SceneDefinitionWrapper::getSceneComponents() noexcept
@@ -541,65 +640,105 @@ namespace darmok
 
     void SceneDefinitionWrapper::clearSceneComponents() noexcept
     {
-        _def->mutable_scene_components()->clear();
+        auto& comps = *_def->mutable_scene_components();
+        // copy since it will be destroyed
+        auto compsCopy = comps;
+        comps.clear();
+
+        for(auto& listener : _sceneCompListeners)
+        {
+            for (auto& [typeId, comp] : compsCopy)
+            {
+                listener.get().onSceneComponentRemoved(comp);
+            }
+        }
     }
 
     EntityId SceneDefinitionWrapper::createEntity() noexcept
     {
         auto& reg = *_def->mutable_registry();
-        auto const v = reg.entities() + 1;
-        reg.set_entities(v);
-        return v;
+        auto const entityId = reg.entities() + 1;
+        reg.set_entities(entityId);
+        for (auto& listener : _entityListeners)
+        {
+            listener.get().onEntityCreated(entityId);
+        }
+        return entityId;
     }
 
     void SceneDefinitionWrapper::clearEntities() noexcept
     {
-        _def->mutable_registry()->set_entities(0);
-        _def->mutable_registry()->clear_components();
+        auto& reg = *_def->mutable_registry();
+        auto const lastEntityId = reg.entities();
+        reg.set_entities(0);
+        reg.clear_components();
+        for(auto& listener : _entityListeners)
+        {
+            for (EntityId entityId = 0; entityId <= lastEntityId; ++entityId)
+            {
+                listener.get().onEntityDestroyed(entityId);
+            }
+        }
     }
 
     bool SceneDefinitionWrapper::setAsset(const std::filesystem::path& path, const Message& asset) noexcept
     {
         auto const typeId = protobuf::getTypeId(asset);
         auto& assetPack = *_def->mutable_assets();
-        auto const result = assetPack.mutable_assets()->try_emplace(path.string());
+        auto const result = assetPack.mutable_assets()->try_emplace(path.generic_string());
         auto& any = result.first->second;
+        auto changed = false;
         if(protobuf::isAny(asset))
         {
             any = static_cast<const Any&>(asset);
+            changed = true;
         }
         else
         {
-            if(!any.PackFrom(asset))
+            changed = any.PackFrom(asset);
+        }
+        if(changed)
+        {
+            for(auto& listener : _assetListeners)
             {
-                return false;
+                listener.get().onAssetUpdated(path, any);
             }
         }
-        return true;
+        return changed;
     }
 
-    std::expected<std::filesystem::path, std::string> SceneDefinitionWrapper::addAsset(const std::filesystem::path& pathPrefix, const Message& asset) noexcept
+    std::optional<std::filesystem::path> SceneDefinitionWrapper::addAsset(const std::filesystem::path& pathPrefix, const Message& asset) noexcept
     {
         auto const typeId = protobuf::getTypeId(asset);
         auto& assetPack = *_def->mutable_assets();
         auto& assets = *assetPack.mutable_assets();
-        std::string path{pathPrefix.string()};
+        std::string path{pathPrefix.generic_string()};
         auto itr = assets.find(path);
         auto i = 0;
         while(itr != assets.end())
         {
-            path = StringUtils::format("{}_{}", pathPrefix.string(), ++i);
+            path = StringUtils::format("{}_{}", pathPrefix.generic_string(), ++i);
             itr = assets.find(path);
         }
+        OptionalRef<Any> anyRef;
         if(protobuf::isAny(asset))
         {
-            assets.emplace(path, static_cast<const Any&>(asset));
+            auto r = assets.emplace(path, static_cast<const Any&>(asset));
+            anyRef = r.first->second;
         }
         else
         {
-            if(!assets.emplace(path, Any{}).first->second.PackFrom(asset))
+            anyRef = assets.emplace(path, Any{}).first->second;
+            if(!anyRef->PackFrom(asset))
             {
-                return std::unexpected{"failed to pack asset"};
+                return std::nullopt;
+            }
+        }
+        if (anyRef)
+        {
+            for(auto& listener : _assetListeners)
+            {
+                listener.get().onAssetAdded(path, *anyRef);
             }
         }
 
@@ -674,21 +813,60 @@ namespace darmok
         }
     }
 
-    bool SceneDefinitionWrapper::setComponent(EntityId entity, const Message& comp) noexcept
+    bool SceneDefinitionWrapper::setEntityComponent(EntityId entity, const Message& comp) noexcept
     {
-        auto typeId = protobuf::getTypeId(comp);
-        auto& components = _def->mutable_registry()->mutable_components()->try_emplace(typeId).first->second;
-        auto const result = components.mutable_components()->try_emplace(entity);
-        if(protobuf::isAny(comp))
+        return setComponent(entity, comp);
+    }
+
+    bool SceneDefinitionWrapper::removeEntityComponent(EntityId entity, IdType typeId) noexcept
+    {
+        return removeComponent(entity, typeId);
+    }
+
+    bool SceneDefinitionWrapper::setCameraComponent(EntityId entityId, const Message& def) noexcept
+    {
+        auto camDef = getComponent<Camera::Definition>(entityId);
+        if(!camDef)
         {
-            result.first->second = static_cast<const Any&>(comp);
+            camDef = Camera::createDefinition();
         }
-        else
+        CameraDefinitionWrapper camWrap{*camDef};
+        if(!camWrap.setComponent(def))
         {
-            if(!result.first->second.PackFrom(comp))
+            return false;
+        }
+        if(auto compAny = camWrap.getComponent(protobuf::getTypeId(def)))
+        {
+            for(auto& listener : _cameraCompListeners)
             {
-                return false;
+                listener.get().onCameraComponentUpdated(entityId, *compAny);
             }
+        }
+        return {};
+    }
+    
+    bool SceneDefinitionWrapper::removeCameraComponent(EntityId entityId, IdType type) noexcept
+    {
+        auto camDef = getComponent<Camera::Definition>(entityId);
+        if(!camDef)
+        {
+            return false;
+        }
+        CameraDefinitionWrapper cam{*camDef};
+        auto compAnyRef = cam.getComponent(type);
+        if(!compAnyRef)
+        {
+            return false;
+        }
+        // copy since it will be destroyed
+        auto compAny = *compAnyRef;
+        if(!cam.removeComponent(type))
+        {
+            return false;
+        }
+        for(auto& listener : _cameraCompListeners)
+        {
+            listener.get().onCameraComponentRemoved(entityId, compAny);
         }
         return true;
     }
@@ -744,14 +922,28 @@ namespace darmok
             auto const itr = components.find(entity);
             if(itr != components.end())
             {
+                // copy since it will be destroyed
+                auto comp = itr->second;
                 components.erase(itr);
                 found = true;
+                for(auto& listener : _entityCompListeners)
+                {
+                    listener.get().onEntityComponentRemoved(entity, comp);
+                }
             }
         }
+        if (found)
+        {
+            for(auto& listener : _entityListeners)
+            {
+                listener.get().onEntityDestroyed(entity);
+            }
+        }
+
         return found;
     }
 
-    expected<bool, std::string> SceneDefinitionWrapper::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
+    expected<EntityId, std::string> SceneDefinitionWrapper::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
     {
         if(isDescendant(parentEntity, childEntity))
         {
@@ -759,13 +951,18 @@ namespace darmok
         }
         auto trans = getOrAddComponent<Transform>(childEntity);
         bool changed = false;
-        if(trans.parent() != parentEntity)
+        EntityId oldParentEntity = trans.parent();
+        if(oldParentEntity != parentEntity)
         {
             trans.set_parent(parentEntity);
             setComponent(childEntity, trans);
-            changed = true;
+
+            for(auto& listener : _entityListeners)
+            {
+                listener.get().onEntityReparented(childEntity, parentEntity, oldParentEntity);
+            }
         }
-        return changed;
+        return oldParentEntity;
     }
 
     bool SceneDefinitionWrapper::removeComponent(EntityId entity, IdType typeId) noexcept
@@ -775,16 +972,29 @@ namespace darmok
         {
             return false;
         }
-        return typeComps->mutable_components()->erase(entity) > 0;
+        auto& comps = *typeComps->mutable_components();
+        auto itr = comps.find(entity);
+        if (itr == comps.end())
+        {
+            return false;
+        }
+        // copy since it will be removed
+        auto comp = itr->second;
+        comps.erase(itr);
+        for(auto& listener : _entityCompListeners)
+        {
+            listener.get().onEntityComponentRemoved(entity, comp);
+        }
+        return true;
     }
 
-    bool SceneDefinitionWrapper::removeComponent(const Any& anyComp) noexcept
+    EntityId SceneDefinitionWrapper::removeComponent(const Any& anyComp) noexcept
     {
         auto const typeId = protobuf::getTypeId(anyComp);
         auto const typeComps = getTypeComponents(typeId);
         if(!typeComps)
         {
-            return false;
+            return nullEntityId;
         }
         auto& comps = *typeComps->mutable_components();
         auto const itr = std::ranges::find_if(comps,
@@ -794,10 +1004,43 @@ namespace darmok
         });
         if(itr == comps.end())
         {
-            return false;
+            return nullEntityId;
         }
+        // copy since it will be removed
+        auto comp = itr->second;
+        auto entity = itr->first;
         comps.erase(itr);
-        return true;
+        for(auto& listener : _entityCompListeners)
+        {
+            listener.get().onEntityComponentRemoved(entity, comp);
+        }
+        return entity;
+    }
+
+    bool SceneDefinitionWrapper::setComponent(EntityId entity, const Message& comp) noexcept
+    {
+        auto typeId = protobuf::getTypeId(comp);
+        auto& components = _def->mutable_registry()->mutable_components()->try_emplace(typeId).first->second;
+        auto const result = components.mutable_components()->try_emplace(entity);
+        auto changed = false;
+        auto& compAny = result.first->second;
+        if(protobuf::isAny(comp))
+        {
+            compAny = static_cast<const Any&>(comp);
+            changed = true;
+        }
+        else
+        {
+            changed = compAny.PackFrom(comp);
+        }
+        if (changed)
+        {
+            for(auto& listener : _entityCompListeners)
+            {
+                listener.get().onEntityComponentUpdated(entity, compAny);
+            }
+        }
+        return changed;
     }
 
     std::unordered_map<std::filesystem::path, OptionalRef<SceneDefinitionWrapper::Any>> SceneDefinitionWrapper::getAssets(IdType typeId) noexcept
@@ -844,7 +1087,7 @@ namespace darmok
     OptionalRef<SceneDefinitionWrapper::Any> SceneDefinitionWrapper::getAsset(const std::filesystem::path& path)
     {
         auto& assets = *_def->mutable_assets()->mutable_assets();
-        auto const itr = assets.find(path.string());
+        auto const itr = assets.find(path.generic_string());
         if(itr == assets.end())
         {
             return std::nullopt;
@@ -856,14 +1099,22 @@ namespace darmok
     bool SceneDefinitionWrapper::removeAsset(const std::filesystem::path& path) noexcept
     {
         auto& assets = *_def->mutable_assets()->mutable_assets();
-        if(assets.erase(path.string()) > 0)
-        {
-            return true;
-        }
+        auto itr = assets.find(path.generic_string());
         auto removed = false;
+        if (itr != assets.end())
+        {
+            // copy since it will be destroued
+            auto asset = itr->second;
+            assets.erase(itr);
+            removed = true;
+            for (auto& listener : _assetListeners)
+            {
+                listener.get().onAssetRemoved(path, asset);
+            }
+        }
         for(auto const& childPath : getFolderAssetPaths(path))
         {
-            removed |= assets.erase(childPath.string()) > 0;
+            removed |= removeAsset(childPath);
         }
         return removed;
     }
@@ -881,68 +1132,131 @@ namespace darmok
         {
             return false;
         }
+        // copy since it will be destroyed
+        std::filesystem::path path{itr->first};
+        auto asset = itr->second;
         assets.erase(itr);
+        for (auto& listener : _assetListeners)
+        {
+            listener.get().onAssetRemoved(path, asset);
+        }
         return true;
     }
 
-    expected<std::filesystem::path, std::string> SceneDefinitionWrapper::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    bool SceneDefinitionWrapper::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
     {
         auto assetRef = getAsset(oldPath);
-        if(!assetRef)
+        if(assetRef)
         {
-            return changeFolderPath(oldPath, newPath);
+            return changeAssetFilePath(*assetRef, oldPath, newPath);
         }
-        // we add it before deleting the old one
-        auto result = addAsset(newPath, *assetRef);
-        if(result)
-        {
-            removeAsset(oldPath);
-        }
-        return result;
+        return changeAssetFolderPath(oldPath, newPath);
     }
 
-    expected<std::filesystem::path, std::string> SceneDefinitionWrapper::changeFolderPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    void SceneDefinitionWrapper::notifyAssetPathChanged(const std::filesystem::path& newPath, const std::filesystem::path& oldPath) noexcept
+    {
+        if(auto asset = getAsset(newPath))
+        {
+            for(auto& listener : _assetListeners)
+            {
+                listener.get().onAssetPathChanged(newPath, oldPath, *asset);
+            }
+        }
+    }
+
+    void SceneDefinitionWrapper::addEntityListener(IEntityListener& listener) noexcept
+    {
+        _entityListeners.emplace_back(listener);
+    }
+
+    void SceneDefinitionWrapper::addSceneComponentListener(ISceneComponentListener& listener) noexcept
+    {
+        _sceneCompListeners.emplace_back(listener);
+    }
+
+    void SceneDefinitionWrapper::addEntityComponentListener(IEntityComponentListener& listener) noexcept
+    {
+        _entityCompListeners.emplace_back(listener);
+    }
+
+    void SceneDefinitionWrapper::addCameraComponentListener(ICameraComponentListener& listener) noexcept
+    {
+        _cameraCompListeners.emplace_back(listener);
+    }
+
+    void SceneDefinitionWrapper::addAssetListener(IAssetListener& listener) noexcept
+    {
+        _assetListeners.emplace_back(listener);
+    }
+
+    bool SceneDefinitionWrapper::removeEntityListener(IEntityListener& listener) noexcept
+    {
+        return std::erase(_entityListeners, std::ref(listener)) > 0;
+    }
+
+    bool SceneDefinitionWrapper::removeSceneComponentListener(ISceneComponentListener& listener) noexcept
+    {
+        return std::erase(_sceneCompListeners, std::ref(listener)) > 0;
+    }
+
+    bool SceneDefinitionWrapper::removeEntityComponentListener(IEntityComponentListener& listener) noexcept
+    {
+        return std::erase(_entityCompListeners, std::ref(listener)) > 0;
+    }
+
+    bool SceneDefinitionWrapper::removeCameraComponentListener(ICameraComponentListener& listener) noexcept
+    {
+        return std::erase(_cameraCompListeners, std::ref(listener)) > 0;
+    }
+
+    bool SceneDefinitionWrapper::removeAssetListener(IAssetListener& listener) noexcept
+    {
+        return std::erase(_assetListeners, std::ref(listener)) > 0;
+    }
+
+    bool SceneDefinitionWrapper::changeAssetFilePath(const Any& asset, const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    {
+        auto& assets = *_def->mutable_assets()->mutable_assets();
+        auto newPathStr = newPath.generic_string();
+        auto itr = assets.find(newPathStr);
+        if (itr != assets.end())
+        {
+            return false;
+        }
+        itr = assets.emplace(newPathStr, asset).first;
+        assets.erase(oldPath.generic_string());
+        for(auto& listener : _assetListeners)
+        {
+            listener.get().onAssetPathChanged(newPath, oldPath, itr->second);
+        }
+        return true;
+    }
+
+    bool SceneDefinitionWrapper::changeAssetFolderPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
     {
         auto const oldFolder = oldPath.lexically_normal();
         auto const newFolder = newPath.lexically_normal();
         auto const childPaths = getFolderAssetPaths(oldFolder);
         if(childPaths.empty())
         {
-            return unexpected{"could not find asset"};
+            return false;
         }
-        std::vector<std::pair<std::filesystem::path, std::filesystem::path>> changes;
         for(auto const& childPath : childPaths)
         {
-            auto const childNewPath = (newFolder / childPath.lexically_normal().lexically_relative(oldFolder)).lexically_normal();
-            if(hasAsset(childNewPath))
+            auto const childNewPath = (newFolder / childPath.lexically_relative(oldFolder)).lexically_normal();
+            if(auto const asset = getAsset(childPath))
             {
-                return unexpected{std::format("asset already exists: {}", childNewPath.string())};
+                changeAssetFilePath(*asset, childPath, childNewPath);
             }
-            changes.emplace_back(childPath, childNewPath);
         }
-        for(auto const& [childOldPath, childNewPath] : changes)
-        {
-            auto const asset = *getAsset(childOldPath);
-            auto result = addAsset(childNewPath, asset);
-            if(!result)
-            {
-                return unexpected{std::move(result).error()};
-            }
-            removeAsset(childOldPath);
-        }
-        return newFolder;
+        return true;
     }
 
     Scene SceneLoaderImpl::_emptyScene{};
 
     SceneLoaderImpl::SceneLoaderImpl() noexcept
-        : _scene{_emptyScene}, _sceneDefRef{_sceneDef}, _loader{_scene->getRegistry()}
+        : _scene{_emptyScene}, _loader{_scene->getRegistry()}
     {
-    }
-
-    void SceneLoaderImpl::createAssetPack() const noexcept
-    {
-        _assetPack = std::make_unique<AssetPack>(_sceneDef.assets(), _assetConfig);
     }
 
     IAssetContext& SceneLoaderImpl::getAssets() noexcept
@@ -952,19 +1266,11 @@ namespace darmok
 
     AssetPack& SceneLoaderImpl::getAssetPack() noexcept
     {
-        if(!_assetPack)
-        {
-            createAssetPack();
-        }
         return *_assetPack;
     }
 
     const AssetPack& SceneLoaderImpl::getAssetPack() const noexcept
     {
-        if(!_assetPack)
-        {
-            createAssetPack();
-        }
         return *_assetPack;
     }
 
@@ -1014,7 +1320,7 @@ namespace darmok
 
     const SceneLoaderImpl::Definition& SceneLoaderImpl::getDefinition() const noexcept
     {
-        return _sceneDef;
+        return *_sceneDef;
     }
 
     Entity SceneLoaderImpl::getEntity(EntityId entityId) const noexcept
@@ -1024,12 +1330,6 @@ namespace darmok
             return _parentEntity;
         }
         return _loader.map(Entity{entityId});
-    }
-
-    void SceneLoaderImpl::reload() noexcept
-    {
-        _sceneDef = _sceneDefRef ? *_sceneDefRef : Definition{};
-        createAssetPack();
     }
 
     void SceneLoaderImpl::setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept
@@ -1044,16 +1344,13 @@ namespace darmok
 
     Task<SceneLoaderImpl::EntityResult> SceneLoaderImpl::load(std::stop_token stop, const Scene::Definition& sceneDef, Scene& scene) noexcept
     {
-        if(_scene.ptr() != &scene || _sceneDefRef.ptr() != &sceneDef)
-        {
-            _loader = entt::continuous_loader{scene.getRegistry()};
-        }
-        _sceneDefRef = sceneDef;
+        _loader = entt::continuous_loader{scene.getRegistry()};
+        _sceneDef = sceneDef;
         _scene = scene;
         _typeId = 0;
         _count = 0;
 
-        reload();
+        _assetPack = std::make_unique<AssetPack>(_sceneDef->assets(), _assetConfig);
 
         _loader.get<entt::entity>(*this);
 
@@ -1115,7 +1412,12 @@ namespace darmok
 
     void SceneLoaderImpl::operator()(std::underlying_type_t<Entity>& count) noexcept
     {
-        const auto& reg = _sceneDef.registry();
+        if (!_sceneDef)
+        {
+            addError("Definition not loaded");
+            return;
+        }
+        const auto& reg = _sceneDef->registry();
         if(_typeId == 0)
         {
             count = reg.entities();
@@ -1153,12 +1455,18 @@ namespace darmok
 
     SceneLoaderImpl::ComponentData SceneLoaderImpl::getComponentData() noexcept
     {
-        const auto& typeComps = _sceneDef.registry().components();
+        static const ComponentData emptyResult{.entityId = entt::null, .any = nullptr};
+        if (!_sceneDef)
+        {
+            addError("Definition not loaded");
+            return emptyResult;
+        }
+        const auto& typeComps = _sceneDef->registry().components();
         auto const itr = typeComps.find(_typeId);
         if(itr == typeComps.end())
         {
             addError("Could not find component type");
-            return {.entityId = entt::null, .any = nullptr};
+            return emptyResult;
         }
         const auto& comps = itr->second.components();
         auto itr2 = comps.begin();
@@ -1169,7 +1477,7 @@ namespace darmok
         if(itr2 == comps.end())
         {
             addError("Could not find component");
-            return {.entityId = entt::null, .any = nullptr};
+            return emptyResult;
         }
         return {.entityId = itr2->first, .any = &itr2->second};
     }
@@ -1305,11 +1613,6 @@ namespace darmok
         return _impl->getDefinition();
     }
 
-    void SceneLoader::reload() noexcept
-    {
-        _impl->reload();
-    }
-
     Entity SceneLoader::addEntity(EntityId entityId) noexcept
     {
         using Count = std::underlying_type_t<Entity>;
@@ -1438,7 +1741,7 @@ namespace darmok
             auto result = progCompiler(progSrc);
             if(!result)
             {
-                return unexpected{StringUtils::format("failed to compile program {}: {}", path.string(), result.error())};
+                return unexpected{StringUtils::format("failed to compile program {}: {}", path.generic_string(), result.error())};
             }
             scene.setAsset(path, result.value());
         }
@@ -1449,7 +1752,7 @@ namespace darmok
             auto result = TextureDefinitionWrapper{def}.loadSource(texSrc, alloc, _config.generateTextureMips);
             if(!result)
             {
-                return unexpected{StringUtils::format("failed to load texture {}: {}", path.string(), result.error())};
+                return unexpected{StringUtils::format("failed to load texture {}: {}", path.generic_string(), result.error())};
             }
             scene.setAsset(path, def);
         }

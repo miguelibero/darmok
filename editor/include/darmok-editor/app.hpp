@@ -11,6 +11,7 @@
 #include <darmok-editor/assets_view.hpp>
 #include <darmok-editor/tree_view.hpp>
 #include <darmok-editor/asset_fwd.hpp>
+#include <darmok-editor/utils.hpp>
 
 #include <imgui.h>
 
@@ -51,6 +52,7 @@ namespace darmok::editor
         virtual ~IEditorAppComponent() = default;
         using MainMenuSection = EditorAppMainMenuSection;
         virtual expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept { return {}; };
+        virtual expected<void, std::string> renderContextMenu(EntityId entityId) noexcept { return {}; };
         virtual expected<void, std::string> init(EditorApp& app) noexcept { return {}; };
         virtual expected<void, std::string> shutdown() noexcept { return {}; };
         virtual expected<void, std::string> render() noexcept { return {}; };
@@ -60,7 +62,7 @@ namespace darmok::editor
     class EditorApp final : 
         public IAppDelegate, public IImguiRenderer,
         IEditorAssetsViewDelegate, IEditorTreeViewDelegate,
-        IEditorSceneViewDelegate
+        IEditorSceneViewDelegate, public IObjectEditorDelegate
     {
     public:
         using MainMenuSection = EditorAppMainMenuSection;
@@ -80,23 +82,27 @@ namespace darmok::editor
         expected<void, std::string> imguiSetup() noexcept override;
         expected<void, std::string> imguiRender() noexcept override;
 
+        // IObjectEditorDelegate
+        Scene& getScene() noexcept override;
+        OptionalRef<Camera> getEditorCamera() noexcept override;
+        const Scene& getScene() const noexcept override;
+        SceneDefinitionWrapper& getSceneDefinition() noexcept override;
+        const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept override;
+        expected<void, std::string> updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept override;
         EditorProject& getProject() noexcept;
         const EditorProject& getProject() const noexcept;
+        IAssetContext& getAssets() noexcept override;
+        std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept override;
+        bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept override;
+        void showError(const std::string& error) noexcept override;
+        RenderResult renderObjectEditor(Message& msg, const RenderOptions& options = {}) noexcept override;
+
         const EditorInspectorView& getInspectorView() const noexcept;
         EditorInspectorView& getInspectorView() noexcept;
         const EditorSceneView& getSceneView() const noexcept;
         EditorSceneView& getSceneView() noexcept;
 
-        AssetContext& getAssets() noexcept;
         const AssetContext& getAssets() const noexcept;
-
-        template<typename T>
-        std::optional<std::string> getAssetDragType() const noexcept
-        {
-            return _assetsView.getAssetDragType(protobuf::getTypeId<T>());
-        }
-
-        bool drawFileInput(const char* label, std::filesystem::path& path, FileDialogOptions options) noexcept;
 
         expected<void, std::string> addComponent(std::unique_ptr<IEditorAppComponent> comp) noexcept;
 
@@ -113,64 +119,11 @@ namespace darmok::editor
             return std::ref(ref);
         }
 
-        template <typename T, typename Def = T::Definition>
-        expected<bool, std::string> drawAssetComponentMenu(const char* name, const Def& asset = T::createDefinition()) noexcept
-        {
-            if(ImGui::MenuItem(name))
-            {
-                auto path = _assetsView.getNewAssetPath(asset);
-                auto result = _proj.addAsset<T>(path, asset);
-                if (!result)
-                {
-                    return unexpected{std::move(result).error()};
-                }
-                return true;
-            }
-            return false;
-        }
 
-        template<typename T, typename Def = T::Definition>
-        expected<bool, std::string> drawSceneComponentMenu(const char* name, const Def& def = T::createDefinition()) noexcept
-        {
-            ImGui::BeginDisabled(!canAddSceneComponent(protobuf::getTypeId<Def>()));
-            expected<bool, std::string> result{ false };
-            if (ImGui::MenuItem(name))
-            {
-                result = _proj.updateSceneComponent<T, Def>(def).transform([](){ return true; });
-            }
-            ImGui::EndDisabled();
-            return result;
-        }
-
-        template<typename T, typename Def = T::Definition>
-        expected<bool, std::string> drawEntityComponentMenu(const char* name, const Def& def = T::createDefinition()) noexcept
-        {
-            ImGui::BeginDisabled(!canAddEntityComponent(protobuf::getTypeId<Def>()));
-            expected<bool, std::string> result{ false };
-            if (ImGui::MenuItem(name))
-            {
-                auto entity = _inspectorView.getSelectedEntity();
-                result = _proj.updateEntityComponent<T, Def>(entity, def).transform([](){ return true; });
-            }
-            ImGui::EndDisabled();
-            return result;
-        }
-
-        template<typename T, typename Def = T::Definition>
-        expected<bool, std::string> drawCameraComponentMenu(const char* name, const Def& def = T::createDefinition()) noexcept
-        {
-            ImGui::BeginDisabled(!canAddCameraComponent(protobuf::getTypeId<Def>()));
-            expected<bool, std::string> result{ false };
-            if (ImGui::MenuItem(name))
-            {
-                auto entity = _inspectorView.getSelectedEntity();
-                result = _proj.updateCameraComponent<T, Def>(entity, def).transform([](){ return true; });
-            }
-            ImGui::EndDisabled();
-            return result;
-        }
-
-        void showError(const std::string& error) noexcept;
+        expected<bool, std::string> drawAssetComponentMenu(const char* name, const Message& asset) noexcept;
+        expected<bool, std::string> drawSceneComponentMenu(const char* name, const Message& def) noexcept;
+        expected<bool, std::string> drawEntityComponentMenu(const char* name, const Message& def) noexcept;
+        expected<bool, std::string> drawCameraComponentMenu(const char* name, const Message& def) noexcept;
 
     private:
         App& _app;
@@ -192,6 +145,7 @@ namespace darmok::editor
         ImFont* _symbolsFont;
         float _mainToolbarHeight;
         bool _historyPending = false;
+        bool _aboutPopupRequested = false;
 
         static const ImGuiWindowFlags _fixedFlags;
         std::vector<std::unique_ptr<IEditorAppComponent>> _comps;
@@ -202,8 +156,9 @@ namespace darmok::editor
         void onTreeEntitySelected(EntityId entityId) noexcept override;
         void onTreeEntityFocused(EntityId entityId) noexcept override;
         expected<EntityId, std::string> addEntity(EntityId parentEntity) noexcept override;
-        expected<bool, std::string> destroyEntity(EntityId entityId) noexcept override;
-        expected<bool, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
+        bool destroyEntity(EntityId entityId) noexcept override;
+        expected<void, std::string> renderEntityContextMenu(EntityId entityId) noexcept override;
+        expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
 
         // IEditorSceneViewDelegate
         EntityId getSelectedEntity() const noexcept override;
@@ -215,20 +170,25 @@ namespace darmok::editor
         Entity getEntity(EntityId entityId) const noexcept override;
         expected<void, std::string> updateEntityTransform(EntityId entityId, const Transform& trans) noexcept override;
 
+        // IScenePreviewDelegate
+        expected<std::shared_ptr<Scene>, std::string> addPreviewScene() noexcept override;
+        expected<void, std::string> removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept override;
+        IAssetContext& getAssetContext() noexcept override;
+
         void onObjectSelected(const SelectableObject& obj) noexcept;
 
         // IEditorAssetsViewDelegate
         std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept override;
         void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept override;
         void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept override;
-        expected<void, std::string> deleteAsset(const std::filesystem::path& path, AssetType type) noexcept override;
-        expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
+        bool removeAsset(const std::filesystem::path& assetPath) noexcept override;
+        bool changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
 
         expected<void, std::string> renderMainMenu() noexcept;
         expected<void, std::string> handleHistoryShortcuts() noexcept;
         expected<void, std::string> renderMainToolbar() noexcept;
         void renderDockspace() noexcept;
-        void renderAboutDialog() noexcept;
+        bool renderAboutPopup() noexcept;
 
         using TransformDefinition = protobuf::Transform;
 

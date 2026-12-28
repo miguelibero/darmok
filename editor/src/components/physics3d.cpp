@@ -6,6 +6,145 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> Physics3dEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<Physics3dShapeInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<Physics3dBodyInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<Physics3dCharacterControllerInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<Physics3dSystemInspectorEditor>());
+#ifdef _DEBUG
+        DARMOK_TRY(inspector.addEditor<Physics3dDebugRendererInspectorEditor>());
+#endif
+        DARMOK_TRY(app.getSceneView().addGizmo<Physics3dShapeGizmo>());
+
+        app.getProject().getEntityComponentUpdater()
+            .addType<physics3d::PhysicsBody>()
+            .addType<physics3d::PhysicsBody, physics3d::PhysicsBody::CharacterDefinition>()
+            .addType<physics3d::CharacterController>();
+
+        app.getProject().getSceneComponentUpdater()
+            .addType<physics3d::PhysicsSystem>();
+
+#ifdef _DEBUG
+        app.getProject().getCameraComponentUpdater()
+            .addType<physics3d::PhysicsDebugRenderer>();
+#endif
+
+        auto& assetRefUpdater = app.getProject().getAssetReferenceUpdater();
+#ifdef _DEBUG
+        assetRefUpdater.addTypeField<physics3d::protobuf::PhysicsDebugRenderer, protobuf::FreetypeFont>(SceneElementType::CameraComponent, "font_path");
+#endif
+
+        return {};
+    }
+
+    expected<void, std::string> Physics3dEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if(section == MainMenuSection::AddEntityComponent)
+        {
+            if(auto menu = ImguiUtils::beginMenu("Physics3d"))
+            {
+                DARMOK_TRY(_app->drawEntityComponentMenu("Body", physics3d::PhysicsBody::createDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Character", physics3d::PhysicsBody::createCharacterDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Character Controller", physics3d::CharacterController::createDefinition()));
+            }
+        }
+        else if(section == MainMenuSection::AddSceneComponent)
+        {
+            DARMOK_TRY(_app->drawSceneComponentMenu("Physics3d System", physics3d::PhysicsSystem::createDefinition()));
+        }
+        else if(section == MainMenuSection::AddCameraComponent)
+        {
+#ifdef _DEBUG
+            DARMOK_TRY(_app->drawCameraComponentMenu("Physics3d Debug", physics3d::PhysicsDebugRenderer::createDefinition()));
+#endif
+        }
+        return {};
+    }
+
+    expected<void, std::string> Physics3dEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
+    expected<void, std::string> Physics3dShapeGizmo::init(Camera& cam, Scene& scene, ISceneGizmoDelegate& delegate) noexcept
+    {
+        _scene = scene;
+        _delegate = delegate;
+        return {};
+    }
+
+    expected<void, std::string> Physics3dShapeGizmo::shutdown() noexcept
+    {
+        _scene.reset();
+        _delegate.reset();
+        return {};
+    }
+
+    expected<void, std::string> Physics3dShapeGizmo::render(bgfx::ViewId viewId, bgfx::Encoder& encoder) noexcept
+    {
+        if(!_delegate)
+        {
+            return unexpected<std::string>{"delegate not initialized"};
+        }
+        auto layout = _delegate->getGizmoVertexLayout();
+        if(layout.getStride() == 0)
+        {
+            return unexpected<std::string>{"empty vertex layout"};
+        }
+        using namespace physics3d;
+        auto entity = _delegate->getSelectedEntity();
+        std::optional<PhysicsShape> shape;
+        if(auto body = _scene->getComponent<PhysicsBody>(entity))
+        {
+            shape = body->getShape();
+        }
+        if(auto ctrl = _scene->getComponent<CharacterController>(entity))
+        {
+            shape = ctrl->getShape();
+        }
+        if(!shape)
+        {
+            return {};
+        }
+        MeshData meshData;
+        static constexpr unsigned int lod = 8;
+        if(auto cube = std::get_if<Cube>(&*shape))
+        {
+            meshData = MeshData{*cube, Mesh::Definition::FillOutline};
+        }
+        else if(auto sphere = std::get_if<Sphere>(&*shape))
+        {
+            meshData = MeshData{*sphere, lod};
+        }
+        else if(auto capsule = std::get_if<Capsule>(&*shape))
+        {
+            meshData = MeshData{*capsule, lod};
+        }
+        else if(auto polygon = std::get_if<Polygon>(&*shape))
+        {
+            meshData = MeshData{*polygon};
+        }
+        else if(auto bbox = std::get_if<BoundingBox>(&*shape))
+        {
+            meshData = MeshData{*bbox, Mesh::Definition::FillOutline};
+        }
+
+        auto meshResult = meshData.createMesh(layout, {.type = Mesh::Definition::Transient});
+        if(!meshResult)
+        {
+            return unexpected{std::move(meshResult).error()};
+        }
+        return _delegate->renderMesh(entity, meshResult.value(), Colors::red(), Material::Definition::Line);
+    }
+
     std::string Physics3dShapeInspectorEditor::getTitle() const noexcept
     {
         return "Physics3d Shape";
@@ -194,7 +333,7 @@ namespace darmok::editor
         {
             changed = true;
         }
-        if (ImguiUtils::beginFrame("Supporting Plane"))
+        if (auto frame = ImguiUtils::beginFrame("Supporting Plane"))
         {
             auto& plane = *def.mutable_supporting_plane();
             if (ImguiUtils::drawProtobufInput("Normal", "normal", plane))
@@ -206,7 +345,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
         if (ImguiUtils::drawProtobufInput("Max Slope Angle", "max_slope_angle", def))
         {
             changed = true;
@@ -275,7 +413,7 @@ namespace darmok::editor
             changed = true;
         }
 
-        if (ImguiUtils::beginFrame("Layers"))
+        if (auto frame = ImguiUtils::beginFrame("Layers"))
         {
             auto& layers = *def.mutable_layers();
             std::optional<std::string> removeLayer;
@@ -304,7 +442,6 @@ namespace darmok::editor
                 changed = true;
             }
         }
-        ImguiUtils::endFrame();
         return changed;
     }
 
@@ -325,7 +462,7 @@ namespace darmok::editor
         {
             changed = true;
         }
-        auto fontDragType = getApp().getAssetDragType<protobuf::FreetypeFont>().value_or("");
+        auto fontDragType = getDelegate().getAssetDragType<protobuf::FreetypeFont>().value_or("");
         auto result = ImguiUtils::drawProtobufAssetReferenceInput("Font", "font_path", def, fontDragType.c_str());
         if (result == ReferenceInputAction::Changed)
         {

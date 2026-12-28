@@ -215,6 +215,9 @@ namespace darmok::editor
         Entity getEntity(EntityId entityId) const noexcept override;
         expected<void, std::string> updateEntityTransform(EntityId entityId, const Transform& trans) noexcept override;
         expected<void, std::string> renderMesh(Entity entity, const Mesh& mesh, const Material& material, std::optional<glm::mat4> transform = std::nullopt) noexcept override;
+        glm::vec3 snapPosition(const glm::vec3& pos) const noexcept override;
+        glm::quat snapRotation(const glm::quat& rot) const noexcept override;
+        glm::vec3 snapScale(const glm::vec3& scale) const noexcept override;
 
     private:
         EditorSceneView& _view;
@@ -287,6 +290,7 @@ namespace darmok::editor
         float _gridSize;
         glm::vec2 _viewportMin{ 0.f };
         glm::vec2 _viewportSize{ 0.f };
+        std::optional<glm::vec2> _lastPickPosition;
         Entity _selectedEntity;
         OptionalRef<SceneGizmosRenderer> _gizmos;
         OptionalRef<TransformGizmo> _transformGizmo;

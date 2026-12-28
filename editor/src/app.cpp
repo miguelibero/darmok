@@ -1,15 +1,24 @@
 ﻿#include <darmok-editor/app.hpp>
 #include <darmok-editor/utils.hpp>
-#include <darmok-editor/IconsMaterialDesign.h>
-#include <darmok-editor/physics3d.hpp>
-#include <darmok-editor/skeleton.hpp>
-#include <darmok-editor/text.hpp>
-#include <darmok-editor/rmlui.hpp>
 #include <darmok-editor/tree_view.hpp>
+#include <darmok-editor/IconsMaterialDesign.h>
+#include <darmok-editor/components/camera.hpp>
+#include <darmok-editor/components/light.hpp>
+#include <darmok-editor/components/material.hpp>
+#include <darmok-editor/components/physics3d.hpp>
+#include <darmok-editor/components/program.hpp>
+#include <darmok-editor/components/render.hpp>
+#include <darmok-editor/components/rmlui.hpp>
+#include <darmok-editor/components/scene.hpp>
+#include <darmok-editor/components/script.hpp>
+#include <darmok-editor/components/shape.hpp>
+#include <darmok-editor/components/skeleton.hpp>
+#include <darmok-editor/components/text.hpp>
+#include <darmok-editor/components/texture.hpp>
+#include <darmok-editor/components/transform.hpp>
 
 #include <darmok/window.hpp>
 #include <darmok/transform.hpp>
-
 #include <darmok/camera.hpp>
 #include <darmok/light.hpp>
 #include <darmok/render_scene.hpp>
@@ -30,6 +39,11 @@
 
 namespace darmok::editor
 {
+    namespace EditorAppDetails
+    {
+        const char* aboutPopupTitle = "about darmok##AboutPopup";
+    }
+
     EditorApp::EditorApp(App& app) noexcept
         : _app{ app }
         , _sceneView{ *this }
@@ -99,10 +113,21 @@ namespace darmok::editor
             return StringUtils::joinExpectedErrors(compErrors);
         }
 
+        DARMOK_TRY(addComponent<CameraEditorAppComponent>());
+        DARMOK_TRY(addComponent<LightEditorAppComponent>());
+        DARMOK_TRY(addComponent<MaterialEditorAppComponent>());
+        DARMOK_TRY(addComponent<MeshEditorAppComponent>());
         DARMOK_TRY(addComponent<Physics3dEditorAppComponent>());
+        DARMOK_TRY(addComponent<ProgramEditorAppComponent>());
+        DARMOK_TRY(addComponent<RenderableEditorAppComponent>());
+        DARMOK_TRY(addComponent<RmluiEditorAppComponent>());
+        DARMOK_TRY(addComponent<SceneEditorAppComponent>());
+        DARMOK_TRY(addComponent<ScriptEditorAppComponent>());
+        DARMOK_TRY(addComponent<ShapeEditorAppComponent>());
         DARMOK_TRY(addComponent<SkeletonEditorAppComponent>());
         DARMOK_TRY(addComponent<TextEditorAppComponent>());
-        DARMOK_TRY(addComponent<RmluiEditorAppComponent>());
+        DARMOK_TRY(addComponent<TextureEditorAppComponent>());
+        DARMOK_TRY(addComponent<TransformEditorAppComponent>());
 
         return {};
     }
@@ -221,7 +246,8 @@ namespace darmok::editor
         expected<void, std::string> result;
         if (ImGui::BeginMainMenuBar())
         {
-            if (ImGui::BeginMenu("File"))
+            Finally endMainMenu{ImGui::EndMainMenuBar};
+            if (auto menu = ImguiUtils::beginMenu("File"))
             {
                 if (ImGui::MenuItem("New", "Ctrl+N"))
                 {
@@ -253,9 +279,8 @@ namespace darmok::editor
                 {
                     _app.quit();
                 }
-                ImGui::EndMenu();
             }
-            if (ImGui::BeginMenu("Edit"))
+            if (auto menu = ImguiUtils::beginMenu("Edit"))
             {
                 if (ImGui::MenuItem("Undo", "Ctrl+Z", false, _proj.canUndo()))
                 {
@@ -286,107 +311,124 @@ namespace darmok::editor
                     }
                 }
                 DARMOK_TRY(onMainMenuRender(MainMenuSection::Edit));
-                ImGui::EndMenu();
             }
-            if (ImGui::BeginMenu("Asset"))
+            if (auto menu = ImguiUtils::beginMenu("Asset"))
             {
-                if (ImGui::BeginMenu("Add"))
+                if(auto menu2 = ImguiUtils::beginMenu("Add"))
                 {
-                    DARMOK_TRY(drawAssetComponentMenu<Program>("Program", Program::createSource()));
-                    DARMOK_TRY(drawAssetComponentMenu<Texture>("Texture", Texture::createSource()));
-                    DARMOK_TRY(drawAssetComponentMenu<Mesh>("Mesh", Mesh::createSource()));
-                    DARMOK_TRY(drawAssetComponentMenu<Material>("Material"));
-                    DARMOK_TRY(drawAssetComponentMenu<Scene>("Scene", SceneLoader::createDefinition(true)));
                     DARMOK_TRY(onMainMenuRender(MainMenuSection::AddAsset));
-					ImGui::EndMenu();
                 }
-                ImGui::EndMenu();
             }
-            if (ImGui::BeginMenu("Component"))
+            if(auto menu = ImguiUtils::beginMenu("Component"))
             {
-                ImGui::BeginDisabled(getSelectedEntity() == nullEntityId);
-                if (ImGui::BeginMenu("Entity Component"))
                 {
-                    if (ImGui::BeginMenu("Add"))
+                    auto disabled = ImguiUtils::beginDisabled(getSelectedEntity() == nullEntityId);
+                    if(auto menu2 = ImguiUtils::beginMenu("Entity Component"))
                     {
-                        DARMOK_TRY(drawEntityComponentMenu<Renderable>("Renderable"));
-                        DARMOK_TRY(drawEntityComponentMenu<protobuf::Prefab>("Prefab", protobuf::Prefab{}));
-                        DARMOK_TRY(drawEntityComponentMenu<Camera>("Camera"));
-                        DARMOK_TRY(drawEntityComponentMenu<LuaScript>("Lua Script"));
-                        if (ImGui::BeginMenu("Light"))
+                        if(auto menu3 = ImguiUtils::beginMenu)
                         {
-                            DARMOK_TRY(drawEntityComponentMenu<PointLight>("Point Light"));
-                            DARMOK_TRY(drawEntityComponentMenu<DirectionalLight>("Directional Light"));
-                            DARMOK_TRY(drawEntityComponentMenu<SpotLight>("Spot Light"));
-                            DARMOK_TRY(drawEntityComponentMenu<AmbientLight>("Ambient Light"));
-                            ImGui::EndMenu();
+                            DARMOK_TRY(onMainMenuRender(MainMenuSection::AddEntityComponent));
                         }
-                        DARMOK_TRY(onMainMenuRender(MainMenuSection::AddEntityComponent));
-                        ImGui::EndMenu();
                     }
-                    ImGui::EndMenu();
                 }
-                ImGui::EndDisabled();
-                if (ImGui::BeginMenu("Scene Component"))
+                if(auto menu2 = ImguiUtils::beginMenu("Scene Component"))
                 {
-                    if (ImGui::BeginMenu("Add"))
+                    if(auto menu3 = ImguiUtils::beginMenu("Add"))
                     {
-                        DARMOK_TRY(drawSceneComponentMenu<FreelookController>("Freelook Controller"));
-                        DARMOK_TRY(drawSceneComponentMenu<LuaScriptRunner>("Lua Script Runner"));
-                        DARMOK_TRY(drawSceneComponentMenu<FrameAnimationUpdater>("Frame Animation Updater"));
                         DARMOK_TRY(onMainMenuRender(MainMenuSection::AddSceneComponent));
-                        ImGui::EndMenu();
                     }
-                    ImGui::EndMenu();
                 }
-                ImGui::BeginDisabled(!scene.hasComponent<Camera::Definition>(getSelectedEntity()));
-                if (ImGui::BeginMenu("Camera Component"))
                 {
-                    if (ImGui::BeginMenu("Add"))
+                    auto disabled = ImguiUtils::beginDisabled(!scene.hasComponent<Camera::Definition>(getSelectedEntity()));
+                    if(auto menu2 = ImguiUtils::beginMenu("Camera Component"))
                     {
-                        if (ImGui::BeginMenu("Renderer"))
+                        if(auto menu3 = ImguiUtils::beginMenu("Add"))
                         {
-                            DARMOK_TRY(drawCameraComponentMenu<ForwardRenderer>("Forward"));
-                            DARMOK_TRY(drawCameraComponentMenu<DeferredRenderer>("Deferred"));
-                            DARMOK_TRY(drawCameraComponentMenu<SkyboxRenderer>("Skybox"));
-                            DARMOK_TRY(drawCameraComponentMenu<ShadowRenderer>("Shadow"));
-                            ImGui::EndMenu();
+                            DARMOK_TRY(onMainMenuRender(MainMenuSection::AddCameraComponent));
                         }
-                        if (ImGui::BeginMenu("Culling"))
-                        {
-                            DARMOK_TRY(drawCameraComponentMenu<FrustumCuller>("Frustum Culler"));
-                            DARMOK_TRY(drawCameraComponentMenu<OcclusionCuller>("Occlusion Culler"));
-                            ImGui::EndMenu();
-                        }
-                        if (ImGui::BeginMenu("Debug"))
-                        {
-                            DARMOK_TRY(drawCameraComponentMenu<CullingDebugRenderer>("Culling Debug"));
-                            DARMOK_TRY(drawCameraComponentMenu<ShadowDebugRenderer>("Shadow Debug"));
-                            DARMOK_TRY(drawCameraComponentMenu<GridRenderer>("Grid"));
-                            ImGui::EndMenu();
-                        }
-                        DARMOK_TRY(drawCameraComponentMenu<LightingRenderComponent>("Lighting"));
-                        DARMOK_TRY(onMainMenuRender(MainMenuSection::AddCameraComponent));
-                        ImGui::EndMenu();
                     }
-                    ImGui::EndMenu();
                 }
-                ImGui::EndDisabled();
-                ImGui::EndMenu();
+
             }
             DARMOK_TRY(onMainMenuRender(MainMenuSection::Main));
-            if (ImGui::BeginMenu("Help"))
+            if(auto menu = ImguiUtils::beginMenu("Help"))
             {
                 DARMOK_TRY(onMainMenuRender(MainMenuSection::Help));
                 if (ImGui::MenuItem("About darmok"))
                 {
-                    renderAboutDialog();
+                    _aboutPopupRequested = true;
                 }
-                ImGui::EndMenu();
             }
-            ImGui::EndMainMenuBar();
         }
+
+        if(_aboutPopupRequested)
+        {
+            ImGui::OpenPopup(EditorAppDetails::aboutPopupTitle);
+            _aboutPopupRequested = false;
+        }
+        renderAboutPopup();
+
         return result;
+    }
+
+    expected<bool, std::string> EditorApp::drawAssetComponentMenu(const char* name, const Message& asset) noexcept
+    {
+        if(ImGui::MenuItem(name))
+        {
+            auto path = _assetsView.getNewAssetPath(asset);
+            auto result = _proj.getSceneDefinition().addAsset(path, asset);
+            if(!result)
+            {
+                return unexpected{"failed to add asset"};
+            }
+            return true;
+        }
+        return false;
+    }
+
+    expected<bool, std::string> EditorApp::drawSceneComponentMenu(const char* name, const Message& def) noexcept
+    {
+        auto endDisabled = ImguiUtils::beginDisabled(!canAddSceneComponent(protobuf::getTypeId(def)));
+        if(ImGui::MenuItem(name))
+        {
+            if (!_proj.getSceneDefinition().setSceneComponent(def))
+            {
+                return unexpected{"failed to set scene component"};
+            }
+            return true;
+        }
+        return false;
+    }
+
+    expected<bool, std::string> EditorApp::drawEntityComponentMenu(const char* name, const Message& def) noexcept
+    {
+        auto endDisabled = ImguiUtils::beginDisabled(!canAddEntityComponent(protobuf::getTypeId(def)));
+        if(ImGui::MenuItem(name))
+        {
+            auto entity = _inspectorView.getSelectedEntity();
+            if (!_proj.getSceneDefinition().setEntityComponent(entity, def))
+            {
+                return unexpected{"failed to set entity component"};
+            }
+            return true;
+        }
+        
+        return false;
+    }
+
+    expected<bool, std::string> EditorApp::drawCameraComponentMenu(const char* name, const Message& def) noexcept
+    {
+        auto endDisabled = ImguiUtils::beginDisabled(!canAddCameraComponent(protobuf::getTypeId(def)));
+        if(ImGui::MenuItem(name))
+        {
+            auto entity = _inspectorView.getSelectedEntity();
+            if(!_proj.getSceneDefinition().setCameraComponent(entity, def))
+            {
+                return unexpected{"failed to set camera component"};
+            }
+            return true;
+        }
+        return false;
     }
 
     void EditorApp::showError(const std::string& error) noexcept
@@ -407,6 +449,20 @@ namespace darmok::editor
         }
         return StringUtils::joinExpectedErrors(errors);
     }    
+
+    expected<void, std::string> EditorApp::renderEntityContextMenu(EntityId entityId) noexcept
+    {
+        std::vector<std::string> errors;
+        for (auto& comp : _comps)
+        {
+            auto result = comp->renderContextMenu(entityId);
+            if (!result)
+            {
+                errors.push_back(std::move(result).error());
+            }
+        }
+        return StringUtils::joinExpectedErrors(errors);
+    }
 
     bool EditorApp::canAddSceneComponent(IdType typeId) const noexcept
     {
@@ -432,9 +488,36 @@ namespace darmok::editor
         return !CameraDefinitionWrapper{ *cam }.hasComponent(typeId);
     }
 
-    void EditorApp::renderAboutDialog() noexcept
+    bool EditorApp::renderAboutPopup() noexcept
     {
-        // TODO
+        if(auto popup = ImguiUtils::beginPopup(EditorAppDetails::aboutPopupTitle))
+        {
+            static const std::string url = "https://github.com/miguelibero/darmok";
+            ImGui::TextWrapped("%s", "darmok is a game engine created by Miguel Ibero <miguel@ibero.me> as a hobby project.");
+
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.26f, 0.59f, 0.98f, 1.0f));
+            ImGui::TextUnformatted(url.c_str());
+            ImGui::PopStyleColor();
+
+            if(ImGui::IsItemHovered())
+            {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+
+                if(ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                {
+                    _app.getWindow().openUrl(url);
+                }
+            }
+
+            ImGui::SetItemDefaultFocus();
+            auto result = ImGui::Button("OK", ImVec2{120, 0});
+            if(result)
+            {
+                ImGui::CloseCurrentPopup();
+            }
+            return true;
+        }
+        return false;
     }
 
     expected<void, std::string> EditorApp::renderMainToolbar() noexcept
@@ -559,14 +642,14 @@ namespace darmok::editor
         return _proj.addEntity(parentEntity);
     }
 
-    expected<bool, std::string> EditorApp::destroyEntity(EntityId entityId) noexcept
+    bool EditorApp::destroyEntity(EntityId entityId) noexcept
     {
-        return _proj.destroyEntity(entityId);
+        return _proj.getSceneDefinition().destroyEntity(entityId);
     }
 
-    expected<bool, std::string> EditorApp::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
+    expected<EntityId, std::string> EditorApp::reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept
     {
-        return _proj.reparentEntity(childEntity, parentEntity);
+        return _proj.getSceneDefinition().reparentEntity(childEntity, parentEntity);
     }
 
     Entity EditorApp::getEntity(EntityId entityId) const noexcept
@@ -581,7 +664,10 @@ namespace darmok::editor
             *def->mutable_position() = convert<protobuf::Vec3>(trans.getPosition());
             *def->mutable_rotation() = convert<protobuf::Quat>(trans.getRotation());
             *def->mutable_scale() = convert<protobuf::Vec3>(trans.getScale());
-            return _proj.updateEntityComponent<Transform>(entityId, *def);
+            if (!_proj.getSceneDefinition().setEntityComponent(entityId, *def))
+            {
+                return unexpected{"failed to update entity transform"};
+            }
         }
         return {};
     }
@@ -691,7 +777,47 @@ namespace darmok::editor
         return _sceneView;
     }
 
-    AssetContext& EditorApp::getAssets() noexcept
+    Scene& EditorApp::getScene() noexcept
+    {
+        return *_proj.getScene();
+    }
+
+    OptionalRef<Camera> EditorApp::getEditorCamera() noexcept
+    {
+        return _proj.getCamera();
+    }
+
+    const Scene& EditorApp::getScene() const noexcept
+    {
+        return *std::as_const(_proj).getScene();
+    }
+
+    SceneDefinitionWrapper& EditorApp::getSceneDefinition() noexcept
+    {
+        return _proj.getSceneDefinition();
+    }
+
+    const ConstSceneDefinitionWrapper& EditorApp::getSceneDefinition() const noexcept
+    {
+        return std::as_const(_proj).getSceneDefinition();
+    }
+
+    expected<void, std::string> EditorApp::updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept
+    {
+        return _proj.updateSceneDefinition(def, reload);
+    }
+
+    std::optional<std::string> EditorApp::getAssetDragType(uint32_t assetType) const noexcept
+    {
+        return _assetsView.getAssetDragType(assetType);
+    }
+
+    EditorApp::RenderResult EditorApp::renderObjectEditor(Message& msg, const RenderOptions& options) noexcept
+    {
+        return _inspectorView.getObjectEditorContainer().render(msg, options);
+    }
+
+    IAssetContext& EditorApp::getAssets() noexcept
     {
         return _app.getAssets();
     }
@@ -716,14 +842,47 @@ namespace darmok::editor
         return _app.getInput().getAxis(axis);
     }
 
+    expected<std::shared_ptr<Scene>, std::string> EditorApp::addPreviewScene() noexcept
+    {
+        OptionalRef<SceneAppComponent> comp;
+        DARMOK_TRY_VALUE(comp, _app.getOrAddComponent<SceneAppComponent>());
+        auto scene = comp->addScene();
+        if (!scene)
+        {
+            return unexpected<std::string>{ "failed to add the preview scene" };
+        }
+        return scene;
+    }
+
+    IAssetContext& EditorApp::getAssetContext() noexcept
+    {
+        return getProject().getAssets();
+    }
+
+    expected<void, std::string> EditorApp::removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept
+    {
+        auto comp = _app.getComponent<SceneAppComponent>();
+        if (!comp)
+        {
+            return {};
+        }
+        auto result = comp->removeScene(scene);
+        if (!result)
+        {
+            return unexpected{ std::move(result).error() };
+        }
+        _app.requestRenderReset();
+        return {};
+    }
+
     void EditorApp::requestRenderReset() noexcept
     {
         _app.requestRenderReset();
     }
 
-    bool EditorApp::drawFileInput(const char* label, std::filesystem::path& path, FileDialogOptions options) noexcept
+    bool EditorApp::drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept
     {
-        auto buttonPressed = ImGui::Button(label);
+        auto buttonPressed = ImGui::Button(label.c_str());
 
         auto itr = _fileInputResults.find(path);
         if (itr != _fileInputResults.end())
@@ -775,33 +934,13 @@ namespace darmok::editor
     {
     }
 
-    expected<void, std::string> EditorApp::deleteAsset(const std::filesystem::path& path, AssetType type) noexcept
+    bool EditorApp::removeAsset(const std::filesystem::path& path) noexcept
     {
-        switch (type)
-        {
-        case AssetType::Program:
-            return _proj.removeAsset<Program>(path);
-        case AssetType::Texture:
-            return _proj.removeAsset<Texture>(path);
-        case AssetType::Mesh:
-            return _proj.removeAsset<Mesh>(path);
-        case AssetType::Material:
-            return _proj.removeAsset<Material>(path);
-        case AssetType::Armature:
-            return _proj.removeAsset<Armature>(path);
-        case AssetType::SkeletalAnimator:
-            return _proj.removeAsset<SkeletalAnimator>(path);
-        case AssetType::FreetypeFont:
-            return _proj.removeAsset<IFont, protobuf::FreetypeFont>(path);
-        case AssetType::Scene:
-            return _proj.removeAsset<Scene>(path);
-        default:
-            return unexpected{ "unsupported asset type" };
-        }
+        return _proj.getSceneDefinition().removeAsset(path);
     }
 
-    expected<std::filesystem::path, std::string> EditorApp::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
+    bool EditorApp::changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept
     {
-        return _proj.changeAssetPath(oldPath, newPath);
+        return _proj.getSceneDefinition().changeAssetPath(oldPath, newPath);
     }
 }

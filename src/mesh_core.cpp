@@ -1195,7 +1195,6 @@ namespace darmok
     {
         lod = std::max(lod, 3U);
         float const angleFactor = 2.0F * glm::pi<float>() / static_cast<float>(lod);
-        float const halfHeight = cone.height * 0.5F;
 
         if(type == Mesh::Definition::FillOutline)
         {
@@ -1203,7 +1202,7 @@ namespace darmok
             {
                 float const angle = angleFactor * static_cast<float>(i);
                 vertices.push_back({
-                    .position = glm::vec3{cone.radius * std::cos(angle), -halfHeight, cone.radius * std::sin(angle)},
+                    .position = glm::vec3{cone.radius * std::cos(angle), 0.0F, cone.radius * std::sin(angle)},
                     .normal = glm::vec3{0.0F, -1.0F, 0.0F},
                 });
                 indices.push_back(i);
@@ -1211,7 +1210,7 @@ namespace darmok
             }
             auto const apexIndex = static_cast<Index>(vertices.size());
             vertices.push_back({
-                .position = glm::vec3{0.0F, halfHeight, 0.0F},
+                .position = glm::vec3{0.0F, cone.height, 0.0F},
                 .normal = glm::vec3{0.0F, 1.0F, 0.0F},
             });
             auto const spokeStep = std::max(lod / 4U, 1U);
@@ -1220,6 +1219,7 @@ namespace darmok
                 indices.push_back(apexIndex);
                 indices.push_back(i);
             }
+            translatePositions(cone.origin);
             return;
         }
 
@@ -1236,7 +1236,7 @@ namespace darmok
         {
             float const angle = angleFactor * static_cast<float>(i);
             vertices.push_back({
-                .position = glm::vec3{cone.radius * std::cos(angle), -halfHeight, cone.radius * std::sin(angle)},
+                .position = glm::vec3{cone.radius * std::cos(angle), 0.0F, cone.radius * std::sin(angle)},
                 .texCoord = glm::vec2{static_cast<float>(i) / static_cast<float>(lod), 0.0F},
                 .normal = sideNormal(angle),
             });
@@ -1247,7 +1247,7 @@ namespace darmok
             float const angle = angleFactor * (static_cast<float>(i) + 0.5F);
             auto const apexIndex = static_cast<Index>(vertices.size());
             vertices.push_back({
-                .position = glm::vec3{0.0F, halfHeight, 0.0F},
+                .position = glm::vec3{0.0F, cone.height, 0.0F},
                 .texCoord = glm::vec2{(static_cast<float>(i) + 0.5F) / static_cast<float>(lod), 1.0F},
                 .normal = sideNormal(angle),
             });
@@ -1260,7 +1260,7 @@ namespace darmok
         glm::vec3 const baseNormal{0.0F, -1.0F, 0.0F};
         auto const baseCenterIndex = static_cast<Index>(vertices.size());
         vertices.push_back({
-            .position = glm::vec3{0.0F, -halfHeight, 0.0F},
+            .position = glm::vec3{0.0F, 0.0F, 0.0F},
             .texCoord = glm::vec2{0.5F, 0.5F},
             .normal = baseNormal,
         });

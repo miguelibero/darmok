@@ -1,11 +1,85 @@
 #include <darmok-editor/components/material.hpp>
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
+#include <darmok/color.hpp>
+#include <darmok/mesh.hpp>
+#include <darmok/program.hpp>
+#include <darmok/protobuf.hpp>
+#include <darmok/render_scene.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/shape.hpp>
+#include <darmok/texture.hpp>
+#include <darmok/transform.hpp>
 
 #include <imgui.h>
 
 namespace darmok::editor
 {
+    expected<void, std::string> MaterialEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+
+        if (section == MainMenuSection::AddAsset)
+        {
+            DARMOK_TRY(_app->drawAssetComponentMenu("Material", Material::createDefinition()));
+        }
+
+        return {};
+    }
+
+    class MaterialTexturesEditorUpdater : public IObjectValueUpdater<protobuf::Material>
+    {
+    public:
+        bool check(const protobuf::Material& material, const std::string& path) const noexcept override
+        {
+            for(auto& tex : material.textures())
+            {
+                if(tex.texture_path() == path)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        bool update(protobuf::Material& material, const std::string& oldPath, const std::string& newPath) noexcept override
+        {
+            auto changed = false;
+            for(auto& tex : *material.mutable_textures())
+            {
+                if(tex.texture_path() == oldPath)
+                {
+                    tex.set_texture_path(newPath);
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+    };
+
+    expected<void, std::string> MaterialEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        app.getProject().getAssetReferenceUpdater()
+            .addTypeDelegate<protobuf::Material, protobuf::TextureSource, protobuf::Texture>(SceneElementType::Asset, std::make_unique<MaterialTexturesEditorUpdater>());
+
+        app.getProject().getAssetUpdater().addType<Material>();
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<MaterialInspectorEditor>());
+        return {};
+    }
+
+    expected<void, std::string> MaterialEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
 	MaterialTextureEditor::MaterialTextureEditor(std::string_view label, Material::TextureDefinition::Type type)
 		: _label{ label }
 		, _type{ type }
@@ -29,7 +103,74 @@ namespace darmok::editor
 		return changed;
 	}
 
-	expected<void, std::string> MaterialInspectorEditor::init(EditorApp& app, ObjectEditorContainer& container) noexcept
+    MaterialPreview::MaterialPreview(const glm::uvec2& size) noexcept
+        : ScenePreview{"Material Preview", size}
+    {
+    }
+
+    expected<void, std::string> MaterialPreview::shutdown() noexcept
+    {
+        clear();
+        return ScenePreview::shutdown();
+    }
+
+    expected<void, std::string> MaterialPreview::setDefinition(const Material::Definition& def) noexcept
+    {
+        auto hash = protobuf::getHash(def);
+        if (_hash != hash)
+        {
+            _result = load(def);
+            _hash = hash;
+        }
+        return _result;
+    }
+
+    expected<void, std::string> MaterialPreview::load(const Material::Definition& def) noexcept
+    {
+        auto assets = getAssets();
+        if (!assets)
+        {
+            return unexpected<std::string>{"assets not set"};
+        }
+        auto material = std::make_shared<Material>();
+        DARMOK_TRY(material->load(def, assets->getTextureLoader()));
+        DARMOK_TRY(ensureScene());
+        auto& scene = getScene();
+        if (!_mesh)
+        {
+            bgfx::VertexLayout layout;
+            DARMOK_TRY_VALUE(layout, StandardProgramLoader::loadDefaultVertexLayout());
+            DARMOK_TRY_VALUE(_mesh, MeshData{ Sphere{ 0.5F } }.createSharedMesh(layout));
+            setBounds(BoundingBox{ glm::vec3{ -0.5F }, glm::vec3{ 0.5F } });
+        }
+        if (_entity == entt::null)
+        {
+            _entity = scene.createEntity();
+            scene.addComponent<Transform>(_entity).setName("Material Preview");
+            scene.addComponent<Renderable>(_entity, _mesh, material);
+        }
+        else if (auto renderable = scene.getComponent<Renderable>(_entity))
+        {
+            renderable->setMaterial(material);
+        }
+        setActive(true);
+        return {};
+    }
+
+    void MaterialPreview::clear() noexcept
+    {
+        _hash.reset();
+        _result = {};
+        if (hasScene() && _entity != entt::null)
+        {
+            getScene().destroyEntity(_entity);
+        }
+        _entity = entt::null;
+        _mesh.reset();
+        setActive(false);
+    }
+
+	expected<void, std::string> MaterialInspectorEditor::init(IObjectEditorDelegate& delegate) noexcept
 	{		
 		for(auto [val, name] : StringUtils::getEnumValues<Material::TextureDefinition::Type>())
 		{
@@ -37,13 +178,20 @@ namespace darmok::editor
 			name = name + " Texture";
 			_textureEditors.emplace(val, MaterialTextureEditor{ name, val });
 		}
-		return AssetObjectEditor<Material>::init(app, container);
+		DARMOK_TRY(_preview.init(delegate));
+		return AssetObjectEditor<Material>::init(delegate);
 	}
 
 	expected<void, std::string> MaterialInspectorEditor::shutdown() noexcept
 	{
 		_textureEditors.clear();
-		return AssetObjectEditor<Material>::shutdown();
+		auto result = _preview.shutdown();
+		auto baseResult = AssetObjectEditor<Material>::shutdown();
+		if (!result)
+		{
+			return result;
+		}
+		return baseResult;
 	}
 
 	std::string MaterialInspectorEditor::getTitle() const noexcept
@@ -58,7 +206,7 @@ namespace darmok::editor
 		{
 			return false;
 		}
-		return itr->second.render(mat, getProject().getAssets().getTextureLoader());
+		return itr->second.render(mat, getDelegate().getAssetContext().getTextureLoader());
 	}
 
 	MaterialInspectorEditor::RenderResult MaterialInspectorEditor::renderType(Material::Definition& mat) noexcept
@@ -165,24 +313,14 @@ namespace darmok::editor
         {
             changed = true;
         }
+        if (auto previewResult = _preview.setDefinition(mat); !previewResult)
+        {
+            ImGui::TextWrapped("No preview: %s", previewResult.error().c_str());
+        }
+        else if (auto drawResult = _preview.draw(); !drawResult)
+        {
+            ImGui::TextWrapped("Preview failed: %s", drawResult.error().c_str());
+        }
 		return changed;
 	}
-
-    MaterialAssetReferenceUpdater::MaterialAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Material>() } }
-    {
-    }
-
-    void MaterialAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, r] : scene.getTypeComponents<protobuf::Renderable>())
-        {
-            if(r.material_path() == oldStr)
-            {
-                r.set_material_path(newStr);
-                scene.setComponent(entity, r);
-            }
-        }
-    }
 }

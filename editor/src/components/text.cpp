@@ -2,10 +2,55 @@
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok/text_freetype.hpp>
-#include <darmok/physics3d_debug.hpp>
 
 namespace darmok::editor
 {
+    expected<void, std::string> TextEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if(section == MainMenuSection::AddAsset)
+        {
+            DARMOK_TRY(_app->drawAssetComponentMenu("Freetype Font", FreetypeFontLoader::createDefinition()));
+        }
+        else if(section == MainMenuSection::AddEntityComponent)
+        {
+            DARMOK_TRY(_app->drawEntityComponentMenu("Text", Text::createDefinition()));
+        }
+        else if(section == MainMenuSection::AddCameraComponent)
+        {
+            DARMOK_TRY(_app->drawCameraComponentMenu("Text Renderer", TextRenderer::createDefinition()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> TextEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<TextInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<TextRendererInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<FreetypeFontInspectorEditor>());
+
+        app.getProject().getAssetReferenceUpdater()
+            .addTypeField<protobuf::Text, protobuf::FreetypeFont>(SceneElementType::EntityComponent, "font_path");
+
+        app.getProject().getAssetUpdater().addType<IFont, protobuf::FreetypeFont>();
+
+        app.getProject().getEntityComponentUpdater().addType<Text>();
+        app.getProject().getCameraComponentUpdater().addType<TextRenderer>();
+
+        return {};
+    }
+
+    expected<void, std::string> TextEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
     std::string FreetypeFontInspectorEditor::getTitle() const noexcept
     {
         return "Freetype Font";
@@ -38,7 +83,7 @@ namespace darmok::editor
             changed = true;
         }
 
-        auto fontDragType = getApp().getAssetDragType<protobuf::FreetypeFont>().value_or("");
+        auto fontDragType = getDelegate().getAssetDragType<protobuf::FreetypeFont>().value_or("");
         auto result = ImguiUtils::drawProtobufAssetReferenceInput("Font", "font_path", text, fontDragType.c_str());
         if (result == ReferenceInputAction::Changed)
         {
@@ -91,35 +136,5 @@ namespace darmok::editor
     {
         auto changed = false;
         return false;
-    }
-
-    FontAssetReferenceUpdater::FontAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::FreetypeFont>() } }
-    {
-    }
-
-    void FontAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, t] : scene.getTypeComponents<protobuf::Text>())
-        {
-            if(t.font_path() == oldStr)
-            {
-                t.set_font_path(newStr);
-                scene.setComponent(entity, t);
-            }
-        }
-#ifdef _DEBUG
-        for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
-        {
-            CameraDefinitionWrapper camWrap{ cam };
-            if(auto c = camWrap.getComponent<physics3d::protobuf::PhysicsDebugRenderer>(); c && c->font_path() == oldStr)
-            {
-                c->set_font_path(newStr);
-                camWrap.setComponent(*c);
-                scene.setComponent(entity, cam);
-            }
-        }
-#endif
     }
 }

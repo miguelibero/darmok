@@ -1,12 +1,12 @@
 #pragma once
 
 #include <darmok-editor/project.hpp>
+#include <darmok-editor/utils.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/scene_serialize.hpp>
 
-#include <algorithm>
 #include <vector>
 
 #include <bx/bx.h>
@@ -16,12 +16,38 @@
 namespace darmok::editor
 {
     class ObjectEditorContainer;
-    class EditorApp;
 
     struct ObjectEditorRenderOptions final
     {
         SelectableObject parentId = nullEntityId;
         bool withTitle = false;
+    };
+
+    class BX_NO_VTABLE IObjectEditorDelegate : public IScenePreviewDelegate
+    {
+    public:
+        using Message = google::protobuf::Message;
+        using RenderOptions = ObjectEditorRenderOptions;
+        using RenderResult = expected<bool, std::string>;
+
+        virtual ~IObjectEditorDelegate() = default;
+        virtual Scene& getScene() noexcept = 0;
+        virtual OptionalRef<Camera> getEditorCamera() noexcept = 0;
+        virtual const Scene& getScene() const noexcept = 0;
+        virtual SceneDefinitionWrapper& getSceneDefinition() noexcept = 0;
+        virtual const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept = 0;
+        virtual expected<void, std::string> updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept = 0;
+        virtual IAssetContext& getAssets() noexcept = 0;
+        virtual std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept = 0;
+        virtual bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept = 0;
+        virtual void showError(const std::string& error) noexcept = 0;
+        virtual RenderResult renderObjectEditor(Message& msg, const RenderOptions& options = {}) noexcept = 0;
+
+        template<typename T>
+        std::optional<std::string> getAssetDragType() const noexcept
+        {
+            return getAssetDragType(protobuf::getTypeId<T>());
+        }
     };
 
     class BX_NO_VTABLE IObjectEditor
@@ -33,7 +59,7 @@ namespace darmok::editor
         using RenderOptions = ObjectEditorRenderOptions;
 
         virtual ~IObjectEditor() = default;
-        virtual expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept { return {}; }
+        virtual expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept { return {}; }
         virtual expected<void, std::string> shutdown() noexcept { return {}; }
         virtual std::string getTitle() const noexcept = 0;
         virtual std::string getObjectTypeUrl() const noexcept = 0;
@@ -46,26 +72,20 @@ namespace darmok::editor
     public:
         using Any = google::protobuf::Any;
 
-        expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept override;
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
     private:
-        OptionalRef<EditorApp> _app;
-        OptionalRef<ObjectEditorContainer> _container;
+        OptionalRef<IObjectEditorDelegate> _delegate;
 
     protected:
-        EditorProject& getProject() noexcept;
-        const EditorProject& getProject() const noexcept;
-		EditorApp& getApp() noexcept;
-        const EditorApp& getApp() const noexcept;
+        IObjectEditorDelegate& getDelegate() noexcept;
+        const IObjectEditorDelegate& getDelegate() const noexcept;
         Scene& getScene() noexcept;
         const Scene& getScene() const noexcept;
         const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept;
-		IComponentLoadContext& getComponentLoadContext() noexcept;
+        SceneDefinitionWrapper& getSceneDefinition() noexcept;
 
         RenderResult renderChild(google::protobuf::Message& msg, const RenderOptions& options = {}) noexcept;
-        EntityId getEntityId(const Any& anyComp) const noexcept;
-        Entity getEntity(EntityId entityId) const noexcept;
-        std::optional<std::filesystem::path> getAssetPath(const Any& anyAsset) const noexcept;
     };
 
     template<typename T>
@@ -158,22 +178,20 @@ namespace darmok::editor
 
         RenderResult afterRender(Definition& def, const RenderOptions& options, bool changed) noexcept override
         {
-            auto& proj = BaseObjectEditor::getProject();
+            auto& sceneDef = BaseObjectEditor::getSceneDefinition();
             if (ImGui::Button("Remove Component"))
             {
-                auto removeResult = proj.template removeSceneComponent<T, Def>();
-                if (!removeResult)
+                if(!sceneDef.removeSceneComponent(protobuf::getTypeId(def)))
                 {
-                    return unexpected{ std::move(removeResult).error() };
+                    return unexpected{"failed to remove scene definition component"};
                 }
                 changed = true;
             }
             else if (changed)
             {
-                auto updateResult = proj.template updateSceneComponent<T, Def>(def);
-                if (!updateResult)
+                if(!sceneDef.setSceneComponent(def))
                 {
-					return unexpected{ std::move(updateResult).error() };
+                    return unexpected{"failed to update scene definition component"};
                 }
             }
             return ObjectEditor<Definition>::afterRender(def, options, changed);
@@ -198,22 +216,20 @@ namespace darmok::editor
                 return unexpected{ "missing entity id" };
             }
             auto entityId = *entityIdPtr;
-            auto& proj = BaseObjectEditor::getProject();
+            auto& sceneDef = BaseObjectEditor::getSceneDefinition();
             if (ImGui::Button("Remove Component"))
             {
-                auto removeResult = proj.template removeEntityComponent<T, Def>(entityId);
-                if (!removeResult)
+                if(!sceneDef.removeEntityComponent(entityId, protobuf::getTypeId(def)))
                 {
-                    return unexpected{ std::move(removeResult).error() };
+                    return unexpected{"failed to remove scene definition entity component"};
                 }
                 changed = true;
             }
             else if (changed)
             {
-                auto updateResult = proj.template updateEntityComponent<T, Def>(entityId, def);
-                if (!updateResult)
+                if(!sceneDef.setEntityComponent(entityId, def))
                 {
-                    return unexpected{ std::move(updateResult).error() };
+                    return unexpected{"failed to update scene definition entity component"};
                 }
             }
             return ObjectEditor<Definition>::afterRender(def, options, changed);
@@ -239,22 +255,20 @@ namespace darmok::editor
                 return unexpected{"missing entity id"};
             }
             auto entityId = *entityIdPtr;
-            auto& proj = BaseObjectEditor::getProject();
+            auto& sceneDef = BaseObjectEditor::getSceneDefinition();
             if (ImGui::Button("Remove Component"))
             {
-                auto removeResult = proj.template removeCameraComponent<T, Def>(entityId);
-                if (!removeResult)
+                if(!sceneDef.removeCameraComponent(entityId, protobuf::getTypeId(def)))
                 {
-                    return unexpected{ std::move(removeResult).error() };
+                    return unexpected{"failed to remove camera component"};
                 }
                 changed = true;
             }
             else if (changed)
             {
-                auto updateResult = proj.template updateCameraComponent<T, Def>(entityId, def);
-                if (!updateResult)
+                if(!sceneDef.setCameraComponent(entityId, def))
                 {
-                    return unexpected{ std::move(updateResult).error() };
+                    return unexpected{"failed to update camera component"};
                 }
             }
 
@@ -286,13 +300,13 @@ namespace darmok::editor
                 return unexpected{"missing path"};
             }
             auto path = *pathPtr;
-            auto& proj = BaseObjectEditor::getProject();
+            auto& sceneDef = BaseObjectEditor::getSceneDefinition();
 
             if (ImGui::Button("Remove Asset"))
             {
-                if(!proj.template removeAsset<T, Def>(path))
+                if(!sceneDef.removeAsset(path))
                 {
-                    return unexpected{ "failed to remove scene definition asset" };
+                    return unexpected{"failed to remove scene definition asset" };
                 }
                 auto result = afterAssetRemoved(path);
                 if(!result)
@@ -303,48 +317,14 @@ namespace darmok::editor
             }
             else if (changed)
             {
-                auto result = proj.template updateAsset<T, Def>(path, def);
-                if (!result)
+                if(!sceneDef.setAsset(path, def))
                 {
-                    return unexpected{ std::move(result).error() };
+                    return unexpected{"failed to update scene definition asset"};
                 }
             }
             return ObjectEditor<Definition>::afterRender(def, options, changed);
         }
-    };
-
-    class EditorAssetReferenceUpdater : public IEditorAssetListener
-    {
-    public:
-        EditorAssetReferenceUpdater(SceneDefinitionWrapper& scene, std::vector<IdType> assetTypeIds) noexcept
-            : _scene{ scene }
-            , _assetTypeIds{ std::move(assetTypeIds) }
-        {
-        }
-
-        void onAssetUpdated(const std::filesystem::path& path, const Message& asset) noexcept override {}
-        void onAssetDeleted(const std::filesystem::path& path) noexcept override {}
-
-        void onAssetPathChanged(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const Message& asset) noexcept override
-        {
-            if (std::ranges::contains(_assetTypeIds, protobuf::getTypeId(asset)))
-            {
-                updateReferences(oldPath.string(), newPath.string());
-            }
-        }
-
-    protected:
-        virtual void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept = 0;
-
-        SceneDefinitionWrapper& getScene() noexcept
-        {
-            return _scene;
-        }
-
-    private:
-        SceneDefinitionWrapper& _scene;
-        std::vector<IdType> _assetTypeIds;
-    };
+    };    
 
     class ObjectEditorContainer final
     {
@@ -369,11 +349,11 @@ namespace darmok::editor
 
         RenderResult render(google::protobuf::Message& obj, const RenderOptions& options = {}) const noexcept;
         expected<void, std::string> add(std::unique_ptr<IObjectEditor> editor) noexcept;
-        expected<void, std::string> init(EditorApp& app) noexcept;
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept;
         expected<void, std::string> shutdown() noexcept;
 
     private:
-        OptionalRef<EditorApp> _app;
+        OptionalRef<IObjectEditorDelegate> _delegate;
         std::unordered_map<std::string, std::vector<std::unique_ptr<IObjectEditor>>> _editors;
     };
 }

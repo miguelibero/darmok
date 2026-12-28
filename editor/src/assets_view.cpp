@@ -11,7 +11,10 @@
 #include <darmok/text_freetype.hpp>
 
 #include <imgui.h>
+#include <imgui_stdlib.h>
 #include <format>
+#include <algorithm>
+#include <vector>
 
 namespace darmok::editor
 {
@@ -76,6 +79,11 @@ namespace darmok::editor
         }
 
         int i = 0;
+        auto filter = StringUtils::toLower(_filter);
+        auto matchesFilter = [&filter](const std::filesystem::path& path)
+        {
+            return filter.empty() || StringUtils::toLower(path.filename().string()).find(filter) != std::string::npos;
+        };
         auto drawItem = [this, &i, &selectedPath, &result](const std::filesystem::path& path, OptionalRef<const google::protobuf::Any> asset, bool editable = true)
         {
             ImGui::PushID(i);
@@ -95,6 +103,40 @@ namespace darmok::editor
 
         if (ImGui::Begin(title.c_str()))
         {
+            {
+                static const std::vector<std::pair<std::optional<AssetType>, const char*>> typeOptions
+                {
+                    { std::nullopt, "All types" },
+                    { AssetType::Program, "Program" },
+                    { AssetType::Texture, "Texture" },
+                    { AssetType::Mesh, "Mesh" },
+                    { AssetType::Material, "Material" },
+                    { AssetType::Armature, "Armature" },
+                    { AssetType::SkeletalAnimator, "Skeletal Animator" },
+                    { AssetType::FreetypeFont, "Freetype Font" },
+                    { AssetType::Scene, "Scene" },
+                };
+                const float comboWidth = 160.0f;
+                ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - comboWidth - ImGui::GetStyle().ItemSpacing.x);
+                if (ImGui::InputTextWithHint("##filter", "Filter assets...", &_filter))
+                {
+                    filter = StringUtils::toLower(_filter);
+                }
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(comboWidth);
+                auto current = std::find_if(typeOptions.begin(), typeOptions.end(), [this](auto& o) { return o.first == _typeFilter; });
+                if (ImGui::BeginCombo("##typeFilter", current != typeOptions.end() ? current->second : typeOptions[0].second))
+                {
+                    for (auto& [type, label] : typeOptions)
+                    {
+                        if (ImGui::Selectable(label, type == _typeFilter))
+                        {
+                            _typeFilter = type;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+            }
             auto winSize = ImGui::GetWindowSize();
             float colWidth = ImguiUtils::getAssetSize().x + (2 * cellPadding.x);
             int cols = winSize.x / colWidth;
@@ -102,7 +144,7 @@ namespace darmok::editor
             {
                 ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, cellPadding);
                 ImGui::BeginTable("main", cols);
-                if (!_currentPath.empty())
+                if (!_currentPath.empty() && filter.empty())
                 {
                     drawItem("..", nullptr, false);
                 }
@@ -110,6 +152,14 @@ namespace darmok::editor
                 {
                     for(auto [path, asset] : _scene->getAssets(_currentPath))
                     {
+                        if (!matchesFilter(path))
+                        {
+                            continue;
+                        }
+                        if (_typeFilter && asset && getAssetType(*asset) != *_typeFilter)
+                        {
+                            continue;
+                        }
                         drawItem(path, asset);
                         if (!result || *result)
                         {
@@ -146,10 +196,9 @@ namespace darmok::editor
                 {
                     continue;
                 }
-                auto result = _delegate->deleteAsset(assetPath, getAssetType(*asset));
-                if (!result)
+                if(!_delegate->removeAsset(assetPath))
                 {
-                    return prefixError("deleting folder", result.error());
+                    return unexpected{"deleting folder"};
                 }
             }
             return true;
@@ -162,10 +211,10 @@ namespace darmok::editor
             {
                 return false;
             }
-            auto result = _delegate->changeAssetPath(folderPath, (folderPath.parent_path() / newFilename).lexically_normal());
-            if (!result)
+            auto newFolderPath = (folderPath.parent_path() / newFilename).lexically_normal();
+            if(!_delegate->changeAssetPath(folderPath, newFolderPath))
             {
-                return prefixError("renaming folder", result.error());
+                return unexpected{"renaming folder"};
             }
             return true;
         }
@@ -195,10 +244,9 @@ namespace darmok::editor
                 {
                     std::filesystem::path assetPath{*assetPathStr};
                     auto newPath = (_currentPath / path / assetPath.filename()).lexically_normal();
-                    auto changeResult = _delegate->changeAssetPath(assetPath, newPath);
-                    if (!changeResult)
+                    if(!_delegate->changeAssetPath(assetPath, newPath))
                     {
-                        result = prefixError("changing asset path", changeResult.error());
+                        result = unexpected{"changing asset path"};
                     }
                     else
                     {
@@ -235,10 +283,9 @@ namespace darmok::editor
         }
         if (state.action == ImguiUtils::AssetDrawState::Action::Delete)
         {
-            auto result = _delegate->deleteAsset(path, assetType);
-            if (!result)
+            if(!_delegate->removeAsset(path))
             {
-                return prefixError("deleting asset", result.error());
+                return unexpected{"deleting asset"};
             }
             return true;
         }
@@ -250,10 +297,9 @@ namespace darmok::editor
                 return false;
             }
             auto newPath = (path.parent_path() / newFilename).lexically_normal();
-            auto result = _delegate->changeAssetPath(path, newPath);
-            if (!result)
+            if(!_delegate->changeAssetPath(path, newPath))
             {
-                return prefixError("renaming asset", result.error());
+                return unexpected{"renaming asset"};
             }
             return true;
         }

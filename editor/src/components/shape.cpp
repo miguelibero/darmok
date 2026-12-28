@@ -7,6 +7,21 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> ShapeEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        auto& inspector = app.getInspectorView();
+
+        DARMOK_TRY(inspector.addEditor<CubeInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<SphereInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<CapsuleInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<RectangleInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<PolygonInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<BoundingBoxInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<ConeInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<CylinderInspectorEditor>());
+
+        return {};
+    }
 
     std::string CubeInspectorEditor::getTitle() const noexcept
     {
@@ -100,7 +115,7 @@ namespace darmok::editor
 
     PolygonInspectorEditor::RenderResult PolygonInspectorEditor::renderType(Polygon::Definition& poly) noexcept
     {
-        auto meshResult = _meshInput.draw(getApp());
+        auto meshResult = _meshInput.draw(getDelegate());
         if (!meshResult)
         {
             return unexpected{ std::move(meshResult).error() };

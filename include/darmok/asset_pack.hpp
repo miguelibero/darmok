@@ -4,6 +4,7 @@
 
 #include <darmok/asset.hpp>
 #include <darmok/audio.hpp>
+#include <darmok/data.hpp>
 #include <darmok/export.h>
 #include <darmok/material.hpp>
 #include <darmok/mesh.hpp>
@@ -65,6 +66,7 @@ namespace darmok
         using Definition = protobuf::AssetPack;
         AssetPack(const Definition& def, const AssetPackConfig& config);
 
+        [[nodiscard]] IDataLoader& getDataLoader() noexcept override;
         [[nodiscard]] bx::AllocatorI& getAllocator() noexcept override;
         [[nodiscard]] IProgramFromDefinitionLoader& getProgramLoader() noexcept override;
         [[nodiscard]] ITextureFromDefinitionLoader& getTextureLoader() noexcept override;
@@ -78,41 +80,14 @@ namespace darmok
         [[nodiscard]] ISkeletalAnimationLoader& getSkeletalAnimationLoader() noexcept override;
         [[nodiscard]] ISkeletalAnimatorDefinitionLoader& getSkeletalAnimatorDefinitionLoader() noexcept override;
         [[nodiscard]] ISoundLoader& getSoundLoader() noexcept override;
-        [[nodiscard]] IMusicLoader& getMusicLoader() noexcept override;
-
-        template <typename T>
-        expected<void, std::string> reloadAsset(const std::filesystem::path& path) noexcept
-        {
-            auto& loader = getLoader<T>();
-            if constexpr(requires { loader.reloadCache(path); })
-            {
-                auto result = loader.reloadCache(path);
-                if(!result)
-                {
-                    return unexpected{std::move(result).error()};
-                }
-            }
-            return {};
-        }
-
-        template <typename T>
-        bool removeAsset(const std::filesystem::path& path) noexcept
-        {
-            auto& loader = getLoader<T>();
-            if constexpr(requires { loader.releaseCache(path); })
-            {
-                return loader.releaseCache(path);
-            }
-            else
-            {
-                return false;
-            }
-        }
+        [[nodiscard]] IMusicLoader& getMusicLoader() noexcept override;        
 
       private:
         OptionalRef<const Definition> _def;
         OptionalRef<bx::AllocatorI> _alloc;
         bx::DefaultAllocator _defaultAlloc;
+        FileDataLoader _defaultDataLoader;
+        OptionalRef<IDataLoader> _dataLoader;
 
         AssetPackLoader<IProgramDefinitionLoader> _progDefLoader;
         AssetPackLoader<ITextureDefinitionLoader> _texDefLoader;

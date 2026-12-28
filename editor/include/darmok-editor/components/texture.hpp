@@ -1,5 +1,6 @@
 #pragma once
 
+#include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
 #include <darmok/texture.hpp>
 
@@ -8,10 +9,21 @@
 
 namespace darmok::editor
 {
+    class TextureEditorAppComponent final : public IEditorAppComponent
+    {
+      public:
+        expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> init(EditorApp& app) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+
+      private:
+        OptionalRef<EditorApp> _app;
+    };
+
     struct TextureFileInput final
     {
         TextureFileInput(const std::string& label = "Load Texture from file", glm::vec2 maxPreviewSize = glm::vec2{200.F}) noexcept;
-        expected<bool, std::string> draw(EditorApp& app) noexcept;
+        expected<bool, std::string> draw(IObjectEditorDelegate& app) noexcept;
 
         bool setSource(Texture::Source src) noexcept;
         const Texture::Source& getSource() const noexcept;
@@ -47,13 +59,5 @@ namespace darmok::editor
         expected<void, std::string> afterAssetRemoved(const std::filesystem::path& path) noexcept override;
       private:
         TextureFileInput _fileInput;
-    };
-
-    class TextureAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    protected:
-        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }

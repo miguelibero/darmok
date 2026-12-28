@@ -1,11 +1,21 @@
 #pragma once
 
+#include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
 #include <darmok/text.hpp>
 #include <darmok/text_freetype.hpp>
 
 namespace darmok::editor
 {
+    class TextEditorAppComponent final : public IEditorAppComponent
+    {
+        expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> init(EditorApp& app) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+
+        OptionalRef<EditorApp> _app;
+    };
+
     class FreetypeFontInspectorEditor final : public AssetObjectEditor<IFont, protobuf::FreetypeFont>
     {
     public:
@@ -25,13 +35,5 @@ namespace darmok::editor
     public:
         std::string getTitle() const noexcept override;
         RenderResult renderType(TextRenderer::Definition& text) noexcept override;
-    };
-
-    class FontAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        FontAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    protected:
-        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }

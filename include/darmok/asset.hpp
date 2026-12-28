@@ -50,6 +50,7 @@ namespace darmok
       public:
         virtual ~IAssetContext() = default;
 
+        [[nodiscard]] virtual IDataLoader& getDataLoader() noexcept = 0;
         [[nodiscard]] virtual bx::AllocatorI& getAllocator() noexcept = 0;
         [[nodiscard]] virtual IProgramFromDefinitionLoader& getProgramLoader() noexcept = 0;
         [[nodiscard]] virtual ITextureFromDefinitionLoader& getTextureLoader() noexcept = 0;
@@ -125,6 +126,35 @@ namespace darmok
                 static_assert(!std::is_same_v<T, T>, "no loader for this asset type");
             }
         }
+
+        template <typename T>
+        expected<void, std::string> reloadAsset(const std::filesystem::path& path) noexcept
+        {
+            auto& loader = getLoader<T>();
+            if constexpr(requires { loader.reloadCache(path); })
+            {
+                auto result = loader.reloadCache(path);
+                if(!result)
+                {
+                    return unexpected{std::move(result).error()};
+                }
+            }
+            return {};
+        }
+
+        template <typename T>
+        bool removeAsset(const std::filesystem::path& path) noexcept
+        {
+            auto& loader = getLoader<T>();
+            if constexpr(requires { loader.releaseCache(path); })
+            {
+                return loader.releaseCache(path);
+            }
+            else
+            {
+                return false;
+            }
+        }
     };
 
     class AssetContextImpl;
@@ -146,7 +176,7 @@ namespace darmok
         AssetContext& operator=(const AssetContext&) = delete;
         AssetContext& operator=(AssetContext&&) = delete;
 
-        [[nodiscard]] IDataLoader& getDataLoader() noexcept;
+        [[nodiscard]] IDataLoader& getDataLoader() noexcept override;
         [[nodiscard]] IImageLoader& getImageLoader() noexcept;
         [[nodiscard]] bx::AllocatorI& getAllocator() noexcept override;
         [[nodiscard]] IProgramFromDefinitionLoader& getProgramLoader() noexcept override;

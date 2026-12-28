@@ -10,11 +10,20 @@
 #include <darmok/assimp.hpp>
 #include <darmok/mesh_assimp.hpp>
 #include <darmok/render_chain.hpp>
+#include <darmok/app.hpp>
+#include <darmok/camera.hpp>
+#include <darmok/light.hpp>
+#include <darmok/render_forward.hpp>
+#include <darmok/scene.hpp>
+#include <darmok/shape.hpp>
+#include <darmok/transform.hpp>
 #include <darmok-editor/IconsMaterialDesign.h>
 
 #include <imgui_stdlib.h>
 #include <format>
 #include <algorithm>
+#include <cmath>
+#include <glm/gtc/constants.hpp>
 
 namespace darmok::editor
 {
@@ -125,7 +134,12 @@ namespace darmok::editor
                 {
                     requestDelete();
                 }
-                if (editable && ImGui::BeginPopupContextItem())
+                std::optional<Finally<>> itemPopup;
+                if (editable)
+                {
+                    itemPopup = ImguiUtils::beginPopupContextItem();
+                }
+                if (itemPopup)
                 {
                     if (ImGui::MenuItem("Rename"))
                     {
@@ -138,7 +152,6 @@ namespace darmok::editor
                     {
                         requestDelete();
                     }
-                    ImGui::EndPopup();
                 }
                 if (storage->GetBool(deleteConfirmId, false))
                 {
@@ -433,6 +446,30 @@ namespace darmok::editor
                 return ReferenceInputAction::None;
             }
             return drawProtobufEntityReferenceInput(label, *field, msg, sceneDef);
+        }
+
+        std::optional<Finally<>> beginMenu(const char* label, bool enabled) noexcept
+        {
+            if (ImGui::BeginMenu(label, enabled))
+            {
+                return Finally{ImGui::EndMenu};
+            }
+            return std::nullopt;
+        }
+
+        std::optional<Finally<>> beginPopupContextItem(const char* strId, ImGuiPopupFlags flags) noexcept
+        {
+            if (ImGui::BeginPopupContextItem(strId, flags))
+            {
+                return Finally{ImGui::EndPopup};
+            }
+            return std::nullopt;
+        }
+
+        Finally<> beginDisabled(bool disabled) noexcept
+        {
+            ImGui::BeginDisabled(disabled);
+            return Finally{ImGui::EndDisabled};
         }
 
         bool drawListCombo(const char* label, size_t& current, ComboOptions options) noexcept
@@ -838,12 +875,31 @@ namespace darmok::editor
             return pressed;
         }
 
+        std::optional<Finally<>> beginPopup(const char* name, ImGuiWindowFlags flags, const ImVec2& size) noexcept
+        {
+            // io.DisplaySize is in framebuffer pixels, ImGui coordinates are not
+            const auto& io = ImGui::GetIO();
+            const ImVec2 center{
+                io.DisplaySize.x / io.DisplayFramebufferScale.x * 0.5f,
+                io.DisplaySize.y / io.DisplayFramebufferScale.y * 0.5f
+            };
+
+            ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+
+            ImGui::SetNextWindowSize(size, ImGuiCond_Always);
+
+            if(!ImGui::BeginPopupModal(name, nullptr, flags))
+            {
+                return std::nullopt;
+            }
+            return Finally{ImGui::EndPopup};
+        }
+
         ConfirmPopupAction drawConfirmPopup(const char* title, const char* text) noexcept
         {
             auto action = ConfirmPopupAction::None;
 
-            ImGui::SetNextWindowSize(ImVec2{400, 0}, ImGuiCond_Always);
-            if(ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            if(auto popup = beginPopup(title))
             {
                 ImGui::TextColored(ImVec4{1, 0.25f, 0.25f, 1.0f}, "%s", title);
                 ImGui::Separator();
@@ -865,16 +921,13 @@ namespace darmok::editor
                     action = ConfirmPopupAction::Cancel;
                 }
 
-                ImGui::EndPopup();
             }
             return action;
         }
 
         bool drawErrorPopup(const char* title, const char* text) noexcept
         {
-            ImGui::SetNextWindowSize(ImVec2{400, 0}, ImGuiCond_Always);
-            if(ImGui::BeginPopupModal(title, nullptr,
-                                      ImGuiWindowFlags_AlwaysAutoResize))
+            if(auto popup = beginPopup(title))
             {
                 ImGui::TextColored(ImVec4{1, 0.25f, 0.25f, 1.0f}, "%s", title);
                 ImGui::Separator();
@@ -887,7 +940,6 @@ namespace darmok::editor
                 {
                     ImGui::CloseCurrentPopup();
                 }
-                ImGui::EndPopup();
                 return result;
             }
             return false;
@@ -895,13 +947,10 @@ namespace darmok::editor
 
         bool drawProgressPopup(const char* title, const char* text, float fraction) noexcept
         {
-            ImGui::SetNextWindowSize(ImVec2{400, 0}, ImGuiCond_Always);
-
-            if(ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
+            if(auto popup = beginPopup(title))
             {
                 ImGui::TextUnformatted(text);
                 ImGui::ProgressBar(fraction, ImVec2{300.F, 0.F});
-                ImGui::EndPopup();
                 return fraction >= 1.0F;
             }
             return false;
@@ -1123,19 +1172,23 @@ namespace darmok::editor
 
         const float frameIndent = 10.f;
 
-        bool beginFrame(const char* name) noexcept
+        std::optional<Finally<>> beginFrame(const char* name) noexcept
         {
             ImGui::PushID(name);
             auto result = ImGui::CollapsingHeader(name, ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth);
-            ImGui::Indent(frameIndent);
-            return result;
-        }
+            if (!result)
+            {
+                ImGui::PopID();
+                return std::nullopt;
+            }
 
-        void endFrame() noexcept
-        {
-            ImGui::Unindent(frameIndent);
-            ImGui::PopID();
-        }       
+            ImGui::Indent(frameIndent);
+            return Finally{[]()
+            {
+                ImGui::Unindent(frameIndent);
+                ImGui::PopID();
+            }};
+        }
     } // namespace ImguiUtils    
    
     expected<std::shared_ptr<protobuf::Program>, std::string> ProgramRef::loadDefinition(IProgramFromDefinitionLoader& loader) const noexcept
@@ -1165,4 +1218,188 @@ namespace darmok::editor
         }
         return ConstVertexLayoutWrapper{result.value()->varying().vertex()}.getBgfx();
     };
+
+    ScenePreview::ScenePreview(std::string title, const glm::uvec2& contentSize) noexcept
+        : _title{ std::move(title) }
+        , _contentSize{ contentSize }
+        , _camEntity{ entt::null }
+        , _center{ 0.F }
+        , _radius{ 1.F }
+        , _pitchYaw{glm::radians(glm::vec2{25.F, 35.F})}
+        , _active{ false }
+    {
+    }
+
+    ScenePreview::~ScenePreview() noexcept = default;
+
+    expected<void, std::string> ScenePreview::init(IScenePreviewDelegate& delegate) noexcept
+    {
+        _delegate = delegate;
+        return {};
+    }
+
+    OptionalRef<IAssetContext> ScenePreview::getAssets() noexcept
+    {
+        if (!_delegate)
+        {
+            return nullptr;
+        }
+        return _delegate->getAssetContext();
+    }
+
+    expected<void, std::string> ScenePreview::shutdown() noexcept
+    {
+        _active = false;
+        _cam.reset();
+        _camEntity = entt::null;
+        auto scene = std::move(_scene);
+        _scene.reset();
+        auto delegate = _delegate;
+        _delegate.reset();
+        if (scene && delegate)
+        {
+            return delegate->removePreviewScene(scene);
+        }
+        return {};
+    }
+
+    expected<void, std::string> ScenePreview::ensureScene() noexcept
+    {
+        if (_scene)
+        {
+            return {};
+        }
+        if (!_delegate)
+        {
+            return unexpected<std::string>{ "scene preview not initialized" };
+        }
+        std::shared_ptr<Scene> scene;
+        DARMOK_TRY_VALUE(scene, _delegate->addPreviewScene());
+
+        _camEntity = scene->createEntity();
+        scene->addComponent<Transform>(_camEntity).setName("Preview Camera");
+        auto& cam = scene->addComponent<Camera>(_camEntity);
+        cam.setPerspective(_fovy, 0.01F, 1000.F);
+        cam.setEnabled(_active);
+        DARMOK_TRY(cam.addComponent<LightingRenderComponent>());
+        DARMOK_TRY(cam.addComponent<ForwardRenderer>());
+
+        auto lightEntity = scene->createEntity();
+        scene->addComponent<Transform>(lightEntity)
+            .setPosition(glm::vec3{ 1.F, 2.F, -1.F })
+            .lookAt(glm::vec3{ 0.F })
+            .setName("Preview Light");
+        scene->addComponent<DirectionalLight>(lightEntity, 1.F);
+        scene->addComponent<AmbientLight>(lightEntity, 0.3F);
+
+        _scene = std::move(scene);
+        _cam = cam;
+        updateCamera();
+        _delegate->requestRenderReset();
+        return {};
+    }
+
+    Scene& ScenePreview::getScene() noexcept
+    {
+        return *_scene;
+    }
+
+    const Scene& ScenePreview::getScene() const noexcept
+    {
+        return *_scene;
+    }
+
+    bool ScenePreview::hasScene() const noexcept
+    {
+        return _scene != nullptr;
+    }
+
+    void ScenePreview::setBounds(const BoundingBox& bounds) noexcept
+    {
+        _center = (bounds.min + bounds.max) * 0.5F;
+        _radius = glm::length(bounds.max - bounds.min) * 0.5F;
+        if (_radius <= 0.F)
+        {
+            _radius = 1.F;
+        }
+        updateCamera();
+    }
+
+    void ScenePreview::setActive(bool active) noexcept
+    {
+        _active = active;
+        if (_cam)
+        {
+            _cam->setEnabled(active);
+        }
+    }
+
+    bool ScenePreview::isActive() const noexcept
+    {
+        return _active;
+    }
+
+    void ScenePreview::updateCamera() noexcept
+    {
+        if (!_scene || _camEntity == entt::null)
+        {
+            return;
+        }
+        auto trans = _scene->getComponent<Transform>(_camEntity);
+        if (!trans)
+        {
+            return;
+        }
+
+        glm::quat pitch = glm::angleAxis(_pitchYaw.x, glm::vec3(1, 0, 0));
+        glm::quat yaw = glm::angleAxis(_pitchYaw.y, glm::vec3(0, 1, 0));
+        glm::vec3 dir = yaw * pitch * glm::vec3(0, 0, -1);
+
+        auto distance = 1.1F * _radius / std::sin(_fovy * 0.5F);
+        trans->setPosition(_center + dir * distance).lookAt(_center);
+    }
+
+    expected<void, std::string> ScenePreview::draw() noexcept
+    {
+        if (!_active || !_cam)
+        {
+            return {};
+        }
+        if (auto frame = ImguiUtils::beginFrame(_title.c_str()))
+        {
+            return drawContent();
+        }
+        return {};
+    }
+
+    expected<void, std::string> ScenePreview::drawContent() noexcept
+    {
+        auto avail = ImguiUtils::getAvailableContentRegion();
+        auto resizeResult = _cam->setRenderOutputSize(_contentSize);
+        if (!resizeResult)
+        {
+            return unexpected{ std::move(resizeResult).error() };
+        }
+        if (*resizeResult)
+        {
+            _delegate->requestRenderReset();
+        }
+
+        auto output = _cam->getRenderOutput();
+        if (!output || !output->getTexture())
+        {
+            ImGui::Dummy(convert<ImVec2>(_contentSize));
+            return {};
+        }
+        ImguiUtils::drawBuffer(*output, _contentSize);
+        if (ImGui::IsItemHovered() && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+        {
+            auto delta = ImGui::GetIO().MouseDelta;
+            _pitchYaw += glm::vec2(delta.y, -delta.x) * _dragSpeed;
+            auto limit = glm::half_pi<float>() - 0.05F;
+            _pitchYaw.x = std::clamp(_pitchYaw.x, -limit, limit);
+            updateCamera();
+        }
+        return {};
+    }
 }

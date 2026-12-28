@@ -1,5 +1,6 @@
 #include <darmok-editor/tree_view.hpp>
 
+#include <darmok-editor/utils.hpp>
 #include <darmok/transform.hpp>
 #include <darmok/scene_serialize.hpp>
 
@@ -44,9 +45,20 @@ namespace darmok::editor
             {
                 ImGui::SetNextItemOpen(true);
             }
-            if (ImGui::TreeNodeEx(sceneName.c_str(), flags))
+            auto sceneExpanded = ImGui::TreeNodeEx(sceneName.c_str(), flags);
+            if (auto popup = ImguiUtils::beginPopupContextItem())
             {
-                result = renderEntityDragDropTarget(nullEntityId);
+                if (ImGui::MenuItem("Add Child"))
+                {
+                    result = _delegate.addEntity(nullEntityId);
+                }
+            }
+            if (sceneExpanded)
+            {
+                if (result)
+                {
+                    result = renderEntityDragDropTarget(nullEntityId);
+                }
                 if (result)
                 {
                     if (ImGui::IsItemClicked())
@@ -157,7 +169,7 @@ namespace darmok::editor
             ImGui::TreePop();
         }
 
-        if (ImGui::BeginPopupContextItem())
+        if (auto popup = ImguiUtils::beginPopupContextItem())
         {
             if (ImGui::MenuItem("Delete Entity", "Del"))
             {
@@ -173,7 +185,14 @@ namespace darmok::editor
                 result = _delegate.addEntity(entityId);
             }
 
-            ImGui::EndPopup();
+            if (result)
+            {
+                auto menuResult = _delegate.renderEntityContextMenu(entityId);
+                if (!menuResult)
+                {
+                    result = unexpected{ std::move(menuResult).error() };
+                }
+            }
         }
 
         return result;

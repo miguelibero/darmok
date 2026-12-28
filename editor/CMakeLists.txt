@@ -21,10 +21,6 @@ set(EDITOR_HEADERS
   assets_view.hpp
   tree_view.hpp
   player_view.hpp
-  physics3d.hpp
-  skeleton.hpp
-  rmlui.hpp
-  text.hpp
   components/transform.hpp
   components/camera.hpp
   components/scene.hpp
@@ -37,9 +33,9 @@ set(EDITOR_HEADERS
   components/texture.hpp
   components/skeleton.hpp
   components/physics3d.hpp
+  components/rmlui.hpp
   components/text.hpp
   components/script.hpp
-  components/scene_component.hpp
 )
 
 set(EDITOR_SOURCES
@@ -54,10 +50,6 @@ set(EDITOR_SOURCES
   assets_view.cpp
   tree_view.cpp
   player_view.cpp
-  physics3d.cpp
-  skeleton.cpp
-  rmlui.cpp
-  text.cpp
   components/transform.cpp
   components/camera.cpp
   components/scene.cpp
@@ -70,9 +62,9 @@ set(EDITOR_SOURCES
   components/texture.cpp
   components/skeleton.cpp
   components/physics3d.cpp
+  components/rmlui.cpp
   components/text.cpp
   components/script.cpp
-  components/scene_component.cpp
 )
 
 set(EDITOR_ASSETS

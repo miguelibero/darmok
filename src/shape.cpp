@@ -620,7 +620,7 @@ namespace darmok
         return std::nullopt;
     }
 
-    std::optional<float> Ray::intersect(
+    std::optional<Ray::IntersectRange> Ray::intersect(
         const BoundingBox& bounds) const noexcept
     {
         float tEnter = 0.F;
@@ -659,12 +659,7 @@ namespace darmok
             }
         }
 
-        if(tExit < 0.F)
-        {
-            return std::nullopt;
-        }
-
-        return tEnter > 0.F ? tEnter : tExit;
+        return IntersectRange{ tEnter, tExit };
     }
 
     std::optional<NormalIntersection> Ray::intersectNormal(const Sphere& sphere) const noexcept

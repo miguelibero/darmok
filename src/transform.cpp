@@ -97,6 +97,19 @@ namespace darmok
         }
     }
 
+    Transform& Transform::operator=(const Transform& other) noexcept
+    {
+        if (this != &other)
+        {
+            _name = other._name;
+            _position = other._position;
+            _rotation = other._rotation;
+            _scale = other._scale;
+            setMatrixChanged();
+        }
+        return *this;
+    }
+
     void Transform::reset() noexcept
     {
         _position = glm::vec3{};
@@ -408,6 +421,16 @@ namespace darmok
     {
         Transform::Definition def;
         *def.mutable_scale() = convert<protobuf::Vec3>(glm::vec3{1.F});
+        return def;
+    }
+
+    Transform::Definition Transform::getDefinition() const noexcept
+    {
+        Definition def;
+        def.set_name(_name);
+        *def.mutable_position() = convert<protobuf::Vec3>(_position);
+        *def.mutable_rotation() = convert<protobuf::Quat>(_rotation);
+        *def.mutable_scale() = convert<protobuf::Vec3>(_scale);
         return def;
     }
 } // namespace darmok

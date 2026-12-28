@@ -1,4 +1,4 @@
-#include <darmok-editor/rmlui.hpp>
+#include <darmok-editor/components/rmlui.hpp>
 #include <darmok-editor/utils.hpp>
 
 namespace darmok::editor
@@ -64,15 +64,15 @@ namespace darmok::editor
         }
         else if (section == MainMenuSection::AddEntityComponent)
         {
-            DARMOK_TRY(_app->drawEntityComponentMenu<RmluiCanvas>("Rmlui Canvas"));
+            DARMOK_TRY(_app->drawEntityComponentMenu("Rmlui Canvas", RmluiCanvas::createDefinition()));
         }
         else if (section == MainMenuSection::AddSceneComponent)
         {
-            DARMOK_TRY(_app->drawSceneComponentMenu<RmluiSceneComponent>("Rmlui"));
+            DARMOK_TRY(_app->drawSceneComponentMenu("Rmlui", RmluiSceneComponent::createDefinition()));
         }
         else if (section == MainMenuSection::AddCameraComponent)
         {
-            DARMOK_TRY(_app->drawCameraComponentMenu<RmluiRenderer>("Rmlui"));
+            DARMOK_TRY(_app->drawCameraComponentMenu("Rmlui", RmluiRenderer::createDefinition()));
         }
         return {};
     }
@@ -84,6 +84,10 @@ namespace darmok::editor
         DARMOK_TRY(inspector.addEditor<RmluiRendererInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<RmluiCanvasInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<RmluiSceneComponentInspectorEditor>());
+
+        app.getProject().getEntityComponentUpdater().addType<RmluiCanvas>();
+        app.getProject().getSceneComponentUpdater().addType<RmluiSceneComponent>();
+        app.getProject().getCameraComponentUpdater().addType<RmluiRenderer>();
         return {};
     }
 

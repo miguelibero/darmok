@@ -1,11 +1,18 @@
 #pragma once
 
+#include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
 #include <darmok-editor/components/mesh.hpp>
 #include <darmok/shape.hpp>
 
 namespace darmok::editor
 {
+    class ShapeEditorAppComponent final : public IEditorAppComponent
+    {
+      public:
+        expected<void, std::string> init(EditorApp& app) noexcept override;
+    };
+
     class CubeInspectorEditor final : public ObjectEditor<Cube::Definition>
     {
     public:

@@ -3,6 +3,46 @@
 
 namespace darmok::editor
 {
+
+    expected<void, std::string> ScriptEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if (section == MainMenuSection::AddEntityComponent)
+        {
+            DARMOK_TRY(_app->drawEntityComponentMenu("Lua Script", LuaScript::createDefinition()));
+        }
+        else if (section == MainMenuSection::AddSceneComponent)
+        {
+            DARMOK_TRY(_app->drawSceneComponentMenu("Lua Script Runner", LuaScriptRunner::createDefinition()));
+        }
+
+        return {};
+    }
+
+    expected<void, std::string> ScriptEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        auto& inspector = app.getInspectorView();
+
+        DARMOK_TRY(inspector.addEditor<LuaScriptInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<LuaScriptRunnerInspectorEditor>());
+
+        app.getProject().getEntityComponentUpdater().addType<LuaScript>();
+        app.getProject().getSceneComponentUpdater().addType<LuaScriptRunner>();
+
+        return {};
+    }
+
+    expected<void, std::string> ScriptEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
     std::string LuaScriptInspectorEditor::getTitle() const noexcept
     {
         return "Lua Script";

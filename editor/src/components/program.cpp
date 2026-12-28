@@ -8,6 +8,41 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> ProgramEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if (section == MainMenuSection::AddAsset)
+        {
+            DARMOK_TRY(_app->drawAssetComponentMenu("Program", Program::createSource()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> ProgramEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<ProgramSourceInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<ProgramDefinitionInspectorEditor>());
+
+        app.getProject().getAssetUpdater()
+            .addType<Program>()
+            .addType<Program, Program::Source>();
+
+        return {};
+    }
+
+    expected<void, std::string> ProgramEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
+
     std::string ProgramSourceInspectorEditor::getTitle() const noexcept
     {
         return "Program Source";
@@ -46,57 +81,5 @@ namespace darmok::editor
             changed = true;
         }
         return changed;
-    }
-
-    ProgramAssetReferenceUpdater::ProgramAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Program>(), protobuf::getTypeId<protobuf::ProgramSource>() } }
-    {
-    }
-
-    void ProgramAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
-        {
-            CameraDefinitionWrapper camWrap{ cam };
-            auto changed = false;
-            if(auto c = camWrap.getComponent<protobuf::SkyboxRenderer>(); c && c->has_program_path() && c->program_path() == oldStr)
-            {
-                c->set_program_path(newStr);
-                changed |= camWrap.setComponent(*c);
-            }
-            if(auto c = camWrap.getComponent<protobuf::ForwardRenderer>(); c && c->has_program_path() && c->program_path() == oldStr)
-            {
-                c->set_program_path(newStr);
-                changed |= camWrap.setComponent(*c);
-            }
-            if(auto c = camWrap.getComponent<protobuf::DeferredRenderer>())
-            {
-                auto compChanged = false;
-                if(c->has_geo_program_path() && c->geo_program_path() == oldStr)
-                {
-                    c->set_geo_program_path(newStr);
-                    compChanged = true;
-                }
-                if(c->has_light_program_path() && c->light_program_path() == oldStr)
-                {
-                    c->set_light_program_path(newStr);
-                    compChanged = true;
-                }
-                if(c->has_trans_program_path() && c->trans_program_path() == oldStr)
-                {
-                    c->set_trans_program_path(newStr);
-                    compChanged = true;
-                }
-                if(compChanged)
-                {
-                    changed |= camWrap.setComponent(*c);
-                }
-            }
-            if(changed)
-            {
-                scene.setComponent(entity, cam);
-            }
-        }
     }
 }

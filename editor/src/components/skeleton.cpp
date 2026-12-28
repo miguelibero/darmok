@@ -11,6 +11,71 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> SkeletonEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if (!_app)
+        {
+            return unexpected{ "not initialized" };
+        }
+        if (section == MainMenuSection::AddAsset)
+        {
+            if (auto menu = ImguiUtils::beginMenu("Skeletal Animation"))
+            {
+                DARMOK_TRY(_app->drawAssetComponentMenu("Armature", Armature::createDefinition()));
+                DARMOK_TRY(_app->drawAssetComponentMenu("Animator", SkeletalAnimator::createDefinition()));
+            }
+        }
+        else if (section == MainMenuSection::AddEntityComponent)
+        {
+            if(auto menu = ImguiUtils::beginMenu("Skeletal Animation"))
+            {
+                DARMOK_TRY(_app->drawEntityComponentMenu("Skinnable", Skinnable::createDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Animator", SkeletalAnimator::createDefinition()));
+            }
+        }
+        else if (section == MainMenuSection::AddSceneComponent)
+        {
+            DARMOK_TRY(_app->drawSceneComponentMenu("Skeletal Animation", SkeletalAnimationSceneComponent::createDefinition()));
+        }
+        else if (section == MainMenuSection::AddCameraComponent)
+        {
+            DARMOK_TRY(_app->drawCameraComponentMenu("Skeletal Animation", SkeletalAnimationRenderComponent::createDefinition()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> SkeletonEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<ArmatureInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<SkinnableInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<SkeletalAnimatorInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<SkeletalAnimationSceneComponentInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<SkeletalAnimationRenderComponentInspectorEditor>());
+
+        app.getProject().getAssetReferenceUpdater()
+            .addTypeField<protobuf::Skinnable, protobuf::Armature>(SceneElementType::EntityComponent, "armature_path");
+
+        app.getProject().getAssetUpdater()
+            .addType<Armature>()
+            .addType<SkeletalAnimator>();
+
+        app.getProject().getEntityComponentUpdater()
+            .addType<Skinnable>()
+            .addType<SkeletalAnimator>();
+
+        app.getProject().getSceneComponentUpdater().addType<SkeletalAnimationSceneComponent>();
+        app.getProject().getCameraComponentUpdater().addType<SkeletalAnimationRenderComponent>();
+
+        return {};
+    }
+
+    expected<void, std::string> SkeletonEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
 
     std::string ArmatureInspectorEditor::getTitle() const noexcept
     {
@@ -25,7 +90,7 @@ namespace darmok::editor
             changed = true;
         }
 
-        auto meshResult = _meshInput.draw(getApp());
+        auto meshResult = _meshInput.draw(getDelegate());
         if (!meshResult)
         {
             return unexpected{ std::move(meshResult).error() };
@@ -59,7 +124,7 @@ namespace darmok::editor
     {
         auto changed = false;
 
-        auto armatureDragType = getApp().getAssetDragType<Armature::Definition>().value_or("");
+        auto armatureDragType = getDelegate().getAssetDragType<Armature::Definition>().value_or("");
 
         auto result = ImguiUtils::drawProtobufAssetReferenceInput("Armature", "armature_path", skinnable, armatureDragType.c_str());
         if (result == ReferenceInputAction::Changed)
@@ -188,14 +253,13 @@ namespace darmok::editor
             {
                 changed = true;
             }
-            if (ImguiUtils::beginFrame("Animations"))
+            if (auto frame = ImguiUtils::beginFrame("Animations"))
             {
                 if (drawItemList("Animation", *state.mutable_animations(), drawAnimation))
                 {
                     changed = true;
                 }
             }
-            ImguiUtils::endFrame();
             return changed;
         }
 
@@ -221,7 +285,7 @@ namespace darmok::editor
             return changed;
         }
 
-        expected<bool, std::string> drawSkeletalAnimator(EditorApp& app, SkeletalAnimatorDef& animator) noexcept
+        expected<bool, std::string> drawSkeletalAnimator(IObjectEditorDelegate& app, SkeletalAnimatorDef& animator) noexcept
         {
             auto changed = false;
             std::filesystem::path path;
@@ -252,22 +316,20 @@ namespace darmok::editor
             {
                 changed = true;
             }
-            if (ImguiUtils::beginFrame("States"))
+            if (auto frame = ImguiUtils::beginFrame("States"))
             {
                 if (drawItemList("State", *animator.mutable_states(), drawState))
                 {
                     changed = true;
                 }
             }
-            ImguiUtils::endFrame();
-            if (ImguiUtils::beginFrame("Transitions"))
+            if(auto frame = ImguiUtils::beginFrame("Transitions"))
             {
                 if (drawItemList("Transition", *animator.mutable_transitions(), drawTransition))
                 {
                     changed = true;
                 }
             }
-            ImguiUtils::endFrame();
             return changed;
         }
     }
@@ -279,7 +341,7 @@ namespace darmok::editor
 
     SkeletalAnimatorInspectorEditor::RenderResult SkeletalAnimatorInspectorEditor::renderType(SkeletalAnimator::Definition& animator) noexcept
     {
-        return SkeletalAnimatorEditorUtils::drawSkeletalAnimator(getApp(), animator);
+        return SkeletalAnimatorEditorUtils::drawSkeletalAnimator(getDelegate(), animator);
     }
 
     std::string SkeletalAnimationSceneComponentInspectorEditor::getTitle() const noexcept
@@ -303,23 +365,5 @@ namespace darmok::editor
     {
         auto changed = false;
         return false;
-    }
-
-    ArmatureAssetReferenceUpdater::ArmatureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Armature>() } }
-    {
-    }
-
-    void ArmatureAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, s] : scene.getTypeComponents<protobuf::Skinnable>())
-        {
-            if(s.armature_path() == oldStr)
-            {
-                s.set_armature_path(newStr);
-                scene.setComponent(entity, s);
-            }
-        }
     }
 }

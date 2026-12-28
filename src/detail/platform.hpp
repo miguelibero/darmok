@@ -316,6 +316,7 @@ namespace darmok
         void requestWindowCursorModeChange(WindowCursorMode mode) noexcept;
         void requestWindowTitle(std::string title) noexcept;
         void openFileDialog(FileDialogOptions options, FileDialogCallback callback) noexcept;
+        void openUrl(std::string url) noexcept;
 
         [[nodiscard]] void* getWindowHandle() const noexcept;
         [[nodiscard]] bgfx::NativeWindowHandleType::Enum getWindowHandleType() const noexcept;

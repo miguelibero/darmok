@@ -50,6 +50,7 @@ namespace darmok
         Transform(const glm::mat4& mat, const OptionalRef<Transform>& parent = std::nullopt) noexcept;
         Transform(const glm::vec3& position = glm::vec3(), const glm::quat& rotation = glm::vec3(), const glm::vec3& scale = glm::vec3(1), const OptionalRef<Transform>& parent = std::nullopt) noexcept;
         ~Transform() noexcept;
+        Transform& operator=(const Transform& other) noexcept;
         [[nodiscard]] std::string toString() const noexcept;
 
         [[nodiscard]] const std::string& getName() const noexcept;
@@ -102,6 +103,7 @@ namespace darmok
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& ctxt);
 
         static Definition createDefinition() noexcept;
+        [[nodiscard]] Definition getDefinition() const noexcept;
 
       private:
         // should not use PIMPL here since we want consecutive memory

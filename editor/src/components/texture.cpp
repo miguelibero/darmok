@@ -6,6 +6,44 @@
 
 namespace darmok::editor
 {
+    expected<void, std::string> TextureEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if(section == MainMenuSection::AddAsset)
+        {
+            DARMOK_TRY(_app->drawAssetComponentMenu("Texture", Texture::createSource()));
+        }
+        return {};
+    }
+
+    expected<void, std::string> TextureEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<TextureSourceInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<TextureDefinitionInspectorEditor>());
+
+        app.getProject().getAssetReferenceUpdater()
+            .addTypeField<protobuf::TextureAtlas, protobuf::TextureSource, protobuf::Texture>(SceneElementType::Asset, "texture_path");
+
+        app.getProject().getAssetUpdater()
+            .addType<Texture>()
+            .addType<Texture, Texture::Source>()
+            .addType<TextureAtlas>();
+
+        return {};
+    }
+
+    expected<void, std::string> TextureEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
     TextureFileInput::TextureFileInput(const std::string& label, glm::vec2 maxPreviewSize) noexcept
         : _label{label}, _maxPreviewSize{maxPreviewSize}
     {
@@ -53,10 +91,9 @@ namespace darmok::editor
         return _definition;
     }
 
-    expected<bool, std::string> TextureFileInput::draw(EditorApp& app) noexcept
+    expected<bool, std::string> TextureFileInput::draw(IObjectEditorDelegate& app) noexcept
     {
         auto changed = false;
-        auto& proj = app.getProject();
         auto& assets = app.getAssets();
 
         std::filesystem::path imgPath;
@@ -64,7 +101,7 @@ namespace darmok::editor
         dialogOptions.filters = {"*.png", "*.jpg", "*.jpeg", "*.bmp"};
         if(app.drawFileInput("Load Image", imgPath, dialogOptions))
         {
-            auto dataResult = assets.getDataLoader().load(imgPath);
+            auto dataResult = app.getAssets().getDataLoader().load(imgPath);
             DARMOK_TRY_PREFIX(dataResult, "loading data");
             auto encoding = Image::getEncodingForPath(imgPath);
             auto result = TextureSourceWrapper{_source}.loadData(dataResult.value(), encoding);
@@ -122,7 +159,7 @@ namespace darmok::editor
         }
 
         _fileInput.setSource(src);
-        auto result = _fileInput.draw(getApp());
+        auto result = _fileInput.draw(getDelegate());
         if (!result)
         {
             return unexpected{std::move(result).error()};
@@ -165,7 +202,7 @@ namespace darmok::editor
         }
 
         _fileInput.setDefinition(def);
-        auto result = _fileInput.draw(getApp());
+        auto result = _fileInput.draw(getDelegate());
         if(!result)
         {
             return unexpected{std::move(result).error()};
@@ -185,47 +222,4 @@ namespace darmok::editor
         return {};
     }
 
-    TextureAssetReferenceUpdater::TextureAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept
-        : EditorAssetReferenceUpdater{ scene, std::vector<IdType>{ protobuf::getTypeId<protobuf::Texture>(), protobuf::getTypeId<protobuf::TextureSource>() } }
-    {
-    }
-
-    void TextureAssetReferenceUpdater::updateReferences(const std::string& oldStr, const std::string& newStr) noexcept
-    {
-        auto& scene = getScene();
-        for(auto& [entity, cam] : scene.getTypeComponents<protobuf::Camera>())
-        {
-            CameraDefinitionWrapper camWrap{ cam };
-            if(auto c = camWrap.getComponent<protobuf::SkyboxRenderer>(); c && c->texture_path() == oldStr)
-            {
-                c->set_texture_path(newStr);
-                camWrap.setComponent(*c);
-                scene.setComponent(entity, cam);
-            }
-        }
-        for(auto& [path, mat] : scene.getAssets<protobuf::Material>())
-        {
-            auto changed = false;
-            for(auto& tex : *mat.mutable_textures())
-            {
-                if(tex.texture_path() == oldStr)
-                {
-                    tex.set_texture_path(newStr);
-                    changed = true;
-                }
-            }
-            if(changed)
-            {
-                scene.setAsset(path, mat);
-            }
-        }
-        for(auto& [path, atlas] : scene.getAssets<protobuf::TextureAtlas>())
-        {
-            if(atlas.texture_path() == oldStr)
-            {
-                atlas.set_texture_path(newStr);
-                scene.setAsset(path, atlas);
-            }
-        }
-    }
 }

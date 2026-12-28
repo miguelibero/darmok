@@ -36,7 +36,6 @@ namespace darmok
         Entity getEntity(EntityId entityId) const noexcept override;
 
         // SceneLoader
-        void reload() noexcept;
         void setWorkCallQueue(OptionalRef<ICallQueue> queue) noexcept;
         LoadProgress& getProgress() noexcept;
         Task<EntityResult> load(std::stop_token stop, const Scene::Definition& sceneDef, Scene& scene) noexcept;
@@ -54,7 +53,6 @@ namespace darmok
 
         AssetPack& getAssetPack() noexcept;
         const AssetPack& getAssetPack() const noexcept;
-        void reloadAssets() noexcept;
         void setParent(Entity entity) noexcept;
         void setAssetPackConfig(AssetPackConfig assetConfig) noexcept;
         void addComponentListener(ComponentListener func) noexcept;
@@ -64,8 +62,7 @@ namespace darmok
       private:
         static Scene _emptyScene;
         OptionalRef<Scene> _scene;
-        OptionalRef<const Definition> _sceneDefRef;
-        Definition _sceneDef;
+        OptionalRef<const Definition> _sceneDef;
         Entity _parentEntity{entt::null};
         std::vector<ComponentListener> _compListeners;
         AssetPackConfig _assetConfig;
@@ -78,7 +75,5 @@ namespace darmok
         std::vector<LoadFunction> _loadFuncs;
         OptionalRef<ICallQueue> _queue;
         LoadProgress _progress;
-
-        void createAssetPack() const noexcept;
     };
 } // namespace darmok

@@ -21,6 +21,51 @@ namespace darmok::editor
         };;
     };
 
+    expected<void, std::string> LightEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
+    {
+        if(!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        if (section == MainMenuSection::AddEntityComponent)
+        {
+            if(auto menu = ImguiUtils::beginMenu("Light"))
+            {
+                DARMOK_TRY(_app->drawEntityComponentMenu("Point Light", PointLight::createDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Directional Light", DirectionalLight::createDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Spot Light", SpotLight::createDefinition()));
+                DARMOK_TRY(_app->drawEntityComponentMenu("Ambient Light", AmbientLight::createDefinition()));
+            }
+        }
+
+        return {};
+    }
+
+    expected<void, std::string> LightEditorAppComponent::init(EditorApp& app) noexcept
+    {
+        _app = app;
+
+        auto& inspector = app.getInspectorView();
+        DARMOK_TRY(inspector.addEditor<PointLightInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<DirectionalLightInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<SpotLightInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<AmbientLightInspectorEditor>());
+
+        app.getProject().getEntityComponentUpdater()
+            .addType<PointLight>()
+            .addType<DirectionalLight>()
+            .addType<SpotLight>()
+            .addType<AmbientLight>();
+
+        return {};
+    }
+
+    expected<void, std::string> LightEditorAppComponent::shutdown() noexcept
+    {
+        _app.reset();
+        return {};
+    }
+
     std::string PointLightInspectorEditor::getTitle() const noexcept
     {
 		return "Point Light";

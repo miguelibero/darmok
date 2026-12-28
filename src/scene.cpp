@@ -934,6 +934,26 @@ namespace darmok
         return {};
     }
 
+    expected<bool, std::string> SceneAppComponent::removeScene(const std::shared_ptr<Scene>& scene) noexcept
+    {
+        auto const itr = std::ranges::find(_scenes, scene);
+        if(itr == _scenes.end())
+        {
+            return false;
+        }
+        auto removed = std::move(*itr);
+        _scenes.erase(itr);
+        if(_app)
+        {
+            auto result = removed->getImpl().shutdown();
+            if(!result)
+            {
+                return unexpected{std::move(result).error()};
+            }
+        }
+        return true;
+    }
+
     const SceneAppComponent::Scenes& SceneAppComponent::getScenes() const noexcept
     {
         return _scenes;

@@ -9,6 +9,7 @@
 #include <bx/bx.h>
 
 #include <string>
+#include <optional>
 #include <filesystem>
 #include <unordered_map>
 
@@ -26,8 +27,8 @@ namespace darmok::editor
         virtual std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept = 0;
         virtual void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept = 0;
         virtual void onAssetFolderEntered(const std::filesystem::path& assetPath) noexcept = 0;
-        virtual expected<void, std::string> deleteAsset(const std::filesystem::path& path, AssetType type) noexcept = 0;
-        virtual expected<std::filesystem::path, std::string> changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
+        virtual bool removeAsset(const std::filesystem::path& path) noexcept = 0;
+        virtual bool changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept = 0;
     };
 
     class EditorAssetsView final
@@ -52,6 +53,8 @@ namespace darmok::editor
         OptionalRef<const ConstSceneDefinitionWrapper> _scene;
         OptionalRef<IEditorAssetsViewDelegate> _delegate;
 		std::filesystem::path _currentPath;
+        std::string _filter;
+        std::optional<AssetType> _typeFilter;
 
         std::unordered_map<uint32_t, std::string> _assetNames;
         std::unordered_map<uint32_t, AssetType> _assetTypes;

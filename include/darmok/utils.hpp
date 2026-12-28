@@ -9,6 +9,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <functional>
 
 #include <bx/error.h>
 #include <entt/entt.hpp>
@@ -21,26 +22,79 @@ namespace darmok
         return static_cast<std::underlying_type_t<E>>(e);
     }
 
-    template <typename F>
-    class Finally final
+    template <typename F = std::function<void()>>
+    class [[nodiscard("Finally must be stored to remain active")]] Finally final
     {
       public:
-        explicit Finally(F&& func) noexcept
-            : _func{std::move(func)}
+        Finally() noexcept(std::is_nothrow_default_constructible_v<F>)
+            requires std::is_default_constructible_v<F>
+        = default;
+
+        template <typename Fn>
+            requires std::is_constructible_v<F, Fn&&>
+        explicit Finally(Fn&& func) noexcept(std::is_nothrow_constructible_v<F, Fn&&>)
+            : _func{std::forward<Fn>(func)}, _active{true}
         {
         }
 
         ~Finally() noexcept
         {
-            _func();
+            if(_active)
+            {
+                std::invoke(_func);
+            }
         }
 
         Finally(const Finally&) = delete;
         Finally& operator=(const Finally&) = delete;
 
+        Finally(Finally&& other) noexcept(std::is_nothrow_move_constructible_v<F>)
+            : _func{std::move(other._func)}, _active{std::exchange(other._active, false)}
+        {
+        }
+
+        template <typename OtherF>
+            requires std::is_constructible_v<F, OtherF&&>
+        Finally(Finally<OtherF>&& other) noexcept(std::is_nothrow_constructible_v<F, OtherF&&>)
+            : _func{std::move(other._func)}, _active{std::exchange(other._active, false)}
+        {
+        }
+
+        Finally& operator=(Finally&& other) noexcept(std::is_nothrow_move_assignable_v<F>)
+            requires std::is_move_assignable_v<F>
+        {
+            if(this != &other)
+            {
+                _func = std::move(other._func);
+                _active = std::exchange(other._active, false);
+            }
+            return *this;
+        }
+
+        template <typename OtherF>
+            requires std::is_assignable_v<F&, OtherF&&>
+        Finally& operator=(Finally<OtherF>&& other) noexcept(std::is_nothrow_assignable_v<F&, OtherF&&>)
+        {
+            _func = std::move(other._func);
+            _active = std::exchange(other._active, false);
+            return *this;
+        }
+
+        void release() noexcept
+        {
+            _active = false;
+        }
+
       private:
+        template <typename>
+        friend class Finally;
+
         F _func;
+        bool _active{false};
     };
+
+    template <typename F>
+    Finally(F&&) -> Finally<std::decay_t<F>>;
 
     [[nodiscard]] std::optional<std::string> checkError(bx::Error const& err) noexcept;
 
@@ -98,3 +152,34 @@ namespace darmok
     entt::id_type getPtrId(const void* ptr) noexcept;
 
 } // namespace darmok
+
+namespace std
+{
+    template <typename F, typename S>
+    struct hash<pair<F, S>>
+    {
+        std::size_t operator()(const pair<F, S>& key) const noexcept
+        {
+            size_t hash = 0;
+            darmok::hashCombine(hash, key.first);
+            darmok::hashCombine(hash, key.second);
+            return hash;
+        }
+    };
+
+    template <typename... Ts>
+    struct hash<tuple<Ts...>>
+    {
+        std::size_t operator()(const tuple<Ts...>& key) const noexcept
+        {
+            std::size_t hash = 0;
+            std::apply([&hash](const auto&... values)
+            {
+                (darmok::hashCombine(hash, values), ...);
+            }, key);
+            return hash;
+        }
+    };
+}
+
+

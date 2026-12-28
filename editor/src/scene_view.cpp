@@ -1,4 +1,5 @@
 #include <darmok-editor/scene_view.hpp>
+#include <algorithm>
 #include <darmok-editor/components/light.hpp>
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/scene_serialize.hpp>
@@ -291,11 +292,7 @@ namespace darmok::editor
         }
         auto scale = std::max(_distance, 0.1f) * 0.002f;
         *position += move.axis * (move.amount * scale);
-        if(delegate)
-        {
-            position = delegate->snapPosition(*position);
-        }
-        trans.setPosition(*position);
+        trans.setPosition(delegate ? delegate->snapPosition(*position) : *position);
     }
 
     void TransformGizmo::DragState::applyRotate(Transform& trans, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate) noexcept
@@ -306,11 +303,7 @@ namespace darmok::editor
         }
         static const float sensitivity = glm::radians(0.5f);
         rotation = glm::normalize(glm::angleAxis(move.amount * sensitivity, move.axis) * *rotation);
-        if (delegate)
-        {
-            rotation = delegate->snapRotation(*rotation);
-        }
-        trans.setRotation(*rotation);
+        trans.setRotation(delegate ? delegate->snapRotation(*rotation) : *rotation);
     }
 
     void TransformGizmo::DragState::applyScale(Transform& trans, const Movement& move, OptionalRef<const ISceneSnapDelegate> delegate) noexcept
@@ -321,11 +314,7 @@ namespace darmok::editor
         }
         auto factor = std::max(1.f + move.amount * 0.005f, 0.01f);
         (*scale)[move.axisIndex] *= factor;
-        if(delegate)
-        {
-            scale = delegate->snapScale(*scale);
-        }
-        trans.setScale(*scale);
+        trans.setScale(delegate ? delegate->snapScale(*scale) : *scale);
     }
 
     glm::mat3 TransformGizmo::DragState::getAxes(Mode mode, const glm::quat& entityRot) const noexcept
@@ -697,6 +686,21 @@ namespace darmok::editor
         return _delegate.getEntity(entityId);
     }
 
+    glm::vec3 SceneGizmosRenderer::snapPosition(const glm::vec3& pos) const noexcept
+    {
+        return _view.snapPosition(pos);
+    }
+
+    glm::quat SceneGizmosRenderer::snapRotation(const glm::quat& rot) const noexcept
+    {
+        return _view.snapRotation(rot);
+    }
+
+    glm::vec3 SceneGizmosRenderer::snapScale(const glm::vec3& scale) const noexcept
+    {
+        return _view.snapScale(scale);
+    }
+
     expected<void, std::string> SceneGizmosRenderer::updateEntityTransform(EntityId entityId, const Transform& trans) noexcept
     {
         return _delegate.updateEntityTransform(entityId, trans);
@@ -1009,14 +1013,31 @@ namespace darmok::editor
         }
         auto ray = _cam->screenPointToRay({pos, 0.f});
 
-        if (auto hit = _sceneDef->raycast(ray))
+        auto hits = _sceneDef->raycastAll(ray);
+        if (hits.empty())
         {
-            _delegate.selectEntity(hit->entity);
+            _lastPickPosition.reset();
+            if (_delegate.getSelectedEntity())
+            {
+                _delegate.selectEntity(nullEntityId);
+            }
+            return;
         }
-        else if(_delegate.getSelectedEntity())
+
+        static const float cycleDistance = 4.f;
+        auto selected = _delegate.getSelectedEntity();
+        size_t index = 0;
+        if (_lastPickPosition && glm::distance(*_lastPickPosition, pos) <= cycleDistance)
         {
-            _delegate.selectEntity(nullEntityId);
+            auto itr = std::find_if(hits.begin(), hits.end(),
+                [selected](const auto& hit) { return hit.entity == selected; });
+            if (itr != hits.end())
+            {
+                index = (std::distance(hits.begin(), itr) + 1) % hits.size();
+            }
         }
+        _lastPickPosition = pos;
+        _delegate.selectEntity(hits[index].entity);
     }
 
     expected<void, std::string> EditorSceneView::update(float deltaTime) noexcept

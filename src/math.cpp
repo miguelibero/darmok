@@ -22,62 +22,62 @@
 #include <glm/gtx/matrix_decompose.hpp>
 #include <glm/gtx/vector_angle.hpp>
 
-namespace darmok
+namespace darmok::Math
 {
-    bool Math::almostEqual(float a, float b, float threshold) noexcept
+    bool almostEqual(float a, float b, float threshold) noexcept
     {
         return std::abs(a - b) < threshold;
     }
 
-    bool Math::almostZero(float a, float threshold) noexcept
+    bool almostZero(float a, float threshold) noexcept
     {
         return almostEqual(a, 0, threshold);
     }
 
-    glm::mat4 Math::flipHandedness(const glm::mat4& mat) noexcept
+    glm::mat4 flipHandedness(const glm::mat4& mat) noexcept
     {
         static const glm::mat4 zNegate = glm::scale(glm::mat4(1.0F), glm::vec3(1.0F, 1.0F, -1.0F));
         return zNegate * mat * zNegate;
     }
 
-    glm::quat Math::flipHandedness(const glm::quat& quat) noexcept
+    glm::quat flipHandedness(const glm::quat& quat) noexcept
     {
         return glm::conjugate(quat);
     }
 
-    float Math::getNormalizedNearDepth() noexcept
+    float getNormalizedNearDepth() noexcept
     {
         auto const hd = bgfx::getCaps()->homogeneousDepth;
         return hd ? -1.F : 0.F;
     }
 
-    glm::mat4 Math::perspective(float fovy, float aspect, float near, float far) noexcept
+    glm::mat4 perspective(float fovy, float aspect, float near, float far) noexcept
     {
         glm::mat4 v;
         bx::mtxProj(glm::value_ptr(v), bx::toDeg(fovy), aspect, near, far, bgfx::getCaps()->homogeneousDepth);
         return v;
     }
 
-    glm::mat4 Math::perspective(float fovy, float aspect, float near) noexcept
+    glm::mat4 perspective(float fovy, float aspect, float near) noexcept
     {
         glm::mat4 v;
         bx::mtxProjInf(glm::value_ptr(v), bx::toDeg(fovy), aspect, near, bgfx::getCaps()->homogeneousDepth);
         return v;
     }
 
-    glm::mat4 Math::ortho(float left, float right, float bottom, float top, float near, float far) noexcept
+    glm::mat4 ortho(float left, float right, float bottom, float top, float near, float far) noexcept
     {
         glm::mat4 v;
         bx::mtxOrtho(glm::value_ptr(v), left, right, bottom, top, near, far, 0.F, bgfx::getCaps()->homogeneousDepth);
         return v;
     }
 
-    glm::mat4 Math::ortho(const glm::vec2& bottomLeft, const glm::vec2& topRight, float near, float far) noexcept
+    glm::mat4 ortho(const glm::vec2& bottomLeft, const glm::vec2& topRight, float near, float far) noexcept
     {
         return ortho(bottomLeft.x, topRight.x, bottomLeft.y, topRight.y, near, far);
     }
 
-    glm::vec2 Math::projDepthRange(const glm::mat4& proj) noexcept
+    glm::vec2 projDepthRange(const glm::mat4& proj) noexcept
     {
         auto const c = proj[2][2];
         auto const d = proj[3][2];
@@ -88,7 +88,7 @@ namespace darmok
         return glm::vec2(-d / (c + 1.F), -d / (c - 1.F));
     }
 
-    glm::vec2 Math::orthoDepthRange(float z, float depth) noexcept
+    glm::vec2 orthoDepthRange(float z, float depth) noexcept
     {
         if(z == 0.F || depth == 0.F)
         {
@@ -101,7 +101,7 @@ namespace darmok
         return glm::vec2(0.F, 2.F * z / (depth + 1.F));
     }
 
-    glm::mat4 Math::frustum(float left, float right, float bottom, float top, float near, float far) noexcept
+    glm::mat4 frustum(float left, float right, float bottom, float top, float near, float far) noexcept
     {
         // glm is configured with GLM_FORCE_DEPTH_ZERO_TO_ONE, remap z to [-1, 1] when the backend needs it
         auto proj = glm::frustum(left, right, bottom, top, near, far);
@@ -112,19 +112,19 @@ namespace darmok
         return proj;
     }
 
-    glm::mat4 Math::frustum(const glm::vec2& bottomLeft, const glm::vec2& topRight, float near, float far) noexcept
+    glm::mat4 frustum(const glm::vec2& bottomLeft, const glm::vec2& topRight, float near, float far) noexcept
     {
         return frustum(bottomLeft.x, topRight.x, bottomLeft.y, topRight.y, near, far);
     }
 
-    glm::mat4 Math::changeProjDepth(const glm::mat4& proj, float near, float far) noexcept
+    glm::mat4 changeProjDepth(const glm::mat4& proj, float near, float far) noexcept
     {
         float const fov = 2.0F * atan(1.0F / proj[1][1]);
         float const aspectRatio = proj[1][1] / proj[0][0];
         return perspective(fov, aspectRatio, near, far);
     }
 
-    bool Math::almostEqualAngle(float a, float b, float threshold) noexcept
+    bool almostEqualAngle(float a, float b, float threshold) noexcept
     {
         // the distance between the angles on the circle, a - b = 2pi is the same angle
         auto const p = glm::two_pi<float>();
@@ -132,7 +132,7 @@ namespace darmok
         return std::min(d, p - d) <= threshold;
     }
 
-    glm::quat Math::quatLookAt(const glm::vec3& direction, const glm::vec3& up, float threshold) noexcept
+    glm::quat quatLookAt(const glm::vec3& direction, const glm::vec3& up, float threshold) noexcept
     {
         auto const normDir = glm::normalize(direction);
         auto const normUp = glm::normalize(up);
@@ -151,7 +151,7 @@ namespace darmok
         return glm::quatLookAt(normDir, fixedUp);
     }
 
-    glm::vec3 Math::getAlongNormal(const glm::vec3& normal) noexcept
+    glm::vec3 getAlongNormal(const glm::vec3& normal) noexcept
     {
         static const glm::vec3 yaxis(0, 1, 0);
         static const glm::vec3 zaxis(0, 0, 1);
@@ -161,12 +161,12 @@ namespace darmok
         return glm::cross(n, candidate);
     }
 
-    glm::mat4 Math::transform(const glm::vec3& pos, const glm::quat& rot, const glm::vec3& scale) noexcept
+    glm::mat4 transform(const glm::vec3& pos, const glm::quat& rot, const glm::vec3& scale) noexcept
     {
         return glm::translate(pos) * glm::mat4_cast(rot) * glm::scale(scale);
     }
 
-    bool Math::decompose(const glm::mat4& trans, glm::vec3& pos, glm::quat& rot, glm::vec3& scale) noexcept
+    bool decompose(const glm::mat4& trans, glm::vec3& pos, glm::quat& rot, glm::vec3& scale) noexcept
     {
         glm::vec3 skew{};
         glm::vec4 perspective{};
@@ -175,14 +175,14 @@ namespace darmok
         return true;
     }
 
-    float Math::distance(const glm::quat& rot1, const glm::quat& rot2) noexcept
+    float distance(const glm::quat& rot1, const glm::quat& rot2) noexcept
     {
         float v = glm::dot(rot1, rot2);
         v = clamp(v, -1.0F, 1.0F);
         return 2.F * std::acos(std::abs(v));
     }
 
-    glm::vec3 Math::moveTowards(const glm::vec3& current, const glm::vec3& target, float maxDistanceDelta) noexcept
+    glm::vec3 moveTowards(const glm::vec3& current, const glm::vec3& target, float maxDistanceDelta) noexcept
     {
         auto const delta = target - current;
         auto const dist = glm::length(delta);
@@ -195,7 +195,7 @@ namespace darmok
         return current + lerp(glm::vec3(0), delta, t);
     }
 
-    glm::vec3 Math::rotateTowards(const glm::vec3& current, const glm::vec3& target, float maxRadiansDelta, float /*maxDistanceDelta*/) noexcept
+    glm::vec3 rotateTowards(const glm::vec3& current, const glm::vec3& target, float maxRadiansDelta, float /*maxDistanceDelta*/) noexcept
     {
         // TODO: check this works OK, has not been tested
         auto const normCurrent = glm::normalize(current);
@@ -217,7 +217,7 @@ namespace darmok
         return currentQuat * glm::vec3(0.0F, 0.0F, 1.0F);
     }
 
-    glm::quat Math::rotateTowards(const glm::quat& current, const glm::quat& target, float maxRadiansDelta) noexcept
+    glm::quat rotateTowards(const glm::quat& current, const glm::quat& target, float maxRadiansDelta) noexcept
     {
         auto const dist = distance(current, target);
         if(std::abs(dist) < maxRadiansDelta)
@@ -231,7 +231,7 @@ namespace darmok
         return target;
     }
 
-    glm::vec3 Math::cubeDirection(
+    glm::vec3 cubeDirection(
         uint32_t face,
         uint32_t x,
         uint32_t y,
@@ -243,7 +243,7 @@ namespace darmok
         return cubeDirection(face, glm::vec2(a, b));
     }
 
-    glm::vec3 Math::cubeDirection(
+    glm::vec3 cubeDirection(
         uint32_t face,
         const glm::vec2& uv) noexcept
     {
@@ -266,7 +266,7 @@ namespace darmok
         }
     }
 
-    glm::vec2 Math::equirectangularUV(const glm::vec3& dir) noexcept
+    glm::vec2 equirectangularUV(const glm::vec3& dir) noexcept
     {
         constexpr auto pi = glm::pi<float>();
 

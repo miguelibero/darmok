@@ -1,18 +1,6 @@
 #include <darmok-editor/inspector.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok-editor/project.hpp>
-#include <darmok-editor/components/transform.hpp>
-#include <darmok-editor/components/camera.hpp>
-#include <darmok-editor/components/light.hpp>
-#include <darmok-editor/components/scene.hpp>
-#include <darmok-editor/components/render.hpp>
-#include <darmok-editor/components/material.hpp>
-#include <darmok-editor/components/program.hpp>
-#include <darmok-editor/components/shape.hpp>
-#include <darmok-editor/components/mesh.hpp>
-#include <darmok-editor/components/texture.hpp>
-#include <darmok-editor/components/script.hpp>
-#include <darmok-editor/components/scene_component.hpp>
 #include <darmok/scene_serialize.hpp>
 
 #include <imgui.h>
@@ -32,45 +20,7 @@ namespace darmok::editor
     }
 
     expected<void, std::string> EditorInspectorView::setup() noexcept
-    {
-        DARMOK_TRY(addEditor<SceneInspectorEditor>());
-        DARMOK_TRY(addEditor<TransformInspectorEditor>());
-        DARMOK_TRY(addEditor<CameraInspectorEditor>());
-        DARMOK_TRY(addEditor<PointLightInspectorEditor>());
-        DARMOK_TRY(addEditor<DirectionalLightInspectorEditor>());
-        DARMOK_TRY(addEditor<SpotLightInspectorEditor>());
-        DARMOK_TRY(addEditor<AmbientLightInspectorEditor>());
-        DARMOK_TRY(addEditor<RenderableInspectorEditor>());
-        DARMOK_TRY(addEditor<PrefabInspectorEditor>());
-        DARMOK_TRY(addEditor<CubeInspectorEditor>());
-        DARMOK_TRY(addEditor<SphereInspectorEditor>());
-        DARMOK_TRY(addEditor<CapsuleInspectorEditor>());
-        DARMOK_TRY(addEditor<RectangleInspectorEditor>());
-        DARMOK_TRY(addEditor<PolygonInspectorEditor>());
-        DARMOK_TRY(addEditor<BoundingBoxInspectorEditor>());
-        DARMOK_TRY(addEditor<ConeInspectorEditor>());
-        DARMOK_TRY(addEditor<CylinderInspectorEditor>());
-        DARMOK_TRY(addEditor<MaterialInspectorEditor>());
-        DARMOK_TRY(addEditor<ProgramSourceInspectorEditor>());
-        DARMOK_TRY(addEditor<ProgramDefinitionInspectorEditor>());
-        DARMOK_TRY(addEditor<MeshSourceInspectorEditor>());
-        DARMOK_TRY(addEditor<MeshDefinitionInspectorEditor>());
-        DARMOK_TRY(addEditor<TextureSourceInspectorEditor>());
-        DARMOK_TRY(addEditor<TextureDefinitionInspectorEditor>());
-        DARMOK_TRY(addEditor<LuaScriptInspectorEditor>());
-        DARMOK_TRY(addEditor<LuaScriptRunnerInspectorEditor>());
-        DARMOK_TRY(addEditor<ForwardRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<DeferredRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<SkyboxRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<GridRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<ShadowRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<ShadowDebugRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<FrustumCullerInspectorEditor>());
-        DARMOK_TRY(addEditor<OcclusionCullerInspectorEditor>());
-        DARMOK_TRY(addEditor<CullingDebugRendererInspectorEditor>());
-        DARMOK_TRY(addEditor<LightingRenderComponentInspectorEditor>());
-        DARMOK_TRY(addEditor<FreelookControllerInspectorEditor>());
-        DARMOK_TRY(addEditor<FrameAnimationUpdaterInspectorEditor>());
+    {        
         return {};
     }
 

@@ -2,7 +2,9 @@
 
 #include <darmok/utils.hpp>
 #include <darmok/string.hpp>
+#include <darmok/expected.hpp>
 #include <darmok/glm.hpp>
+#include <darmok/scene_fwd.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/protobuf/program.pb.h>
 #include <darmok/protobuf/input.pb.h>
@@ -10,6 +12,7 @@
 #include <darmok-editor/asset_fwd.hpp>
 
 #include <imgui.h>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -24,8 +27,12 @@ namespace darmok
     class ConstSceneDefinitionWrapper;
     class Texture;
     class ITextureLoader;
+    class IAssetContext;
     class IProgramFromDefinitionLoader;
     class FrameBuffer;
+    class Scene;
+    class Camera;
+    struct BoundingBox;
 
     namespace protobuf
     {
@@ -73,6 +80,10 @@ namespace darmok::editor
 
     namespace ImguiUtils
     {
+        std::optional<Finally<>> beginMenu(const char* label, bool enabled = true) noexcept;
+        std::optional<Finally<>> beginPopupContextItem(const char* strId = nullptr, ImGuiPopupFlags flags = ImGuiPopupFlags_MouseButtonRight) noexcept;
+        Finally<> beginDisabled(bool disabled = true) noexcept;
+
         using ComboOptions = std::span<const std::string>;
         bool drawListCombo(const char* label, size_t& current, ComboOptions options) noexcept;
 
@@ -162,12 +173,65 @@ namespace darmok::editor
         bool drawToggleButton(const char* label, bool* active) noexcept;
         void drawError(const char* msg) noexcept;
         void drawProtobufError(const google::protobuf::Any& def, const std::string& error) noexcept;
-        bool beginFrame(const char* name) noexcept;
-        void endFrame() noexcept;
+        std::optional<Finally<>> beginFrame(const char* name) noexcept;
 
+        std::optional<Finally<>> beginPopup(const char* name, ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize, const ImVec2& size = {400, 0}) noexcept;
         ConfirmPopupAction drawConfirmPopup(const char* title, const char* text) noexcept;
         bool drawErrorPopup(const char* title, const char* text) noexcept;
         bool drawProgressPopup(const char* title, const char* text, float fraction) noexcept;
         glm::uvec2 getAvailableContentRegion() noexcept;
+    };
+
+    class BX_NO_VTABLE IScenePreviewDelegate
+    {
+    public:
+        virtual ~IScenePreviewDelegate() = default;
+        virtual expected<std::shared_ptr<Scene>, std::string> addPreviewScene() noexcept = 0;
+        virtual expected<void, std::string> removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept = 0;
+        virtual void requestRenderReset() noexcept = 0;
+        virtual IAssetContext& getAssetContext() noexcept = 0;
+    };
+
+    class ScenePreview
+    {
+    public:
+        ScenePreview(std::string title, const glm::uvec2& contentSize = glm::uvec2{ 200 }) noexcept;
+        virtual ~ScenePreview() noexcept;
+        ScenePreview(const ScenePreview&) = delete;
+        ScenePreview& operator=(const ScenePreview&) = delete;
+
+        virtual expected<void, std::string> init(IScenePreviewDelegate& delegate) noexcept;
+        virtual expected<void, std::string> shutdown() noexcept;
+
+        expected<void, std::string> draw() noexcept;
+
+    protected:
+        OptionalRef<IAssetContext> getAssets() noexcept;
+        expected<void, std::string> ensureScene() noexcept;
+        Scene& getScene() noexcept;
+        const Scene& getScene() const noexcept;
+        bool hasScene() const noexcept;
+
+        void setBounds(const BoundingBox& bounds) noexcept;
+        void setActive(bool active) noexcept;
+        bool isActive() const noexcept;
+
+    private:
+        std::string _title;
+        glm::uvec2 _contentSize;
+        OptionalRef<IScenePreviewDelegate> _delegate;
+        std::shared_ptr<Scene> _scene;
+        OptionalRef<Camera> _cam;
+        Entity _camEntity;
+        glm::vec3 _center;
+        float _radius;
+        glm::vec2 _pitchYaw;
+        bool _active;
+
+        float _fovy = glm::radians(45.F);
+        float _dragSpeed = 0.01F;
+
+        void updateCamera() noexcept;
+        expected<void, std::string> drawContent() noexcept;
     };
 }

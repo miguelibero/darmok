@@ -1,10 +1,22 @@
 #pragma once
 
+#include <darmok-editor/app.hpp>
 #include <darmok-editor/editor.hpp>
 #include <darmok/program.hpp>
 
 namespace darmok::editor
 {
+    class ProgramEditorAppComponent final : public IEditorAppComponent
+    {
+      public:
+        expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> init(EditorApp& app) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+
+      private:
+        OptionalRef<EditorApp> _app;
+    };
+
     class ProgramSourceInspectorEditor final : public AssetObjectEditor<Program, Program::Source>
     {
     public:
@@ -22,13 +34,5 @@ namespace darmok::editor
 
       private:
         static const std::string _shaderFilter;
-    };
-
-    class ProgramAssetReferenceUpdater final : public EditorAssetReferenceUpdater
-    {
-    public:
-        ProgramAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept;
-    protected:
-        void updateReferences(const std::string& oldPath, const std::string& newPath) noexcept override;
     };
 }
