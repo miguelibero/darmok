@@ -60,6 +60,7 @@ namespace darmok
         IImguiRenderer& _renderer;
         OptionalRef<App> _app;
         ImGuiContext* _imgui{nullptr};
+        std::string _clipboardText;
 
         bool _inputEnabled{true};
         std::optional<ImguiRenderPass> _renderPass;
@@ -69,6 +70,9 @@ namespace darmok
 
         static const KeyboardMap& getKeyboardMap() noexcept;
         static const GamepadMap& getGamepadMap() noexcept;
+
+        static const char* getClipboardText(ImGuiContext* ctx) noexcept;
+        static void setClipboardText(ImGuiContext* ctx, const char* text) noexcept;
 
         static void* memAlloc(size_t size, void* userData) noexcept;
         static void memFree(void* ptr, void* userData) noexcept;

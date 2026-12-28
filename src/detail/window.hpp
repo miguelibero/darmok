@@ -43,6 +43,8 @@ namespace darmok
         void requestDestruction() noexcept;
         Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept;
         void openUrl(const std::string& title) noexcept;
+        void setClipboardText(const std::string& text) noexcept;
+        [[nodiscard]] std::string getClipboardText() noexcept;
 
         [[nodiscard]] glm::vec2 screenToWindowPoint(const glm::vec2& point) const noexcept;
         [[nodiscard]] glm::vec2 windowToScreenPoint(const glm::vec2& point) const noexcept;

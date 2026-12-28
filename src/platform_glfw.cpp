@@ -24,6 +24,7 @@
 #include <tinyfiledialogs.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -272,6 +273,16 @@ namespace darmok
         // glfwOpenURL(_url);
     }
 
+    SetClipboardTextCmd::SetClipboardTextCmd(std::string text) noexcept
+        : PlatformCmd(SetClipboardText), _text{std::move(text)}
+    {
+    }
+
+    void SetClipboardTextCmd::process(GLFWwindow* glfw) noexcept
+    {
+        glfwSetClipboardString(glfw, _text.c_str());
+    }
+
     bool PlatformCmd::process(PlatformCmd& cmd, PlatformImpl& plat) noexcept
     {
         // explicit cast to avoid virtual method for performance
@@ -294,8 +305,13 @@ namespace darmok
             break;
         case PlatformCmd::OpenFileDialog:
             static_cast<OpenFileDialogCmd&>(cmd).process(plat.getEvents(), plat.getGlfwWindow());
+            break;
         case PlatformCmd::OpenUrl:
             static_cast<OpenUrlCmd&>(cmd).process();
+            break;
+        case PlatformCmd::SetClipboardText:
+            static_cast<SetClipboardTextCmd&>(cmd).process(plat.getGlfwWindow());
+            break;
         }
 
         return true;
@@ -321,6 +337,35 @@ namespace darmok
     PlatformEventQueue& PlatformImpl::getEvents() noexcept
     {
         return _events;
+    }
+
+    void PlatformImpl::updateClipboard() noexcept
+    {
+        constexpr auto pollInterval = std::chrono::milliseconds(50);
+        auto const now = std::chrono::steady_clock::now();
+        if(glfwGetWindowAttrib(_window, GLFW_FOCUSED) == 0 || now - _clipboardPollTime < pollInterval)
+        {
+            return;
+        }
+        _clipboardPollTime = now;
+        auto const* text = glfwGetClipboardString(_window);
+        std::scoped_lock const lock{_clipboardMutex};
+        _clipboard = text != nullptr ? text : "";
+    }
+
+    void PlatformImpl::setClipboardText(std::string text) noexcept
+    {
+        {
+            std::scoped_lock const lock{_clipboardMutex};
+            _clipboard = text;
+        }
+        pushCmd<SetClipboardTextCmd>(std::move(text));
+    }
+
+    std::string PlatformImpl::getClipboardText() noexcept
+    {
+        std::scoped_lock const lock{_clipboardMutex};
+        return _clipboard;
     }
 
     void* PlatformImpl::getWindowHandle(GLFWwindow* window) noexcept
@@ -724,6 +769,7 @@ namespace darmok
         {
             glfwWaitEventsTimeout(0.016);
             updateGamepads();
+            updateClipboard();
 
             std::scoped_lock const cmdsLock{_cmdsMutex};
             while(!_cmds.empty())
@@ -1069,6 +1115,16 @@ namespace darmok
     void Platform::openUrl(std::string url) noexcept
     {
         _impl->pushCmd<OpenUrlCmd>(std::move(url));
+    }
+
+    void Platform::setClipboardText(std::string text) noexcept
+    {
+        _impl->setClipboardText(std::move(text));
+    }
+
+    std::string Platform::getClipboardText() noexcept
+    {
+        return _impl->getClipboardText();
     }
 
     void* Platform::getWindowHandle() const noexcept

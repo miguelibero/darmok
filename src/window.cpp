@@ -262,6 +262,16 @@ namespace darmok
         _plat.openUrl(title);
     }
 
+    void WindowImpl::setClipboardText(const std::string& text) noexcept
+    {
+        _plat.setClipboardText(text);
+    }
+
+    std::string WindowImpl::getClipboardText() noexcept
+    {
+        return _plat.getClipboardText();
+    }
+
     void WindowImpl::requestVideoModeInfo() noexcept
     {
         _plat.requestVideoModeInfo();
@@ -407,6 +417,16 @@ namespace darmok
     void Window::openUrl(const std::string& url) noexcept
     {
         _impl->openUrl(url);
+    }
+
+    void Window::setClipboardText(const std::string& text) noexcept
+    {
+        _impl->setClipboardText(text);
+    }
+
+    std::string Window::getClipboardText() noexcept
+    {
+        return _impl->getClipboardText();
     }
 
     void Window::requestVideoModeInfo() noexcept

@@ -410,6 +410,11 @@ namespace darmok
         style.FrameRounding = 4.0F;
         style.WindowBorderSize = 0.0F;
 
+        auto& platformIo = ImGui::GetPlatformIO();
+        platformIo.Platform_ClipboardUserData = this;
+        platformIo.Platform_GetClipboardTextFn = getClipboardText;
+        platformIo.Platform_SetClipboardTextFn = setClipboardText;
+
         imio.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
 
         imio.ConfigFlags |= 0 | ImGuiConfigFlags_NavEnableGamepad | ImGuiConfigFlags_NavEnableKeyboard;
@@ -492,6 +497,26 @@ namespace darmok
             return _renderPass->updateFonts();
         }
         return {};
+    }
+
+    const char* ImguiAppComponentImpl::getClipboardText(ImGuiContext*) noexcept
+    {
+        auto& self = *static_cast<ImguiAppComponentImpl*>(ImGui::GetPlatformIO().Platform_ClipboardUserData);
+        if(!self._app)
+        {
+            return nullptr;
+        }
+        self._clipboardText = self._app->getWindow().getClipboardText();
+        return self._clipboardText.c_str();
+    }
+
+    void ImguiAppComponentImpl::setClipboardText(ImGuiContext*, const char* text) noexcept
+    {
+        auto& self = *static_cast<ImguiAppComponentImpl*>(ImGui::GetPlatformIO().Platform_ClipboardUserData);
+        if(self._app)
+        {
+            self._app->getWindow().setClipboardText(text != nullptr ? text : "");
+        }
     }
 
     void ImguiAppComponentImpl::updateInput(float dt) noexcept

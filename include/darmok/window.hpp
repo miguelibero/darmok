@@ -140,6 +140,8 @@ namespace darmok
         void requestTitle(const std::string& title) noexcept;
         Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept;
         void openUrl(const std::string& url) noexcept;
+        void setClipboardText(const std::string& text) noexcept;
+        [[nodiscard]] std::string getClipboardText() noexcept;
 
         [[nodiscard]] const std::string& getTitle() const noexcept;
         [[nodiscard]] float getAspect() const noexcept;

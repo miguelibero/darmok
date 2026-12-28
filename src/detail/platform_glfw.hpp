@@ -5,6 +5,7 @@
 #include <darmok/expected.hpp>
 #include <darmok/window_fwd.hpp>
 
+#include <chrono>
 #include <mutex>
 
 #include <bx/thread.h>
@@ -58,6 +59,8 @@ namespace darmok
         expected<int, std::string> run(std::unique_ptr<IPlatformRunnable> runnable) noexcept;
 
         void pushCmd(std::unique_ptr<PlatformCmd>&& cmd) noexcept;
+        void setClipboardText(std::string text) noexcept;
+        [[nodiscard]] std::string getClipboardText() noexcept;
         std::unique_ptr<PlatformEvent> pollEvent() noexcept;
 
         template <typename T, typename... A>
@@ -87,6 +90,9 @@ namespace darmok
         bx::Thread _thread;
         std::mutex _cmdsMutex;
         std::queue<std::unique_ptr<PlatformCmd>> _cmds;
+        std::mutex _clipboardMutex;
+        std::string _clipboard;
+        std::chrono::steady_clock::time_point _clipboardPollTime;
         std::unordered_map<uint8_t, std::unordered_map<GamepadButton, bool>> _gamepadButtons;
 
         static void destroyWindow(GLFWwindow* window) noexcept;
@@ -109,6 +115,7 @@ namespace darmok
         static std::optional<GamepadAxisConfig> translateGamepadAxis(int axis) noexcept;
         static GamepadButton translateGamepadButton(int button) noexcept;
 
+        void updateClipboard() noexcept;
         void updateGamepads() noexcept;
         void updateGamepad(uint8_t num) noexcept;
 
@@ -152,6 +159,7 @@ namespace darmok
             ChangeWindowTitle,
             OpenFileDialog,
             OpenUrl,
+            SetClipboardText,
         };
 
         PlatformCmd(Type type) noexcept;
@@ -227,6 +235,16 @@ namespace darmok
 
       private:
         std::string _url;
+    };
+
+    class SetClipboardTextCmd final : public PlatformCmd
+    {
+      public:
+        SetClipboardTextCmd(std::string text) noexcept;
+        void process(GLFWwindow* glfw) noexcept;
+
+      private:
+        std::string _text;
     };
 
 #pragma endregion PlatformCmds
