@@ -2,7 +2,7 @@
 
 #include <darmok-editor/asset_fwd.hpp>
 #include <darmok-editor/history.hpp>
-#include <darmok-editor/sync.hpp>
+#include <darmok/scene_sync.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/program_core.hpp>
 #include <darmok/material.hpp>

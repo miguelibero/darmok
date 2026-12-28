@@ -1,6 +1,6 @@
-#include <darmok-editor/sync.hpp>
+#include <darmok/scene_sync.hpp>
 
-namespace darmok::editor
+namespace darmok
 {    
     SceneDefinitionComponentUpdater::SceneDefinitionComponentUpdater(IComponentLoadContext& loadContext) noexcept
         : _loadContext{loadContext}
