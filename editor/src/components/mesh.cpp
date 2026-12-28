@@ -58,7 +58,7 @@ namespace darmok::editor
     {
     }
 
-    expected<bool, std::string> MeshFileInput::draw(EditorApp& app) noexcept
+    expected<bool, std::string> MeshFileInput::draw(IObjectEditorDelegate& app) noexcept
     {
         auto sceneResult = SceneFileInput::draw(app);
         if(!sceneResult)
@@ -221,10 +221,10 @@ namespace darmok::editor
         return "Mesh Source";
     }
 
-    expected<void, std::string> MeshSourceInspectorEditor::init(EditorApp& app, ObjectEditorContainer& container) noexcept
+    expected<void, std::string> MeshSourceInspectorEditor::init(IObjectEditorDelegate& delegate) noexcept
     {
-        DARMOK_TRY(AssetObjectEditor::init(app, container));
-        return _preview.init(app);
+        DARMOK_TRY(AssetObjectEditor::init(delegate));
+        return _preview.init(delegate);
     }
 
     expected<void, std::string> MeshSourceInspectorEditor::shutdown() noexcept
@@ -339,7 +339,7 @@ namespace darmok::editor
         auto create = !src.has_data();
         auto& dataSrc = *src.mutable_data();
 
-        auto meshResult = _meshInput.draw(getApp());
+        auto meshResult = _meshInput.draw(getDelegate());
         if (!meshResult)
         {
             return unexpected{ std::move(meshResult).error() };
@@ -582,10 +582,10 @@ namespace darmok::editor
         return MeshData{src}.createDefinition(_vertexLayout, config);
     }
 
-    expected<void, std::string> MeshDefinitionInspectorEditor::init(EditorApp& app, ObjectEditorContainer& container) noexcept
+    expected<void, std::string> MeshDefinitionInspectorEditor::init(IObjectEditorDelegate& delegate) noexcept
     {
-        DARMOK_TRY(AssetObjectEditor::init(app, container));
-        return _preview.init(app);
+        DARMOK_TRY(AssetObjectEditor::init(delegate));
+        return _preview.init(delegate);
     }
 
     expected<void, std::string> MeshDefinitionInspectorEditor::shutdown() noexcept
@@ -601,7 +601,7 @@ namespace darmok::editor
 
     MeshDefinitionInspectorEditor::RenderResult MeshDefinitionInspectorEditor::renderType(Mesh::Definition& def) noexcept
     {
-        auto meshResult = _meshInput.draw(getApp());
+        auto meshResult = _meshInput.draw(getDelegate());
         if(!meshResult)
         {
             return unexpected{std::move(meshResult).error()};
@@ -621,7 +621,7 @@ namespace darmok::editor
         if(progResult == ReferenceInputAction::Changed)
         {
             changed = true;
-            auto result = _progRef.getVertexLayout(getProject().getAssets().getProgramLoader());
+            auto result = _progRef.getVertexLayout(getDelegate().getAssetContext().getProgramLoader());
             if(!result)
             {
                 return unexpected{std::move(result).error()};

@@ -62,7 +62,7 @@ namespace darmok::editor
         {
             changed = true;
         }
-        auto& sceneDef = getProject().getSceneDefinition();
+        auto& sceneDef = getSceneDefinition();
         auto result = ImguiUtils::drawProtobufEntityReferenceInput("Parent", "parent", trans, sceneDef);
         if (result == ReferenceInputAction::Changed)
         {

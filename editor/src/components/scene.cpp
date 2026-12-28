@@ -68,7 +68,7 @@ namespace darmok::editor
         {
             changed = true;
         }
-        auto& sceneDef = getProject().getSceneDefinition();
+        auto& sceneDef = getSceneDefinition();
         auto result = ImguiUtils::drawProtobufEntityReferenceInput("Camera", "camera", def, sceneDef);
         if(result == ReferenceInputAction::Changed)
         {
@@ -139,13 +139,13 @@ namespace darmok::editor
     {
     }
 
-    expected<bool, std::string> SceneFileInput::draw(EditorApp& app) noexcept
+    expected<bool, std::string> SceneFileInput::draw(IObjectEditorDelegate& app) noexcept
     {
         FileDialogOptions dialogOptions;
         dialogOptions.filters = {"*.fbx", "*.glb"};
         dialogOptions.filterDesc = "3D Model Files";
         auto changed = false;
-        if(!app.drawFileInput(_label.c_str(), path, dialogOptions))
+        if(!app.drawFileInput(_label, path, dialogOptions))
         {
             return false;
         }
@@ -153,8 +153,7 @@ namespace darmok::editor
         {
             return false;
         }
-        auto& assets = app.getAssets();
-        auto dataResult = assets.getDataLoader().load(path);
+        auto dataResult = app.getAssets().getDataLoader().load(path);
         if(!dataResult)
         {
             return unexpected{std::move(dataResult).error()};
@@ -206,7 +205,7 @@ namespace darmok::editor
             }
         }
 
-        auto fileResult = _fileInput.draw(getApp());
+        auto fileResult = _fileInput.draw(getDelegate());
         if (!fileResult)
         {
             return unexpected{ std::move(fileResult).error() };
@@ -216,7 +215,7 @@ namespace darmok::editor
 
         if (fileResult.value() && _fileInput.scene)
         {
-            auto& assets = getProject().getAssets();
+            auto& assets = getDelegate().getAssetContext();
             AssimpSceneDefinitionConverter::ImportConfig importConfig;
             importConfig.set_embed_textures(true);
             importConfig.set_shading_model(Material::Definition::Lit);
@@ -233,7 +232,7 @@ namespace darmok::editor
             auto convertResult = convertOutcome ? std::move(convertOutcome).value() : unexpected<std::string>{ "task stopped" };
             if (!convertResult)
             {
-                getApp().showError(convertResult.error());
+                getDelegate().showError(convertResult.error());
             }
             else
             {
@@ -255,7 +254,7 @@ namespace darmok::editor
     {
         if (changed)
         {
-            auto result = getProject().updateSceneDefinition(scene, _reload);
+            auto result = getDelegate().updateSceneDefinition(scene, _reload);
             if (!result)
             {
                 return unexpected{ std::move(result).error() };

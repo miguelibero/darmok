@@ -50,6 +50,7 @@ namespace darmok
       public:
         virtual ~IAssetContext() = default;
 
+        [[nodiscard]] virtual IDataLoader& getDataLoader() noexcept = 0;
         [[nodiscard]] virtual bx::AllocatorI& getAllocator() noexcept = 0;
         [[nodiscard]] virtual IProgramFromDefinitionLoader& getProgramLoader() noexcept = 0;
         [[nodiscard]] virtual ITextureFromDefinitionLoader& getTextureLoader() noexcept = 0;
@@ -175,7 +176,7 @@ namespace darmok
         AssetContext& operator=(const AssetContext&) = delete;
         AssetContext& operator=(AssetContext&&) = delete;
 
-        [[nodiscard]] IDataLoader& getDataLoader() noexcept;
+        [[nodiscard]] IDataLoader& getDataLoader() noexcept override;
         [[nodiscard]] IImageLoader& getImageLoader() noexcept;
         [[nodiscard]] bx::AllocatorI& getAllocator() noexcept override;
         [[nodiscard]] IProgramFromDefinitionLoader& getProgramLoader() noexcept override;

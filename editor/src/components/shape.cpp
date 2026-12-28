@@ -115,7 +115,7 @@ namespace darmok::editor
 
     PolygonInspectorEditor::RenderResult PolygonInspectorEditor::renderType(Polygon::Definition& poly) noexcept
     {
-        auto meshResult = _meshInput.draw(getApp());
+        auto meshResult = _meshInput.draw(getDelegate());
         if (!meshResult)
         {
             return unexpected{ std::move(meshResult).error() };

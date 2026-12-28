@@ -51,8 +51,8 @@ namespace darmok::editor
 	{
 		auto changed = false;
 
-		auto meshDragType = getApp().getAssetDragType<Mesh::Source>().value_or("");
-		auto materialDragType = getApp().getAssetDragType<Material::Definition>().value_or("");
+		auto meshDragType = getDelegate().getAssetDragType<Mesh::Source>().value_or("");
+		auto materialDragType = getDelegate().getAssetDragType<Material::Definition>().value_or("");
 
 		auto result = ImguiUtils::drawProtobufAssetReferenceInput("Mesh", "mesh_path", renderable, meshDragType.c_str());
 		if (result == ReferenceInputAction::Changed)
@@ -77,7 +77,7 @@ namespace darmok::editor
 	PrefabInspectorEditor::RenderResult PrefabInspectorEditor::renderType(Prefab::Definition& prefab) noexcept
 	{
 		auto changed = false;
-		auto sceneDragType = getApp().getAssetDragType<Scene::Definition>().value_or("");
+		auto sceneDragType = getDelegate().getAssetDragType<Scene::Definition>().value_or("");
 		auto result = ImguiUtils::drawProtobufAssetReferenceInput("Scene", "scene_path", prefab, sceneDragType.c_str());
 		if (result == ReferenceInputAction::Changed)
 		{

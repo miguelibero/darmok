@@ -1,6 +1,7 @@
 #pragma once
 
 #include <darmok-editor/project.hpp>
+#include <darmok-editor/utils.hpp>
 #include <darmok/optional_ref.hpp>
 #include <darmok/protobuf.hpp>
 #include <darmok/scene.hpp>
@@ -15,12 +16,37 @@
 namespace darmok::editor
 {
     class ObjectEditorContainer;
-    class EditorApp;
 
     struct ObjectEditorRenderOptions final
     {
         SelectableObject parentId = nullEntityId;
         bool withTitle = false;
+    };
+
+    class BX_NO_VTABLE IObjectEditorDelegate : public IScenePreviewDelegate
+    {
+    public:
+        using Message = google::protobuf::Message;
+        using RenderOptions = ObjectEditorRenderOptions;
+        using RenderResult = expected<bool, std::string>;
+
+        virtual ~IObjectEditorDelegate() = default;
+        virtual Scene& getScene() noexcept = 0;
+        virtual const Scene& getScene() const noexcept = 0;
+        virtual SceneDefinitionWrapper& getSceneDefinition() noexcept = 0;
+        virtual const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept = 0;
+        virtual expected<void, std::string> updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept = 0;
+        virtual IAssetContext& getAssets() noexcept = 0;
+        virtual std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept = 0;
+        virtual bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept = 0;
+        virtual void showError(const std::string& error) noexcept = 0;
+        virtual RenderResult renderObjectEditor(Message& msg, const RenderOptions& options = {}) noexcept = 0;
+
+        template<typename T>
+        std::optional<std::string> getAssetDragType() const noexcept
+        {
+            return getAssetDragType(protobuf::getTypeId<T>());
+        }
     };
 
     class BX_NO_VTABLE IObjectEditor
@@ -32,7 +58,7 @@ namespace darmok::editor
         using RenderOptions = ObjectEditorRenderOptions;
 
         virtual ~IObjectEditor() = default;
-        virtual expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept { return {}; }
+        virtual expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept { return {}; }
         virtual expected<void, std::string> shutdown() noexcept { return {}; }
         virtual std::string getTitle() const noexcept = 0;
         virtual std::string getObjectTypeUrl() const noexcept = 0;
@@ -45,27 +71,20 @@ namespace darmok::editor
     public:
         using Any = google::protobuf::Any;
 
-        expected<void, std::string> init(EditorApp& app, ObjectEditorContainer& container) noexcept override;
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
     private:
-        OptionalRef<EditorApp> _app;
-        OptionalRef<ObjectEditorContainer> _container;
+        OptionalRef<IObjectEditorDelegate> _delegate;
 
     protected:
-        EditorProject& getProject() noexcept;
-        const EditorProject& getProject() const noexcept;
-		EditorApp& getApp() noexcept;
-        const EditorApp& getApp() const noexcept;
+        IObjectEditorDelegate& getDelegate() noexcept;
+        const IObjectEditorDelegate& getDelegate() const noexcept;
         Scene& getScene() noexcept;
         const Scene& getScene() const noexcept;
         const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept;
         SceneDefinitionWrapper& getSceneDefinition() noexcept;
-		IComponentLoadContext& getComponentLoadContext() noexcept;
 
         RenderResult renderChild(google::protobuf::Message& msg, const RenderOptions& options = {}) noexcept;
-        EntityId getEntityId(const Any& anyComp) const noexcept;
-        Entity getEntity(EntityId entityId) const noexcept;
-        std::optional<std::filesystem::path> getAssetPath(const Any& anyAsset) const noexcept;
     };
 
     template<typename T>
@@ -329,11 +348,11 @@ namespace darmok::editor
 
         RenderResult render(google::protobuf::Message& obj, const RenderOptions& options = {}) const noexcept;
         expected<void, std::string> add(std::unique_ptr<IObjectEditor> editor) noexcept;
-        expected<void, std::string> init(EditorApp& app) noexcept;
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept;
         expected<void, std::string> shutdown() noexcept;
 
     private:
-        OptionalRef<EditorApp> _app;
+        OptionalRef<IObjectEditorDelegate> _delegate;
         std::unordered_map<std::string, std::vector<std::unique_ptr<IObjectEditor>>> _editors;
     };
 }

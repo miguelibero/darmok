@@ -763,7 +763,42 @@ namespace darmok::editor
         return _sceneView;
     }
 
-    AssetContext& EditorApp::getAssets() noexcept
+    Scene& EditorApp::getScene() noexcept
+    {
+        return *_proj.getScene();
+    }
+
+    const Scene& EditorApp::getScene() const noexcept
+    {
+        return *std::as_const(_proj).getScene();
+    }
+
+    SceneDefinitionWrapper& EditorApp::getSceneDefinition() noexcept
+    {
+        return _proj.getSceneDefinition();
+    }
+
+    const ConstSceneDefinitionWrapper& EditorApp::getSceneDefinition() const noexcept
+    {
+        return std::as_const(_proj).getSceneDefinition();
+    }
+
+    expected<void, std::string> EditorApp::updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept
+    {
+        return _proj.updateSceneDefinition(def, reload);
+    }
+
+    std::optional<std::string> EditorApp::getAssetDragType(uint32_t assetType) const noexcept
+    {
+        return _assetsView.getAssetDragType(assetType);
+    }
+
+    EditorApp::RenderResult EditorApp::renderObjectEditor(Message& msg, const RenderOptions& options) noexcept
+    {
+        return _inspectorView.getObjectEditorContainer().render(msg, options);
+    }
+
+    IAssetContext& EditorApp::getAssets() noexcept
     {
         return _app.getAssets();
     }
@@ -826,9 +861,9 @@ namespace darmok::editor
         _app.requestRenderReset();
     }
 
-    bool EditorApp::drawFileInput(const char* label, std::filesystem::path& path, FileDialogOptions options) noexcept
+    bool EditorApp::drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept
     {
-        auto buttonPressed = ImGui::Button(label);
+        auto buttonPressed = ImGui::Button(label.c_str());
 
         auto itr = _fileInputResults.find(path);
         if (itr != _fileInputResults.end())

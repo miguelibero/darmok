@@ -83,7 +83,7 @@ namespace darmok::editor
             changed = true;
         }
 
-        auto fontDragType = getApp().getAssetDragType<protobuf::FreetypeFont>().value_or("");
+        auto fontDragType = getDelegate().getAssetDragType<protobuf::FreetypeFont>().value_or("");
         auto result = ImguiUtils::drawProtobufAssetReferenceInput("Font", "font_path", text, fontDragType.c_str());
         if (result == ReferenceInputAction::Changed)
         {

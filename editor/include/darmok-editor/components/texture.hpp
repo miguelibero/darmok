@@ -23,7 +23,7 @@ namespace darmok::editor
     struct TextureFileInput final
     {
         TextureFileInput(const std::string& label = "Load Texture from file", glm::vec2 maxPreviewSize = glm::vec2{200.F}) noexcept;
-        expected<bool, std::string> draw(EditorApp& app) noexcept;
+        expected<bool, std::string> draw(IObjectEditorDelegate& app) noexcept;
 
         bool setSource(Texture::Source src) noexcept;
         const Texture::Source& getSource() const noexcept;

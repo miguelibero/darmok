@@ -170,7 +170,7 @@ namespace darmok::editor
         setActive(false);
     }
 
-	expected<void, std::string> MaterialInspectorEditor::init(EditorApp& app, ObjectEditorContainer& container) noexcept
+	expected<void, std::string> MaterialInspectorEditor::init(IObjectEditorDelegate& delegate) noexcept
 	{		
 		for(auto [val, name] : StringUtils::getEnumValues<Material::TextureDefinition::Type>())
 		{
@@ -178,8 +178,8 @@ namespace darmok::editor
 			name = name + " Texture";
 			_textureEditors.emplace(val, MaterialTextureEditor{ name, val });
 		}
-		DARMOK_TRY(_preview.init(app));
-		return AssetObjectEditor<Material>::init(app, container);
+		DARMOK_TRY(_preview.init(delegate));
+		return AssetObjectEditor<Material>::init(delegate);
 	}
 
 	expected<void, std::string> MaterialInspectorEditor::shutdown() noexcept
@@ -206,7 +206,7 @@ namespace darmok::editor
 		{
 			return false;
 		}
-		return itr->second.render(mat, getProject().getAssets().getTextureLoader());
+		return itr->second.render(mat, getDelegate().getAssetContext().getTextureLoader());
 	}
 
 	MaterialInspectorEditor::RenderResult MaterialInspectorEditor::renderType(Material::Definition& mat) noexcept
