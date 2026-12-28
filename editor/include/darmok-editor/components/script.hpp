@@ -10,6 +10,7 @@ namespace darmok::editor
     {
       public:
         expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> renderContextMenu(EntityId entityId) noexcept override;
         expected<void, std::string> init(EditorApp& app) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
 
@@ -20,8 +21,12 @@ namespace darmok::editor
     class LuaScriptInspectorEditor final : public EntityComponentObjectEditor<LuaScript>
     {
     public:
+        LuaScriptInspectorEditor(EditorApp& app) noexcept;
         std::string getTitle() const noexcept override;
-        RenderResult renderType(LuaScript::Definition& text) noexcept override;
+        RenderResult renderType(LuaScript::Definition& def) noexcept override;
+
+    private:
+        EditorApp& _app;
     };
 
     class LuaScriptRunnerInspectorEditor final : public SceneComponentObjectEditor<LuaScriptRunner>

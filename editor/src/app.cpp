@@ -48,6 +48,7 @@ namespace darmok::editor
         : _app{ app }
         , _sceneView{ *this }
         , _treeView{ *this, _proj.getSceneDefinition() }
+        , _scriptView{ *this, _proj.getSceneDefinition() }
         , _playerView{ *this, app }
         , _proj{app}
         , _dockLeftId{0}
@@ -231,6 +232,7 @@ namespace darmok::editor
             ImGui::DockBuilderDockWindow(_inspectorView.getWindowName().c_str(), _dockRightId);
             ImGui::DockBuilderDockWindow(_sceneView.getWindowName().c_str(), _dockCenterId);
             ImGui::DockBuilderDockWindow(_playerView.getWindowName().c_str(), _dockCenterId);
+            ImGui::DockBuilderDockWindow(EditorScriptView::getWindowName(), _dockCenterId);
             ImGui::DockBuilderDockWindow(_assetsView.getWindowName().c_str(), _dockDownId);
         }
     }   
@@ -725,6 +727,7 @@ namespace darmok::editor
         DARMOK_LOG_TRY_PREFIX(_sceneView.render(), "scene");
         focusNextWindowOnPlaybackChange(true);
         DARMOK_LOG_TRY_PREFIX(_playerView.render(), "player");
+        DARMOK_LOG_TRY_PREFIX(_scriptView.render(), "script editor");
         DARMOK_LOG_TRY_PREFIX(_assetsView.render(), "assets");
 
         static const char* errorPopupName = "Darmok Editor Error";
@@ -765,6 +768,21 @@ namespace darmok::editor
     EditorInspectorView& EditorApp::getInspectorView() noexcept
     {
         return _inspectorView;
+    }
+
+    const EditorScriptView& EditorApp::getScriptView() const noexcept
+    {
+        return _scriptView;
+    }
+
+    EditorScriptView& EditorApp::getScriptView() noexcept
+    {
+        return _scriptView;
+    }
+
+    void EditorApp::onScriptEntitySelected(EntityId entityId) noexcept
+    {
+        onObjectSelected(entityId);
     }
 
     const EditorSceneView& EditorApp::getSceneView() const noexcept

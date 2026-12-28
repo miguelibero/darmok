@@ -20,6 +20,7 @@ set(EDITOR_HEADERS
   inspector.hpp
   assets_view.hpp
   tree_view.hpp
+  script_view.hpp
   player_view.hpp
   components/transform.hpp
   components/camera.hpp
@@ -49,6 +50,7 @@ set(EDITOR_SOURCES
   inspector.cpp
   assets_view.cpp
   tree_view.cpp
+  script_view.cpp
   player_view.cpp
   components/transform.cpp
   components/camera.cpp

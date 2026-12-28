@@ -1,5 +1,4 @@
 #include <darmok-editor/components/script.hpp>
-#include <imgui_stdlib.h>
 
 namespace darmok::editor
 {
@@ -22,13 +21,27 @@ namespace darmok::editor
         return {};
     }
 
+    expected<void, std::string> ScriptEditorAppComponent::renderContextMenu(EntityId entityId) noexcept
+    {
+        if (!_app)
+        {
+            return unexpected{"not initialized"};
+        }
+        auto& scene = _app->getSceneDefinition();
+        if (scene.hasComponent<LuaScript::Definition>(entityId) && ImGui::MenuItem("Edit Script"))
+        {
+            _app->getScriptView().open(entityId);
+        }
+        return {};
+    }
+
     expected<void, std::string> ScriptEditorAppComponent::init(EditorApp& app) noexcept
     {
         _app = app;
 
         auto& inspector = app.getInspectorView();
 
-        DARMOK_TRY(inspector.addEditor<LuaScriptInspectorEditor>());
+        DARMOK_TRY(inspector.addEditor<LuaScriptInspectorEditor>(app));
         DARMOK_TRY(inspector.addEditor<LuaScriptRunnerInspectorEditor>());
 
         app.getProject().getEntityComponentUpdater().addType<LuaScript>();
@@ -43,25 +56,23 @@ namespace darmok::editor
         return {};
     }
 
+    LuaScriptInspectorEditor::LuaScriptInspectorEditor(EditorApp& app) noexcept
+        : _app{ app }
+    {
+    }
+
     std::string LuaScriptInspectorEditor::getTitle() const noexcept
     {
         return "Lua Script";
     }
 
-    LuaScriptInspectorEditor::RenderResult LuaScriptInspectorEditor::renderType(LuaScript::Definition& text) noexcept
+    LuaScriptInspectorEditor::RenderResult LuaScriptInspectorEditor::renderType(LuaScript::Definition&) noexcept
     {
-        auto changed = false;
-        if (ImGui::InputTextMultiline(
-            "##textarea",
-            text.mutable_content(),
-            ImVec2{ -FLT_MIN, 200 },
-            ImGuiInputTextFlags_AllowTabInput
-        ))
+        if (ImGui::Button("Edit Script"))
         {
-            changed = true;
+            _app.getScriptView().open(_app.getInspectorView().getSelectedEntity());
         }
-
-        return changed;
+        return false;
     }
 
     std::string LuaScriptRunnerInspectorEditor::getTitle() const noexcept

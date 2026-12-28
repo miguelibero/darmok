@@ -10,6 +10,7 @@
 #include <darmok-editor/inspector.hpp>
 #include <darmok-editor/assets_view.hpp>
 #include <darmok-editor/tree_view.hpp>
+#include <darmok-editor/script_view.hpp>
 #include <darmok-editor/asset_fwd.hpp>
 #include <darmok-editor/utils.hpp>
 
@@ -62,7 +63,7 @@ namespace darmok::editor
     class EditorApp final : 
         public IAppDelegate, public IImguiRenderer,
         IEditorAssetsViewDelegate, IEditorTreeViewDelegate,
-        IEditorSceneViewDelegate, public IObjectEditorDelegate
+        IEditorSceneViewDelegate, IEditorScriptViewDelegate, public IObjectEditorDelegate
     {
     public:
         using MainMenuSection = EditorAppMainMenuSection;
@@ -99,6 +100,8 @@ namespace darmok::editor
 
         const EditorInspectorView& getInspectorView() const noexcept;
         EditorInspectorView& getInspectorView() noexcept;
+        const EditorScriptView& getScriptView() const noexcept;
+        EditorScriptView& getScriptView() noexcept;
         const EditorSceneView& getSceneView() const noexcept;
         EditorSceneView& getSceneView() noexcept;
 
@@ -133,6 +136,7 @@ namespace darmok::editor
         EditorProject _proj;
         EditorSceneView _sceneView;
         EditorTreeView _treeView;
+        EditorScriptView _scriptView;
         EditorPlayerView _playerView;
         EditorInspectorView _inspectorView;
         EditorAssetsView _assetsView;
@@ -159,6 +163,9 @@ namespace darmok::editor
         bool destroyEntity(EntityId entityId) noexcept override;
         expected<void, std::string> renderEntityContextMenu(EntityId entityId) noexcept override;
         expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
+
+        // IEditorScriptViewDelegate
+        void onScriptEntitySelected(EntityId entityId) noexcept override;
 
         // IEditorSceneViewDelegate
         EntityId getSelectedEntity() const noexcept override;
