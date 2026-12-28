@@ -1238,6 +1238,15 @@ namespace darmok::editor
         return {};
     }
 
+    OptionalRef<IAssetContext> ScenePreview::getAssets() noexcept
+    {
+        if (!_delegate)
+        {
+            return nullptr;
+        }
+        return _delegate->getAssetContext();
+    }
+
     expected<void, std::string> ScenePreview::shutdown() noexcept
     {
         _active = false;

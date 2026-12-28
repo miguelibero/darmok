@@ -170,6 +170,7 @@ namespace darmok::editor
         // IScenePreviewDelegate
         expected<std::shared_ptr<Scene>, std::string> addPreviewScene() noexcept override;
         expected<void, std::string> removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept override;
+        IAssetContext& getAssetContext() noexcept override;
 
         void onObjectSelected(const SelectableObject& obj) noexcept;
 

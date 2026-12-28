@@ -621,7 +621,7 @@ namespace darmok::editor
         if(progResult == ReferenceInputAction::Changed)
         {
             changed = true;
-            auto result = _progRef.getVertexLayout(getApp().getAssets().getProgramLoader());
+            auto result = _progRef.getVertexLayout(getProject().getAssets().getProgramLoader());
             if(!result)
             {
                 return unexpected{std::move(result).error()};
