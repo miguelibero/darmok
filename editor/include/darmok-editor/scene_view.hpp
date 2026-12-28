@@ -290,6 +290,7 @@ namespace darmok::editor
         float _gridSize;
         glm::vec2 _viewportMin{ 0.f };
         glm::vec2 _viewportSize{ 0.f };
+        std::optional<glm::vec2> _lastPickPosition;
         Entity _selectedEntity;
         OptionalRef<SceneGizmosRenderer> _gizmos;
         OptionalRef<TransformGizmo> _transformGizmo;

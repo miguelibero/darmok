@@ -277,10 +277,15 @@ namespace darmok
         return result;
     }
 
-    std::optional<ConstSceneDefinitionWrapper::RaycastHit> ConstSceneDefinitionWrapper::raycast(const Ray& ray, float maxDistance) const noexcept
+    std::vector<ConstSceneDefinitionWrapper::RaycastHit> ConstSceneDefinitionWrapper::raycastAll(const Ray& ray, float maxDistance) const noexcept
     {
-        std::optional<RaycastHit> result;
-        float closestDistance = maxDistance;
+        struct Hit
+        {
+            RaycastHit hit;
+            float far;
+        };
+        std::vector<Hit> hits;
+        const auto dirLength = glm::length(ray.direction);
 
         for(const auto entity : getEntities())
         {
@@ -290,39 +295,62 @@ namespace darmok
                 continue;
             }
 
-            const auto worldMatrix = getWorldMatrix(entity);
-            const auto inverseWorld = glm::inverse(worldMatrix);
-
-            const auto localRay = ray * inverseWorld;
-            if(bounds.contains(localRay.origin))
-            {
-                continue;
-            }
-            const auto distance = localRay.intersect(bounds);
-
-            if(!distance)
+            // direction is not renormalized, so local ray parameters are valid in world space
+            const auto localRay = ray * glm::inverse(getWorldMatrix(entity));
+            const auto range = localRay.intersect(bounds);
+            if(!range)
             {
                 continue;
             }
 
-            const auto worldPosition = ray * *distance;
-            const float worldDistance = glm::length(
-                worldPosition - ray.origin);
-
-            if(worldDistance >= closestDistance)
+            const auto tNear = range->enterDistance;
+            const auto distance = tNear * dirLength;
+            if(distance >= maxDistance)
             {
                 continue;
             }
-
-            closestDistance = worldDistance;
-
-            result = RaycastHit{
-                .entity = entity,
-                .distance = worldDistance,
-                .position = worldPosition};
+            Hit hit{
+                RaycastHit{
+                    .entity = entity,
+                    .distance = distance,
+                    .position = ray * tNear,
+                    .length = (range->exitDistance - tNear) * dirLength,
+                },
+                range->exitDistance * dirLength,
+            };
+            const auto pos = std::lower_bound(hits.begin(), hits.end(), hit,
+                [](const Hit& a, const Hit& b) { return a.hit.distance < b.hit.distance; });
+            hits.insert(pos, std::move(hit));
+        }
+        if(hits.empty())
+        {
+            return {};
         }
 
+        // boxes overlapping the closest one along the ray compete, shortest chord first
+        const auto closestFar = hits.front().far;
+        const auto overlapEnd = std::find_if(hits.begin(), hits.end(),
+            [closestFar](const Hit& h) { return h.hit.distance > closestFar; });
+        std::stable_sort(hits.begin(), overlapEnd,
+            [](const Hit& a, const Hit& b) { return a.hit.length < b.hit.length; });
+
+        std::vector<RaycastHit> result;
+        result.reserve(hits.size());
+        for(auto& h : hits)
+        {
+            result.push_back(std::move(h.hit));
+        }
         return result;
+    }
+
+    std::optional<ConstSceneDefinitionWrapper::RaycastHit> ConstSceneDefinitionWrapper::raycast(const Ray& ray, float maxDistance) const noexcept
+    {
+        auto hits = raycastAll(ray, maxDistance);
+        if(hits.empty())
+        {
+            return std::nullopt;
+        }
+        return hits.front();
     }
 
     size_t ConstSceneDefinitionWrapper::getComponentCount(IdType typeId) const noexcept

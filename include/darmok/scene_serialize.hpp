@@ -36,6 +36,7 @@ namespace darmok
             EntityId entity;
             float distance = 0.F;
             glm::vec3 position;
+            float length = 0.F;
         };
 
         ConstSceneDefinitionWrapper(const Definition& def) noexcept;
@@ -58,6 +59,7 @@ namespace darmok
         [[nodiscard]] size_t getComponentCount(IdType typeId) const noexcept;
         [[nodiscard]] bool empty() const noexcept;
 
+        [[nodiscard]] std::vector<RaycastHit> raycastAll(const Ray& ray, float maxDistance = std::numeric_limits<float>::max()) const noexcept;
         [[nodiscard]] std::optional<RaycastHit> raycast(const Ray& ray, float maxDistance = std::numeric_limits<float>::max()) const noexcept;
         [[nodiscard]] BoundingBox getEntityBounds(EntityId entity) const noexcept;
         [[nodiscard]] glm::mat4 getWorldMatrix(EntityId entity) const noexcept;

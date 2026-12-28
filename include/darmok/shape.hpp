@@ -320,6 +320,12 @@ namespace darmok
         glm::vec3 origin;
         glm::vec3 direction;
 
+        struct IntersectRange
+        {
+            float enterDistance;
+            float exitDistance;
+        };
+
         Ray(const glm::vec3& origin = glm::vec3{0}, const glm::vec3& dir = glm::vec3{0, 0, 1}) noexcept;
         explicit Ray(const Line& line) noexcept;
 
@@ -340,8 +346,8 @@ namespace darmok
         // returns distance to ray origin
         [[nodiscard]] std::optional<float> intersect(const Sphere& sphere) const noexcept;
 
-        // returns distance to ray origin
-        [[nodiscard]] std::optional<float> intersect(const BoundingBox& bounds) const noexcept;
+        // enterDistance is 0 if the origin is inside
+        [[nodiscard]] std::optional<IntersectRange> intersect(const BoundingBox& bounds) const noexcept;
 
         [[nodiscard]] std::optional<NormalIntersection> intersectNormal(const Sphere& sphere) const noexcept;
         [[nodiscard]] std::optional<DistanceIntersection> intersect(const Triangle& tri) const noexcept;
