@@ -52,6 +52,7 @@ namespace darmok::editor
         virtual ~IEditorAppComponent() = default;
         using MainMenuSection = EditorAppMainMenuSection;
         virtual expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept { return {}; };
+        virtual expected<void, std::string> renderContextMenu(EntityId entityId) noexcept { return {}; };
         virtual expected<void, std::string> init(EditorApp& app) noexcept { return {}; };
         virtual expected<void, std::string> shutdown() noexcept { return {}; };
         virtual expected<void, std::string> render() noexcept { return {}; };
@@ -156,6 +157,7 @@ namespace darmok::editor
         void onTreeEntityFocused(EntityId entityId) noexcept override;
         expected<EntityId, std::string> addEntity(EntityId parentEntity) noexcept override;
         bool destroyEntity(EntityId entityId) noexcept override;
+        expected<void, std::string> renderEntityContextMenu(EntityId entityId) noexcept override;
         expected<EntityId, std::string> reparentEntity(EntityId childEntity, EntityId parentEntity) noexcept override;
 
         // IEditorSceneViewDelegate

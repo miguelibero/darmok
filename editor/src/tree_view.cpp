@@ -184,6 +184,15 @@ namespace darmok::editor
             {
                 result = _delegate.addEntity(entityId);
             }
+
+            if (result)
+            {
+                auto menuResult = _delegate.renderEntityContextMenu(entityId);
+                if (!menuResult)
+                {
+                    result = unexpected{ std::move(menuResult).error() };
+                }
+            }
         }
 
         return result;

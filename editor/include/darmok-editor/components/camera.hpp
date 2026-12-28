@@ -17,6 +17,7 @@ namespace darmok::editor
     {
     public:
         expected<void, std::string> renderMainMenu(MainMenuSection section) noexcept override;
+        expected<void, std::string> renderContextMenu(EntityId entityId) noexcept override;
         expected<void, std::string> init(EditorApp& app) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
 
