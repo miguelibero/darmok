@@ -1344,10 +1344,7 @@ namespace darmok
 
     Task<SceneLoaderImpl::EntityResult> SceneLoaderImpl::load(std::stop_token stop, const Scene::Definition& sceneDef, Scene& scene) noexcept
     {
-        if(_scene.ptr() != &scene || _sceneDef.ptr() != &sceneDef)
-        {
-            _loader = entt::continuous_loader{scene.getRegistry()};
-        }
+        _loader = entt::continuous_loader{scene.getRegistry()};
         _sceneDef = sceneDef;
         _scene = scene;
         _typeId = 0;
