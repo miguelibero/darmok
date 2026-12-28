@@ -1,4 +1,5 @@
 #include <darmok-editor/scene_view.hpp>
+#include <algorithm>
 #include <darmok-editor/components/light.hpp>
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/scene_serialize.hpp>
@@ -1012,14 +1013,31 @@ namespace darmok::editor
         }
         auto ray = _cam->screenPointToRay({pos, 0.f});
 
-        if (auto hit = _sceneDef->raycast(ray))
+        auto hits = _sceneDef->raycastAll(ray);
+        if (hits.empty())
         {
-            _delegate.selectEntity(hit->entity);
+            _lastPickPosition.reset();
+            if (_delegate.getSelectedEntity())
+            {
+                _delegate.selectEntity(nullEntityId);
+            }
+            return;
         }
-        else if(_delegate.getSelectedEntity())
+
+        static const float cycleDistance = 4.f;
+        auto selected = _delegate.getSelectedEntity();
+        size_t index = 0;
+        if (_lastPickPosition && glm::distance(*_lastPickPosition, pos) <= cycleDistance)
         {
-            _delegate.selectEntity(nullEntityId);
+            auto itr = std::find_if(hits.begin(), hits.end(),
+                [selected](const auto& hit) { return hit.entity == selected; });
+            if (itr != hits.end())
+            {
+                index = (std::distance(hits.begin(), itr) + 1) % hits.size();
+            }
         }
+        _lastPickPosition = pos;
+        _delegate.selectEntity(hits[index].entity);
     }
 
     expected<void, std::string> EditorSceneView::update(float deltaTime) noexcept
