@@ -168,6 +168,7 @@ namespace darmok::editor
 
         // IEditorScriptViewDelegate
         void onScriptEntitySelected(EntityId entityId) noexcept override;
+        std::filesystem::path getScriptRootPath() const noexcept override;
 
         // IEditorSceneViewDelegate
         EntityId getSelectedEntity() const noexcept override;

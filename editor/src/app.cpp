@@ -785,6 +785,11 @@ namespace darmok::editor
         onObjectSelected(entityId);
     }
 
+    std::filesystem::path EditorApp::getScriptRootPath() const noexcept
+    {
+        return _proj.getPath().parent_path();
+    }
+
     const EditorSceneView& EditorApp::getSceneView() const noexcept
     {
         return _sceneView;

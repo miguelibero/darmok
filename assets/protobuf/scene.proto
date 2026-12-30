@@ -30,9 +30,11 @@ message Prefab {
 
 message LuaScript {
     string content = 1;
+    optional string script_path = 2;
 }
 
 message LuaScriptRunner {
+    string script_path = 1;
 }
 
 message Scene {

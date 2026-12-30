@@ -670,6 +670,11 @@ namespace darmok::editor
         return _sceneLoader.getComponentLoadContext();
     }
 
+    const std::filesystem::path& EditorProject::getPath() const noexcept
+    {
+        return _path;
+    }
+
     AssetPack& EditorProject::getAssets() noexcept
     {
 		return _sceneLoader.getAssetPack();

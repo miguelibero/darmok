@@ -6,6 +6,8 @@
 #include <TextEditor.h>
 #include <bx/bx.h>
 
+#include <filesystem>
+#include <optional>
 #include <string>
 #include <unordered_set>
 
@@ -21,6 +23,7 @@ namespace darmok::editor
     public:
         virtual ~IEditorScriptViewDelegate() = default;
         virtual void onScriptEntitySelected(EntityId entityId) noexcept = 0;
+        virtual std::filesystem::path getScriptRootPath() const noexcept = 0;
     };
 
     class EditorScriptView final
@@ -32,6 +35,7 @@ namespace darmok::editor
 
         expected<void, std::string> render() noexcept;
         void open(EntityId entityId) noexcept;
+        std::filesystem::path getRootPath() const noexcept;
 
     private:
         static constexpr double _applyDelay = 0.5;
@@ -42,6 +46,7 @@ namespace darmok::editor
         TextEditor _textEditor;
         EntityId _entity;
         std::string _appliedContent;
+        std::optional<std::filesystem::path> _filePath;
         bool _dirty;
         bool _focusRequested;
         double _lastChangeTime;
@@ -54,6 +59,7 @@ namespace darmok::editor
         void select(EntityId entityId) noexcept;
         void load() noexcept;
         void apply() noexcept;
+        std::optional<std::filesystem::path> getFilePath(EntityId entityId) const noexcept;
         std::string getEntityName(EntityId entityId) const noexcept;
     };
 }

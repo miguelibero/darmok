@@ -5,11 +5,13 @@
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/scene.hpp>
 #include <optional>
+#include <filesystem>
 
 namespace darmok
 {
     class LuaEntity;
     class LuaDelegate;
+    class IDataLoader;
 
     class LuaScript final
     {
@@ -21,6 +23,8 @@ namespace darmok
 
         expected<void, std::string> init(lua_State* L, const LuaEntity& entity) noexcept;
         expected<void, std::string> load(const Definition& def) noexcept;
+        void setDataLoader(IDataLoader& loader, const std::filesystem::path& basePath) noexcept;
+        static std::filesystem::path getFullPath(const std::filesystem::path& basePath, std::string_view scriptPath) noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<void, std::string> update(float deltaTime) noexcept;
 
@@ -28,11 +32,15 @@ namespace darmok
 
       private:
         std::string _content;
+        std::optional<std::string> _scriptPath;
+        std::filesystem::path _basePath;
+        OptionalRef<IDataLoader> _loader;
         std::optional<luabridge::LuaRef> _obj;
         std::unique_ptr<LuaDelegate> _update;
         std::unique_ptr<LuaEntity> _entity;
 
         expected<void, std::string> doInit() noexcept;
+        expected<void, std::string> loadContent() noexcept;
     };
 
     class LuaScriptRunner final : public ITypeSceneComponent<LuaScriptRunner>
@@ -52,6 +60,8 @@ namespace darmok
       private:
         lua_State* _luaView = nullptr;
         LuaStatePtr _lua;
+        std::filesystem::path _scriptPath;
+        OptionalRef<IDataLoader> _loader;
         std::weak_ptr<Scene> _scenePtr;
         OptionalRef<Scene> _scene;
         std::vector<Entity> _entities;

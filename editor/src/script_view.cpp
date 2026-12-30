@@ -3,7 +3,10 @@
 #include <darmok/scene_serialize.hpp>
 #include <darmok/transform.hpp>
 
+#include <darmok/data.hpp>
 #include <imgui.h>
+
+#include <fstream>
 
 namespace darmok::editor
 {
@@ -45,6 +48,30 @@ namespace darmok::editor
         return name;
     }
 
+    std::optional<std::filesystem::path> EditorScriptView::getFilePath(EntityId entityId) const noexcept
+    {
+        auto def = std::as_const(_sceneDef).getComponent<LuaScript::Definition>(entityId);
+        if (!def || !def->has_script_path())
+        {
+            return std::nullopt;
+        }
+        return LuaScript::getFullPath(getRootPath(), def->script_path());
+    }
+
+    std::filesystem::path EditorScriptView::getRootPath() const noexcept
+    {
+        std::filesystem::path path;
+        if (auto runner = std::as_const(_sceneDef).getSceneComponent<LuaScriptRunner::Definition>())
+        {
+            path = runner->script_path();
+        }
+        if (path.is_relative())
+        {
+            path = _delegate.getScriptRootPath() / path;
+        }
+        return path;
+    }
+
     void EditorScriptView::updateTreeEntities() noexcept
     {
         _treeEntities.clear();
@@ -78,11 +105,23 @@ namespace darmok::editor
     {
         _dirty = false;
         _appliedContent.clear();
+        _filePath.reset();
         if (_entity != nullEntityId)
         {
             if (auto def = std::as_const(_sceneDef).getComponent<LuaScript::Definition>(_entity))
             {
-                _appliedContent = def->content();
+                _filePath = getFilePath(_entity);
+                if (_filePath)
+                {
+                    if (auto data = Data::fromFile(*_filePath))
+                    {
+                        _appliedContent = std::string{ data.value().stringView() };
+                    }
+                }
+                else
+                {
+                    _appliedContent = def->content();
+                }
             }
             else
             {
@@ -106,6 +145,12 @@ namespace darmok::editor
             return;
         }
         _appliedContent = _textEditor.GetText();
+        if (_filePath)
+        {
+            std::ofstream out{ *_filePath, std::ios::binary | std::ios::trunc };
+            out << _appliedContent;
+            return;
+        }
         def->set_content(_appliedContent);
         _sceneDef.setEntityComponent(_entity, *def);
     }
@@ -191,7 +236,7 @@ namespace darmok::editor
                 load();
                 return;
             }
-            if (def->content() != _appliedContent)
+            if (getFilePath(_entity) != _filePath || (!_filePath && def->content() != _appliedContent))
             {
                 load();
             }

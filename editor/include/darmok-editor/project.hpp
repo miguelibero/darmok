@@ -72,6 +72,7 @@ namespace darmok::editor
         OptionalRef<const Camera> getCamera() const noexcept;
         IComponentLoadContext& getComponentLoadContext() noexcept;
         const IComponentLoadContext& getComponentLoadContext() const noexcept;
+        const std::filesystem::path& getPath() const noexcept;
         AssetPack& getAssets() noexcept;
         const AssetPack& getAssets() const noexcept;
 

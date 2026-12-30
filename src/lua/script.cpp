@@ -2,6 +2,8 @@
 #include "lua/scene.hpp"
 #include "lua/utils.hpp"
 #include <algorithm>
+#include <darmok/asset.hpp>
+#include <darmok/data.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/lua_script.hpp>
 #include <darmok/scene.hpp>
@@ -38,6 +40,14 @@ end
     expected<void, std::string> LuaScript::load(const Definition& def) noexcept
     {
         _content = def.content();
+        if(def.has_script_path())
+        {
+            _scriptPath = def.script_path();
+        }
+        else
+        {
+            _scriptPath.reset();
+        }
         if(_entity)
         {
             return doInit();
@@ -45,10 +55,47 @@ end
         return {};
     }
 
+    void LuaScript::setDataLoader(IDataLoader& loader, const std::filesystem::path& basePath) noexcept
+    {
+        _loader = loader;
+        _basePath = basePath;
+    }
+
+    std::filesystem::path LuaScript::getFullPath(const std::filesystem::path& basePath, std::string_view scriptPath) noexcept
+    {
+        std::filesystem::path path{scriptPath};
+        if(path.is_relative())
+        {
+            path = basePath / path;
+        }
+        return path;
+    }
+
+    expected<void, std::string> LuaScript::loadContent() noexcept
+    {
+        if(!_scriptPath)
+        {
+            return {};
+        }
+        auto const path = getFullPath(_basePath, *_scriptPath);
+        auto data = _loader ? _loader->load(path) : Data::fromFile(path);
+        if(!data)
+        {
+            return unexpected{std::move(data).error()};
+        }
+        _content = std::string{data.value().stringView()};
+        return {};
+    }
+
     expected<void, std::string> LuaScript::init(lua_State* L, const LuaEntity& entity) noexcept
     {
         return catchExceptions([&] -> expected<void, std::string>
         {
+            auto contentResult = loadContent();
+            if(!contentResult)
+            {
+                return contentResult;
+            }
             auto env = luabridge::newTable(L);
             auto meta = luabridge::newTable(L);
             meta["__index"] = luabridge::getGlobal(L, "_G");
@@ -142,6 +189,7 @@ end
                 _luaView = _lua.get();
             }
             _scene = scene;
+            _loader = app.getAssets().getDataLoader();
             auto appSceneResult = app.getOrAddComponent<SceneAppComponent>();
             if(!appSceneResult)
             {
@@ -159,6 +207,7 @@ end
             for(auto const entity : _scene->getComponents<LuaScript>())
             {
                 auto const comp = _scene->getComponent<LuaScript>(entity);
+                comp->setDataLoader(*_loader, _scriptPath);
                 auto result = comp->init(_luaView, LuaEntity{entity, _scenePtr});
                 if(!result)
                 {
@@ -170,8 +219,9 @@ end
         });
     }
 
-    expected<void, std::string> LuaScriptRunner::load(const Definition& /*def*/) noexcept
+    expected<void, std::string> LuaScriptRunner::load(const Definition& def) noexcept
     {
+        _scriptPath = def.script_path();
         return {};
     }
 
@@ -196,6 +246,7 @@ end
         }
         _entities.clear();
         _lua.reset();
+        _loader.reset();
         _luaView = nullptr;
         return {};
     }
@@ -234,6 +285,7 @@ end
             auto const comp = _scene->getComponent<LuaScript>(entity);
             if(!updatingEntity(entity))
             {
+                comp->setDataLoader(*_loader, _scriptPath);
                 auto result = comp->init(_luaView, LuaEntity{entity, _scenePtr});
                 if(!result)
                 {

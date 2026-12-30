@@ -66,13 +66,39 @@ namespace darmok::editor
         return "Lua Script";
     }
 
-    LuaScriptInspectorEditor::RenderResult LuaScriptInspectorEditor::renderType(LuaScript::Definition&) noexcept
+    LuaScriptInspectorEditor::RenderResult LuaScriptInspectorEditor::renderType(LuaScript::Definition& def) noexcept
     {
+        auto changed = false;
+        auto const root = _app.getScriptView().getRootPath();
+        if (ImguiUtils::drawProtobufInput("Script Path", "script_path", def))
+        {
+            if (def.script_path().empty())
+            {
+                def.clear_script_path();
+            }
+            changed = true;
+        }
+        std::filesystem::path path = def.script_path();
+        FileDialogOptions dialogOptions;
+        dialogOptions.filters = { "*.lua" };
+        dialogOptions.filterDesc = "Lua Scripts";
+        dialogOptions.defaultPath = root;
+        if (_app.drawFileInput("Select Script", path, dialogOptions) && path != def.script_path())
+        {
+            std::error_code ec;
+            auto rel = std::filesystem::relative(path, root, ec);
+            if (!ec && !rel.empty() && *rel.begin() != "..")
+            {
+                path = rel;
+            }
+            def.set_script_path(path.generic_string());
+            changed = true;
+        }
         if (ImGui::Button("Edit Script"))
         {
             _app.getScriptView().open(_app.getInspectorView().getSelectedEntity());
         }
-        return false;
+        return changed;
     }
 
     std::string LuaScriptRunnerInspectorEditor::getTitle() const noexcept
@@ -82,6 +108,6 @@ namespace darmok::editor
 
     LuaScriptRunnerInspectorEditor::RenderResult LuaScriptRunnerInspectorEditor::renderType(LuaScriptRunner::Definition& def) noexcept
     {
-        return false;
+        return ImguiUtils::drawProtobufInput("Script Path", "script_path", def);
     }
 }
