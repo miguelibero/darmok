@@ -69,7 +69,7 @@ namespace darmok::editor
     LuaScriptInspectorEditor::RenderResult LuaScriptInspectorEditor::renderType(LuaScript::Definition& def) noexcept
     {
         auto changed = false;
-        auto const root = _app.getScriptView().getRootPath();
+        auto const root = _app.getProject().getScriptRootPath();
         if (ImguiUtils::drawProtobufInput("Script Path", "script_path", def))
         {
             if (def.script_path().empty())

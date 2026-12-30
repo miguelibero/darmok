@@ -35,7 +35,6 @@ namespace darmok::editor
 
         expected<void, std::string> render() noexcept;
         void open(EntityId entityId) noexcept;
-        std::filesystem::path getRootPath() const noexcept;
 
     private:
         static constexpr double _applyDelay = 0.5;

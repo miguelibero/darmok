@@ -55,21 +55,7 @@ namespace darmok::editor
         {
             return std::nullopt;
         }
-        return LuaScript::getFullPath(getRootPath(), def->script_path());
-    }
-
-    std::filesystem::path EditorScriptView::getRootPath() const noexcept
-    {
-        std::filesystem::path path;
-        if (auto runner = std::as_const(_sceneDef).getSceneComponent<LuaScriptRunner::Definition>())
-        {
-            path = runner->script_path();
-        }
-        if (path.is_relative())
-        {
-            path = _delegate.getScriptRootPath() / path;
-        }
-        return path;
+        return LuaScript::getFullPath(_delegate.getScriptRootPath(), def->script_path());
     }
 
     void EditorScriptView::updateTreeEntities() noexcept

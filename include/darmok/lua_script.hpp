@@ -4,12 +4,15 @@
 #include <darmok/lua.hpp>
 #include <darmok/protobuf/scene.pb.h>
 #include <darmok/scene.hpp>
-#include <optional>
 #include <filesystem>
+#include <optional>
+#include <string>
+#include <string_view>
 
 namespace darmok
 {
     class LuaEntity;
+    class SceneDefinitionWrapper;
     class LuaDelegate;
     class IDataLoader;
 
@@ -33,6 +36,7 @@ namespace darmok
       private:
         std::string _content;
         std::optional<std::string> _scriptPath;
+        bool _compiled = false;
         std::filesystem::path _basePath;
         OptionalRef<IDataLoader> _loader;
         std::optional<luabridge::LuaRef> _obj;
@@ -43,6 +47,24 @@ namespace darmok
         expected<void, std::string> loadContent() noexcept;
     };
 
+    struct DARMOK_EXPORT LuaCompilerConfig final
+    {
+        std::filesystem::path rootPath;
+        bool strip = true;
+    };
+
+    class DARMOK_EXPORT LuaCompiler final
+    {
+      public:
+        using Config = LuaCompilerConfig;
+
+        LuaCompiler(Config config = {}) noexcept;
+        [[nodiscard]] expected<std::string, std::string> operator()(std::string_view source, const std::string& name = {}) const noexcept;
+        expected<void, std::string> operator()(SceneDefinitionWrapper& scene) const noexcept;
+
+      private:
+        Config _config;
+    };
     class LuaScriptRunner final : public ITypeSceneComponent<LuaScriptRunner>
     {
       public:

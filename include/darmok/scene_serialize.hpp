@@ -900,11 +900,15 @@ namespace darmok
         using Config = SceneDefinitionCompilerConfig;
         using Definition = protobuf::Scene;
 
+        using Step = std::function<expected<void, std::string>(SceneDefinitionWrapper&)>;
+
         SceneDefinitionCompiler(Config config = {}, OptionalRef<IProgramDefinitionLoader> progLoader = nullptr) noexcept;
+        SceneDefinitionCompiler& addStep(Step step) noexcept;
         expected<void, std::string> operator()(Definition& def);
 
       private:
         Config _config;
+        std::vector<Step> _steps;
         bx::DefaultAllocator _defAlloc;
         OptionalRef<IProgramDefinitionLoader> _progLoader;
     };

@@ -8,6 +8,8 @@
 #include <darmok/lua_script.hpp>
 #include <darmok/scene.hpp>
 #include <darmok/scene_fwd.hpp>
+#include <darmok/scene_serialize.hpp>
+#include <darmok/string.hpp>
 #include <memory>
 #include <string_view>
 #include <utility>
@@ -40,6 +42,7 @@ end
     expected<void, std::string> LuaScript::load(const Definition& def) noexcept
     {
         _content = def.content();
+        _compiled = def.compiled();
         if(def.has_script_path())
         {
             _scriptPath = def.script_path();
@@ -105,7 +108,14 @@ end
             lua_pop(L, 1);
             env["entity"] = entity;
 
-            if(luaL_loadbuffer(L, _content.data(), _content.size(), _content.c_str()) != LUA_OK)
+#ifdef DARMOK_LUAU
+            auto const loadResult = _compiled
+                ? luau_load(L, "=script", _content.data(), _content.size(), 0)
+                : luaL_loadbuffer(L, _content.data(), _content.size(), _content.c_str());
+#else
+            auto const loadResult = luaL_loadbuffer(L, _content.data(), _content.size(), _compiled ? "=script" : _content.c_str());
+#endif
+            if(loadResult != LUA_OK)
             {
                 std::string const err = lua_tostring(L, -1);
                 lua_pop(L, 1);
@@ -299,6 +309,107 @@ end
             {
                 return result;
             }
+        }
+        return {};
+    }
+
+    LuaCompiler::LuaCompiler(Config config) noexcept
+        : _config{std::move(config)}
+    {
+    }
+
+#ifndef DARMOK_LUAU
+    namespace
+    {
+        int luaCompilerWriter(lua_State*, const void* data, size_t size, void* userdata)
+        {
+            static_cast<std::string*>(userdata)->append(static_cast<const char*>(data), size);
+            return 0;
+        }
+    }
+#endif
+
+    expected<std::string, std::string> LuaCompiler::operator()(std::string_view source, const std::string& name) const noexcept
+    {
+#ifdef DARMOK_LUAU
+        lua_CompileOptions options{};
+        options.optimizationLevel = 1;
+        options.debugLevel = _config.strip ? 0 : 1;
+        size_t size = 0;
+        char* bytecode = luau_compile(source.data(), source.size(), &options, &size);
+        if(bytecode == nullptr)
+        {
+            return unexpected<std::string>{"failed to compile lua script"};
+        }
+        std::string result{bytecode, size};
+        free(bytecode);
+        // luau reports syntax errors as bytecode that raises an error when run
+        if(!result.empty() && result.front() == 0)
+        {
+            return unexpected<std::string>{result.substr(1)};
+        }
+        return result;
+#else
+        std::unique_ptr<lua_State, decltype(&lua_close)> L{luaL_newstate(), &lua_close};
+        if(!L)
+        {
+            return unexpected<std::string>{"failed to create lua state"};
+        }
+        auto const chunkName = name.empty() ? std::string{"=script"} : name;
+        if(luaL_loadbuffer(L.get(), source.data(), source.size(), chunkName.c_str()) != LUA_OK)
+        {
+            auto const msg = lua_tostring(L.get(), -1);
+            return unexpected<std::string>{msg ? msg : "unknown error"};
+        }
+        std::string result;
+#if LUA_VERSION_NUM >= 502
+        auto const dumped = lua_dump(L.get(), luaCompilerWriter, &result, _config.strip ? 1 : 0);
+#else
+        auto const dumped = lua_dump(L.get(), luaCompilerWriter, &result);
+#endif
+        if(dumped != 0)
+        {
+            return unexpected<std::string>{"failed to dump lua bytecode"};
+        }
+        return result;
+#endif
+    }
+
+    expected<void, std::string> LuaCompiler::operator()(SceneDefinitionWrapper& scene) const noexcept
+    {
+        for(auto const entity : scene.getEntities())
+        {
+            auto def = std::as_const(scene).getComponent<LuaScript::Definition>(entity);
+            if(!def || def->compiled())
+            {
+                continue;
+            }
+            std::string name = "=script";
+            std::string source;
+            if(def->has_script_path())
+            {
+                auto const path = LuaScript::getFullPath(_config.rootPath, def->script_path());
+                auto data = Data::fromFile(path);
+                if(!data)
+                {
+                    return unexpected{StringUtils::format("failed to read script {}: {}", path.generic_string(), data.error())};
+                }
+                source = std::string{data.value().stringView()};
+                name = "@" + def->script_path();
+            }
+            else
+            {
+                source = def->content();
+            }
+            auto result = (*this)(source, name);
+            if(!result)
+            {
+                return unexpected{StringUtils::format("failed to compile script of entity {}: {}", entity, result.error())};
+            }
+            def->set_content(std::move(result).value());
+            def->clear_script_path();
+            def->set_compiled(true);
+            scene.setEntityComponent(entity, *def);
         }
         return {};
     }

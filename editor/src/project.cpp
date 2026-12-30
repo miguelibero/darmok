@@ -25,6 +25,7 @@
 #include <darmok/transform.hpp>
 #include <darmok/environment.hpp>
 #include <darmok/light.hpp>
+#include <darmok/lua_script.hpp>
 #include <darmok/shadow.hpp>
 #include <darmok/render_deferred.hpp>
 #include <darmok/culling.hpp>
@@ -186,6 +187,7 @@ namespace darmok::editor
         }
         auto path = result->front();
         SceneDefinitionCompiler compiler{};
+        compiler.addStep(LuaCompiler{ { .rootPath = getScriptRootPath() } });
         auto sceneDef = _sceneDef;
         DARMOK_CO_TRY_PREFIX(compiler(sceneDef), "compiling scene");
         DARMOK_CO_TRY_PREFIX(protobuf::write(sceneDef, path), "writing scene");
@@ -673,6 +675,20 @@ namespace darmok::editor
     const std::filesystem::path& EditorProject::getPath() const noexcept
     {
         return _path;
+    }
+
+    std::filesystem::path EditorProject::getScriptRootPath() const noexcept
+    {
+        std::filesystem::path path;
+        if (auto runner = std::as_const(_sceneDefWrapper).getSceneComponent<LuaScriptRunner::Definition>())
+        {
+            path = runner->script_path();
+        }
+        if (path.is_relative())
+        {
+            path = _path.parent_path() / path;
+        }
+        return path;
     }
 
     AssetPack& EditorProject::getAssets() noexcept

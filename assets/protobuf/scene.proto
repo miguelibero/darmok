@@ -31,6 +31,7 @@ message Prefab {
 message LuaScript {
     string content = 1;
     optional string script_path = 2;
+    bool compiled = 3;
 }
 
 message LuaScriptRunner {

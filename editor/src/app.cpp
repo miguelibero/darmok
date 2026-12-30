@@ -787,7 +787,7 @@ namespace darmok::editor
 
     std::filesystem::path EditorApp::getScriptRootPath() const noexcept
     {
-        return _proj.getPath().parent_path();
+        return _proj.getScriptRootPath();
     }
 
     const EditorSceneView& EditorApp::getSceneView() const noexcept

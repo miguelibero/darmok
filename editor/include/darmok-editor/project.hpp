@@ -73,6 +73,7 @@ namespace darmok::editor
         IComponentLoadContext& getComponentLoadContext() noexcept;
         const IComponentLoadContext& getComponentLoadContext() const noexcept;
         const std::filesystem::path& getPath() const noexcept;
+        std::filesystem::path getScriptRootPath() const noexcept;
         AssetPack& getAssets() noexcept;
         const AssetPack& getAssets() const noexcept;
 

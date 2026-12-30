@@ -1741,6 +1741,12 @@ namespace darmok
     {
     }
 
+    SceneDefinitionCompiler& SceneDefinitionCompiler::addStep(Step step) noexcept
+    {
+        _steps.push_back(std::move(step));
+        return *this;
+    }
+
     expected<void, std::string> SceneDefinitionCompiler::operator()(Definition& def)
     {
         SceneDefinitionWrapper scene{def};
@@ -1786,6 +1792,15 @@ namespace darmok
             MeshConfig const config{.index32 = meshSrc.index32()};
             auto const def = MeshData{meshSrc}.createDefinition(vertexLayout, config);
             scene.setAsset(path, def);
+        }
+
+        for(auto& step : _steps)
+        {
+            auto result = step(scene);
+            if(!result)
+            {
+                return result;
+            }
         }
 
         return {};
