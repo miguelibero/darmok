@@ -56,6 +56,10 @@ namespace darmok
 
     expected<void, std::string> SkyboxRenderer::load(const Definition& def, IComponentLoadContext& context) noexcept
     {
+        if(def.texture_path().empty())
+        {
+            return {};
+        }
         auto texResult = context.getAssets().getTextureLoader().load(def.texture_path());
         if(!texResult)
         {

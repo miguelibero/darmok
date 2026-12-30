@@ -86,6 +86,8 @@ namespace darmok::editor
         // IObjectEditorDelegate
         Scene& getScene() noexcept override;
         OptionalRef<Camera> getEditorCamera() noexcept override;
+        Camera::Definition& getEditorCameraDefinition() noexcept override;
+        expected<void, std::string> updateEditorCameraComponent(const google::protobuf::Any& def) noexcept override;
         const Scene& getScene() const noexcept override;
         SceneDefinitionWrapper& getSceneDefinition() noexcept override;
         const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept override;

@@ -199,7 +199,34 @@ namespace darmok::editor
         {
             DARMOK_TRY(cam->load(def));
         }
-        return renderEditorCameraTransform(*cam);
+        auto transResult = renderEditorCameraTransform(*cam);
+        if (!transResult)
+        {
+            return transResult;
+        }
+        return renderEditorCameraComponents();
+    }
+
+    SceneInspectorEditor::RenderResult SceneInspectorEditor::renderEditorCameraComponents() noexcept
+    {
+        auto& camDef = getDelegate().getEditorCameraDefinition();
+        if (auto frame = ImguiUtils::beginFrame("Editor Camera Components"))
+        {
+            for (auto& compRef : CameraDefinitionWrapper{ camDef }.getComponents())
+            {
+                auto& comp = compRef.get();
+                auto result = renderChildEditor(comp, { .withTitle = true, .standalone = true });
+                if (!result)
+                {
+                    ImguiUtils::drawProtobufError(comp, result.error());
+                }
+                else if (result.value())
+                {
+                    DARMOK_TRY(getDelegate().updateEditorCameraComponent(comp));
+                }
+            }
+        }
+        return false;
     }
 
     SceneInspectorEditor::RenderResult SceneInspectorEditor::renderEditorCameraTransform(Camera& cam) noexcept

@@ -690,16 +690,46 @@ namespace darmok::editor
             .lookAt(glm::vec3{ 0 })
             .setName("Editor Camera");
         cam.setPerspective(glm::radians(60.f), 0.3f, 1000.f);
-
         std::shared_ptr<Texture> skybox;
         DARMOK_TRY_VALUE(skybox, _app.getAssets().getTextureLoader().load("skybox.bin"));
         DARMOK_TRY(cam.addComponent<SkyboxRenderer>(skybox));
-        DARMOK_TRY(cam.addComponent<GridRenderer>());
-        DARMOK_TRY(cam.addComponent<LightingRenderComponent>());
-        DARMOK_TRY(cam.addComponent<ShadowRenderer>());
-        DARMOK_TRY(cam.addComponent<DeferredRenderer>());
-        DARMOK_TRY(cam.addComponent<FrustumCuller>());
+        _camEntity = camEntity;
         _cam = cam;
+
+        if (_camDef.components_size() == 0)
+        {
+            CameraDefinitionWrapper camDefWrap{ _camDef };
+            camDefWrap.setComponent(SkyboxRenderer::createDefinition());
+            camDefWrap.setComponent(GridRenderer::createDefinition());
+            camDefWrap.setComponent(LightingRenderComponent::createDefinition());
+            camDefWrap.setComponent(ShadowRenderer::createDefinition());
+            camDefWrap.setComponent(DeferredRenderer::createDefinition());
+            camDefWrap.setComponent(FrustumCuller::createDefinition());
+        }
+        return updateCameraComponents();
+    }
+
+    expected<void, std::string> EditorProject::updateCameraComponents() noexcept
+    {
+        for (auto& comp : CameraDefinitionWrapper{ _camDef }.getComponents())
+        {
+            DARMOK_TRY(updateCameraComponent(comp.get()));
+        }
+        return {};
+    }
+
+    Camera::Definition& EditorProject::getCameraDefinition() noexcept
+    {
+        return _camDef;
+    }
+
+    expected<void, std::string> EditorProject::updateCameraComponent(const google::protobuf::Any& def) noexcept
+    {
+        if (!_cam)
+        {
+            return unexpected{ "missing editor camera" };
+        }
+        getCameraComponentUpdater().updateComponent(_camEntity, def);
         return {};
     }
 

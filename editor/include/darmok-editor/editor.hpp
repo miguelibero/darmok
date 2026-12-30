@@ -34,6 +34,8 @@ namespace darmok::editor
         virtual ~IObjectEditorDelegate() = default;
         virtual Scene& getScene() noexcept = 0;
         virtual OptionalRef<Camera> getEditorCamera() noexcept = 0;
+        virtual Camera::Definition& getEditorCameraDefinition() noexcept = 0;
+        virtual expected<void, std::string> updateEditorCameraComponent(const google::protobuf::Any& def) noexcept = 0;
         virtual const Scene& getScene() const noexcept = 0;
         virtual SceneDefinitionWrapper& getSceneDefinition() noexcept = 0;
         virtual const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept = 0;
@@ -254,6 +256,10 @@ namespace darmok::editor
     private:
         RenderResult afterRender(Definition& def, const RenderOptions& options, bool changed) noexcept override
         {
+            if(options.standalone)
+            {
+                return ObjectEditor<Definition>::afterRender(def, options, changed);
+            }
             auto entityIdPtr = std::get_if<EntityId>(&options.parentId);
             if(!entityIdPtr)
             {

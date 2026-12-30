@@ -13,7 +13,10 @@
 #include <darmok/task.hpp>
 #include <darmok/progress.hpp>
 
+#include <darmok/camera.hpp>
+
 #include <filesystem>
+#include <functional>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -63,6 +66,9 @@ namespace darmok::editor
         const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept;
         SceneDefinitionWrapper& getSceneDefinition() noexcept;
         OptionalRef<Camera> getCamera() noexcept;
+        Camera::Definition& getCameraDefinition() noexcept;
+        expected<void, std::string> updateCameraComponents() noexcept;
+        expected<void, std::string> updateCameraComponent(const google::protobuf::Any& def) noexcept;
         OptionalRef<const Camera> getCamera() const noexcept;
         IComponentLoadContext& getComponentLoadContext() noexcept;
         const IComponentLoadContext& getComponentLoadContext() const noexcept;
@@ -72,6 +78,8 @@ namespace darmok::editor
     private:
         App& _app;
         OptionalRef<Camera> _cam;
+        Camera::Definition _camDef;
+        Entity _camEntity = entt::null;
         std::shared_ptr<Scene> _scene;
 		SceneLoader _sceneLoader;
 

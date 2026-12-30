@@ -130,7 +130,7 @@ namespace darmok::editor
         DARMOK_TRY(addComponent<TextureEditorAppComponent>());
         DARMOK_TRY(addComponent<TransformEditorAppComponent>());
 
-        return {};
+        return _proj.updateCameraComponents();
     }
 
     expected<void, std::string> EditorApp::shutdown() noexcept
@@ -803,6 +803,16 @@ namespace darmok::editor
     OptionalRef<Camera> EditorApp::getEditorCamera() noexcept
     {
         return _proj.getCamera();
+    }
+
+    Camera::Definition& EditorApp::getEditorCameraDefinition() noexcept
+    {
+        return _proj.getCameraDefinition();
+    }
+
+    expected<void, std::string> EditorApp::updateEditorCameraComponent(const google::protobuf::Any& def) noexcept
+    {
+        return _proj.updateCameraComponent(def);
     }
 
     const Scene& EditorApp::getScene() const noexcept

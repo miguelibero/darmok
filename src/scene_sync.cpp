@@ -19,7 +19,7 @@ namespace darmok
         return *this;
     }
 
-    void SceneDefinitionComponentUpdater::onSceneComponentUpdated(const Any& comp) noexcept
+    void SceneDefinitionComponentUpdater::updateComponent(const Any& comp) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(comp));
         if(itr == _updateDelegates.end())
@@ -32,7 +32,12 @@ namespace darmok
         }
     }
 
-    void SceneDefinitionComponentUpdater::onSceneComponentRemoved(const Any& comp) noexcept
+    void SceneDefinitionComponentUpdater::onSceneComponentUpdated(const Any& comp) noexcept
+    {
+        updateComponent(comp);
+    }
+
+    void SceneDefinitionComponentUpdater::removeComponent(const Any& comp) noexcept
     {
         auto itr = _removeDelegates.find(protobuf::getTypeId(comp));
         if(itr == _removeDelegates.end())
@@ -43,6 +48,11 @@ namespace darmok
         {
             delegate(comp);
         }
+    }
+
+    void SceneDefinitionComponentUpdater::onSceneComponentRemoved(const Any& comp) noexcept
+    {
+        removeComponent(comp);
     }
 
     SceneDefinitionEntityComponentUpdater::SceneDefinitionEntityComponentUpdater(SceneLoader& loader) noexcept
@@ -67,7 +77,7 @@ namespace darmok
         return _loader.getComponentLoadContext();
     }
 
-    void SceneDefinitionEntityComponentUpdater::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    void SceneDefinitionEntityComponentUpdater::updateComponent(Entity entity, const Any& comp) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(comp));
         if(itr == _updateDelegates.end())
@@ -76,11 +86,26 @@ namespace darmok
         }
         for(auto& delegate : itr->second)
         {
-            delegate(entityId, comp);
+            delegate(entity, comp);
         }
     }
 
-    void SceneDefinitionEntityComponentUpdater::onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    void SceneDefinitionEntityComponentUpdater::onEntityComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    {
+        auto entity = getLoadContext().getEntity(entityId);
+        if(entity == entt::null)
+        {
+            entity = _loader.addEntity(entityId);
+        }
+        if(entity == entt::null)
+        {
+            logError("failed to create scene entity");
+            return;
+        }
+        updateComponent(entity, comp);
+    }
+
+    void SceneDefinitionEntityComponentUpdater::removeComponent(Entity entity, const Any& comp) noexcept
     {
         auto itr = _removeDelegates.find(protobuf::getTypeId(comp));
         if(itr == _removeDelegates.end())
@@ -89,7 +114,16 @@ namespace darmok
         }
         for(auto& delegate : itr->second)
         {
-            delegate(entityId, comp);
+            delegate(entity, comp);
+        }
+    }
+
+    void SceneDefinitionEntityComponentUpdater::onEntityComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    {
+        auto entity = getLoadContext().getEntity(entityId);
+        if(entity != entt::null)
+        {
+            removeComponent(entity, comp);
         }
     }
 
@@ -110,7 +144,7 @@ namespace darmok
         return *this;
     }
 
-    void SceneDefinitionCameraComponentUpdater::onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    void SceneDefinitionCameraComponentUpdater::updateComponent(Entity entity, const Any& comp) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(comp));
         if(itr == _updateDelegates.end())
@@ -119,11 +153,11 @@ namespace darmok
         }
         for(auto& delegate : itr->second)
         {
-            delegate(entityId, comp);
+            delegate(entity, comp);
         }
     }
 
-    void SceneDefinitionCameraComponentUpdater::onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    void SceneDefinitionCameraComponentUpdater::removeComponent(Entity entity, const Any& comp) noexcept
     {
         auto itr = _removeDelegates.find(protobuf::getTypeId(comp));
         if(itr == _removeDelegates.end())
@@ -132,8 +166,18 @@ namespace darmok
         }
         for(auto& delegate : itr->second)
         {
-            delegate(entityId, comp);
+            delegate(entity, comp);
         }
+    }
+
+    void SceneDefinitionCameraComponentUpdater::onCameraComponentUpdated(EntityId entityId, const Any& comp) noexcept
+    {
+        updateComponent(_loadContext.getEntity(entityId), comp);
+    }
+
+    void SceneDefinitionCameraComponentUpdater::onCameraComponentRemoved(EntityId entityId, const Any& comp) noexcept
+    {
+        removeComponent(_loadContext.getEntity(entityId), comp);
     }
 
     SceneDefinitionAssetUpdater::SceneDefinitionAssetUpdater(IComponentLoadContext& loadContex) noexcept
@@ -153,7 +197,7 @@ namespace darmok
         return *this;
     }
 
-    void SceneDefinitionAssetUpdater::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
+    void SceneDefinitionAssetUpdater::updateAsset(const std::filesystem::path& path, const Any& asset) noexcept
     {
         auto itr = _updateDelegates.find(protobuf::getTypeId(asset));
         if(itr == _updateDelegates.end())
@@ -166,7 +210,12 @@ namespace darmok
         }
     }
 
-    void SceneDefinitionAssetUpdater::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
+    void SceneDefinitionAssetUpdater::onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+        updateAsset(path, asset);
+    }
+
+    void SceneDefinitionAssetUpdater::removeAsset(const std::filesystem::path& path, const Any& asset) noexcept
     {
         auto itr = _removeDelegates.find(protobuf::getTypeId(asset));
         if(itr == _removeDelegates.end())
@@ -177,6 +226,11 @@ namespace darmok
         {
             delegate(path, asset);
         }
+    }
+
+    void SceneDefinitionAssetUpdater::onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept
+    {
+        removeAsset(path, asset);
     }
 
     SceneDefinitionAssetReferenceUpdater::SceneDefinitionAssetReferenceUpdater(SceneDefinitionWrapper& scene) noexcept

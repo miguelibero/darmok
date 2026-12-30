@@ -132,6 +132,9 @@ namespace darmok
         SceneDefinitionComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
         SceneDefinitionComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
+        void updateComponent(const Any& comp) noexcept;
+        void removeComponent(const Any& comp) noexcept;
+
         template <typename T, typename Def = T::Definition>
         SceneDefinitionComponentUpdater& addType()
         {
@@ -175,18 +178,21 @@ namespace darmok
     class SceneDefinitionEntityComponentUpdater : public ISceneDefinitionEntityComponentListener
     {
       public:
-        using Delegate = std::function<void(EntityId entityId, const Any& def)>;
+        using Delegate = std::function<void(Entity entity, const Any& def)>;
 
         SceneDefinitionEntityComponentUpdater(SceneLoader& loader) noexcept;
 
         SceneDefinitionEntityComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
         SceneDefinitionEntityComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
+        void updateComponent(Entity entity, const Any& comp) noexcept;
+        void removeComponent(Entity entity, const Any& comp) noexcept;
+
         template <typename T, typename Def = T::Definition>
         SceneDefinitionEntityComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
-            addUpdateDelegate(typeId, [this](EntityId entityId, const Any& any)
+            addUpdateDelegate(typeId, [this](Entity entity, const Any& any)
             {
                 Def def;
                 if(!any.UnpackTo(&def))
@@ -194,28 +200,13 @@ namespace darmok
                     return;
                 }
                 auto& context = getLoadContext();
-                auto entity = context.getEntity(entityId);
-                if(entity == entt::null)
-                {
-                    entity = _loader.addEntity(entityId);
-                }
-                if(entity == entt::null)
-                {
-                    logError("failed to create scene entity");
-                    return;
-                }
                 auto& comp = context.getScene().getOrAddComponent<T>(entity);
                 auto result = SceneArchive::loadComponent(comp, def, context);
                 DARMOK_LOG_TRY_PREFIX(result, "loading entity component");
             });
-            addRemoveDelegate(typeId, [this](EntityId entityId, const Any& any)
+            addRemoveDelegate(typeId, [this](Entity entity, const Any& any)
             {
-                auto& context = getLoadContext();
-                auto entity = context.getEntity(entityId);
-                if(entity != entt::null)
-                {
-                    (void)context.getScene().removeComponent<T>(entity);
-                }
+                (void)getLoadContext().getScene().removeComponent<T>(entity);
             });
 
             return *this;
@@ -236,18 +227,21 @@ namespace darmok
     class SceneDefinitionCameraComponentUpdater : public ISceneDefinitionCameraComponentListener
     {
       public:
-        using Delegate = std::function<void(EntityId entityId, const Any& def)>;
+        using Delegate = std::function<void(Entity entity, const Any& def)>;
 
         SceneDefinitionCameraComponentUpdater(IComponentLoadContext& loadContext) noexcept;
 
         SceneDefinitionCameraComponentUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
         SceneDefinitionCameraComponentUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
 
+        void updateComponent(Entity entity, const Any& comp) noexcept;
+        void removeComponent(Entity entity, const Any& comp) noexcept;
+
         template <typename T, typename Def = T::Definition>
         SceneDefinitionCameraComponentUpdater& addType()
         {
             static const auto typeId = protobuf::getTypeId<Def>();
-            addUpdateDelegate(typeId, [this](EntityId entityId, const Any& any)
+            addUpdateDelegate(typeId, [this](Entity entity, const Any& any)
             {
                 Def def;
                 if(!any.UnpackTo(&def))
@@ -255,7 +249,6 @@ namespace darmok
                     return;
                 }
 
-                auto entity = _loadContext.getEntity(entityId);
                 auto& cam = _loadContext.getScene().getOrAddComponent<Camera>(entity);
                 auto compResult = cam.getOrAddComponent<T>();
                 if(!compResult)
@@ -268,9 +261,8 @@ namespace darmok
                 DARMOK_LOG_TRY_PREFIX(loadResult, "loading camera component");
             });
 
-            addRemoveDelegate(typeId, [this](EntityId entityId, const Any& any)
+            addRemoveDelegate(typeId, [this](Entity entity, const Any& any)
             {
-                auto entity = _loadContext.getEntity(entityId);
                 if(auto cam = _loadContext.getScene().getComponent<Camera>(entity))
                 {
                     (void)cam->removeComponent<T>();
@@ -299,6 +291,9 @@ namespace darmok
 
         SceneDefinitionAssetUpdater& addUpdateDelegate(IdType type, Delegate&& delegate);
         SceneDefinitionAssetUpdater& addRemoveDelegate(IdType type, Delegate&& delegate);
+
+        void updateAsset(const std::filesystem::path& path, const Any& asset) noexcept;
+        void removeAsset(const std::filesystem::path& path, const Any& asset) noexcept;
 
         template <typename T, typename Def = T::Definition>
         SceneDefinitionAssetUpdater& addType()
