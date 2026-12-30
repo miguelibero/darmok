@@ -48,6 +48,7 @@ namespace darmok::editor
         CameraInspectorEditor _cameraEditor;
 
         RenderResult renderEditorCamera() noexcept;
+        RenderResult renderEditorCameraTransform(Camera& cam) noexcept;
     };
 
     class FreelookControllerInspectorEditor final : public SceneComponentObjectEditor<FreelookController>

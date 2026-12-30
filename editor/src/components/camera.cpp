@@ -267,7 +267,7 @@ namespace darmok::editor
                 for (auto& compRef : CameraDefinitionWrapper{ cam }.getComponents())
                 {
                     auto& comp = compRef.get();
-                    auto result = renderChild(comp, { .withTitle = true });
+                    auto result = renderChildEditor(comp, { .withTitle = true });
                     if (!result)
                     {
                         ImguiUtils::drawProtobufError(comp, result.error());

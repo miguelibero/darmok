@@ -384,7 +384,7 @@ namespace darmok::editor
         }
         if (auto frame = ImguiUtils::beginFrame("Sphere"))
         {
-            auto result = renderChild(sphere);
+            auto result = renderChildEditor(sphere);
             if (!result)
             {
                 return result;
@@ -414,7 +414,7 @@ namespace darmok::editor
         }
         if (auto frame = ImguiUtils::beginFrame("Cube"))
         {
-            auto result = renderChild(cube);
+            auto result = renderChildEditor(cube);
             if (!result)
             {
                 return result;
@@ -445,7 +445,7 @@ namespace darmok::editor
         auto changed = false;
         if (auto frame = ImguiUtils::beginFrame("Capsule"))
         {
-            auto result = renderChild(capsule);
+            auto result = renderChildEditor(capsule);
             if (!result)
             {
                 return result;
@@ -475,7 +475,7 @@ namespace darmok::editor
         auto changed = false;
         if (auto frame = ImguiUtils::beginFrame("Rectangle"))
         {
-            auto result = renderChild(rect);
+            auto result = renderChildEditor(rect);
             if (!result)
             {
                 return result;
@@ -506,7 +506,7 @@ namespace darmok::editor
         }
         if (auto frame = ImguiUtils::beginFrame("Cone"))
         {
-            auto result = renderChild(cone);
+            auto result = renderChildEditor(cone);
             if (!result)
             {
                 return result;
@@ -537,7 +537,7 @@ namespace darmok::editor
         }
         if (auto frame = ImguiUtils::beginFrame("Cylinder"))
         {
-            auto result = renderChild(cylinder);
+            auto result = renderChildEditor(cylinder);
             if (!result)
             {
                 return result;

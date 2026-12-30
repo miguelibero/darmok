@@ -46,7 +46,7 @@ namespace darmok::editor
         return _delegate->getSceneDefinition();
     }
 
-    BaseObjectEditor::RenderResult BaseObjectEditor::renderChild(google::protobuf::Message& msg, const RenderOptions& options) noexcept
+    BaseObjectEditor::RenderResult BaseObjectEditor::renderChildEditor(google::protobuf::Message& msg, const RenderOptions& options) noexcept
     {
         return _delegate->renderObjectEditor(msg, options);
     }

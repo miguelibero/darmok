@@ -102,6 +102,7 @@ namespace darmok
         using Definition = protobuf::Transform;
         expected<void, std::string> load(const Definition& def, IComponentLoadContext& ctxt);
 
+        Transform& setPositionRotationScale(const Definition& def) noexcept;
         static Definition createDefinition() noexcept;
         [[nodiscard]] Definition getDefinition() const noexcept;
 

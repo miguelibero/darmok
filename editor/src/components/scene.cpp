@@ -2,6 +2,7 @@
 #include <darmok-editor/utils.hpp>
 #include <darmok-editor/app.hpp>
 #include <darmok/scene_serialize.hpp>
+#include <darmok/transform.hpp>
 #include <darmok/scene_assimp.hpp>
 #include <darmok/assimp.hpp>
 #include <imgui.h>
@@ -198,6 +199,26 @@ namespace darmok::editor
         {
             DARMOK_TRY(cam->load(def));
         }
+        return renderEditorCameraTransform(*cam);
+    }
+
+    SceneInspectorEditor::RenderResult SceneInspectorEditor::renderEditorCameraTransform(Camera& cam) noexcept
+    {
+        auto trans = cam.getTransform();
+        if (!trans)
+        {
+            return false;
+        }
+        auto def = trans->getDefinition();
+        auto result = renderChildEditor(def, { .withTitle = true, .standalone = true });
+        if (!result)
+        {
+            return unexpected{ std::move(result).error() };
+        }
+        if (result.value())
+        {
+            trans->setPositionRotationScale(def);
+        }
         return false;
     }
 
@@ -218,7 +239,7 @@ namespace darmok::editor
                 for (auto compRef : SceneDefinitionWrapper{ scene }.getSceneComponents())
                 {
                     auto& comp = compRef.get();
-                    auto result = renderChild(comp, {.withTitle = true});
+                    auto result = renderChildEditor(comp, {.withTitle = true});
                     if (!result)
                     {
                         ImguiUtils::drawProtobufError(comp, result.error());

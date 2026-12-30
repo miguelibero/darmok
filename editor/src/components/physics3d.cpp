@@ -218,7 +218,7 @@ namespace darmok::editor
         {
             cube = Cube::createDefinition();
         }
-        return renderChild(cube);
+        return renderChildEditor(cube);
     }
 
     Physics3dShapeInspectorEditor::RenderResult Physics3dShapeInspectorEditor::renderSphere(Object& shape) noexcept
@@ -230,7 +230,7 @@ namespace darmok::editor
         {
             sphere = Sphere::createDefinition();
         }
-        return renderChild(sphere);
+        return renderChildEditor(sphere);
     }
 
     Physics3dShapeInspectorEditor::RenderResult Physics3dShapeInspectorEditor::renderCapsule(Object& shape) noexcept
@@ -242,7 +242,7 @@ namespace darmok::editor
         {
             capsule = Capsule::createDefinition();
         }
-        return renderChild(capsule);
+        return renderChildEditor(capsule);
     }
 
     Physics3dShapeInspectorEditor::RenderResult Physics3dShapeInspectorEditor::renderPolygon(Object& shape) noexcept
@@ -254,7 +254,7 @@ namespace darmok::editor
         {
             polygon = Polygon::createDefinition();
         }
-        return renderChild(polygon);
+        return renderChildEditor(polygon);
     }
 
     Physics3dShapeInspectorEditor::RenderResult Physics3dShapeInspectorEditor::renderBoundingBox(Object& shape) noexcept
@@ -266,7 +266,7 @@ namespace darmok::editor
         {
             bbox = BoundingBox::createDefinition();
         }
-        return renderChild(bbox);
+        return renderChildEditor(bbox);
     }
 
     std::string Physics3dBodyInspectorEditor::getTitle() const noexcept
@@ -277,7 +277,7 @@ namespace darmok::editor
     Physics3dBodyInspectorEditor::RenderResult Physics3dBodyInspectorEditor::renderType(physics3d::PhysicsBody::Definition& def) noexcept
     {
         auto changed = false;
-        auto result = renderChild(*def.mutable_shape(), {.withTitle = true});
+        auto result = renderChildEditor(*def.mutable_shape(), {.withTitle = true});
         if (!result)
         {
             return result;
@@ -323,7 +323,7 @@ namespace darmok::editor
     Physics3dCharacterControllerInspectorEditor::RenderResult Physics3dCharacterControllerInspectorEditor::renderType(physics3d::CharacterController::Definition& def) noexcept
     {
         auto changed = false;
-        auto result = renderChild(*def.mutable_shape(), {.withTitle = true});
+        auto result = renderChildEditor(*def.mutable_shape(), {.withTitle = true});
         if (!result)
         {
             return result;

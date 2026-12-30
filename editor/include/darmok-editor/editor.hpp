@@ -21,6 +21,7 @@ namespace darmok::editor
     {
         SelectableObject parentId = nullEntityId;
         bool withTitle = false;
+        bool standalone = false;
     };
 
     class BX_NO_VTABLE IObjectEditorDelegate : public IScenePreviewDelegate
@@ -85,7 +86,7 @@ namespace darmok::editor
         const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept;
         SceneDefinitionWrapper& getSceneDefinition() noexcept;
 
-        RenderResult renderChild(google::protobuf::Message& msg, const RenderOptions& options = {}) noexcept;
+        RenderResult renderChildEditor(google::protobuf::Message& msg, const RenderOptions& options = {}) noexcept;
     };
 
     template<typename T>
@@ -210,6 +211,10 @@ namespace darmok::editor
     private:
         RenderResult afterRender(Definition& def, const RenderOptions& options, bool changed) noexcept override
         {
+            if(options.standalone)
+            {
+                return ObjectEditor<Definition>::afterRender(def, options, changed);
+            }
             auto entityIdPtr = std::get_if<EntityId>(&options.parentId);
             if(!entityIdPtr)
             {

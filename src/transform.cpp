@@ -417,6 +417,15 @@ namespace darmok
         return {};
     }
 
+    Transform& Transform::setPositionRotationScale(const Definition& def) noexcept
+    {
+        _position = convert<glm::vec3>(def.position());
+        _rotation = convert<glm::quat>(def.rotation());
+        _scale = convert<glm::vec3>(def.scale());
+        setMatrixChanged();
+        return *this;
+    }
+
     Transform::Definition Transform::createDefinition() noexcept
     {
         Transform::Definition def;
