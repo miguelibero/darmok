@@ -145,6 +145,8 @@ namespace darmok::editor
 
         std::optional<std::string> acceptAssetDragDrop(const std::string& dragType) noexcept;
 
+        std::optional<std::string> consumeVisitedAsset() noexcept;
+
         ReferenceInputAction drawAssetReferenceInput(const char* label, std::string& assetPath, const char* dragType = nullptr);
         ReferenceInputAction drawProtobufAssetReferenceInput(const char* label, const FieldDescriptor& field, Message& msg, const char* dragType = nullptr) noexcept;
         ReferenceInputAction drawProtobufAssetReferenceInput(const char* label, const char* field, Message& msg, const char* dragType = nullptr) noexcept;

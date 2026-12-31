@@ -729,6 +729,11 @@ namespace darmok::editor
         DARMOK_LOG_TRY_PREFIX(_playerView.render(), "player");
         DARMOK_LOG_TRY_PREFIX(_scriptView.render(), "script editor");
         DARMOK_LOG_TRY_PREFIX(_assetsView.render(), "assets");
+        if(auto visited = ImguiUtils::consumeVisitedAsset())
+        {
+            onAssetPathSelected(*visited);
+            _assetsView.focus();
+        }
 
         static const char* errorPopupName = "Darmok Editor Error";
         if (!_errorPopup.empty())

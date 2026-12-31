@@ -265,10 +265,23 @@ namespace darmok::editor
             return std::nullopt;
         }
 
+        static std::optional<std::string> _visitedAsset;
+
+        std::optional<std::string> consumeVisitedAsset() noexcept
+        {
+            auto result = std::move(_visitedAsset);
+            _visitedAsset.reset();
+            return result;
+        }
+
         ReferenceInputAction handleAssetReferenceInput(std::string& assetPath, const char* dragType)
         {
             if(ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
             {
+                if(!assetPath.empty())
+                {
+                    _visitedAsset = assetPath;
+                }
                 return ReferenceInputAction::Visit;
             }
             if(ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Delete))
