@@ -23,11 +23,6 @@
 #include <darmok/skeleton.hpp>
 #include <darmok/string.hpp>
 #include <darmok/transform.hpp>
-
-#include <algorithm>
-#include <bgfx/bgfx.h>
-#include <cstddef>
-#include <cstdint>
 #include <darmok/convert.hpp>
 #include <darmok/expected.hpp>
 #include <darmok/optional_ref.hpp>
@@ -36,14 +31,15 @@
 #include <darmok/scene_fwd.hpp>
 #include <darmok/task.hpp>
 #include <darmok/text.hpp>
-#include <entt/entity/entity.hpp>
-#include <entt/entity/fwd.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <expected>
 #include <filesystem>
 #include <format>
 #include <functional>
-#include <glm/trigonometric.hpp>
 #include <memory>
 #include <optional>
 #include <stop_token>
@@ -53,6 +49,11 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include <bgfx/bgfx.h>
+#include <entt/entity/entity.hpp>
+#include <entt/entity/fwd.hpp>
+#include <glm/trigonometric.hpp>
 
 namespace darmok
 {

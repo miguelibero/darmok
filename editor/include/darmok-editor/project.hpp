@@ -12,7 +12,6 @@
 #include <darmok/expected.hpp>
 #include <darmok/task.hpp>
 #include <darmok/progress.hpp>
-
 #include <darmok/camera.hpp>
 
 #include <filesystem>
@@ -22,14 +21,32 @@
 #include <vector>
 #include <memory>
 
+namespace darmok
+{
+    class IAssetContext;
+}
+
 namespace darmok::editor
 {
+    class IEditorProjectDelegate
+    {
+      public:
+        virtual ~IEditorProjectDelegate() = default;
+        virtual Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept = 0;
+        virtual FrameCoroutine& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept = 0;
+        virtual void onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept {};
+        virtual IAssetContext& getAssets() noexcept = 0;
+        virtual expected<std::reference_wrapper<SceneAppComponent>, std::string> getSceneAppComponent() noexcept = 0;
+        virtual ICallQueue& getWorkerCallQueue() noexcept = 0;
+        virtual void requestRenderReset() noexcept = 0;
+    };
+
     class EditorProject final : public ISceneDefinitionListener
     {
     public:
         using Message = google::protobuf::Message;
 
-        EditorProject(App& app) noexcept;
+        EditorProject(IEditorProjectDelegate& delegate) noexcept;
         ~EditorProject() noexcept;
 
         expected<void, std::string> init(const ProgramCompilerConfig& progCompilerConfig) noexcept;
@@ -78,7 +95,7 @@ namespace darmok::editor
         const AssetPack& getAssets() const noexcept;
 
     private:
-        App& _app;
+        IEditorProjectDelegate& _delegate;
         OptionalRef<Camera> _cam;
         Camera::Definition _camDef;
         Entity _camEntity = entt::null;
@@ -109,7 +126,6 @@ namespace darmok::editor
         Task<expected<void, std::string>> openSceneAsync(std::stop_token stop) noexcept;
         Task<expected<void, std::string>> importSceneAsync(std::stop_token stop) noexcept;
         Task<expected<void, std::string>> exportSceneAsync(std::stop_token stop) noexcept;
-        expected<void, std::string> reloadScene() noexcept;
         Task<expected<void, std::string>> updateSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept;
         bool commitHistory() noexcept;
         Task<expected<Scene::Definition, std::string>> importSceneFile(std::stop_token stop, const std::filesystem::path& path, LoadProgress& progress) noexcept;
@@ -151,5 +167,7 @@ namespace darmok::editor
         void onAssetUpdated(const std::filesystem::path& path, const Any& asset) noexcept override;
         void onAssetPathChanged(const std::filesystem::path& path, const std::filesystem::path& oldPath, const Any& asset) noexcept override;
         void onAssetRemoved(const std::filesystem::path& path, const Any& asset) noexcept override;
+
+        void onSceneDefinitionLoaded(bool newScene) noexcept;
     };
 }

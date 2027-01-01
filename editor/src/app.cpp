@@ -17,6 +17,7 @@
 #include <darmok-editor/components/texture.hpp>
 #include <darmok-editor/components/transform.hpp>
 
+#include <darmok/app.hpp>
 #include <darmok/window.hpp>
 #include <darmok/transform.hpp>
 #include <darmok/camera.hpp>
@@ -50,9 +51,9 @@ namespace darmok::editor
         , _treeView{ *this, _proj.getSceneDefinition() }
         , _scriptView{ *this, _proj.getSceneDefinition() }
         , _playerView{ *this, app }
-        , _proj{app}
+        , _assetsView{ *this }
+        , _proj{*this}   
         , _dockLeftId{0}
-        , _dockRightId{0}
         , _dockCenterId{0}
         , _dockDownId{0}
         , _symbolsFont{nullptr}
@@ -98,7 +99,7 @@ namespace darmok::editor
         DARMOK_TRY_PREFIX(_playerView.init(_proj.getScene()), "player view");
         DARMOK_TRY_PREFIX(_inspectorView.init(_proj.getSceneDefinition()), "inspector view");
         DARMOK_TRY_PREFIX(_inspectorView.getObjectEditorContainer().init(*this), "inspector editors");
-        DARMOK_TRY_PREFIX(_assetsView.init(_proj.getSceneDefinition(), *this), "assets view");
+        DARMOK_TRY_PREFIX(_assetsView.init(_proj.getSceneDefinition()), "assets view");
 
         std::vector<std::string> compErrors;
         for (auto& comp : _comps)
@@ -237,7 +238,7 @@ namespace darmok::editor
         }
     }   
 
-    EntityId EditorApp::getSelectedEntity() const noexcept
+    EntityId EditorApp::getSelectedEntity() const noexcept 
     {
         return _inspectorView.getSelectedEntity();
     }
@@ -790,11 +791,6 @@ namespace darmok::editor
         onObjectSelected(entityId);
     }
 
-    std::filesystem::path EditorApp::getScriptRootPath() const noexcept
-    {
-        return _proj.getScriptRootPath();
-    }
-
     const EditorSceneView& EditorApp::getSceneView() const noexcept
     {
         return _sceneView;
@@ -853,6 +849,44 @@ namespace darmok::editor
     EditorApp::RenderResult EditorApp::renderObjectEditor(Message& msg, const RenderOptions& options) noexcept
     {
         return _inspectorView.getObjectEditorContainer().render(msg, options);
+    }
+
+    std::filesystem::path EditorApp::getScriptRootPath() const noexcept
+    {
+        return _proj.getScriptRootPath();
+    }
+
+    void EditorApp::openScriptView(EntityId entityId) noexcept
+    {
+        _scriptView.open(entityId);
+    }
+
+    Task<expected<FileDialogResult, std::string>> EditorApp::openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept
+    {
+        return _app.getWindow().openFileDialog(stop, options);
+    }
+
+    FrameCoroutine& EditorApp::startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept
+    {
+        return _app.startCoroutine(func);
+    }
+
+    void EditorApp::onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept
+    {
+        for(auto& comp : _comps)
+        {
+            comp->onSceneDefinitionLoaded(wrapper, path);
+        }
+    }
+
+    expected<std::reference_wrapper<SceneAppComponent>, std::string> EditorApp::getSceneAppComponent() noexcept
+    {
+        return _app.getOrAddComponent<SceneAppComponent>();
+    }
+
+    ICallQueue& EditorApp::getWorkerCallQueue() noexcept
+    {
+        return _app.getWorkerCallQueue();
     }
 
     IAssetContext& EditorApp::getAssets() noexcept

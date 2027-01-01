@@ -14,7 +14,12 @@ namespace darmok
 
 namespace darmok::editor
 {
-    class EditorApp;     
+    class EditorApp;
+
+    class IEditorPlayerDelegate
+    {
+
+    };
 
     class EditorPlayerView final
     {

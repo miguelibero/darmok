@@ -18,10 +18,15 @@
 
 namespace darmok::editor
 {
-    expected<void, std::string> EditorAssetsView::init(const ConstSceneDefinitionWrapper& scene, IEditorAssetsViewDelegate& delegate) noexcept
+
+    EditorAssetsView::EditorAssetsView(IEditorAssetsViewDelegate& delegate) noexcept
+        : _delegate{delegate}
+    {
+    }
+
+    expected<void, std::string> EditorAssetsView::init(const ConstSceneDefinitionWrapper& scene) noexcept
     {
         _scene = scene;
-        _delegate = delegate;
 
         addAsset<Program::Source>("program", AssetType::Program);
         addAsset<Program::Definition>("program", AssetType::Program);
@@ -45,7 +50,6 @@ namespace darmok::editor
 
     expected<void, std::string> EditorAssetsView::shutdown() noexcept
     {
-        _delegate.reset();
         _assetNames.clear();
         _assetTypes.clear();
         return {};
@@ -72,11 +76,7 @@ namespace darmok::editor
 
         title += getWindowName();
 
-        std::optional<std::filesystem::path> selectedPath;
-        if (_delegate)
-        {
-            selectedPath = _delegate->getSelectedAssetPath();
-        }
+        auto selectedPath = _delegate.getSelectedAssetPath();
 
         int i = 0;
         auto filter = StringUtils::toLower(_filter);
@@ -196,7 +196,7 @@ namespace darmok::editor
                 {
                     continue;
                 }
-                if(!_delegate->removeAsset(assetPath))
+                if(!_delegate.removeAsset(assetPath))
                 {
                     return unexpected{"deleting folder"};
                 }
@@ -212,7 +212,7 @@ namespace darmok::editor
                 return false;
             }
             auto newFolderPath = (folderPath.parent_path() / newFilename).lexically_normal();
-            if(!_delegate->changeAssetPath(folderPath, newFolderPath))
+            if(!_delegate.changeAssetPath(folderPath, newFolderPath))
             {
                 return unexpected{"renaming folder"};
             }
@@ -224,7 +224,7 @@ namespace darmok::editor
         }
         if (selectionChanged && selected)
         {
-            _delegate->onAssetPathSelected(path);
+            _delegate.onAssetPathSelected(path);
         }
         if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
@@ -233,7 +233,7 @@ namespace darmok::editor
             {
                 _currentPath.clear();
 			}
-            _delegate->onAssetFolderEntered(_currentPath);
+            _delegate.onAssetFolderEntered(_currentPath);
         }
         expected<bool, std::string> result = false;
         if(ImGui::BeginDragDropTarget())
@@ -244,7 +244,7 @@ namespace darmok::editor
                 {
                     std::filesystem::path assetPath{*assetPathStr};
                     auto newPath = (_currentPath / path / assetPath.filename()).lexically_normal();
-                    if(!_delegate->changeAssetPath(assetPath, newPath))
+                    if(!_delegate.changeAssetPath(assetPath, newPath))
                     {
                         result = unexpected{"changing asset path"};
                     }
@@ -283,7 +283,7 @@ namespace darmok::editor
         }
         if (state.action == ImguiUtils::AssetDrawState::Action::Delete)
         {
-            if(!_delegate->removeAsset(path))
+            if(!_delegate.removeAsset(path))
             {
                 return unexpected{"deleting asset"};
             }
@@ -297,7 +297,7 @@ namespace darmok::editor
                 return false;
             }
             auto newPath = (path.parent_path() / newFilename).lexically_normal();
-            if(!_delegate->changeAssetPath(path, newPath))
+            if(!_delegate.changeAssetPath(path, newPath))
             {
                 return unexpected{"renaming asset"};
             }
@@ -316,7 +316,7 @@ namespace darmok::editor
         }
         if (selectionChanged && selected)
         {
-			_delegate->onAssetPathSelected(path);
+			_delegate.onAssetPathSelected(path);
         }
         return false;
     }

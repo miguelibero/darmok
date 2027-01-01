@@ -58,12 +58,14 @@ namespace darmok::editor
         virtual expected<void, std::string> shutdown() noexcept { return {}; };
         virtual expected<void, std::string> render() noexcept { return {}; };
         virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; };
+        virtual void onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept {};
     };
 
     class EditorApp final : 
         public IAppDelegate, public IImguiRenderer,
         IEditorAssetsViewDelegate, IEditorTreeViewDelegate,
-        IEditorSceneViewDelegate, IEditorScriptViewDelegate, public IObjectEditorDelegate
+        IEditorSceneViewDelegate, IEditorScriptViewDelegate,
+        IObjectEditorDelegate, IEditorProjectDelegate
     {
     public:
         using MainMenuSection = EditorAppMainMenuSection;
@@ -73,32 +75,14 @@ namespace darmok::editor
 
         static constexpr const char* entityDragType = EditorTreeView::entityDragType;
 
-        // IAppDelegate
-        expected<int32_t, std::string> setup(const CmdArgs& args) noexcept override;
-        expected<void, std::string> init() noexcept override;
-        expected<void, std::string> shutdown() noexcept override;
-        expected<void, std::string> update(float deltaTime) noexcept override;
-
-        // IImguiRenderer
-        expected<void, std::string> imguiSetup() noexcept override;
-        expected<void, std::string> imguiRender() noexcept override;
-
-        // IObjectEditorDelegate
         Scene& getScene() noexcept override;
-        OptionalRef<Camera> getEditorCamera() noexcept override;
-        Camera::Definition& getEditorCameraDefinition() noexcept override;
-        expected<void, std::string> updateEditorCameraComponent(const google::protobuf::Any& def) noexcept override;
         const Scene& getScene() const noexcept override;
-        SceneDefinitionWrapper& getSceneDefinition() noexcept override;
-        const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept override;
-        expected<void, std::string> updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept override;
         EditorProject& getProject() noexcept;
         const EditorProject& getProject() const noexcept;
         IAssetContext& getAssets() noexcept override;
-        std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept override;
-        bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept override;
-        void showError(const std::string& error) noexcept override;
-        RenderResult renderObjectEditor(Message& msg, const RenderOptions& options = {}) noexcept override;
+        SceneDefinitionWrapper& getSceneDefinition() noexcept override;
+        const ConstSceneDefinitionWrapper& getSceneDefinition() const noexcept override;
+        const AssetContext& getAssets() const noexcept;
 
         const EditorInspectorView& getInspectorView() const noexcept;
         EditorInspectorView& getInspectorView() noexcept;
@@ -106,8 +90,6 @@ namespace darmok::editor
         EditorScriptView& getScriptView() noexcept;
         const EditorSceneView& getSceneView() const noexcept;
         EditorSceneView& getSceneView() noexcept;
-
-        const AssetContext& getAssets() const noexcept;
 
         expected<void, std::string> addComponent(std::unique_ptr<IEditorAppComponent> comp) noexcept;
 
@@ -123,7 +105,6 @@ namespace darmok::editor
             }
             return std::ref(ref);
         }
-
 
         expected<bool, std::string> drawAssetComponentMenu(const char* name, const Message& asset) noexcept;
         expected<bool, std::string> drawSceneComponentMenu(const char* name, const Message& def) noexcept;
@@ -185,8 +166,6 @@ namespace darmok::editor
         expected<void, std::string> removePreviewScene(const std::shared_ptr<Scene>& scene) noexcept override;
         IAssetContext& getAssetContext() noexcept override;
 
-        void onObjectSelected(const SelectableObject& obj) noexcept;
-
         // IEditorAssetsViewDelegate
         std::optional<std::filesystem::path> getSelectedAssetPath() const noexcept override;
         void onAssetPathSelected(const std::filesystem::path& assetPath) noexcept override;
@@ -194,15 +173,42 @@ namespace darmok::editor
         bool removeAsset(const std::filesystem::path& assetPath) noexcept override;
         bool changeAssetPath(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) noexcept override;
 
+        // IAppDelegate
+        expected<int32_t, std::string> setup(const CmdArgs& args) noexcept override;
+        expected<void, std::string> init() noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
+        expected<void, std::string> update(float deltaTime) noexcept override;
+
+        // IObjectEditorDelegate
+        OptionalRef<Camera> getEditorCamera() noexcept override;
+        Camera::Definition& getEditorCameraDefinition() noexcept override;
+        expected<void, std::string> updateEditorCameraComponent(const google::protobuf::Any& def) noexcept override;
+        expected<void, std::string> updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept override;
+        std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept override;
+        bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept override;
+        void showError(const std::string& error) noexcept override;
+        RenderResult renderObjectEditor(Message& msg, const RenderOptions& options = {}) noexcept override;
+        void openScriptView(EntityId entityId) noexcept override;
+
+        // IEditorProjectDelegate
+        Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept override;
+        FrameCoroutine& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept override;
+        void onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept override;
+        expected<std::reference_wrapper<SceneAppComponent>, std::string> getSceneAppComponent() noexcept override;
+        ICallQueue& getWorkerCallQueue() noexcept override;
+
+        // IImguiRenderer
+        expected<void, std::string> imguiSetup() noexcept override;
+        expected<void, std::string> imguiRender() noexcept override;
+
         expected<void, std::string> renderMainMenu() noexcept;
-        expected<void, std::string> handleHistoryShortcuts() noexcept;
         expected<void, std::string> renderMainToolbar() noexcept;
         void renderDockspace() noexcept;
         bool renderAboutPopup() noexcept;
-
-        using TransformDefinition = protobuf::Transform;
+        expected<void, std::string> handleHistoryShortcuts() noexcept;
 
         expected<void, std::string> onMainMenuRender(MainMenuSection section) noexcept;
+        void onObjectSelected(const SelectableObject& obj) noexcept;
 
         bool canAddSceneComponent(IdType typeId) const noexcept;
         bool canAddEntityComponent(IdType typeId) const noexcept;

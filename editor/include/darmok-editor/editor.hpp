@@ -43,6 +43,9 @@ namespace darmok::editor
         virtual IAssetContext& getAssets() noexcept = 0;
         virtual std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept = 0;
         virtual bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept = 0;
+        virtual std::filesystem::path getScriptRootPath() const noexcept = 0;
+        virtual void openScriptView(EntityId entityId) noexcept = 0;
+        virtual EntityId getSelectedEntity() const noexcept = 0;
         virtual void showError(const std::string& error) noexcept = 0;
         virtual RenderResult renderObjectEditor(Message& msg, const RenderOptions& options = {}) noexcept = 0;
 
@@ -77,6 +80,7 @@ namespace darmok::editor
 
         expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept override;
         expected<void, std::string> shutdown() noexcept override;
+        bool canRender(const Message& msg) const noexcept override;
     private:
         OptionalRef<IObjectEditorDelegate> _delegate;
 
@@ -134,7 +138,7 @@ namespace darmok::editor
 
         bool canRender(const Message& msg) const noexcept override
         {
-            return protobuf::getTypeUrl(msg) == getObjectTypeUrl();
+            return BaseObjectEditor::canRender(msg) && protobuf::getTypeUrl(msg) == getObjectTypeUrl();
         }
 
         RenderResult render(Message& msg, const RenderOptions& options) noexcept override
@@ -182,7 +186,7 @@ namespace darmok::editor
         RenderResult afterRender(Definition& def, const RenderOptions& options, bool changed) noexcept override
         {
             auto& sceneDef = BaseObjectEditor::getSceneDefinition();
-            if (ImGui::Button("Remove Component"))
+            if(ImGui::Button("Remove Component"))
             {
                 if(!sceneDef.removeSceneComponent(protobuf::getTypeId(def)))
                 {
@@ -190,7 +194,7 @@ namespace darmok::editor
                 }
                 changed = true;
             }
-            else if (changed)
+            else if(changed)
             {
                 if(!sceneDef.setSceneComponent(def))
                 {

@@ -37,9 +37,10 @@ namespace darmok::editor
         using SceneDefinition = protobuf::Scene;
 		using Message = google::protobuf::Message;
 
+        EditorAssetsView(IEditorAssetsViewDelegate& delegate) noexcept;
         static const std::string& getWindowName() noexcept;
 
-        expected<void, std::string> init(const ConstSceneDefinitionWrapper& scene, IEditorAssetsViewDelegate& delegate) noexcept;
+        expected<void, std::string> init(const ConstSceneDefinitionWrapper& scene) noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<bool, std::string> render() noexcept;
         void focus() noexcept;
@@ -50,8 +51,8 @@ namespace darmok::editor
         std::filesystem::path getNewAssetPath(const Message& asset) noexcept;
 
     private:
+        IEditorAssetsViewDelegate& _delegate;
         OptionalRef<const ConstSceneDefinitionWrapper> _scene;
-        OptionalRef<IEditorAssetsViewDelegate> _delegate;
 		std::filesystem::path _currentPath;
         std::string _filter;
         std::optional<AssetType> _typeFilter;

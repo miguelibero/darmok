@@ -53,8 +53,6 @@ namespace google::protobuf
 
 namespace darmok::editor
 {
-    class EditorApp;
-
     enum class ReferenceInputAction
     {
         None,

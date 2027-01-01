@@ -21,18 +21,24 @@ namespace darmok::editor
     class LuaScriptInspectorEditor final : public EntityComponentObjectEditor<LuaScript>
     {
     public:
-        LuaScriptInspectorEditor(EditorApp& app) noexcept;
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
         std::string getTitle() const noexcept override;
         RenderResult renderType(LuaScript::Definition& def) noexcept override;
 
     private:
-        EditorApp& _app;
+        OptionalRef<IObjectEditorDelegate> _delegate;
     };
 
     class LuaScriptRunnerInspectorEditor final : public SceneComponentObjectEditor<LuaScriptRunner>
     {
     public:
+        expected<void, std::string> init(IObjectEditorDelegate& delegate) noexcept override;
+        expected<void, std::string> shutdown() noexcept override;
         std::string getTitle() const noexcept override;
         RenderResult renderType(LuaScriptRunner::Definition& def) noexcept override;
+
+      private:
+        OptionalRef<IObjectEditorDelegate> _delegate;
     };
 }

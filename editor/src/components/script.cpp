@@ -1,7 +1,47 @@
 #include <darmok-editor/components/script.hpp>
+#include <imgui_stdlib.h>
 
 namespace darmok::editor
 {
+    namespace LuaEditorDetail
+    {
+        bool drawScriptFileInput(IObjectEditorDelegate& delegate, std::filesystem::path& path, const char* label = "Script Path")
+        {
+            auto root = delegate.getScriptRootPath();
+            std::string pathStr;
+            auto changed = false;
+            if(ImGui::InputText(label, &pathStr))
+            {
+                changed = true;
+                path = pathStr;
+            }
+
+            FileDialogOptions dialogOptions;
+            dialogOptions.filters = {"*.lua"};
+            dialogOptions.filterDesc = "Lua Scripts";
+            dialogOptions.defaultPath = root;
+            if(delegate.drawFileInput("Select File", path, dialogOptions))
+            {
+                changed = true;
+            }
+
+            if(changed)
+            {
+                std::error_code ec;
+                auto rel = std::filesystem::relative(path, root, ec);
+                if(!ec && !rel.empty() && *rel.begin() != "..")
+                {
+                    path = rel;
+                }
+                else
+                {
+                    changed = false;
+                }
+            }
+
+            return changed;
+        }
+    }
 
     expected<void, std::string> ScriptEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
     {
@@ -9,11 +49,11 @@ namespace darmok::editor
         {
             return unexpected{"not initialized"};
         }
-        if (section == MainMenuSection::AddEntityComponent)
+        if(section == MainMenuSection::AddEntityComponent)
         {
             DARMOK_TRY(_app->drawEntityComponentMenu("Lua Script", LuaScript::createDefinition()));
         }
-        else if (section == MainMenuSection::AddSceneComponent)
+        else if(section == MainMenuSection::AddSceneComponent)
         {
             DARMOK_TRY(_app->drawSceneComponentMenu("Lua Script Runner", LuaScriptRunner::createDefinition()));
         }
@@ -23,12 +63,12 @@ namespace darmok::editor
 
     expected<void, std::string> ScriptEditorAppComponent::renderContextMenu(EntityId entityId) noexcept
     {
-        if (!_app)
+        if(!_app)
         {
             return unexpected{"not initialized"};
         }
         auto& scene = _app->getSceneDefinition();
-        if (scene.hasComponent<LuaScript::Definition>(entityId) && ImGui::MenuItem("Edit Script"))
+        if(scene.hasComponent<LuaScript::Definition>(entityId) && ImGui::MenuItem("Edit Script"))
         {
             _app->getScriptView().open(entityId);
         }
@@ -41,7 +81,7 @@ namespace darmok::editor
 
         auto& inspector = app.getInspectorView();
 
-        DARMOK_TRY(inspector.addEditor<LuaScriptInspectorEditor>(app));
+        DARMOK_TRY(inspector.addEditor<LuaScriptInspectorEditor>());
         DARMOK_TRY(inspector.addEditor<LuaScriptRunnerInspectorEditor>());
 
         app.getProject().getEntityComponentUpdater().addType<LuaScript>();
@@ -56,9 +96,16 @@ namespace darmok::editor
         return {};
     }
 
-    LuaScriptInspectorEditor::LuaScriptInspectorEditor(EditorApp& app) noexcept
-        : _app{ app }
+    expected<void, std::string> LuaScriptInspectorEditor::init(IObjectEditorDelegate& delegate) noexcept
     {
+        _delegate = delegate;
+        return {};
+    }
+
+    expected<void, std::string> LuaScriptInspectorEditor::shutdown() noexcept
+    {
+        _delegate.reset();
+        return {};
     }
 
     std::string LuaScriptInspectorEditor::getTitle() const noexcept
@@ -68,37 +115,39 @@ namespace darmok::editor
 
     LuaScriptInspectorEditor::RenderResult LuaScriptInspectorEditor::renderType(LuaScript::Definition& def) noexcept
     {
-        auto changed = false;
-        auto const root = _app.getProject().getScriptRootPath();
-        if (ImguiUtils::drawProtobufInput("Script Path", "script_path", def))
+        if (!_delegate)
         {
-            if (def.script_path().empty())
-            {
-                def.clear_script_path();
-            }
-            changed = true;
+            return unexpected{"not initialized"};
         }
+        auto changed = false;
         std::filesystem::path path = def.script_path();
-        FileDialogOptions dialogOptions;
-        dialogOptions.filters = { "*.lua" };
-        dialogOptions.filterDesc = "Lua Scripts";
-        dialogOptions.defaultPath = root;
-        if (_app.drawFileInput("Select Script", path, dialogOptions) && path != def.script_path())
+        if(LuaEditorDetail::drawScriptFileInput(*_delegate, path))
         {
-            std::error_code ec;
-            auto rel = std::filesystem::relative(path, root, ec);
-            if (!ec && !rel.empty() && *rel.begin() != "..")
-            {
-                path = rel;
-            }
             def.set_script_path(path.generic_string());
             changed = true;
         }
+        if(!path.empty() && !std::filesystem::is_regular_file(path))
+        {
+            ImguiUtils::drawError("file does not exist");
+        }
+
         if (ImGui::Button("Edit Script"))
         {
-            _app.getScriptView().open(_app.getInspectorView().getSelectedEntity());
+            _delegate->openScriptView(_delegate->getSelectedEntity());
         }
         return changed;
+    }
+
+    expected<void, std::string> LuaScriptRunnerInspectorEditor::init(IObjectEditorDelegate& delegate) noexcept
+    {
+        _delegate = delegate;
+        return {};
+    }
+
+    expected<void, std::string> LuaScriptRunnerInspectorEditor::shutdown() noexcept
+    {
+        _delegate.reset();
+        return {};
     }
 
     std::string LuaScriptRunnerInspectorEditor::getTitle() const noexcept
@@ -108,6 +157,21 @@ namespace darmok::editor
 
     LuaScriptRunnerInspectorEditor::RenderResult LuaScriptRunnerInspectorEditor::renderType(LuaScriptRunner::Definition& def) noexcept
     {
-        return ImguiUtils::drawProtobufInput("Script Path", "script_path", def);
+        if(!_delegate)
+        {
+            return unexpected{"not initialized"};
+        }
+        auto changed = false;
+        std::filesystem::path path = def.script_path();
+        if(LuaEditorDetail::drawScriptFileInput(*_delegate, path, "Script Root Directory"))
+        {
+            def.set_script_path(path.generic_string());
+            changed = true;
+        }
+        if(!path.empty() && !std::filesystem::is_directory(path))
+        {
+            ImguiUtils::drawError("directory does not exist");
+        }
+        return true;
     }
 }

@@ -45,14 +45,14 @@ namespace darmok::editor
         .filterDesc = "Import Project Files",
     };
 
-    EditorProject::EditorProject(App& app) noexcept
-        : _app{ app }
+    EditorProject::EditorProject(IEditorProjectDelegate& delegate) noexcept
+        : _delegate{ delegate }
         , _requestReset{ false }
         , _sceneDefWrapper{ _sceneDef }
         , _sceneLoader{ }
     {
         _sceneLoader.setAssetPackConfig({
-            .fallback = app.getAssets()
+            .fallback = _delegate.getAssets(),
         });
     }
 
@@ -68,7 +68,7 @@ namespace darmok::editor
         }
         _sceneLoader.setAssetPackConfig({
             .programCompilerConfig = progCompilerConfig,
-            .fallback = _app.getAssets(),
+            .fallback = _delegate.getAssets(),
         });
 
         _sceneDefWrapper.addEntityListener(*this);
@@ -111,7 +111,7 @@ namespace darmok::editor
 
     FrameCoroutine& EditorProject::startLoadCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept
     {
-        return _app.startCoroutine([this, func = std::move(func)](std::stop_token stop) -> Task <expected<void, std::string>>
+        return _delegate.startCoroutine([this, func = std::move(func)](std::stop_token stop) -> Task <expected<void, std::string>>
         {
             auto result = co_await func(stop);
             if (!result)
@@ -154,7 +154,7 @@ namespace darmok::editor
             options.type = FileDialogType::Save;
             options.title = "Save Project";
             options.defaultPath = _path;
-            auto result = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+            auto result = co_await _delegate.openFileDialog(stop, std::move(options));
             if (!result)
             {
                 co_return unexpected{std::move(result).error()};
@@ -176,7 +176,7 @@ namespace darmok::editor
         options.type = FileDialogType::Save;
         options.title = "Export Scene";
         options.defaultPath = _path;
-        auto result = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+        auto result = co_await _delegate.openFileDialog(stop, std::move(options));
         if(!result)
         {
             co_return unexpected{std::move(result).error()};
@@ -435,10 +435,6 @@ namespace darmok::editor
 
     void EditorProject::clearPath() noexcept
     {
-        if (_path.has_parent_path())
-        {
-            _app.removeAssetsRootPath(_path.parent_path());
-        }
         _path.clear();
     }
 
@@ -447,13 +443,23 @@ namespace darmok::editor
         _requestReset = false;
         clearPath();
 
-        OptionalRef<SceneAppComponent> compRef;
-        DARMOK_TRY_VALUE(compRef, _app.getOrAddComponent<SceneAppComponent>());
         _sceneDef = SceneLoader::createDefinition(false);
-        _scene = compRef->getScene();
+        onSceneDefinitionLoaded(true);
+
+        auto result = _delegate.getSceneAppComponent();
+        if(!result)
+        {
+            return unexpected{std::move(result).error()};
+        }
+        _scene = result->get().getScene();
         _scene->setPaused(true);
         DARMOK_TRY(clearScene());
         return updateScene();
+    }
+
+    void EditorProject::onSceneDefinitionLoaded(bool newScene) noexcept
+    {
+        _delegate.onSceneDefinitionLoaded(_sceneDefWrapper, _path);
     }
 
     expected<void, std::string> EditorProject::clearScene() noexcept
@@ -469,20 +475,12 @@ namespace darmok::editor
 
     expected<void, std::string> EditorProject::updateScene() noexcept
     {
-        if (_path.has_parent_path())
-        {
-            _app.addAssetsRootPath(_path.parent_path());
-        }
         return finishUpdateScene(_sceneLoader.load(_sceneDef, *_scene));
     }
 
     Task<expected<void, std::string>> EditorProject::updateSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept
     {
-        if (_path.has_parent_path())
-        {
-            _app.addAssetsRootPath(_path.parent_path());
-        }
-        _sceneLoader.setWorkCallQueue(_app.getMainCallQueue());
+        _sceneLoader.setWorkCallQueue(_delegate.getWorkerCallQueue());
         _sceneLoader.getProgress().setParent(progress);
         auto loadResult = co_await _sceneLoader.loadAsync(stop, _sceneDef, *_scene);
         co_return finishUpdateScene(std::move(loadResult));
@@ -502,19 +500,8 @@ namespace darmok::editor
                 DARMOK_TRY(cam->setRenderOutputSize(glm::uvec2{ 0 }));
             }
         }
-        _app.requestRenderReset();
+        _delegate.requestRenderReset();
         return {};
-    }
-
-    expected<void, std::string> EditorProject::reloadScene() noexcept
-    {
-        if (_path.empty())
-        {
-            return {};
-        }
-        DARMOK_TRY(protobuf::read(_sceneDef, _path));
-        DARMOK_TRY(clearScene());
-        return updateScene();
     }
 
     Task<expected<void, std::string>> EditorProject::reloadSceneAsync(std::stop_token stop, LoadProgress& progress) noexcept
@@ -524,8 +511,10 @@ namespace darmok::editor
             co_return expected<void, std::string>{};
         }
         progress.report(0, 1, "Reading scene");
-        co_await scheduleOn(_app.getMainCallQueue());
+        co_await scheduleOn(_delegate.getWorkerCallQueue());
         DARMOK_CO_TRY(protobuf::read(_sceneDef, _path));
+        onSceneDefinitionLoaded(false);
+
         DARMOK_CO_TRY(clearScene());
         LoadProgress sceneProgress{progress, 0.05F, 1.F};
         co_return co_await updateSceneAsync(stop, sceneProgress);
@@ -537,7 +526,7 @@ namespace darmok::editor
         options.type = FileDialogType::Open;
         options.title = "Open Project";
         options.defaultPath = "./";
-        auto result = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+        auto result = co_await _delegate.openFileDialog(stop, std::move(options));
         if(!result)
         {
             co_return unexpected{std::move(result).error()};
@@ -567,7 +556,7 @@ namespace darmok::editor
         options.type = FileDialogType::Open;
         options.title = "Import Project";
         options.defaultPath = "./";
-        auto openResult = co_await _app.getWindow().openFileDialog(stop, std::move(options));
+        auto openResult = co_await _delegate.openFileDialog(stop, std::move(options));
         DARMOK_CO_TRY_PREFIX(openResult, "opening import dialog: ");
 
         if(openResult->empty())
@@ -598,13 +587,14 @@ namespace darmok::editor
 
     Task<expected<Scene::Definition, std::string>> EditorProject::importSceneFile(std::stop_token stop, const std::filesystem::path& path, LoadProgress& progress) noexcept
     {
-        auto& assets = _app.getAssets();
+        auto& assets = _delegate.getAssets();
         progress.report(0, 1, "Reading scene file");
         auto dataResult = co_await assets.getDataLoader().loadAsync(stop, path);
         DARMOK_CO_TRY_PREFIX(dataResult, "loading scene file");
 
+        auto& workCallQueue = _delegate.getWorkerCallQueue();
         progress.report(1, 10, "Parsing scene");
-        co_await scheduleOn(_app.getMainCallQueue());
+        co_await scheduleOn(workCallQueue);
         AssimpLoader loader;
         AssimpLoader::Config config;
         config.setPath(path);
@@ -625,7 +615,7 @@ namespace darmok::editor
         auto scene = Scene::Definition{};
         AssimpSceneDefinitionConverter converter{*assimpScene, scene, importConfig, assets.getAllocator(), texLoader, progLoader};
         converter.getProgress().setParent(progress, 0.2F, 1.F);
-        converter.setWorkCallQueue(_app.getMainCallQueue());
+        converter.setWorkCallQueue(workCallQueue);
         auto convertOutcome = co_await converter.run(stop);
         DARMOK_CO_TRY_PREFIX(convertOutcome, "converting scene");
 
@@ -712,7 +702,7 @@ namespace darmok::editor
             .setName("Editor Camera");
         cam.setPerspective(glm::radians(60.f), 0.3f, 1000.f);
         std::shared_ptr<Texture> skybox;
-        DARMOK_TRY_VALUE(skybox, _app.getAssets().getTextureLoader().load("skybox.bin"));
+        DARMOK_TRY_VALUE(skybox, _delegate.getAssets().getTextureLoader().load("skybox.bin"));
         DARMOK_TRY(cam.addComponent<SkyboxRenderer>(skybox));
         _camEntity = camEntity;
         _cam = cam;

@@ -16,6 +16,11 @@ namespace darmok::editor
         return {};
     }
 
+    bool BaseObjectEditor::canRender(const Message& msg) const noexcept
+    {
+        return !_delegate.empty();
+    }
+
     IObjectEditorDelegate& BaseObjectEditor::getDelegate() noexcept
     {
         return *_delegate;
