@@ -58,7 +58,7 @@ namespace darmok::editor
         virtual expected<void, std::string> shutdown() noexcept { return {}; };
         virtual expected<void, std::string> render() noexcept { return {}; };
         virtual expected<void, std::string> update(float deltaTime) noexcept { return {}; };
-        virtual void onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept {};
+        virtual void onSceneDefinitionLoaded(SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept {};
     };
 
     class EditorApp final : 
@@ -194,7 +194,7 @@ namespace darmok::editor
         // IEditorProjectDelegate
         Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept override;
         FrameCoroutine& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept override;
-        void onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept override;
+        void onSceneDefinitionLoaded(SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept override;
         expected<std::reference_wrapper<SceneAppComponent>, std::string> getSceneAppComponent() noexcept override;
         ICallQueue& getWorkerCallQueue() noexcept override;
 

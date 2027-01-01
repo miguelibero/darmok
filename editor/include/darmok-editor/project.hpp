@@ -34,7 +34,7 @@ namespace darmok::editor
         virtual ~IEditorProjectDelegate() = default;
         virtual Task<expected<FileDialogResult, std::string>> openFileDialog(std::stop_token stop, FileDialogOptions options) noexcept = 0;
         virtual FrameCoroutine& startCoroutine(std::function<Task<expected<void, std::string>>(std::stop_token)> func) noexcept = 0;
-        virtual void onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept {};
+        virtual void onSceneDefinitionLoaded(SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept {};
         virtual IAssetContext& getAssets() noexcept = 0;
         virtual expected<std::reference_wrapper<SceneAppComponent>, std::string> getSceneAppComponent() noexcept = 0;
         virtual ICallQueue& getWorkerCallQueue() noexcept = 0;

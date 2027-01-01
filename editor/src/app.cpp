@@ -131,6 +131,8 @@ namespace darmok::editor
         DARMOK_TRY(addComponent<TextureEditorAppComponent>());
         DARMOK_TRY(addComponent<TransformEditorAppComponent>());
 
+        onSceneDefinitionLoaded(getSceneDefinition(), {});
+
         return _proj.updateCameraComponents();
     }
 
@@ -871,7 +873,7 @@ namespace darmok::editor
         return _app.startCoroutine(func);
     }
 
-    void EditorApp::onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept
+    void EditorApp::onSceneDefinitionLoaded(SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept
     {
         for(auto& comp : _comps)
         {

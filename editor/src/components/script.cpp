@@ -96,16 +96,12 @@ namespace darmok::editor
         return {};
     }
 
-    expected<void, std::string> LuaScriptInspectorEditor::init(IObjectEditorDelegate& delegate) noexcept
+    void ScriptEditorAppComponent::onSceneDefinitionLoaded(SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept
     {
-        _delegate = delegate;
-        return {};
-    }
-
-    expected<void, std::string> LuaScriptInspectorEditor::shutdown() noexcept
-    {
-        _delegate.reset();
-        return {};
+        if (path.empty())
+        {
+            wrapper.setSceneComponent(LuaScriptRunner::createDefinition());
+        }
     }
 
     std::string LuaScriptInspectorEditor::getTitle() const noexcept
@@ -115,13 +111,10 @@ namespace darmok::editor
 
     LuaScriptInspectorEditor::RenderResult LuaScriptInspectorEditor::renderType(LuaScript::Definition& def) noexcept
     {
-        if (!_delegate)
-        {
-            return unexpected{"not initialized"};
-        }
         auto changed = false;
+        auto& delegate = getDelegate();
         std::filesystem::path path = def.script_path();
-        if(LuaEditorDetail::drawScriptFileInput(*_delegate, path))
+        if(LuaEditorDetail::drawScriptFileInput(delegate, path))
         {
             def.set_script_path(path.generic_string());
             changed = true;
@@ -133,21 +126,9 @@ namespace darmok::editor
 
         if (ImGui::Button("Edit Script"))
         {
-            _delegate->openScriptView(_delegate->getSelectedEntity());
+            delegate.openScriptView(delegate.getSelectedEntity());
         }
         return changed;
-    }
-
-    expected<void, std::string> LuaScriptRunnerInspectorEditor::init(IObjectEditorDelegate& delegate) noexcept
-    {
-        _delegate = delegate;
-        return {};
-    }
-
-    expected<void, std::string> LuaScriptRunnerInspectorEditor::shutdown() noexcept
-    {
-        _delegate.reset();
-        return {};
     }
 
     std::string LuaScriptRunnerInspectorEditor::getTitle() const noexcept
@@ -157,13 +138,9 @@ namespace darmok::editor
 
     LuaScriptRunnerInspectorEditor::RenderResult LuaScriptRunnerInspectorEditor::renderType(LuaScriptRunner::Definition& def) noexcept
     {
-        if(!_delegate)
-        {
-            return unexpected{"not initialized"};
-        }
         auto changed = false;
         std::filesystem::path path = def.script_path();
-        if(LuaEditorDetail::drawScriptFileInput(*_delegate, path, "Script Root Directory"))
+        if(LuaEditorDetail::drawScriptFileInput(getDelegate(), path, "Script Root Directory"))
         {
             def.set_script_path(path.generic_string());
             changed = true;
