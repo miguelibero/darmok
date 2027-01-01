@@ -186,6 +186,7 @@ namespace darmok::editor
         expected<void, std::string> updateEditorCameraComponent(const google::protobuf::Any& def) noexcept override;
         expected<void, std::string> updateSceneDefinition(const Scene::Definition& def, bool reload) noexcept override;
         std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept override;
+        std::filesystem::path getProjectPath() const noexcept override;
         bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept override;
         void showError(const std::string& error) noexcept override;
         RenderResult renderObjectEditor(Message& msg, const RenderOptions& options = {}) noexcept override;

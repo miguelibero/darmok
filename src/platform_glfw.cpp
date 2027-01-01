@@ -248,6 +248,9 @@ namespace darmok
                 static_cast<int>(cfilters.size()),
                 cfilters.data(), _options.filterDesc.c_str());
             break;
+        case FileDialogType::SelectFolder:
+            tfdResult = tinyfd_selectFolderDialog(
+                _options.title.c_str(), defaultPath.c_str());
         }
         }
 

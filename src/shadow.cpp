@@ -511,81 +511,83 @@ namespace darmok
 
     void ShadowRenderer::updateBuffers() noexcept
     {
-        tryLog([&]
+        if(!_cam || !_scene)
         {
-            auto const amount = static_cast<uint32_t>(getShadowMapAmount());
-            VertexDataWriter transWriter{_shadowTransLayout, amount};
+            return;
+        }
 
-            uint32_t index = 0;
+        auto const amount = static_cast<uint32_t>(getShadowMapAmount());
+        VertexDataWriter transWriter{_shadowTransLayout, amount};
 
-            _dirShadowMapIndices.clear();
-            _pointShadowMapIndices.clear();
-            _spotShadowMapIndices.clear();
+        uint32_t index = 0;
 
-            auto const addElement = [&transWriter, &index](Entity /*entity*/, const glm::mat4& mtx, ShadowLightType /*lightType*/, ShadowType /*shadowType*/)
+        _dirShadowMapIndices.clear();
+        _pointShadowMapIndices.clear();
+        _spotShadowMapIndices.clear();
+
+        auto const addElement = [&transWriter, &index](Entity /*entity*/, const glm::mat4& mtx, ShadowLightType /*lightType*/, ShadowType /*shadowType*/)
+        {
+            // the shader reads the data by rows
+            auto tmtx = glm::transpose(mtx);
+            transWriter.write(bgfx::Attrib::Color0, index, tmtx[0]);
+            transWriter.write(bgfx::Attrib::Color1, index, tmtx[1]);
+            transWriter.write(bgfx::Attrib::Color2, index, tmtx[2]);
+            transWriter.write(bgfx::Attrib::Color3, index, tmtx[3]);
+
+            ++index;
+        };
+
+        for(auto const entity : _cam->getEntities<DirectionalLight>())
+        {
+            auto const light = _scene->getComponent<const DirectionalLight>(entity);
+            auto const shadowType = light->getShadowType();
+            if(shadowType == LightDefinition::NoShadow)
             {
-                // the shader reads the data by rows
-                auto tmtx = glm::transpose(mtx);
-                transWriter.write(bgfx::Attrib::Color0, index, tmtx[0]);
-                transWriter.write(bgfx::Attrib::Color1, index, tmtx[1]);
-                transWriter.write(bgfx::Attrib::Color2, index, tmtx[2]);
-                transWriter.write(bgfx::Attrib::Color3, index, tmtx[3]);
-
-                ++index;
-            };
-
-            for(auto const entity : _cam->getEntities<DirectionalLight>())
-            {
-                auto const light = _scene->getComponent<const DirectionalLight>(entity);
-                auto const shadowType = light->getShadowType();
-                if(shadowType == LightDefinition::NoShadow)
-                {
-                    continue;
-                }
-                _dirShadowMapIndices[entity] = index;
-                auto const lightTrans = _scene->getComponent<const Transform>(entity);
-                for(auto casc = 0; casc < _def.cascade_amount(); ++casc)
-                {
-                    auto const mtx = getDirLightMapMatrix(lightTrans, casc);
-                    addElement(entity, mtx, ShadowLightType::Dir, shadowType);
-                }
+                continue;
             }
-            for(auto const entity : _cam->getEntities<PointLight>())
+            _dirShadowMapIndices[entity] = index;
+            auto const lightTrans = _scene->getComponent<const Transform>(entity);
+            for(auto casc = 0; casc < _def.cascade_amount(); ++casc)
             {
-                auto const light = _scene->getComponent<const PointLight>(entity);
-                auto const shadowType = light->getShadowType();
-                if(shadowType == LightDefinition::NoShadow)
-                {
-                    continue;
-                }
-                _pointShadowMapIndices[entity] = index;
-                auto const lightTrans = _scene->getComponent<const Transform>(entity);
-                for(auto face = 0; std::cmp_less(face, _pointLightFaceAmount); ++face)
-                {
-                    auto const mtx = getPointLightMapMatrix(*light, lightTrans, face);
-                    addElement(entity, mtx, ShadowLightType::Point, shadowType);
-                }
+                auto const mtx = getDirLightMapMatrix(lightTrans, casc);
+                addElement(entity, mtx, ShadowLightType::Dir, shadowType);
             }
-            for(auto const entity : _cam->getEntities<SpotLight>())
+        }
+        for(auto const entity : _cam->getEntities<PointLight>())
+        {
+            auto const light = _scene->getComponent<const PointLight>(entity);
+            auto const shadowType = light->getShadowType();
+            if(shadowType == LightDefinition::NoShadow)
             {
-                auto const light = _scene->getComponent<const SpotLight>(entity);
-                auto const shadowType = light->getShadowType();
-                if(shadowType == LightDefinition::NoShadow)
-                {
-                    continue;
-                }
-                _spotShadowMapIndices[entity] = index;
-                auto const lightTrans = _scene->getComponent<const Transform>(entity);
-                auto const mtx = getSpotLightMapMatrix(*light, lightTrans);
-                addElement(entity, mtx, ShadowLightType::Spot, shadowType);
+                continue;
             }
+            _pointShadowMapIndices[entity] = index;
+            auto const lightTrans = _scene->getComponent<const Transform>(entity);
+            for(auto face = 0; std::cmp_less(face, _pointLightFaceAmount); ++face)
+            {
+                auto const mtx = getPointLightMapMatrix(*light, lightTrans, face);
+                addElement(entity, mtx, ShadowLightType::Point, shadowType);
+            }
+        }
+        for(auto const entity : _cam->getEntities<SpotLight>())
+        {
+            auto const light = _scene->getComponent<const SpotLight>(entity);
+            auto const shadowType = light->getShadowType();
+            if(shadowType == LightDefinition::NoShadow)
+            {
+                continue;
+            }
+            _spotShadowMapIndices[entity] = index;
+            auto const lightTrans = _scene->getComponent<const Transform>(entity);
+            auto const mtx = getSpotLightMapMatrix(*light, lightTrans);
+            addElement(entity, mtx, ShadowLightType::Spot, shadowType);
+        }
 
-            auto const data = transWriter.finish();
-            if(!data.empty())
-            {
-                bgfx::update(_shadowTransBuffer, 0, data.copyMem());
-            }
-        });
+        auto const data = transWriter.finish();
+        if(!data.empty())
+        {
+            bgfx::update(_shadowTransBuffer, 0, data.copyMem());
+        }
     }
 
     const ShadowRenderer::Definition& ShadowRenderer::getDefinition() const noexcept

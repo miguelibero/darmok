@@ -509,13 +509,12 @@ namespace darmok
 
     Data& Data::operator=(std::string_view str)
     {
-        auto const strSize = str.size() + 1;
+        auto const strSize = str.size();
         if(_bytes.size() < strSize)
         {
             resize(strSize);
         }
         std::memmove(_bytes.data(), str.data(), str.size());
-        _bytes[str.size()] = 0;
         return *this;
     }
 

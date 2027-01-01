@@ -44,6 +44,7 @@ namespace darmok::editor
         virtual std::optional<std::string> getAssetDragType(uint32_t assetType) const noexcept = 0;
         virtual bool drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept = 0;
         virtual std::filesystem::path getScriptRootPath() const noexcept = 0;
+        virtual std::filesystem::path getProjectPath() const noexcept = 0;
         virtual void openScriptView(EntityId entityId) noexcept = 0;
         virtual EntityId getSelectedEntity() const noexcept = 0;
         virtual void showError(const std::string& error) noexcept = 0;

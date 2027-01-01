@@ -3,46 +3,6 @@
 
 namespace darmok::editor
 {
-    namespace LuaEditorDetail
-    {
-        bool drawScriptFileInput(IObjectEditorDelegate& delegate, std::filesystem::path& path, const char* label = "Script Path")
-        {
-            auto root = delegate.getScriptRootPath();
-            std::string pathStr;
-            auto changed = false;
-            if(ImGui::InputText(label, &pathStr))
-            {
-                changed = true;
-                path = pathStr;
-            }
-
-            FileDialogOptions dialogOptions;
-            dialogOptions.filters = {"*.lua"};
-            dialogOptions.filterDesc = "Lua Scripts";
-            dialogOptions.defaultPath = root;
-            if(delegate.drawFileInput("Select File", path, dialogOptions))
-            {
-                changed = true;
-            }
-
-            if(changed)
-            {
-                std::error_code ec;
-                auto rel = std::filesystem::relative(path, root, ec);
-                if(!ec && !rel.empty() && *rel.begin() != "..")
-                {
-                    path = rel;
-                }
-                else
-                {
-                    changed = false;
-                }
-            }
-
-            return changed;
-        }
-    }
-
     expected<void, std::string> ScriptEditorAppComponent::renderMainMenu(MainMenuSection section) noexcept
     {
         if(!_app)
@@ -96,11 +56,23 @@ namespace darmok::editor
         return {};
     }
 
-    void ScriptEditorAppComponent::onSceneDefinitionLoaded(SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept
+    void ScriptEditorAppComponent::onSceneDefinitionLoaded(SceneDefinitionWrapper& sceneDef, const std::filesystem::path& path) noexcept
     {
         if (path.empty())
         {
-            wrapper.setSceneComponent(LuaScriptRunner::createDefinition());
+            sceneDef.setSceneComponent(LuaScriptRunner::createDefinition());
+        }
+        else
+        {
+            if (auto runner = sceneDef.getSceneComponent<LuaScriptRunner::Definition>())
+            {
+                std::filesystem::path path{runner->script_path()};
+                if(path.is_absolute())
+                {
+                    path = path.lexically_relative(path.parent_path());
+                }
+                runner->set_script_path(path.generic_string());
+            }
         }
     }
 
@@ -114,14 +86,31 @@ namespace darmok::editor
         auto changed = false;
         auto& delegate = getDelegate();
         std::filesystem::path path = def.script_path();
-        if(LuaEditorDetail::drawScriptFileInput(delegate, path))
+        auto rootPath = delegate.getScriptRootPath();
+
+        FileDialogOptions dialogOptions;
+        dialogOptions.type = FileDialogType::Save;
+        dialogOptions.filters = {"*.lua"};
+        dialogOptions.filterDesc = "Lua Scripts";
+        dialogOptions.defaultPath = rootPath;
+
+        if(delegate.drawFileInput("Script File", path, dialogOptions))
         {
+            if(rootPath.is_absolute())
+            {
+                path = path.lexically_relative(rootPath);
+            }
             def.set_script_path(path.generic_string());
             changed = true;
         }
-        if(!path.empty() && !std::filesystem::is_regular_file(path))
+        if(!path.empty() && path.is_relative())
         {
-            ImguiUtils::drawError("file does not exist");
+            path = rootPath / path;
+        }
+        if (!std::filesystem::exists(path))
+        {
+            auto result = Data{def.content()}.write(path);
+            DARMOK_TRY_PREFIX(result, "writing script file");
         }
 
         if (ImGui::Button("Edit Script"))
@@ -139,9 +128,21 @@ namespace darmok::editor
     LuaScriptRunnerInspectorEditor::RenderResult LuaScriptRunnerInspectorEditor::renderType(LuaScriptRunner::Definition& def) noexcept
     {
         auto changed = false;
+        auto& delegate = getDelegate();
+        auto rootPath = delegate.getProjectPath();
         std::filesystem::path path = def.script_path();
-        if(LuaEditorDetail::drawScriptFileInput(getDelegate(), path, "Script Root Directory"))
+
+        FileDialogOptions dialogOptions;
+        dialogOptions.type = FileDialogType::SelectFolder;
+        dialogOptions.title = "Select Script Root Directory";
+        dialogOptions.defaultPath = rootPath;
+
+        if(delegate.drawFileInput("Scripts Root", path, dialogOptions))
         {
+            if(rootPath.is_absolute())
+            {
+                path = path.lexically_relative(rootPath);
+            }
             def.set_script_path(path.generic_string());
             changed = true;
         }

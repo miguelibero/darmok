@@ -79,10 +79,27 @@ namespace darmok
         {
             if(!std::filesystem::exists(path))
             {
-                return unexpected{"vertex shader not found"};
+                return unexpected{"file not found"};
             }
             std::ifstream input{path, std::ios::binary};
             return readString(input);
+        }
+
+        expected<void, std::string> writeString(std::ostream& output, const std::string& str) noexcept
+        {
+            if(output.fail())
+            {
+                return unexpected{"could not open output stream"};
+            }
+
+            output << str;
+            return {};
+        }
+
+        expected<void, std::string> writeString(const std::filesystem::path& path, const std::string& str) noexcept
+        {
+            std::ofstream output{path};
+            return writeString(output, str);
         }
 
         void copy(std::istream& input, std::ostream& output, size_t bufferSize)

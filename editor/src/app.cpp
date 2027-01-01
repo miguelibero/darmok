@@ -35,6 +35,7 @@
 #include <darmok/lua_script.hpp>
 
 #include <imgui.h>
+#include <imgui_stdlib.h>
 #include <imgui_internal.h>
 #include <CLI/CLI.hpp>
 
@@ -848,6 +849,11 @@ namespace darmok::editor
         return _assetsView.getAssetDragType(assetType);
     }
 
+    std::filesystem::path EditorApp::getProjectPath() const noexcept
+    {
+        return _proj.getPath();
+    }
+
     EditorApp::RenderResult EditorApp::renderObjectEditor(Message& msg, const RenderOptions& options) noexcept
     {
         return _inspectorView.getObjectEditorContainer().render(msg, options);
@@ -990,6 +996,17 @@ namespace darmok::editor
 
     bool EditorApp::drawFileInput(const std::string& label, std::filesystem::path& path, FileDialogOptions options) noexcept
     {
+        auto pathStr = path.string();
+        auto changed = false;
+        if(ImGui::InputText("", &pathStr))
+        {
+            if(std::filesystem::exists(pathStr))
+            {
+                path = pathStr;
+                changed = true;
+            }
+        }
+        ImGui::SameLine();
         auto buttonPressed = ImGui::Button(label.c_str());
 
         auto itr = _fileInputResults.find(path);
@@ -999,15 +1016,15 @@ namespace darmok::editor
             if (selected)
             {
                 path = itr->second.value()[0];
+                changed = true;
             }
             // a cancelled dialog is done too, the button must be able to open it again
             _fileInputResults.erase(itr);
-            return selected;
         }
 
         if (!buttonPressed)
         {
-            return false;
+            return changed;
         }
         if(options.title.empty())
         {

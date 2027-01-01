@@ -111,11 +111,9 @@ Some philosophical decisions (could be controversial)
 
 #### Upcoming
 
-* editor improvements
-    * check why the textures are not imported
-    * asset filter input
-    * entity filter input
-    * select the asset when double clicking on the reference
+* better lua code edition
+    * debugging
+    * code autocompletion support
 
 #### In the future
 * more unit tests

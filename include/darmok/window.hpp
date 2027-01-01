@@ -109,6 +109,7 @@ namespace darmok
     {
         Open,
         Save,
+        SelectFolder,
     };
 
     struct DARMOK_EXPORT FileDialogOptions final
