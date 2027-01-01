@@ -6,10 +6,8 @@
 #include <imgui.h>
 namespace darmok::editor
 {
-    EditorPlayerView::EditorPlayerView(EditorApp& editorApp, App& app) noexcept
-        : _editorApp{ editorApp }
-        , _app{ app }
-        , _camIndex{ 0 }
+    EditorPlayerView::EditorPlayerView(IEditorPlayerDelegate& delegate) noexcept
+        : _delegate{ delegate }
     {
     }
 
@@ -113,7 +111,7 @@ namespace darmok::editor
         }
         if (result.value())
         {
-            _app.requestRenderReset();
+            _delegate.requestRenderReset();
         }
         return {};
     }
@@ -125,22 +123,7 @@ namespace darmok::editor
             return unexpected{ "missing scene" };
         }
         auto& scene = *_scene;
-        for (auto comp : scene.getSceneComponents())
-        {
-            auto result = comp.get().shutdown();
-            if (!result)
-            {
-                return result;
-            }
-        }
-        for (auto comp : scene.getSceneComponents())
-        {
-            auto result = comp.get().init(scene, _app);
-            if (!result)
-            {
-                return result;
-            }
-        }
+        _delegate.onPlayerPlayed(scene);
         scene.setPaused(false);
         _playing = true;
         _playbackChange = true;
@@ -156,7 +139,8 @@ namespace darmok::editor
         _scene->setPaused(true);
         _playing = false;
         _playbackChange = false;
-        return _editorApp.getProject().updateScene();
+        _delegate.onPlayerStopped(*_scene);
+        return {};
     }
 
     std::optional<bool> EditorPlayerView::getPlaybackChange() const noexcept

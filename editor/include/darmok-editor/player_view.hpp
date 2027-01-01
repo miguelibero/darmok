@@ -18,13 +18,17 @@ namespace darmok::editor
 
     class IEditorPlayerDelegate
     {
-
+      public:
+        virtual ~IEditorPlayerDelegate() = default;
+        virtual void requestRenderReset() noexcept = 0;
+        virtual void onPlayerPlayed(Scene& scene) noexcept = 0;
+        virtual void onPlayerStopped(Scene& scene) noexcept = 0;
     };
 
     class EditorPlayerView final
     {
     public:
-        EditorPlayerView(EditorApp& editorApp, App& app) noexcept;
+        EditorPlayerView(IEditorPlayerDelegate& delegate) noexcept;
         expected<void, std::string> init(std::shared_ptr<Scene> scene) noexcept;
         expected<void, std::string> shutdown() noexcept;
         expected<void, std::string> beforeRender() noexcept;
@@ -40,9 +44,8 @@ namespace darmok::editor
         bool isPaused() const noexcept;
 
     private:
-        EditorApp& _editorApp;
-        App& _app;
-        size_t _camIndex;
+        IEditorPlayerDelegate& _delegate;
+        size_t _camIndex = 0;
         std::shared_ptr<Scene> _scene;
         OptionalRef<Camera> _cam;
         bool _playing;

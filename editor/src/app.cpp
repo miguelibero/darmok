@@ -50,7 +50,7 @@ namespace darmok::editor
         , _sceneView{ *this }
         , _treeView{ *this, _proj.getSceneDefinition() }
         , _scriptView{ *this, _proj.getSceneDefinition() }
-        , _playerView{ *this, app }
+        , _playerView{ *this }
         , _assetsView{ *this }
         , _proj{*this}   
         , _dockLeftId{0}
@@ -887,6 +887,40 @@ namespace darmok::editor
     ICallQueue& EditorApp::getWorkerCallQueue() noexcept
     {
         return _app.getWorkerCallQueue();
+    }
+
+    void EditorApp::onPlayerPlayed(Scene& scene) noexcept
+    {
+        std::vector<std::string> errors;
+        for(auto comp : scene.getSceneComponents())
+        {
+            auto result = comp.get().shutdown();
+            if(!result)
+            {
+                errors.push_back(std::move(result).error());
+            }
+        }
+        for(auto comp : scene.getSceneComponents())
+        {
+            auto result = comp.get().init(scene, _app);
+            if(!result)
+            {
+                errors.push_back(std::move(result).error());
+            }
+        }
+        if(!errors.empty())
+        {
+            showError(StringUtils::joinExpectedErrors(errors).error());
+        }
+    }
+    
+    void EditorApp::onPlayerStopped(Scene& scene) noexcept
+    {
+        auto result =_proj.updateScene();
+        if(!result)
+        {
+            showError(std::move(result).error());
+        }
     }
 
     IAssetContext& EditorApp::getAssets() noexcept

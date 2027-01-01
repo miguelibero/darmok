@@ -65,7 +65,8 @@ namespace darmok::editor
         public IAppDelegate, public IImguiRenderer,
         IEditorAssetsViewDelegate, IEditorTreeViewDelegate,
         IEditorSceneViewDelegate, IEditorScriptViewDelegate,
-        IObjectEditorDelegate, IEditorProjectDelegate
+        IObjectEditorDelegate, IEditorProjectDelegate,
+        IEditorPlayerDelegate
     {
     public:
         using MainMenuSection = EditorAppMainMenuSection;
@@ -196,6 +197,10 @@ namespace darmok::editor
         void onSceneDefinitionLoaded(const SceneDefinitionWrapper& wrapper, const std::filesystem::path& path) noexcept override;
         expected<std::reference_wrapper<SceneAppComponent>, std::string> getSceneAppComponent() noexcept override;
         ICallQueue& getWorkerCallQueue() noexcept override;
+
+        // IEditorPlayerDelegate
+        void onPlayerPlayed(Scene& scene) noexcept override;
+        void onPlayerStopped(Scene& scene) noexcept override;
 
         // IImguiRenderer
         expected<void, std::string> imguiSetup() noexcept override;
